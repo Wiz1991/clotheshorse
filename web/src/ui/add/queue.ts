@@ -39,7 +39,9 @@ const load = async (key: string): Promise<Blob | undefined> => { const r = await
 const get = (id: string) => list.find(g => g.id === id);
 function set(id: string, p: Partial<Garment>) { list = list.map(g => g.id === id ? { ...g, ...p } : g); const g = get(id); if (g) keep(g); emit(); }
 function setPic(id: string, k: ShotKind, pid: string, p: Partial<Pic>) { const g = get(id), o = g?.shots[k]; if (!g || o?.id !== pid) return false; set(id, { shots: { ...g.shots, [k]: { ...o, ...p } } }); return true; }
-function drop(id: string) { const g = get(id); list = list.filter(x => x.id !== id); store('g', 'readwrite', s => s.delete(id)); lose(...Object.values(g?.shots ?? {}).map(p => p?.id)); emit(); if (g) setTimeout(() => Object.values(g.shots).forEach(p => p?.url && URL.revokeObjectURL(p.url)), 3e4); }
+/** Sent or thrown away on this page. A list that was read from the disk a moment before may still have it. */
+const gone = new Set<string>();
+function drop(id: string) { gone.add(id); const g = get(id); list = list.filter(x => x.id !== id); store('g', 'readwrite', s => s.delete(id)); lose(...Object.values(g?.shots ?? {}).map(p => p?.id)); emit(); if (g) setTimeout(() => Object.values(g.shots).forEach(p => p?.url && URL.revokeObjectURL(p.url)), 3e4); }
 
 let checking = Promise.resolve();
 const show = (file: Blob) => URL.createObjectURL(file);
@@ -110,7 +112,7 @@ async function pickUp() {
   const live = new Set(((await navigator.locks?.query())?.held ?? []).map(l => l.name));
   const old: Garment[] = await store('g', 'readonly', s => s.getAll()) ?? [], keys: string[] = await store('p', 'readonly', s => s.getAllKeys()) ?? [];
   for (const g of old.sort((a, b) => a.created - b.created)) {
-    if (get(g.id)) continue; if (g.tab && g.tab !== TAB && live.has('dresser-tab-' + g.tab)) { after(g.tab); continue; } if (g.draft) { store('g', 'readwrite', s => s.delete(g.id)); continue; }
+    if (get(g.id) || gone.has(g.id)) continue; if (g.tab && g.tab !== TAB && live.has('dresser-tab-' + g.tab)) { after(g.tab); continue; } if (g.draft) { store('g', 'readwrite', s => s.delete(g.id)); continue; }
     const shots: Garment['shots'] = {}; for (const k of SHOTS) { const p = g.shots[k]; if (!p) continue; const [file, small] = await Promise.all([load(p.id + '.f'), load(p.id + '.s')]); if (!file && !p.media) continue; shots[k] = { ...p, file, small, url: small ?? file ? show((small ?? file)!) : undefined, state: p.state === 'sending' ? 'ready' : p.state }; }
     if (!Object.keys(shots).length) { store('g', 'readwrite', s => s.delete(g.id)); continue; }
     list = [...list.filter(x => x.closed), { ...g, shots, error: undefined }, ...list.filter(x => !x.closed)]; await keep(get(g.id)!); for (const k of SHOTS) if (shots[k]?.state === 'checking') check(g.id, k, shots[k]!.id);

@@ -44,7 +44,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npx playwright install --with-deps --only-shell chromium webkit
+      # The package mirror sometimes hangs, so each try has five minutes.
+      - name: Browser
+        env:
+          BROWSER: ${{ startsWith(matrix.screen, 'ip') && 'webkit' || 'chromium' }}
+        run: for _ in 1 2 3; do timeout 300 npx playwright install --with-deps --only-shell "$BROWSER" && exit 0; done; exit 1
       - name: Browser tests
         env:
           DRESSER_IMAGE: dresser:ci

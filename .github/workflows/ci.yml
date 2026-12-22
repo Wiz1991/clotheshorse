@@ -84,7 +84,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npx playwright install --with-deps --only-shell chromium
+      # The package mirror sometimes hangs, so each try has five minutes.
+      - name: Browser
+        run: for _ in 1 2 3; do timeout 300 npx playwright install --with-deps --only-shell chromium && exit 0; done; exit 1
       # What scripts/e2e.sh does, for one screen size and the everyday scenarios. Run the script itself for all of them.
       - name: Browser tests
         env:

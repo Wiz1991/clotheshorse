@@ -25,6 +25,13 @@ test.describe('starting from nothing', () => {
     await open(page, 'wardrobe'); const pic = page.locator(`main#view img[src*="${i.photos.shown === 'front' ? i.photos.front : i.photos.cut}"]`).first(); // a doubtful cut-out is kept, but the photo is shown
     await expect(pic).toBeVisible(); expect(await pic.evaluate((e: HTMLImageElement) => e.decode().then(() => e.naturalWidth))).toBeGreaterThan(50); await page.goto('/#item-' + i.id); await expect(view(page)).toContainText(i.name);
   });
+  test('photos added right after opening are sent once, also when the look for unfinished ones is slow', async ({ page, dresser }) => {
+    test.setTimeout(120_000); // the second look, four seconds after opening, gets its answer from the disk six seconds late; meanwhile everything is sent
+    await page.addInitScript(() => { let n = 0; const real = IDBObjectStore.prototype.getAllKeys; IDBObjectStore.prototype.getAllKeys = function (...a) { const q = real.apply(this, a), t = this.transaction; if (++n === 2) Object.defineProperty(t, 'oncomplete', { set(f) { t.addEventListener('complete', e => { (window as any).looked = true; setTimeout(() => { f.call(t, e); (window as any).answered = true; }, 6000); }); } }); return q; }; });
+    await page.route('**/api/drafts', async r => { await page.waitForFunction(() => (window as any).looked); await r.continue(); });
+    await open(page, 'add-photos'); await view(page).locator('input[type=file][multiple]').first().setInputFiles([await file('a', garment('#2f5a86')), await file('b', garment('#7a2f3a'))]); await button(page, L.each).click();
+    await dresser.until(s => s.drafts.length === 2, 30_000); expect(await page.evaluate(() => (window as any).answered), 'all sent before the late answer').toBeFalsy(); await page.waitForFunction(() => (window as any).answered); await page.waitForTimeout(4000); expect((await dresser.state()).drafts).toHaveLength(2);
+  });
   test('three garments at once from one pile of pictures', async ({ page, dresser }) => {
     test.setTimeout(180_000); await open(page, 'add-photos'); const three = await Promise.all(['#2f5a86', '#7a2f3a', '#c9b28a'].map((c, n) => file('g' + n, garment(c))));
     await view(page).locator('input[type=file][multiple]').first().setInputFiles(three); await button(page, L.each).click(); await dresser.until(s => s.drafts.filter(d => d.state === 'ready').length === 3, 150_000);
