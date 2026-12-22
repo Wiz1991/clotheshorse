@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797950938858,
+      "tag": "0000_start",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797955071664,
+      "tag": "0001_trip_how",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797957028761,
+      "tag": "0002_look_and_styles",
+      "breakpoints": true
+    }
+  ]
+}

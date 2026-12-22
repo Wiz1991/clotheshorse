@@ -1,0 +1,87 @@
+// Keeps the app opening when the server is out of reach, and shows alerts.
+// Each version of the app is stored whole. An open page keeps getting its own version until it asks for the new one, so old and new files never mix.
+const VERSION = 'dev', FILES = []; // both filled in by the build (vite.config.ts)
+FILES.push('/theme.js');
+const SHELL = 'clotheshorse-shell-' + VERSION, DATA = 'clotheshorse-data', MEDIA = 'clotheshorse-media', EXTRA = 'clotheshorse-assets';
+const MAX = { [MEDIA]: 180e6, [EXTRA]: 60e6 }, WAIT = 5000; // bytes; milliseconds before showing what was last loaded
+
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const c = await caches.open(SHELL);
+  await Promise.all(FILES.map(async f => { const had = f.startsWith('/assets/') && await caches.match(f); if (had) return c.put(f, had); const r = await fetch(new Request(f, { cache: 'reload' })); if (!r.ok) throw new Error(f); await c.put(f, r); }));
+})()));
+self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('clotheshorse-shell-') && k !== SHELL) await caches.delete(k); await self.clients.claim(); })()));
+self.addEventListener('message', e => { if (e.data === 'apply') self.skipWaiting(); if (e.data === 'forget') e.waitUntil(forget().then(() => e.ports[0]?.postMessage('done'))); });
+
+// Whoever comes next on this device, or whoever's wall it shows next, must not get the last known state and the pictures of the one before.
+const TURNS = ['/api/logout', '/api/tablets/pair', '/api/wall'];
+self.addEventListener('fetch', e => {
+  const q = e.request, u = new URL(q.url); if (u.origin !== location.origin) return;
+  if (q.method === 'POST' && TURNS.includes(u.pathname)) return e.respondWith(fetch(q).then(async r => { if (r.ok) await forget(); return r; }));
+  if (q.method !== 'GET') return;
+  if (u.pathname === '/api/state' || u.pathname === '/api/session') return e.respondWith(latest(e, u.pathname));
+  if (/^\/(api\/|healthz)/.test(u.pathname)) return;
+  if (u.pathname.startsWith('/media/')) return e.respondWith(keep(e, MEDIA));
+  if (u.pathname.startsWith('/assets/')) return e.respondWith(shell(q).then(r => r || keep(e, EXTRA)));
+  if (q.mode === 'navigate') return e.respondWith(shell('/index.html').then(r => r || fetch(q)));
+  if (FILES.includes(u.pathname)) e.respondWith(shell(q).then(r => r || fetch(q)));
+});
+const shell = async q => (await caches.open(SHELL)).match(q, { ignoreVary: true, ignoreSearch: true });
+
+/* ---- what you own: newest first, last known when the server cannot be reached ---- */
+let epoch = 0; // goes up when the person changes, so an answer that was already on its way is not kept
+async function forget() { epoch++; await Promise.all([caches.delete(DATA), caches.delete(MEDIA)]); }
+async function latest(e, path) {
+  const c = await caches.open(DATA), had = await c.match(path), at = epoch; let late = false;
+  const net = (async () => {
+    const r = await fetch(e.request), json = r.headers.get('content-type')?.includes('json');
+    if (r.status === 401 && json) { await forget(); return r; }
+    if (had && (r.status >= 502 || r.ok && !json)) throw new Error('not the app'); // a proxy answering for a server that is down
+    if (r.ok && json) { const copy = r.clone(); if (path === '/api/session' && !(await r.clone().json()).role) await forget(); else if (at === epoch) await (await caches.open(DATA)).put(path, copy); }
+    if (late) (await self.clients.get(e.clientId))?.postMessage({ type: 'fresh' });
+    return r;
+  })();
+  if (!had) return net;
+  e.waitUntil(net.catch(() => {}));
+  return Promise.race([net.catch(() => null), new Promise(f => setTimeout(f, WAIT, null))]).then(async r => {
+    if (r) return r; late = true; if (at !== epoch) return new Response('{"error":"Please sign in.","code":"signed_out"}', { status: 401, headers: { 'content-type': 'application/json' } });
+    const j = await had.json(); return new Response(JSON.stringify(path === '/api/state' ? { ...j, stale: true, now: Date.now() } : j), { headers: { 'content-type': 'application/json' } });
+  });
+}
+
+/* ---- pictures and large files: their address changes when they do, so a stored one is always right ---- */
+let puts = 0;
+async function keep(e, name) {
+  const c = await caches.open(name), hit = await c.match(e.request, { ignoreVary: true }); if (hit) return hit;
+  let r; const at = epoch;
+  try { r = await fetch(e.request); } catch (x) { const other = name === MEDIA && await c.match(e.request, { ignoreVary: true, ignoreSearch: true }); if (other) return other; throw x; }
+  const type = r.headers.get('content-type') || '';
+  if (r.status === 200 && !type.includes('html') && !type.includes('json')) { const copy = r.clone(); e.waitUntil((async () => {
+    const b = await copy.blob(); if (b.size > MAX[name] / 4 || at !== epoch) return;
+    try { await (await caches.open(name)).put(e.request, new Response(b, { headers: { 'content-type': type, 'x-size': String(b.size), 'x-content-type-options': 'nosniff' } })); } catch { return trim(name, MAX[name] / 2); }
+    if (++puts % 20 === 0) await trim(name, MAX[name]);
+  })().catch(() => {})); }
+  return r;
+}
+/** Drop the oldest until the rest fits. */
+async function trim(name, max) {
+  const c = await caches.open(name), all = await Promise.all((await c.keys()).map(async k => [k, +((await c.match(k, { ignoreVary: true }))?.headers.get('x-size') ?? 1e5)])); let sum = all.reduce((a, b) => a + b[1], 0);
+  for (const [k, n] of all) { if (sum <= max) break; await c.delete(k, { ignoreVary: true }); sum -= n; }
+}
+
+/* ---- alerts ---- */
+const inside = link => { try { const u = new URL(link || '/', location.origin + '/'); return u.origin === location.origin ? u : new URL('/', location.origin); } catch { return new URL('/', location.origin); } };
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json(); } catch { d = { body: e.data?.text() }; }
+  e.waitUntil(self.registration.showNotification(String(d.title || 'Clotheshorse'), { body: d.body ? String(d.body) : undefined, tag: d.key || d.tag || undefined, icon: '/icon-192.png', badge: '/badge-96.png', data: { link: inside(d.link || d.url).href } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close(); const u = inside(e.notification.data?.link);
+  e.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }), c = all.find(x => x.focused) ?? all.find(x => x.visibilityState === 'visible') ?? all[0];
+    if (!c) return self.clients.openWindow(u.href); c.postMessage({ type: 'go', hash: u.hash }); try { await c.focus(); } catch { await self.clients.openWindow(u.href); }
+  })());
+});
+// browsers sometimes replace a subscription; tell the server the new address
+self.addEventListener('pushsubscriptionchange', e => e.waitUntil((async () => {
+  const o = e.oldSubscription?.options, s = e.newSubscription ?? (o && await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: o.applicationServerKey })); if (s) await fetch('/api/push/subscribe', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-clotheshorse': '1' }, body: JSON.stringify(s) });
+})()));

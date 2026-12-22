@@ -1,0 +1,4 @@
+# The same line ends everywhere: the scripts run in Linux, also when somebody checks out on Windows.
+* text=auto eol=lf
+package-lock.json linguist-generated
+server/migrations/meta/** linguist-generated
