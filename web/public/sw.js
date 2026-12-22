@@ -2,14 +2,14 @@
 // Each version of the app is stored whole. An open page keeps getting its own version until it asks for the new one, so old and new files never mix.
 const VERSION = 'dev', FILES = []; // both filled in by the build (vite.config.ts)
 FILES.push('/theme.js');
-const SHELL = 'clotheshorse-shell-' + VERSION, DATA = 'clotheshorse-data', MEDIA = 'clotheshorse-media', EXTRA = 'clotheshorse-assets';
+const SHELL = 'dresser-shell-' + VERSION, DATA = 'dresser-data', MEDIA = 'dresser-media', EXTRA = 'dresser-assets';
 const MAX = { [MEDIA]: 180e6, [EXTRA]: 60e6 }, WAIT = 5000; // bytes; milliseconds before showing what was last loaded
 
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(SHELL);
   await Promise.all(FILES.map(async f => { const had = f.startsWith('/assets/') && await caches.match(f); if (had) return c.put(f, had); const r = await fetch(new Request(f, { cache: 'reload' })); if (!r.ok) throw new Error(f); await c.put(f, r); }));
 })()));
-self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('clotheshorse-shell-') && k !== SHELL) await caches.delete(k); await self.clients.claim(); })()));
+self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('dresser-shell-') && k !== SHELL) await caches.delete(k); await self.clients.claim(); })()));
 self.addEventListener('message', e => { if (e.data === 'apply') self.skipWaiting(); if (e.data === 'forget') e.waitUntil(forget().then(() => e.ports[0]?.postMessage('done'))); });
 
 // Whoever comes next on this device, or whoever's wall it shows next, must not get the last known state and the pictures of the one before.
@@ -72,7 +72,7 @@ async function trim(name, max) {
 const inside = link => { try { const u = new URL(link || '/', location.origin + '/'); return u.origin === location.origin ? u : new URL('/', location.origin); } catch { return new URL('/', location.origin); } };
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch { d = { body: e.data?.text() }; }
-  e.waitUntil(self.registration.showNotification(String(d.title || 'Clotheshorse'), { body: d.body ? String(d.body) : undefined, tag: d.key || d.tag || undefined, icon: '/icon-192.png', badge: '/badge-96.png', data: { link: inside(d.link || d.url).href } }));
+  e.waitUntil(self.registration.showNotification(String(d.title || 'Dresser'), { body: d.body ? String(d.body) : undefined, tag: d.key || d.tag || undefined, icon: '/icon-192.png', badge: '/badge-96.png', data: { link: inside(d.link || d.url).href } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close(); const u = inside(e.notification.data?.link);
@@ -83,5 +83,5 @@ self.addEventListener('notificationclick', e => {
 });
 // browsers sometimes replace a subscription; tell the server the new address
 self.addEventListener('pushsubscriptionchange', e => e.waitUntil((async () => {
-  const o = e.oldSubscription?.options, s = e.newSubscription ?? (o && await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: o.applicationServerKey })); if (s) await fetch('/api/push/subscribe', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-clotheshorse': '1' }, body: JSON.stringify(s) });
+  const o = e.oldSubscription?.options, s = e.newSubscription ?? (o && await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: o.applicationServerKey })); if (s) await fetch('/api/push/subscribe', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-dresser': '1' }, body: JSON.stringify(s) });
 })()));
