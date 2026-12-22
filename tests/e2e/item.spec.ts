@@ -50,7 +50,7 @@ test('tag it, write a note, and find it by the tag', async ({ page, dresser }) =
 
 test('two tags typed one right after the other are both kept, also on a slow connection', async ({ page, dresser }) => {
   await page.route('**/api/items/s8', async r => { await new Promise(f => setTimeout(f, 700)); await r.continue(); }); await open(page, 'item-s8'); const part = await section(page, W.notes), box = part.getByLabel(W.addTag); for (const t of ['ski trip', 'mended']) { await box.fill(t); await box.press('Enter'); }
-  await page.waitForTimeout(2500); expect((await dresser.state()).items.find(i => i.id === 's8')!.tags).toEqual(['ski trip', 'mended']); for (const t of ['ski trip', 'mended']) await expect(part.getByRole('button', { name: `${W.remove} ${t}` })).toBeVisible();
+  await dresser.until(s => s.items.find(i => i.id === 's8')!.tags.includes('mended')); await page.waitForTimeout(1500); /* nothing older arrives after it */ expect((await dresser.state()).items.find(i => i.id === 's8')!.tags).toEqual(['ski trip', 'mended']); for (const t of ['ski trip', 'mended']) await expect(part.getByRole('button', { name: `${W.remove} ${t}` })).toBeVisible();
 });
 
 test('change where it goes after wearing', async ({ page, dresser }) => { await open(page, 'item-s7'); await button(await section(page, W.care), W.toLaundry).click(); await dresser.until(s => s.items.find(i => i.id === 's7')!.after === 'laundry'); });
