@@ -18,7 +18,8 @@ export async function startAll(): Promise<{ fakes: Fake[]; env: Record<string, s
   for (const f of readdirSync(import.meta.dirname).filter(f => f.endsWith('.ts') && f !== 'claude.ts' /* another name for ai.ts */ && f !== basename(import.meta.filename)).sort((a, b) => +(a === 'imap.ts') - +(b === 'imap.ts'))) { // the mailbox last: its letters point at the shop
     const m = await import(join(import.meta.dirname, f)), start = Object.entries(m).find(([k, v]) => /^start/.test(k) && typeof v === 'function')?.[1] as undefined | ((...a: unknown[]) => Promise<any>); if (!start) continue;
     const name = f.slice(0, -3), x = await start(...(m.LETTERS ? [Object.values(m.LETTERS), { shop: fakes.find(k => k.name === 'shop')?.url.replace('127.0.0.1', process.env.FAKES_HOST ?? '127.0.0.1') }] : [])); if (name === 'ai') { answers = x.answers; ai = x; x.env.ANTHROPIC_API_KEY = 'fake'; } if (name === 'pictures' && ai) { ai.pictures = x.url; for (const k of ['GEMINI', 'OPENAI', 'OPENROUTER']) delete x.env[k + '_BASE_URL']; } // both speak for these, so all of it goes through the first
-     x.url ??= `imap://127.0.0.1:${x.port}`; const p = await passage(x.url), env: Record<string, string> = {};
+    if (!x.url && !x.port) { fakes.push({ name, url: '', env: {}, close: () => x.close?.() }); continue; } // Google: only its own tests know its addresses
+    x.url ??= `imap://127.0.0.1:${x.port}`; const p = await passage(x.url), env: Record<string, string> = {};
     if (x.env) for (const [k, v] of Object.entries(x.env as Record<string, string>)) env[k] = String(v).replaceAll(x.url, p.url); else for (const k of VARS[name] ?? []) env[k] = k.endsWith('_URL') ? p.url : 'fake';
     fakes.push({ name, url: p.url, env, close: () => { p.close(); return x.close?.(); } });
   }
