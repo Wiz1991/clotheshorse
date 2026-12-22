@@ -1,0 +1,58 @@
+name: Something does not work
+description: The app does something wrong, or does not start.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out names, email addresses, keys and photos of yourself. Everybody can read this.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect? A picture of the screen helps, best with the sample wardrobe.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      placeholder: |
+        1. Open Laundry
+        2. Press …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: In the app under Settings, Account, or the tag of the image.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: setup
+    attributes:
+      label: How does it run?
+      options:
+        - Docker, the published image
+        - Docker, built myself
+        - Without Docker
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: Server
+      description: The system and the processor, and what stands in front if you use a proxy.
+      placeholder: Debian 13 on a Raspberry Pi 5, Caddy
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: iPhone 15, installed from Safari
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The last lines of `docker compose logs clotheshorse`. Look through them for addresses and keys first.
+      render: text

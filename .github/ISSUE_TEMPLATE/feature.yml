@@ -1,0 +1,26 @@
+name: Idea
+description: Something Clotheshorse could do, or do better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to get done?
+      description: The situation at home, not yet the solution.
+      placeholder: On Sunday evening I want to know …
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you do it now?
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you help?
+      options:
+        - label: I would like to build this, or try it out

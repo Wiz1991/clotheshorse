@@ -1,0 +1,102 @@
+# Runs on every pull request and every push to main. It needs no secret, so it works the same for forks.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push makes the run before it pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Types and web build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      # No install scripts, as in the Dockerfile: every native module ships its binary, and onnxruntime's script would only fetch GPU libraries.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run types
+      - run: npm run build
+      - name: Compose files are valid
+        env:
+          CLOTHESHORSE_DOMAIN: wardrobe.example.com
+        run: |
+          docker compose -f compose.yaml config --quiet
+          docker compose -f compose.yaml -f compose.https.yaml config --quiet
+
+  unit:
+    name: Unit tests (${{ matrix.shard }}/3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      # The tests draw shirts with a word on them, so there has to be a font.
+      - name: Fonts
+        run: grep -q Liberation <<< "$(fc-list)" || { sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends fonts-liberation; }
+      # Without data/models the four tests that read real text from a picture skip themselves. The image built below has the models.
+      - run: npm test -- --shard=${{ matrix.shard }}/3
+
+  image:
+    name: Image and browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Pull requests read the layers that main has stored. Only main writes them, so that branches do not push each other out of the cache.
+      - name: Build the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: clotheshorse:ci
+          build-args: VERSION=ci
+          cache-from: type=gha,scope=amd64
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,scope=amd64,mode=max,ignore-error=true' || '' }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps --only-shell chromium
+      # What scripts/e2e.sh does, for one screen size and the everyday scenarios. Run the script itself for all of them.
+      - name: Browser tests
+        env:
+          CLOTHESHORSE_IMAGE: clotheshorse:ci
+          E2E_WORKERS: 3
+        run: npx playwright test --project=laptop today.spec.ts item.spec.ts laundry.spec.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser-tests
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          retention-days: 7

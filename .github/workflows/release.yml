@@ -1,0 +1,194 @@
+# A tag such as v0.1.0 publishes that version: the image for Intel/AMD and ARM, then a release with its part of CHANGELOG.md.
+# Before tagging: the same version in package.json, and a section for it in CHANGELOG.md.
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions: {} # each job asks for what it needs
+
+# One at a time, and never stopped halfway: two at once would fight over "latest".
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/wiz1991/clotheshorse
+  ABOUT: |
+    org.opencontainers.image.title=Clotheshorse
+    org.opencontainers.image.description=Self-hosted wardrobe and laundry app: what you own, what is clean, what to wear today and how to wash it
+    org.opencontainers.image.source=https://github.com/Wiz1991/clotheshorse
+    org.opencontainers.image.licenses=AGPL-3.0-only
+
+jobs:
+  notes:
+    name: Version and notes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::$GITHUB_REF_NAME is not a version such as v1.2.3"; exit 1; }
+          has=$(jq -r .version package.json)
+          [ "$has" = "$version" ] || { echo "::error::The tag says $version, package.json says $has"; exit 1; }
+          # From the heading of this version to the next heading, without the list of links at the end.
+          awk -v v="$version" '
+            /^## / { if (on) exit; h = $2; gsub(/[][]/, "", h); sub(/^v/, "", h); on = h == v; next }
+            on && !/^\[[^]]+\]: / { if (NF) seen = 1; if (seen) print }
+          ' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notes
+          path: notes.md
+          if-no-files-found: error
+          retention-days: 1
+
+  # Each processor on a machine of its own kind, which is much faster than emulating one. Nothing has a tag yet after this.
+  image:
+    name: Image (${{ matrix.arch }})
+    needs: notes
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          labels: ${{ env.ABOUT }}
+      # Without the layer cache on purpose, so that a release only holds what its own commit, the lock file and the pinned models say.
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          build-args: VERSION=${{ needs.notes.outputs.version }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: mode=max
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+      - name: It starts
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          docker run -d --name it --init --read-only --tmpfs /tmp:size=256m,mode=1777 --cap-drop ALL --security-opt no-new-privileges:true -e OWNER_EMAIL=owner@example.com "$IMAGE@$DIGEST"
+          for _ in $(seq 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' it)" = healthy ] && exit 0
+            sleep 1
+          done
+          docker logs it; echo "::error::The image did not become healthy"; exit 1
+      - name: Keep the digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: mkdir digests && touch "digests/${DIGEST#sha256:}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.arch }}
+          path: digests
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Tags
+    needs: [notes, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+      id-token: write # signs the provenance
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*
+          path: digests
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # v1.2.3 becomes 1.2.3, 1.2, 1 and latest. v0.1.0 gets no plain 0, because 0.x versions may differ in how they are set up. v1.2.3-rc.1 only becomes 1.2.3-rc.1.
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        env:
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: index
+        with:
+          images: ${{ env.IMAGE }}
+          annotations: ${{ env.ABOUT }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref_name, 'v0.') }}
+      - name: One image for both, with its tags
+        id: push
+        working-directory: digests
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          ANNOTATIONS: ${{ steps.meta.outputs.annotations }}
+          VERSION: ${{ needs.notes.outputs.version }}
+        run: |
+          args=()
+          while IFS= read -r x; do if [ -n "$x" ]; then args+=(--tag "$x"); fi; done <<< "$TAGS"
+          while IFS= read -r x; do if [ -n "$x" ]; then args+=(--annotation "$x"); fi; done <<< "$ANNOTATIONS"
+          for x in *; do args+=("$IMAGE@sha256:$x"); done
+          docker buildx imagetools create "${args[@]}"
+          docker buildx imagetools inspect "$IMAGE:$VERSION"
+          digest=$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      # Check it with: gh attestation verify oci://ghcr.io/wiz1991/clotheshorse:<version> --repo Wiz1991/clotheshorse
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+
+  release:
+    name: GitHub release
+    needs: [notes, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notes
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.notes.outputs.version }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          else
+            pre=(); [[ $VERSION != *-* ]] || pre=(--prerelease --latest=false)
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Clotheshorse $VERSION" --notes-file notes.md "${pre[@]}"
+          fi
