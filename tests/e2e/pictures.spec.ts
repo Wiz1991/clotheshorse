@@ -1,0 +1,21 @@
+import { file, form, garment, person } from './pictures.ts';
+import { button, expect, open, test, W } from './test.ts';
+
+test.describe('with a picture service', () => {
+  test.use({ keys: true, heavy: true });
+  test('a flat lay is offered beside the real photo and only replaces it when chosen', async ({ page, horse }) => {
+    test.setTimeout(150_000); const m = await horse.call('POST', '/api/media', await form(garment(), { kind: 'front' })); await horse.call('PATCH', '/api/items/s4', { photos: { front: m.data.id }, hex: '#2f5a86' });
+    await open(page, 'item-s4'); await button(page, W.flat.make).click(); const f = await horse.until(s => s.flatlays.find(f => f.itemId === 's4' && f.state !== 'working'), 120_000); expect(f.error, 'it worked').toBeFalsy(); expect(f.candidates.length).toBeGreaterThan(0);
+    expect((await horse.state()).items.find(i => i.id === 's4')!.photos.flat, 'not before it is chosen').toBeFalsy(); const box = page.getByRole('region', { name: W.flat.choose }), ready = page.getByRole('button', { name: W.flat.open, exact: true }); await expect(box.or(ready)).toBeVisible(); if (await ready.isVisible()) await ready.click(); /* on a phone it opens from a line under the picture */ await expect(box).toContainText(W.flat.made); await expect(box.getByAltText(W.flat.photo, { exact: true })).toBeVisible();
+    await box.getByRole('button', { name: W.flat.use, exact: true }).first().click(); await horse.until(s => s.items.find(i => i.id === 's4')!.photos.flat); await expect(page.locator('main#view')).toContainText(W.flat.made); const i = (await horse.state()).items.find(i => i.id === 's4')!; expect(i.photos.front, 'the original stays').toBe(m.data.id);
+  });
+  test('see an outfit on me, with the calculated fit beside it', async ({ page, horse }) => {
+    test.setTimeout(150_000); const T = W.tryOn, m = await horse.call('POST', '/api/media', await form(garment(), { kind: 'front' })); for (const i of (await horse.state()).items) await horse.call('PATCH', '/api/items/' + i.id, { photos: { front: m.data.id } }); // a drawing is not enough to try on
+    await open(page, 'fit'); await page.getByRole('tab', { name: T.tab }).click(); const go = page.getByRole('button', { name: T.go, exact: true }); await expect(go).toBeDisabled();
+    await page.getByLabel(T.front).setInputFiles(await file('me', person())); const ask = page.getByRole('dialog'); await expect(ask).toContainText('I am an adult'); expect((await horse.state()).settings.adultConfirmed, 'nobody says it for them').toBeFalsy(); await ask.getByRole('button', { name: W.confirm, exact: true }).click(); await horse.until(s => s.settings.adultConfirmed && s.bodyPhotos.length); /* the photo was kept and went on by itself */ await expect(go).toBeEnabled(); await go.click();
+    const t = await horse.until(s => s.tryons.find(t => t.state !== 'working'), 120_000); expect(t.error, 'it worked').toBeFalsy(); const pic = page.getByAltText(T.on); await expect(pic).toBeVisible(); expect(await pic.evaluate((e: HTMLImageElement) => e.decode().then(() => e.naturalWidth))).toBeGreaterThan(200);
+    await expect(page.locator('main#view')).toContainText(T.made); await expect(page.getByRole('list', { name: T.fit }).getByRole('listitem').first()).toBeVisible(); await page.getByRole('button', { name: T.keep, exact: true }).click(); await horse.until(s => s.tryons[0].keep); await expect(page.getByRole('button', { name: T.kept, exact: true })).toBeVisible();
+  });
+});
+
+test('without a service for pictures the tools are not offered, and one line says why', async ({ page }) => { await open(page, 'fit'); await page.getByRole('tab', { name: W.tryOn.tab }).click(); await expect(page.getByText(W.shop.notHere)).toBeVisible(); await expect(page.getByRole('button', { name: W.tryOn.go, exact: true })).toHaveCount(0); });
