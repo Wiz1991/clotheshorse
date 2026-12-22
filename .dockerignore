@@ -1,0 +1,16 @@
+# Only what the image needs goes to the builder. Secrets, data and local installs never do.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!vite.config.ts
+!LICENSE
+!server
+!shared
+!web
+!scripts
+scripts/*.sh
+**/.DS_Store
+**/*.log
+**/.env*
+**/node_modules

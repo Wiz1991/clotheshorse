@@ -1,0 +1,39 @@
+# Clotheshorse. This file is all you need.
+#   Start:   docker compose up -d
+#   Update:  docker compose pull && docker compose up -d
+#   Build it yourself, in a copy of the repository:  docker compose up -d --build
+# Settings go in a file called .env next to this one. One line is enough to sign in: OWNER_EMAIL=you@example.com. The others are in .env.example.
+name: clotheshorse
+services:
+  clotheshorse:
+    image: ${CLOTHESHORSE_IMAGE:-ghcr.io/wiz1991/clotheshorse:latest}
+    build: # only used with --build, or when the image cannot be fetched
+      context: .
+      args:
+        VERSION: ${CLOTHESHORSE_VERSION:-0.1.0}
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${CLOTHESHORSE_BIND:-0.0.0.0}:${CLOTHESHORSE_PORT:-8080}:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TZ: ${TZ:-Europe/London}
+    volumes:
+      - data:/data
+    # Nothing outside /data and /tmp can be written, and the process has no special rights.
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # A ceiling, not a reservation. Cutting out a background is what needs the most.
+    mem_limit: ${CLOTHESHORSE_MEMORY:-3g}
+    pids_limit: 256
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+volumes:
+  data:

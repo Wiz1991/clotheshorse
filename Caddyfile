@@ -1,0 +1,7 @@
+{$CLOTHESHORSE_DOMAIN} {
+	# Clotheshorse sets its own upload limits, compresses its own answers and sends live updates as a stream, so pass everything through untouched.
+	reverse_proxy clotheshorse:8080 {
+		flush_interval -1
+		stream_close_delay 5s
+	}
+}
