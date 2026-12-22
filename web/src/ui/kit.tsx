@@ -1,6 +1,6 @@
 // Shared building blocks. Use these before inventing new ones.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeftRight, Barcode, Bell, Calendar, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Cloud, CloudRain, Dock, Droplets, Ellipsis, Eye, EyeOff, Hand, Heart, PersonStanding, House, Layers, Link2, LoaderCircle, LogOut, Mail, Minus, Pencil, Plus, ReceiptText, Repeat, Ruler, Search, Settings, Share, Shirt, ShoppingBag, ShoppingBasket, Shuffle, SlidersHorizontal, Sofa, SquarePlus, Sun, Tablet, Tag, TextAlignStart, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, WashingMachine, Wind, X, Image as Photo, SwitchCamera, Volume2, VolumeX, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, Barcode, Bell, Calendar, CalendarPlus, Camera, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, Cloud, CloudRain, Dock, Download, Droplets, Ellipsis, Eye, EyeOff, Hand, Heart, PersonStanding, House, Layers, Link2, LoaderCircle, LogOut, Luggage, Mail, Minus, Pencil, Plus, ReceiptText, RefreshCw, Repeat, Ruler, Search, Settings, Share, Shirt, ShoppingBag, ShoppingBasket, Shuffle, SlidersHorizontal, Sofa, Sparkles, SquarePlus, Sun, Tablet, Tag, TextAlignStart, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Upload, WashingMachine, Wind, X, Image as Photo, SwitchCamera, Volume2, VolumeX, type LucideIcon } from 'lucide-react';
 import { Button } from './shadcn/button.tsx';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './shadcn/dialog.tsx';
 import { Switch } from './shadcn/switch.tsx';
@@ -33,6 +33,7 @@ export function Flag({ item }: { item: Item }) { const k = where(item).k, t = k 
 const ICONS = {
   today: House, wardrobe: Shirt, laundry: WashingMachine, plan: Calendar, shop: ShoppingBag, fit: Ruler, ok: Check, bad: X, warn: TriangleAlert, camera: Camera, code: Barcode, mail: Mail, receipt: ReceiptText, link: Link2, gear: Settings, close: X, plus: Plus, minus: Minus, out: LogOut, tag: Tag, search: Search, back: ChevronLeft, next: ChevronRight,
   tablet: Tablet, sliders: SlidersHorizontal, bell: Bell, sun: Sun, rain: CloudRain, cloud: Cloud, swap: ArrowLeftRight, shuffle: Shuffle, trash: Trash2, edit: Pencil, home: Sofa, up: ThumbsUp, down: ThumbsDown, again: Repeat, worn: Layers, basket: ShoppingBasket, washing: WashingMachine, soap: Droplets, dry: Wind, hand: Hand, more: Ellipsis, eye: Eye, hide: EyeOff, chevron: ChevronDown, heart: Heart, person: PersonStanding, photo: Photo, flip: SwitchCamera, sound: Volume2, mute: VolumeX, share: Share, addhome: SquarePlus, dock: Dock, pagemenu: TextAlignStart,
+  house: House, refresh: RefreshCw, clean: Sparkles, addplan: CalendarPlus, luggage: Luggage, all: CheckCheck, download: Download, upload: Upload,
 } satisfies Record<string, LucideIcon>;
 export type IconName = keyof typeof ICONS;
 export const Icon = ({ k, size = 20, stroke }: { k: IconName; size?: number; stroke?: string }) => { const I = ICONS[k]; return <I size={size} strokeWidth={1.5} color={stroke ?? 'currentColor'} aria-hidden="true" className="shrink-0" />; };

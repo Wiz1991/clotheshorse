@@ -42,7 +42,7 @@ export function Shop({ id }: { id: string }) {
       <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className={DOTS} aria-label="More" title="More"><Icon k="more" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => setOpen('prefs')}>Budget and shops</DropdownMenuItem>{!few && <DropdownMenuItem onSelect={() => setOpen('again')}>Replacements</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu></div></div>
     <Tabs value={tab} onValueChange={setTab} className="gap-0">
       <TabBar tabs={[['you', 'For you'], ['saved', 'Saved', saved.length]]} />
-      <TabsContent value="you">{mine.length > 0 ? <><Hint s={s} />{grid(mine)}</> : !finds ? <Empty title={NOT_HERE} /> : few ? <Empty title="Too few clothes"><Button asChild><a href="#add">Add clothes</a></Button></Empty>
+      <TabsContent value="you">{mine.length > 0 ? <><Hint s={s} />{grid(mine)}</> : !finds ? <Empty title={NOT_HERE} /> : few ? <Empty title="Too few clothes"><Button asChild><a href="#add"><Icon k="plus" />Add clothes</a></Button></Empty>
         : <><Hint s={s} />{waiting ? <div className="py-20 text-center"><Spinner label="Finding clothes" /></div> : <Empty title={told ? 'Nothing found' : 'No finds'}>{search}</Empty>}</>}</TabsContent>
       <TabsContent value="saved">{saved.length ? grid(saved) : <Empty title="Nothing saved"><Button variant="outline" onClick={() => setTab('you')}>For you</Button></Empty>}</TabsContent>
     </Tabs>

@@ -27,6 +27,8 @@ export const tone = (red: boolean) => 'block text-[13px] ' + (red ? 'text-destru
 export const washBy = (i: Item, by: number) => `${{ clean: 'Dry clean', wipe: 'Wipe clean' }[loadOf(i) as 'clean'] ?? 'Wash'} by ${soon(by)}`;
 /** Short words for whether a piece can be worn at a time. Empty when it simply can. */
 export const availWords = (a: Avail, i: Item) => a.k === 'wash' ? washBy(i, a.by!) : a.k === 'no' ? a.from ? 'Not ready' : 'Away' : a.from ? dryClean(i) ? `Back ${dayName(a.from)}` : `Dry ${dryWhen(a.from)}` : '';
+/** The picture that goes with it. */
+export const startIcon = (k: LoadKey) => k === 'clean' || k === 'wipe' ? 'ok' as const : 'washing' as const;
 export const startWord = (k: LoadKey) => k === 'clean' ? 'Dropped off' : k === 'wipe' ? 'Done' : 'Start wash';
 export const startToast = (k: LoadKey) => k === 'clean' ? 'At the cleaner' : k === 'wipe' ? 'Clean' : 'Washing';
 
@@ -54,7 +56,7 @@ export function LoadRow({ w, by, why, open, start }: { w: Wash; by?: number; why
   return <li className={LOAD}>
     {open ? <button type="button" className="group flex min-h-11 flex-col justify-center text-left max-sm:col-span-2" onClick={open}>{text}</button> : <div className="max-sm:col-span-2">{text}</div>}
     <Strip items={w.items} big className={LOAD_PICS} />
-    {start && <Button variant="outline" size="sm" aria-label={`${startWord(w.k)}, ${w.name}`} onClick={start}>{startWord(w.k)}</Button>}</li>;
+    {start && <Button variant="outline" size="sm" aria-label={`${startWord(w.k)}, ${w.name}`} onClick={start}><Icon k={startIcon(w.k)} />{startWord(w.k)}</Button>}</li>;
 }
 export const LOAD_PICS = 'max-sm:[&>span]:h-14 max-sm:[&>span]:w-11';
 /** Words, pictures, button. On a phone the words get the whole width and the button stands beside the pictures. */

@@ -7,7 +7,7 @@ import { useApp } from '../lib/store.tsx';
 import { soon } from '../lib/words.ts';
 import { Sign } from './CareLabel.tsx';
 import { Icon, Pic, Sheet, type IconName } from './kit.tsx';
-import { Deadline, FOOT, Strip, TICK, dueSoon, startWord, tight, timeValue, tone } from './PlanBits.tsx';
+import { Deadline, FOOT, Strip, TICK, dueSoon, startIcon, startWord, tight, timeValue, tone } from './PlanBits.tsx';
 import { startLoad, type Due } from './suggest.ts';
 import { Button } from './shadcn/button.tsx';
 import { Checkbox } from './shadcn/checkbox.tsx';
@@ -79,7 +79,7 @@ export function LoadSheet({ load, due, more = [], line, big, close }: { load: Wa
     </div>
     <div className={FOOT + ' flex-wrap'}>{!big && <div className="flex items-center gap-2"><Select value={ago} onValueChange={setAgo}><SelectTrigger aria-label="Started" className="h-11! pointer-fine:h-10!"><SelectValue /></SelectTrigger><SelectContent>{[['0', 'Now'], ['30', '30 min ago'], ['60', '1 h ago'], ['120', '2 h ago'], ['240', '4 h ago'], ['at', 'Set time']].map(([v, t]) => <SelectItem key={v} value={v}>{t}</SelectItem>)}</SelectContent></Select>
       {ago === 'at' && <Input type="time" aria-label="Start time" className="h-11! w-28 pointer-fine:h-10!" value={clock} onChange={e => setClock(e.target.value)} />}</div>}
-      <p className={(big ? 'text-base' : 'text-right text-[13px]') + ' min-w-20 flex-1 text-muted-foreground'}>{into.length > 0 && w.k !== 'wipe' && dry}</p><Button size={big ? 'lg' : 'default'} className={big ? 'h-14! px-6 text-base' : ''} disabled={!into.length || busy} onClick={go}>{startWord(w.k)}</Button></div></Sheet>;
+      <p className={(big ? 'text-base' : 'text-right text-[13px]') + ' min-w-20 flex-1 text-muted-foreground'}>{into.length > 0 && w.k !== 'wipe' && dry}</p><Button size={big ? 'lg' : 'default'} className={big ? 'h-14! px-6 text-base' : ''} disabled={!into.length || busy} onClick={go}><Icon k={startIcon(w.k)} />{startWord(w.k)}</Button></div></Sheet>;
 }
 /** How a single piece is washed on this machine, for its own page. */
 export function OwnWash({ i }: { i: Item }) { const { s } = useApp(), w = s.machine?.programmes.length ? washes([i], s.machine, s.settings)[0] : null, dry = w ? dryOf(w).join(' · ') : ''; return w && (w.set || w.none) ? <p className="flex items-center gap-3 text-sm"><span className="grid w-7 place-items-center"><Icon k="washing" size={20} /></span><span>{w.none ? w.none : settingText(w)}{w.set && w.tumble.length > 0 && <span className="block text-muted-foreground">{dry}</span>}</span></p> : null; }

@@ -48,7 +48,7 @@ export function App() {
   // a page keeps things of its person in memory, so it starts afresh when they are out or somebody else is in. Only a tablet on the wall changes places without a reload, which would end its full screen
   useEffect(() => { check(); const out = () => location.reload(), other = async (e: Event) => { const n = (e as CustomEvent<{ role: string; who: string }>).detail; if (n.role !== 'tablet') return out(); await turn(n.who); setWall(v => v + 1); }; addEventListener('clotheshorse:signed-out', out); addEventListener('clotheshorse:who', other); return () => { removeEventListener('clotheshorse:signed-out', out); removeEventListener('clotheshorse:who', other); }; }, []);
   useEffect(() => { if (err) { const t = setInterval(check, 5000); return () => clearInterval(t); } }, [err]); // a tablet on the wall has nobody to press Try again
-  if (err) return <div className="grid min-h-[60vh] place-content-center justify-items-center gap-4 p-6 text-center"><p>{err}</p><Button variant="outline" onClick={check}>Try again</Button></div>;
+  if (err) return <div className="grid min-h-[60vh] place-content-center justify-items-center gap-4 p-6 text-center"><p>{err}</p><Button variant="outline" onClick={check}><Icon k="refresh" />Try again</Button></div>;
   if (!ses) return <Wait />;
   if (!ses.role) return <Login google={ses.google} owner={ses.owner} done={check} />;
   return <AppProvider key={wall} loading={<Wait />}><Shell /></AppProvider>;

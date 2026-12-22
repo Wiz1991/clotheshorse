@@ -33,24 +33,24 @@ export function StyleTabs({ l, at, now, pick, big }: { l: Tab[]; at: string; now
 }
 
 export const GRID = 'grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-4 lg:grid-cols-6';
-const Bar = ({ children }: { children: ReactNode }) => <div className="mb-4 grid grid-flow-col auto-cols-fr gap-2 sm:flex sm:justify-end">{children}</div>;
+const Bar = ({ children }: { children: ReactNode }) => <div className="mb-4 grid grid-flow-col auto-cols-fr gap-2 max-[359px]:[&_svg]:hidden sm:flex sm:justify-end">{children}</div>;
 const Say = ({ text, children }: { text: string; children?: ReactNode }) => <div className="flex min-h-20 flex-wrap items-center justify-between gap-4 border-y py-5"><p className="text-sm">{text}</p>{children}</div>;
 /** The clothes for at home. They stay on until somebody changes them; what goes in the laundry makes room for a clean one. */
 export function HomeStage({ out }: { /** somebody is outside and looks what waits at home */ out?: () => void }) {
   const { s, act } = useApp(), { on, items } = atHome(s), [open, setOpen] = useState<Item | 'add' | 'all' | null>(null), close = () => setOpen(null);
-  return <>{out && <Bar><Button onClick={out}>Back home</Button></Bar>}
+  return <>{out && <Bar><Button onClick={out}><Icon k="house" />Back home</Button></Bar>}
     {items.length ? <div className={GRID}>{items.map(i => { const off = !out && (!on?.ids.includes(i.id) || !!on.did[i.id]); return <Box key={i.id} i={i} faded={off} line={off ? stateText(i, s) : i.colour} corner={<Swap i={i} open={() => setOpen(i)} />}>
       {!off && !out && <Button variant="outline" size="sm" className="w-full gap-1.5 px-1 font-normal" aria-label={`${i.name}: laundry`} onClick={() => act('POST', '/api/piece', { id: i.id, to: 'basket', outing: on!.id }, 'In laundry')}><Icon k="basket" size={16} />Laundry</Button>}</Box>; })}
       <button type="button" onClick={() => setOpen('add')} className="group self-start text-left text-sm text-muted-foreground hover:text-foreground"><span className="mb-2.5 grid aspect-[4/5] place-items-center rounded-md border border-dashed group-hover:border-foreground"><Icon k="plus" size={24} /></span>Add</button></div>
-      : <Say text="What do you wear at home?"><Button size="sm" onClick={() => setOpen('all')}>Choose</Button></Say>}
+      : <Say text="What do you wear at home?"><Button size="sm" onClick={() => setOpen('all')}><Icon k="wardrobe" />Choose</Button></Say>}
     {open === 'all' ? <HomeSheet close={close} /> : open && <HomePick now={open === 'add' ? undefined : open} close={close} />}</>;
 }
 /** An outfit for the style or the plan that was picked. */
 export function OutfitStage({ g, wear }: { g: G; wear: (ids: string[]) => void }) {
   const { s, say } = useApp(), [open, setOpen] = useState<Slot | null>(null), o = g.o;
-  if (!o) { const none = whyNothing(s, g, t => dryWhen(t, s.now)); return <Say text={none.title}>{none.start?.length ? <Button asChild size="sm"><a href="#laundry">Laundry</a></Button> : none.link && <Button asChild variant="outline" size="sm"><a href={none.link[0]}>{none.link[1]}</a></Button>}</Say>; }
+  if (!o) { const none = whyNothing(s, g, t => dryWhen(t, s.now)); return <Say text={none.title}>{none.start?.length ? <Button asChild size="sm"><a href="#laundry"><Icon k="basket" />Laundry</a></Button> : none.link && <Button asChild variant="outline" size="sm"><a href={none.link[0]}>{none.link[1]}</a></Button>}</Say>; }
   const tips = [forYou(o, g.ctx), styling(o, g.ctx)[0]].filter(Boolean);
-  return <div role="region" aria-label={outfitName(o)}><Bar><Button variant="outline" onClick={() => { const none = another(g); if (none) say(none); }}>Different outfit</Button><Button onClick={() => wear(pieces(o).map(i => i.id))}>Wear this</Button></Bar>
+  return <div role="region" aria-label={outfitName(o)}><Bar><Button variant="outline" onClick={() => { const none = another(g); if (none) say(none); }}><Icon k="refresh" />Different outfit</Button><Button onClick={() => wear(pieces(o).map(i => i.id))}><Icon k="wardrobe" />Wear this</Button></Bar>
     <div className={GRID}>{pieces(o).map(i => <Box key={i.id} i={i} corner={<Swap i={i} open={() => setOpen(slot(i))} />} />)}</div>
     {tips.length > 0 && <div className="mt-4 grid gap-1 text-sm text-muted-foreground">{tips.map(t => <p key={t}>{t}</p>)}</div>}
     {open && <SwapSheet k={open} o={o} ctx={g.ctx} items={g.items} kept={g.kept} close={() => setOpen(null)} set={x => swap(g, open, x)} />}</div>;

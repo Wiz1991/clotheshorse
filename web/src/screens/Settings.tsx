@@ -100,12 +100,12 @@ export function SettingsScreen({ id }: { id: string }) {
       {s.tablets.map(x => <Row key={x.id} title={x.name} note={x.seen ? s.now - x.seen < 15 * 6e4 ? 'Online' : `Last seen ${date(x.seen)} ${time(x.seen)}` : 'Never used'}><Small name={`Remove ${x.name}`} onClick={() => act('DELETE', '/api/tablets/' + x.id, undefined, 'Tablet removed')}>Remove</Small></Row>)}
     </Rows>,
     <Rows>
-      <Row title="Backup" note={`${n(s.items.length, 'item')}${sys?.pictures.n ? `, ${n(sys.pictures.n, 'picture')}, ${size(sys.pictures.bytes)}` : ''}`}><Button asChild variant="outline" size="sm"><a href="/api/export" download aria-label="Download backup">Download</a></Button></Row>
-      <Row title="Restore" note="Replaces everything here"><Small name="Restore backup" onClick={() => setOpen('restore')}>Restore</Small></Row>
+      <Row title="Backup" note={`${n(s.items.length, 'item')}${sys?.pictures.n ? `, ${n(sys.pictures.n, 'picture')}, ${size(sys.pictures.bytes)}` : ''}`}><Button asChild variant="outline" size="sm"><a href="/api/export" download aria-label="Download backup"><Icon k="download" />Download</a></Button></Row>
+      <Row title="Restore" note="Replaces everything here"><Small name="Restore backup" onClick={() => setOpen('restore')}><Icon k="upload" />Restore</Small></Row>
       <Row title="Sample wardrobe" note={samples ? n(samples, 'item') : undefined}>{samples ? <Small name="Remove sample wardrobe" onClick={() => act('DELETE', '/api/sample', undefined, 'Sample removed')}>Remove</Small> : <Small name="Add sample wardrobe" onClick={() => act('POST', '/api/sample', undefined, 'Sample added')}>Add</Small>}</Row>
     </Rows>,
     <Rows>
-      <Row title={s.me?.email ?? 'Signed in'} note={sys?.version && `Version ${sys.version}`}><Small onClick={out}>Sign out</Small></Row>
+      <Row title={s.me?.email ?? 'Signed in'} note={sys?.version && `Version ${sys.version}`}><Small onClick={out}><Icon k="out" />Sign out</Small></Row>
       <InstallApp />
     </Rows>,
   ];

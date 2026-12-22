@@ -54,7 +54,7 @@ function Failed({ d, i, x, again, busy }: { d: Draft; i: Partial<Item>; x: D; ag
   const read = () => x.act('POST', '/api/lookup', { text: t.trim(), draft: d.id });
   return <div className="grid gap-3 rounded-md border p-3 text-sm"><p className="flex gap-2" role="alert"><span className="mt-0.5"><StateIcon k="bad" /></span>{d.error ?? 'Could not be read'}</p>
     {web && <Textarea aria-label="Page text or link" placeholder="Paste page text or link" rows={3} className="max-h-48 md:text-base md:pointer-fine:text-sm" value={t} onChange={e => setT(e.target.value)} />}
-    <div className="flex flex-wrap gap-2">{web && <Button type="button" size="sm" variant="outline" disabled={!t.trim()} onClick={read}>Read</Button>}{page && <Button asChild size="sm" variant="outline"><a href={page} target="_blank" rel="noopener noreferrer">Open page</a></Button>}{retry && <Button type="button" size="sm" variant="outline" disabled={busy} onClick={again}>Try again</Button>}</div></div>;
+    <div className="flex flex-wrap gap-2">{web && <Button type="button" size="sm" variant="outline" disabled={!t.trim()} onClick={read}>Read</Button>}{page && <Button asChild size="sm" variant="outline"><a href={page} target="_blank" rel="noopener noreferrer">Open page</a></Button>}{retry && <Button type="button" size="sm" variant="outline" disabled={busy} onClick={again}><Icon k="refresh" />Try again</Button>}</div></div>;
 }
 
 const WHICH: Record<Either['k'], string> = { comp: 'Which material?', care: 'Which wash?', size: 'Which size?', code: 'Which number?', brand: 'Which brand?' };

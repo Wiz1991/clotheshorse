@@ -34,7 +34,7 @@ export function Laundry({ id }: { id: string }) {
   const load = open && 'load' in open ? loads.find(l => l.w.id === open.load)?.w : undefined, run = open && 'run' in open ? runs.find(r => r.id === open.run) : undefined;
   const boxes = (l: Item[]) => <Boxes row five first={!all}>{l.map(i => <Box key={i.id} i={i} row line={kept.has(i.id) ? needed(i) : i.colour}><Controls i={i} only={dryClean(i) ? ['basket'] : ['basket', 'washing']} /></Box>)}</Boxes>;
 
-  if (!s.items.length) return <Page><div className="flex min-h-11 items-center"><h1 className="text-2xl font-medium">Laundry</h1></div><Empty title="No clothes yet"><Button asChild><a href="#add">Add clothes</a></Button></Empty></Page>;
+  if (!s.items.length) return <Page><div className="flex min-h-11 items-center"><h1 className="text-2xl font-medium">Laundry</h1></div><Empty title="No clothes yet"><Button asChild><a href="#add"><Icon k="plus" />Add clothes</a></Button></Empty></Page>;
   return <Page>
     <div className="mb-4 flex min-h-11 items-center justify-between gap-3"><div className="flex min-w-0 flex-wrap items-baseline gap-x-3"><h1 className="text-2xl font-medium">Laundry</h1>{(basket.length > 0 || washDay) && <p className="text-sm text-muted-foreground">{[basket.length || '', washDay && 'Wash day'].filter(Boolean).join(' · ')}</p>}</div>
       <div className="flex shrink-0 items-center gap-1"><Button variant="outline" size="sm" aria-label="Add clothes" onClick={() => setAdding(true)}><Icon k="plus" size={16} />Add</Button><Button variant="ghost" size="icon" className="-mr-2.5" aria-label="Laundry settings" title="Laundry settings" onClick={() => setSetup({ k: 'settings' })}><Icon k="sliders" /></Button></div></div>
@@ -60,7 +60,7 @@ const clean = (act: ReturnType<typeof useApp>['act'], items: Item[]) => act('POS
 function Running({ run: { items, w, name, k }, now, open }: { run: Run; now: number; open: () => void }) {
   const { s, act } = useApp(), dry = dryOf(w, k === 'drying');
   return <li className={LOAD}><button type="button" className="group flex min-h-11 flex-col justify-center text-left max-sm:col-span-2" onClick={open}><span className="flex items-center gap-1 text-sm font-medium underline-offset-4 group-hover:underline">{name}<Icon k="next" size={16} /></span><span className="block text-sm">{times(items, now, s.settings, w.k === 'clean').text}</span>{dry.length > 0 && <span className="flex flex-wrap gap-x-3 text-[13px] text-muted-foreground">{dry.map(t => <span key={t}>{t}</span>)}</span>}</button>
-    <Strip items={items} big className={LOAD_PICS} /><Button variant="outline" size="sm" aria-label={`Clean, ${name}`} onClick={() => clean(act, items)}>Clean</Button></li>;
+    <Strip items={items} big className={LOAD_PICS} /><Button variant="outline" size="sm" aria-label={`Clean, ${name}`} onClick={() => clean(act, items)}><Icon k="clean" />Clean</Button></li>;
 }
 function RunSheet({ run: { items, w, name }, now, close }: { run: Run; now: number; close: () => void }) {
   const { s, act } = useApp(), st = s.settings, cleaner = w.k === 'clean', { out, last, text } = times(items, now, st, cleaner), t0 = items[0].washAt!;
@@ -69,7 +69,7 @@ function RunSheet({ run: { items, w, name }, now, close }: { run: Run; now: numb
     <Progress className="h-0.5" aria-label={out ? 'Washing' : 'Drying'} value={Math.min(100, Math.max(0, (now - t0) / Math.max(1, last - t0) * 100))} />
     <AfterWash w={w} />
     <ul className="divide-y border-y" aria-label="Pieces">{items.map(i => { const by = dryWhen(where(i, now, st).ready ?? now, now); return <Line key={i.id} i={i} note={!cleaner && by !== dryWhen(last, now) ? dryText([i], now, st) : i.colour}>{!out && <Quiet label={`${i.name} clean`} onClick={() => clean(act, [i])}>Clean</Quiet>}</Line>; })}</ul>
-    <div className={FOOT}><Button variant="outline" onClick={() => end(act('POST', '/api/laundry/basket', { ids: items.map(i => i.id), on: true }, 'In laundry'))}>Back to laundry</Button><Button onClick={() => end(clean(act, items))}>Clean</Button></div></Sheet>;
+    <div className={FOOT}><Button variant="outline" onClick={() => end(act('POST', '/api/laundry/basket', { ids: items.map(i => i.id), on: true }, 'In laundry'))}>Back to laundry</Button><Button onClick={() => end(clean(act, items))}><Icon k="clean" />Clean</Button></div></Sheet>;
 }
 /** Everything about washing that is set once: the machine, the dryer, the days. Adding a machine happens in the same place and comes back here. */
 function LaundrySettings({ edit, close }: { edit: (of: Which) => void; close: () => void }) {

@@ -84,7 +84,7 @@ export function Wardrobe({ id }: { id: string }) {
   const order = useRef(flat); order.current = flat;
   const tap = useMemo(() => (i: Item, shift: boolean) => { const from = last.current; last.current = i.id; setSel(o => { const c = new Set(o), a = order.current.findIndex(x => x.id === from), b = order.current.findIndex(x => x.id === i.id); if (shift && a >= 0) for (const x of order.current.slice(Math.min(a, b), Math.max(a, b) + 1)) c.add(x.id); else c.has(i.id) ? c.delete(i.id) : c.add(i.id); return c; }); }, []);
 
-  if (!items.length) return <Page><div className="flex min-h-11 items-center"><h1 className="text-2xl font-medium">Wardrobe</h1></div><Empty title="No clothes yet"><Button asChild><a href="#add">Add clothes</a></Button></Empty></Page>;
+  if (!items.length) return <Page><div className="flex min-h-11 items-center"><h1 className="text-2xl font-medium">Wardrobe</h1></div><Empty title="No clothes yet"><Button asChild><a href="#add"><Icon k="plus" />Add clothes</a></Button></Empty></Page>;
 
   const chosen = items.filter(i => sel.has(i.id)), ids = chosen.map(i => i.id), count = ids.length, filtered = v.show.length || v.colours.length || v.cat || q, clear = () => setV({ ...FRESH, sort: v.sort });
   const run = async (p: Promise<unknown>) => { if (await p) stop(); }, all = (f: (i: Item) => boolean) => count > 0 && chosen.every(f);
