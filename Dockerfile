@@ -1,8 +1,8 @@
 # Clotheshorse. One process, one image, any 64-bit Linux server (amd64 or arm64).
 #   docker compose up -d --build
 # The version of Node stands here twice and nowhere else: once for the CPU the image is for, once for the machine that builds it.
-FROM node:24-bookworm-slim AS target
-FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS builder
+FROM node:26-bookworm-slim AS target
+FROM --platform=$BUILDPLATFORM node:26-bookworm-slim AS builder
 
 # 1. The web app. Its output is the same for every CPU, so it always builds on the machine's own platform.
 FROM builder AS web
