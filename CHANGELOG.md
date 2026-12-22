@@ -2,6 +2,12 @@
 
 What changed in each version, for people who use Dresser or run it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a new minor version may change how something is set up. That is then said here.
 
+## [0.1.1] - 2026-12-22
+
+### Fixed
+
+- The sign-in link from the server names the port in `DRESSER_PORT`. It always said 8080. Fetch `compose.yaml` again if you set that variable outside `.env`.
+
 ## [0.1.0] - 2026-12-22
 
 The first public version.
@@ -26,4 +32,5 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.1.1]: https://github.com/Wiz1991/dresser/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Wiz1991/dresser/releases/tag/v0.1.0

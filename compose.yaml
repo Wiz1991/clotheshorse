@@ -10,7 +10,7 @@ services:
     build: # only used with --build, or when the image cannot be fetched
       context: .
       args:
-        VERSION: ${DRESSER_VERSION:-0.1.0}
+        VERSION: ${DRESSER_VERSION:-0.1.1}
     restart: unless-stopped
     init: true
     ports:
@@ -20,6 +20,7 @@ services:
         required: false
     environment:
       TZ: ${TZ:-Europe/London}
+      DRESSER_PORT: ${DRESSER_PORT:-8080} # for the address in the sign-in link
     volumes:
       - data:/data
     # Nothing outside /data and /tmp can be written, and the process has no special rights.

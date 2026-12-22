@@ -21,6 +21,12 @@ test('tells Docker it is healthy, runs without rights, and writes only to its ow
   const history = await docker('history', '--no-trunc', '--format', '{{.CreatedBy}}', process.env.DRESSER_IMAGE ?? 'dresser:dev'); expect(history).not.toMatch(/sk-ant|password|secret|api[_-]?key/i);
 });
 
+test('the sign-in link names the port outside the container, and signs in once', async ({ dresser }) => {
+  const at = new URL(dresser.url), out = await docker('exec', '-e', `DRESSER_PORT=${at.port}`, dresser.name, 'node', 'server/sign-in.ts'), link = /https?:\S+/.exec(out)![0]; expect(new URL(link).port).toBe(at.port);
+  const go = () => fetch(link.replace('localhost', at.hostname), { redirect: 'manual' }), first = await go(), cookie = first.headers.getSetCookie().map(c => c.split(';')[0]).join('; '); expect(cookie).toContain('session_token'); expect((await get(dresser, '/api/state', { cookie })).status).toBe(200);
+  expect((await go()).headers.getSetCookie().join(), 'a second time').not.toContain('session_token=');
+});
+
 test('stops quickly and cleanly while a browser is connected', async ({ dresser }) => {
   const c = new AbortController(), r = await fetch(dresser.url + '/api/events', { headers: { cookie: dresser.cookie }, signal: c.signal }); expect(r.headers.get('content-type')).toContain('text/event-stream'); const t = Date.now(); await dresser.stop(); expect(Date.now() - t, 'milliseconds to stop').toBeLessThan(6000);
   expect(await docker('inspect', '-f', '{{.State.ExitCode}} {{.State.OOMKilled}}', dresser.name)).toBe('0 false'); c.abort();
