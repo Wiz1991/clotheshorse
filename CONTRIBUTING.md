@@ -79,7 +79,7 @@ Never put real names, addresses, keys, order emails or photos of people into a t
 
 ## Making a release
 
-For maintainers. Put the new version in `package.json` with `npm version <version> --no-git-tag-version`, give it a section in [CHANGELOG.md](CHANGELOG.md), and push a tag such as `v0.1.0`. The workflow in `.github/workflows/release.yml` builds the image for Intel, AMD and ARM, publishes it, and makes the release from the section in the changelog. It stops when the tag, `package.json` and the changelog do not agree.
+For maintainers. Start `gh workflow run browsers.yml` and wait for it: it runs every browser test on every screen size. Then put the new version in `package.json` with `npm version <version> --no-git-tag-version`, give it a section in [CHANGELOG.md](CHANGELOG.md), and push a tag such as `v0.1.0`. The workflow in `.github/workflows/release.yml` builds the image for Intel, AMD and ARM, publishes it, and makes the release from the section in the changelog. It stops when the tag, `package.json` and the changelog do not agree.
 
 ## Licence
 
