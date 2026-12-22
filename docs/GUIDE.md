@@ -1,0 +1,192 @@
+# Using Clotheshorse
+
+This is the manual for somebody who uses the app. How to put it on a server is in [DEPLOY.md](DEPLOY.md).
+
+Clotheshorse is a young project. Version 0.1.0 is the first public one. The daily part runs without any outside account. Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have only been tested against stand-ins, not with real accounts and keys. Expect rough edges there, and keep a [backup](#backup).
+
+- [First steps](#first-steps)
+- [Every day](#every-day)
+- [Washing](#washing)
+- [Plans and trips](#plans-and-trips)
+- [The assistant](#the-assistant)
+- [What works without AI](#what-works-without-ai)
+- [What AI adds](#what-ai-adds)
+- [The tablet](#the-tablet)
+- [Backup](#backup)
+- [Problems and answers](#problems-and-answers)
+
+## First steps
+
+1. **The first screens** ask for photos of you, your sizes, your town and your first clothes. You can skip any of them. The weather needs the town.
+2. **Add clothes.** Press the plus at the top. You can take photos, scan a barcode, paste a link to a shop, add a receipt or read your order emails. Order emails need [Google sign-in](DEPLOY.md#google-sign-in-and-gmail) on the server. What was found waits under **To review** until you save it.
+3. **Or look around first.** The sample wardrobe has made-up clothes and an example washer-dryer. Add and remove it in Settings, Data.
+4. **Install it.** Settings, Account, **Install app**. On the iPhone, open the page in Safari for that, then Share, Add to Home Screen. Open it from there and switch on alerts: Settings, Alerts, **This device**. Both need [HTTPS](DEPLOY.md#why-https).
+5. **Add your washing machine.** Laundry, **Laundry settings**, **Washing machine**. Take a photo of the plate inside the door or type the model. The tumble dryer and your wash days are in the same place.
+
+Somebody else at home can have a wardrobe of their own on the same server. [Several people](DEPLOY.md#several-people) says how to let them in.
+
+Socks and underwear are not kept in Clotheshorse. The packing list of a trip has one line that says how many to take, and that is all.
+
+## Every day
+
+**Today** has one row of icons and one place below it. The icons are **Home**, up to two plans of today, and the five styles: **Casual**, **Street**, **Smart casual**, **Smart** and **Sporty**. A dot marks what you have on while you look at something else.
+
+**At home.** Clotheshorse assumes a day at home. What you wear there stays on, day after day, until you change it.
+
+- The arrows on a picture swap that piece. In the same window, **Take off** leaves it out.
+- **Add** puts one more piece on.
+- **Laundry** under a piece puts it in the laundry. A clean one of the same kind takes its place, if there is one.
+
+**Going out.** Press a style, or a plan of today. The place below shows an outfit for the weather from your own clothes. **Different outfit** shows the next one, the arrows on a picture swap one piece, and **Wear this** puts it on.
+
+**While an outfit is on,** each piece has four buttons: **Wear again**, **Worn**, **Laundry** and **Washing**. Things that go back in the wardrobe, such as coats and shoes, only have **Wear again** and **Wardrobe**. Tap them when you change, or press **Back home**. Your home clothes are then on again, and Clotheshorse puts away what you did not tap, by the kind of piece:
+
+| Kind | Goes to |
+|---|---|
+| T-shirts, shirts, polo shirts, sportswear | the laundry |
+| Jeans, trousers, jumpers, hoodies | **Worn**: not fresh, but fine to wear again |
+| Coats, jackets, leather, shoes, accessories | the wardrobe |
+
+You can set this for one piece on its own page, under **After wearing**. If you choose otherwise twice in a row, Clotheshorse remembers that for the piece.
+
+**A second outfit on the same day:** press another icon and **Wear this**. The first one stays further down until you deal with it. What you do not tap is put away at four in the morning.
+
+**The weather** is at the top of Today: the temperature, how it feels, the lowest and highest of the day, when it rains, the wind from 20 km/h, and the next hours with the chance of rain. Tap it for the coming days.
+
+**The page of a garment** shows outfits with it for each style it belongs to. They are only there to look at. You change its styles under **Edit**, **More**.
+
+**Prices** are shown in the currency you choose in Settings, General. One in another currency is converted with the daily reference rates of the European Central Bank, and the page of the garment also says what you paid.
+
+## Washing
+
+Clotheshorse sorts the laundry into loads by care label, material and colour, and keeps apart what could run, felt or tear. With your washing machine on file, each load says exactly what to select, in the order you do it: the programme by the name on your machine, temperature, spin and time, then how to dry. For example "Cottons · 30° · 1200 rpm · 2 h 20", "Then Cupboard Dry · 1 h 50", "Hang 2". Without a machine it says the same in general terms, from the labels.
+
+Open a load for every step: what goes in, what to turn inside out or put in a mesh bag, detergent and drawer, drying piece by piece, and what to iron how hot.
+
+**Dryer.** A washer-dryer and a dryer of its own both work. Only what its label allows goes in the dryer, on low heat unless the label has two dots. When the dryer holds less than the drum, Clotheshorse splits the load.
+
+**Wash days.** Choose one or more in the laundry settings, and Clotheshorse suggests the last one before you need something. When none is early enough, it says to wash today.
+
+**The manual.** The programmes come from the manual of your machine. Clotheshorse looks for it on the web by the model number, or you give it a link, the PDF, or photos of the pages. This needs an AI service. It reads the manual twice, Clotheshorse compares both readings with each other and with the page, and marks whatever it is not sure of with **Check**. You can open the page and correct any figure. Without an AI service you type the programmes in.
+
+**The care label has the last word,** so photograph the labels of anything you care about. Where labels give no number, such as for the spin speed, Clotheshorse stays on the careful side. When nothing on the machine is safe for a piece, it says so instead of guessing.
+
+## Plans and trips
+
+**Plan** lists what is coming up. Tap an event to see its outfit, shuffle it or swap a piece. **Plan something** opens the [assistant](#the-assistant), because plans are made by writing, the way you would to a friend: "Lisbon from the 3rd to the 7th, two days of hiking, one nice dinner, hand luggage only".
+
+You get a trip with an outfit for each day, the weather there and a packing list, made from what you own and what is clean by then. Go on writing to change it: "no boots", "I'll sweat a lot on day 2", "can wash on day 3". **Change** on a trip or an event does the same. On the page of the trip you tick off what is in the bag and press **Done packing**.
+
+Clotheshorse works out by itself what can be worn again: T-shirts for one day, trousers, jumpers and shoes for several, merino and sports clothes in between. After a very sweaty day everything but coat and shoes needs a wash.
+
+Events from Google Calendar get an outfit too, once you connect it in Settings, Connections. Clotheshorse only reads the calendar.
+
+## The assistant
+
+**Assistant** at the top of every page opens a sidebar: beside the page on a laptop, over the whole screen on a phone. There is one conversation for everything. On the page of a garment or a trip, "this" means that one.
+
+**Without an AI service** it goes by fixed rules, in English. It understands trips and events with places, dates, days and the usual words such as hiking, beach, wedding or hand luggage, and sentences about clothes like these:
+
+| You write | What happens |
+|---|---|
+| "I'm wearing the grey sweatpants with the rock T-shirt" | That is what you have on at home. With "to work" it is an outfit for outside |
+| "Put the black jeans in the laundry" | They are in the laundry |
+| "Wash the darks" | That load is started, and the answer says what to select on the machine |
+| "I ruined the green shirt" | It is only for at home from now on |
+| "I threw away the white T-shirt" | It is deleted |
+| "I lent the hoodie to Tom", "got the hoodie back" | It is away, and back again |
+| "The black jeans are too small", "the chinos are smart casual" | That is noted on the garment |
+| "What am I wearing?", "What is the weather?" | The answer from what Clotheshorse knows |
+| "What goes with the green linen shirt?" | An outfit for each style |
+| "I bought a navy linen shirt", or a link to a shop | It is looked up, and you check it under **Add** |
+
+When it does not understand something, it says so. When a date or a place is missing, it asks.
+
+**With an AI service** a language model answers. You write as you like and in your own language, and it can do several things in one go and change names, sizes, notes and tags. Each message costs a few cents and counts towards the monthly limit. The rules take over when the limit is reached or the model cannot use tools. When the service is away, you get a button to try again.
+
+**In both cases:** when several garments could be meant, you see their pictures, and nothing happens until you tap one. What was done stands under the answer, with **Undo** for ten minutes.
+
+**Speaking.** There is a microphone in the sidebar when Clotheshorse is opened over HTTPS and there is something that can listen: a service for [speech](#what-ai-adds) on the server, or else the browser itself. It stops after a pause, shows what it understood and sends it. With a service the recording goes there, with up to 80 names from your wardrobe and trips to listen for, and Clotheshorse does not keep it. A browser that listens by itself may send the sound to its maker.
+
+The conversation stays on your server. You clear it under **…** at the top of the sidebar.
+
+## What works without AI
+
+Everything you do daily: outfits for the weather and the style, laundry, loads, drying times, plans, trips and packing, the assistant for the usual sentences, the calendar, fit in centimetres, colours and shapes that suit you, price alerts, reminders, backup.
+
+Adding clothes also works. Photos are checked and cut out on your server, care labels and receipts are read there too, shop links give name, price, colour and cloth, and most order emails are understood. You confirm more by hand than you would with AI.
+
+## What AI adds
+
+It is set up on the server, for everybody who uses it. Nobody chooses, sees or pays for a service in the app, and what is not set up is not shown there. Whoever runs the server pays the service directly. [AI services](DEPLOY.md#ai-services) has the shortest setup.
+
+| Key on the server | Reads and advises | Flat lays and try-on | Speech | Rough cost |
+|---|---|---|---|---|
+| `OPENROUTER_API_KEY` | yes | yes | yes | What the models cost there. With the setup in [DEPLOY.md](DEPLOY.md#ai-services): reading as below, 6 to 12 cents a picture, a tenth of a cent for a minute of speech |
+| `OPENAI_API_KEY` | yes | yes | yes | Reading as below, 6 to 12 cents a picture |
+| `GEMINI_API_KEY` | yes | yes | yes | Reading as below, 4 to 6 cents a picture |
+| `ANTHROPIC_API_KEY` | yes | no | no | Up to 5 cents for each thing you add, about 40 cents once for the manual of a washing machine, usually under 15 cents for a round of advice. A search for offers can cost more, as each web search is charged on top |
+| `FAL_KEY` | no | yes | no | 3 to 8 cents a picture |
+| `FASHN_API_KEY` | no | yes | no | 8 cents a picture |
+| `AI_BASE_URL` with `AI_MODEL` | yes, without web search | with `IMAGE_PROVIDER=other` and `IMAGE_MODEL` | with `VOICE_PROVIDER=other` and `VOICE_MODEL` | Nothing at an address in your home network |
+
+The costs are estimates from the prices of the services in December 2026. OpenAI does not publish the price of one picture, so that figure is the least certain. As an example, adding 100 pieces and making a flat lay of each comes to about $10 with fal.ai or Gemini, about $15 with OpenAI and up to $20 with FASHN, once; a flat lay is often made as two pictures to choose from. After that, a few new things and a few try-ons a month stay under about $3.
+
+Clotheshorse stops using paid services when a month reaches $20, for everybody together. `CLOTHESHORSE_MONTHLY_BUDGET_USD` on the server changes that.
+
+**Reading** means: naming what is in a photo, difficult labels, receipts and order emails, the manual of your washing machine, a description of each garment, the assistant, clothes to buy that suit you, each with a link to the shop, and advice on your style.
+
+**Descriptions.** A few seconds after a garment is added, its picture goes to the service that reads, if its model can see pictures. It writes one sentence on what the garment looks like, so that the assistant finds it, and says which of the five styles it belongs to. Garments you already have get theirs too. Sportswear and things only for at home get the sentence alone. You can change both under **Edit**, **More**, and styles you chose yourself stay as they are.
+
+**Flat lays** are pictures of a garment as a shop would lay it out. Settings, General, **Flat lays** makes them for new clothes by itself.
+
+**Clothes from a shop** are shown on their own. Clotheshorse goes through all pictures of the product and takes the one of just the garment, which needs no AI. When the shop only shows it on a model, Clotheshorse cuts the photo to the garment and has a picture made of the garment alone from all the views the shop has. It compares the result with the shop's photos and keeps the shop photo when it does not match. For clothes from order emails this happens once you keep them.
+
+**Pictures made by AI** are always marked, and never replace your own photo unless you choose them.
+
+**Photos of you** go nowhere but your server or your bucket until you use them. A try-on sends your photo, and the one of your face if there is one, to the service for pictures, which is named when you confirm it. Once you have added photos, Clotheshorse also does this by itself for the clothes it finds in Shop. To stop that, open Shop, the menu, **Budget and shops**, and switch off **Show finds on me**. The service that reads gets photos of you only when you press **Find for me** or switch on **Send my photos along**.
+
+A try-on picture shows style, not fit. Whether something fits is calculated from measurements, and when those are missing Clotheshorse says it does not know.
+
+## The tablet
+
+A tablet in the bathroom or bedroom shows Today and the laundry in large, and nothing else.
+
+- **On the tablet itself:** sign in, then Settings, Tablet, **This device**.
+- **From your phone or laptop:** Settings, Tablet, **Another device**, and scan the code with the tablet. A code works for ten minutes.
+- **Several people:** hold the clock on the tablet, then **Add person**, and type the code from the other person's Settings. Their names stand at the top, and a tap changes over.
+- **To leave:** hold the clock, then **Disconnect**. You can also remove the tablet in Settings on another device.
+
+It works like Today: the same row of icons, **Wear this**, **Different outfit**, **Back home** and the arrows to swap a piece. **Laundry** opens the loads. Between 22:00 and 6:00 the screen is dark and only shows the time. Touch it to wake it.
+
+A tablet does not get prices, shops, notes, measurements or photos of you. The screen only stays on over [HTTPS](DEPLOY.md#why-https).
+
+## Backup
+
+Settings, Data, Backup, **Download** gives you one zip with all facts, a spreadsheet and all pictures. **Restore** in the same place puts it back, here or on another server, and replaces what is there. Keys and sign-ins are not in it.
+
+The server also keeps a copy of its database for each of the last seven nights. Those have no pictures, so they are no substitute. [Backups](DEPLOY.md#backups) shows how to copy everything.
+
+## Problems and answers
+
+| What you see | What to do |
+|---|---|
+| The page does not open | `docker compose ps` on the server should say "healthy". If not, `docker compose logs clotheshorse` says why. |
+| "port is already allocated" | Something else uses 8080. Set `CLOTHESHORSE_PORT=8090` in `.env`. |
+| "This address is not on the list" | You chose another Google account, or this address is not in `OWNER_EMAIL` or `ALLOWED_EMAILS` in `.env`. |
+| Google says "redirect_uri_mismatch" | The address in your browser is not the one entered at Google, or `CLOTHESHORSE_URL` is missing. See [Google sign-in and Gmail](DEPLOY.md#google-sign-in-and-gmail). |
+| Google sign-in does not work at all | `docker compose exec clotheshorse node server/sign-in.ts` prints a link that lets you in. |
+| Gmail stops after a week | The project at Google is still on "Testing". Publish it, then connect once more. |
+| "Too many tries" at sign-in | Wait five minutes. |
+| Signed out after moving to HTTPS | Sign in once more; the new address is a new site for the browser. |
+| No alerts on the iPhone | They need HTTPS, iOS 16.4 or later, and Clotheshorse opened from the home screen, not from Safari. Settings, Alerts has a test. |
+| The tablet goes dark | HTTPS again, or set the tablet's own screen lock to "Never" and keep it on power. |
+| Devices do not follow each other | The proxy in front holds back `/api/events`. See [Behind a proxy you already have](DEPLOY.md#behind-a-proxy-you-already-have). |
+| Cut-outs are rough, or the background stays | The background remover needs about 1.5 GB for a few seconds. With less, a simpler method takes over. Free some memory or raise `CLOTHESHORSE_MEMORY`, and photograph on a plain sheet in daylight. |
+| "The bucket does not answer", or pictures are missing | `docker compose exec clotheshorse node server/storage-check.ts` says why. Everything else goes on, and nothing is lost. |
+| "The bucket did not accept the key" | Copy `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` again. For an EU bucket, `S3_ENDPOINT` has `.eu.` in it. |
+| A price is not in your currency | There is no exchange rate for one of the two currencies, or the European Central Bank could not be reached. The price is shown as it was paid. |
+| There is no microphone | Open Clotheshorse over HTTPS. It also needs a service for [speech](#what-ai-adds), or a browser that can listen by itself. |
+| Reminders come at the wrong hour | Set `TZ` in `.env`, for example `TZ=Europe/Amsterdam`. |
+
+Something else? Ask in the [discussions](https://github.com/Wiz1991/clotheshorse/discussions), or look through the [issues](https://github.com/Wiz1991/clotheshorse/issues) and open a new one. Leave out names, addresses, keys and photos of yourself.

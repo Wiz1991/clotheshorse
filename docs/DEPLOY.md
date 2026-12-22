@@ -1,0 +1,425 @@
+# Putting Clotheshorse on a server
+
+You need a 64-bit Linux machine (Intel/AMD or ARM) with Docker Engine 25 or newer and Docker Compose 2.24 or newer, 2 GB of memory free, and about 2 GB of disk for the image, plus room for your pictures.
+
+```sh
+mkdir clotheshorse && cd clotheshorse
+curl -fsSLO https://raw.githubusercontent.com/Wiz1991/clotheshorse/main/compose.yaml
+echo "OWNER_EMAIL=you@example.com" > .env      # your Google address
+docker compose up -d
+docker compose exec clotheshorse node server/sign-in.ts
+```
+
+This fetches the published image, `ghcr.io/wiz1991/clotheshorse:latest`, and builds nothing. [Building it yourself](#building-it-yourself) is the other way.
+
+The last line prints a link that signs you in, once, within ten minutes. Replace `localhost` in it if you open it on another device. That is enough for a first look. Then set up [HTTPS](#why-https) and [Google sign-in](#google-sign-in-and-gmail), so that you and the others can sign in from any device. How to use the app is in [GUIDE.md](GUIDE.md).
+
+Everything else in `.env` is optional. [.env.example](../.env.example) lists all settings with a comment each. Set `TZ` if you are not in the UK, because wash times and reminders use it. After a change in `.env` run `docker compose up -d` again.
+
+**This is a young project.** Version 0.1.0 is the first public one. Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have only been tested against stand-ins, not with real accounts and keys. The steps below follow what these services document. Try each one after you set it up, keep a [backup](#backups), and [say so](https://github.com/Wiz1991/clotheshorse/issues) when something does not work.
+
+## Why HTTPS
+
+Browsers only allow these on an `https://` address (or on `localhost`):
+
+| Without HTTPS you lose | Where you notice |
+|---|---|
+| Alerts on the phone | "Start the wash by 18:00" never arrives. On an iPhone, Clotheshorse must also be on the home screen: Share, Add to Home Screen. |
+| Keeping the screen on | The tablet on the wall goes dark. You can still set the tablet itself to never sleep. |
+| Opening without a connection | Clotheshorse does not open when the server cannot be reached. |
+| Google sign-in | Google accepts plain `http` only for `localhost`. |
+| Installing | Chrome and Edge do not offer it, and Settings, Account, Install app says "Needs https on the server". |
+| Speaking to the assistant | There is no microphone. You type instead. |
+| Use location | You type your town instead. |
+
+Plain HTTP also sends your sign-in unprotected over the network. Taking pictures works either way, through the phone's own camera.
+
+**On a server the internet can reach, set `CLOTHESHORSE_BIND=127.0.0.1` before the first start**, or use the Caddy way below. Otherwise port 8080 answers the whole internet over plain HTTP, and a firewall such as ufw does not stop it: Docker opens its ports past it.
+
+Pick one of the ways below. **If only you use it, take Tailscale**: no domain, no open ports, nothing visible from the internet.
+
+## Tailscale (private, easiest)
+
+Install [Tailscale](https://tailscale.com/download) on the server, the phone, the tablet and the laptop, signed in to the same account. In the Tailscale admin page, under DNS, switch on MagicDNS and HTTPS Certificates. In `.env`:
+
+```sh
+CLOTHESHORSE_BIND=127.0.0.1
+TRUST_PROXY=1
+CLOTHESHORSE_URL=https://<server>.<your-tailnet>.ts.net
+```
+
+```sh
+docker compose up -d
+sudo tailscale serve --bg 8080
+tailscale serve status          # shows the address to open
+```
+
+Use `serve`, not `funnel`: funnel would put it on the public internet.
+
+## Your own domain, with Caddy included
+
+For a server the internet can reach on ports 80 and 443. Point the domain's DNS record at the server and fetch two more files into the same folder:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/Wiz1991/clotheshorse/main/compose.https.yaml
+curl -fsSLO https://raw.githubusercontent.com/Wiz1991/clotheshorse/main/Caddyfile
+```
+
+Then in `.env`:
+
+```sh
+CLOTHESHORSE_DOMAIN=wardrobe.example.com
+COMPOSE_FILE=compose.yaml:compose.https.yaml
+```
+
+```sh
+docker compose up -d
+```
+
+Caddy gets the certificate and renews it. Clotheshorse itself no longer has a port of its own; everything goes through Caddy. If the page does not open, `docker compose logs caddy` says why; it is nearly always DNS or a closed port 80.
+
+## Behind a proxy you already have
+
+Set these in `.env`, then add one of the snippets:
+
+```sh
+CLOTHESHORSE_BIND=127.0.0.1
+TRUST_PROXY=1
+CLOTHESHORSE_URL=https://wardrobe.example.com
+```
+
+Three things matter, whichever proxy it is:
+
+- **`TRUST_PROXY=1`** makes Clotheshorse believe the visitor's address and `https` from the proxy's headers. Without it the sign-in cookie is not marked secure, Google is given an `http` address and refuses it, and everyone shares one limit on wrong pairing codes. Set it only when a proxy is really in front: `1` trusts proxies on private addresses, or give exact addresses separated by commas.
+- **No buffering on `/api/events` and `/api/chat`.** The first keeps your devices in step, the second brings the answer of the assistant while it is being written.
+- **Room for uploads.** A picture can be 30 MB. Restoring a backup sends the whole file at once, which can be several GB.
+
+### nginx
+
+```nginx
+server {
+  listen 443 ssl;
+  http2 on;
+  server_name wardrobe.example.com;
+  # ssl_certificate and ssl_certificate_key as usual
+
+  client_max_body_size 8g;
+
+  location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Connection "";
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_buffering off;
+    proxy_request_buffering off;
+    proxy_read_timeout 1h;
+  }
+}
+```
+
+### Traefik
+
+Save as `compose.traefik.yaml`, change the domain, network and resolver to yours, and set `COMPOSE_FILE=compose.yaml:compose.traefik.yaml`. Traefik does not buffer and has no size limit of its own; if you see uploads stop after a minute, raise `respondingTimeouts.readTimeout` on the entry point.
+
+```yaml
+services:
+  clotheshorse:
+    ports: !reset []
+    networks: [proxy]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.clotheshorse.rule=Host(`wardrobe.example.com`)
+      - traefik.http.routers.clotheshorse.entrypoints=websecure
+      - traefik.http.routers.clotheshorse.tls.certresolver=letsencrypt
+      - traefik.http.services.clotheshorse.loadbalancer.server.port=8080
+networks:
+  proxy:
+    external: true
+```
+
+### Cloudflare Tunnel
+
+```yaml
+# /etc/cloudflared/config.yml
+tunnel: <tunnel id>
+credentials-file: /etc/cloudflared/<tunnel id>.json
+ingress:
+  - hostname: wardrobe.example.com
+    service: http://127.0.0.1:8080
+  - service: http_status:404
+```
+
+Cloudflare refuses uploads over 100 MB on its free and Pro plans, so restore large backups over the local network. If you put Cloudflare Access in front, the tablet has to pass it too.
+
+## Google sign-in and Gmail
+
+You do this once, for the whole server. It takes about ten minutes in the [Google Cloud console](https://console.cloud.google.com/), costs nothing and gives you two values for `.env`.
+
+1. Make a project. Any name will do.
+2. Under **APIs & Services**, **Library**, find **Gmail API** and press **Enable**, then the same for **Google Calendar API**.
+3. Under **Google Auth Platform**, fill in the name of the app and your address, and choose the audience:
+   - Only you, with the account that made the project: **Personal**, if Google offers it.
+   - Several people: **External**, then press **Publish app**, so that it says "In production". Do not leave it on "Testing": Google then ends the Gmail connection every seven days.
+4. Under **Clients**, make one of the type **Web application**. As **Authorized redirect URI** enter your address with this behind it:
+
+   ```
+   https://wardrobe.example.com/api/auth/callback/google
+   ```
+
+   Add `http://localhost:8080/api/auth/callback/google` as well if you also open Clotheshorse on the server itself.
+5. Put the two values and your address in `.env`, then run `docker compose up -d`:
+
+   ```sh
+   OWNER_EMAIL=you@example.com
+   ALLOWED_EMAILS=partner@example.com, friend@example.com
+   GOOGLE_CLIENT_ID=….apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=…
+   CLOTHESHORSE_URL=https://wardrobe.example.com
+   ```
+
+Now the first page has one button, **Continue with Google**. Clotheshorse asks Google who you are and nothing else.
+
+**Gmail and Google Calendar** are separate permissions that everybody gives for themselves: Settings, Connections, **Connect**. Clotheshorse may then read them, never send, change or delete anything. In Gmail it searches for the shops on its list and opens only those messages. In the calendar it reads the main one, so that plans get an outfit. Reading Gmail is something Google normally reviews an app for. Yours is for your own household and not reviewed, so Google shows a warning first: press **Advanced**, then **Go to …**. An app like that can have up to 100 users. To take a permission back, press **Disconnect** in the same place, or do it in your Google account.
+
+Google accepts a domain name, not an IP address. If it does not accept yours, for example a private one, use a domain of your own.
+
+**Without Google** Clotheshorse still works. `docker compose exec clotheshorse node server/sign-in.ts partner@example.com` prints a sign-in link for any address on the list, but Gmail and Google Calendar cannot be connected. A sign-in lasts as long as the device is used at least once a year.
+
+## AI services
+
+AI is optional. [What AI adds](GUIDE.md#what-ai-adds) says what each service does and costs. The keys go in `.env` and count for everybody on this server.
+
+**One key for everything, with OpenRouter.** Make a key in your OpenRouter account, see that there is credit on it, and put this in `.env`:
+
+```sh
+OPENROUTER_API_KEY=...
+AI_PROVIDER=openrouter
+IMAGE_PROVIDER=openrouter
+IMAGE_MODEL=openai/gpt-image-2.5-sunburst
+VOICE_PROVIDER=openrouter
+```
+
+```sh
+docker compose up -d
+docker compose logs clotheshorse        # the line "AI services" names the model for each part
+```
+
+Like the other services, this has only been tested against stand-ins, not with a real key. Try one photo, one flat lay and one spoken sentence first, and compare what OpenRouter shows as spent.
+
+- **Reading** uses `anthropic/claude-sonnet-5.6`. `AI_MODEL` names another one.
+- **Pictures.** Change `IMAGE_MODEL` to try another model, for example `google/gemini-nano-banana-3` or `bytedance-seed/seedream-5-5`. Clotheshorse asks OpenRouter at the start what the model costs and how many pictures it takes along. For the models of OpenAI it uses an estimate of its own, and a model without a listed price is counted at 20 cents a picture. A model that takes no pictures along is not used; the one above stands in for it.
+- **Speech** uses `nvidia/nemotron-3.5-transcribe`, listed at $0.0000166625 a second on 22 December 2026, about a tenth of a cent a minute. `VOICE_MODEL` names another one. The recording leaves the server, and so do up to 80 names to listen for, where the model takes them: brands, garments and the places of your trips. Clotheshorse keeps nothing of the recording.
+- **The monthly limit** counts the bill that OpenRouter sends with each answer, and Clotheshorse's own figure where none comes. The prices above decide whether there is room for one more.
+
+OpenRouter passes everything on to whoever runs the model. What they keep is in their terms, not in Clotheshorse's hands.
+
+**Other services** work the same way: the key, and the name of the service for each part. For example OpenAI directly:
+
+```sh
+OPENAI_API_KEY=...
+AI_PROVIDER=openai
+IMAGE_PROVIDER=openai
+VOICE_PROVIDER=openai
+```
+
+`.env.example` lists all keys and names, and the variables for a server of your own that speaks like OpenAI. Without a name Clotheshorse uses a key that is there. A service you name is the only one used for that part.
+
+## Pictures in a bucket (Cloudflare R2)
+
+Pictures and other files belong in a storage bucket of your own. Clotheshorse works with Cloudflare R2 and with any other service that speaks S3. Without a bucket they stay in the data volume, which is fine for a look around.
+
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/r2/overview), open **R2 object storage** and press **Create bucket**. Call it `wardrobe`, for example. To keep the files in the EU, choose **Specify jurisdiction** under Location; that cannot be changed later.
+2. Leave public access off, as it is at the start: under the bucket's Settings, no public development URL and no custom domain. Clotheshorse fetches the pictures itself and shows them only to whoever is signed in.
+3. Back on the R2 page, press **Manage** next to API Tokens, then **Create Account API token**. Choose **Object Read & Write** and limit it to this one bucket. The next page shows an Access Key ID and a Secret Access Key, the secret only once.
+4. In `.env`:
+
+```sh
+S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com      # EU bucket: https://<account id>.eu.r2.cloudflarestorage.com
+S3_BUCKET=wardrobe
+S3_ACCESS_KEY_ID=...
+S3_SECRET_ACCESS_KEY=...
+```
+
+```sh
+docker compose up -d
+docker compose exec clotheshorse node server/storage-check.ts      # writes, reads and deletes a small file
+```
+
+The last line also names the bucket and says whether files still have to move there. Nothing about storage is shown in the app.
+
+| Variable | |
+|---|---|
+| `S3_ENDPOINT` | the address of the service, without the bucket |
+| `S3_BUCKET` | the name of the bucket |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | the token from step 3 |
+| `S3_REGION` | leave it out for R2. AWS and Backblaze need the region of the bucket, such as `eu-west-1` |
+| `S3_PREFIX` | a folder in the bucket, when something else uses the bucket too |
+| `S3_FORCE_PATH_STYLE` | `1` puts the name of the bucket in the path, `0` in front of the host. Only needed when the service insists |
+| `CLOTHESHORSE_PICTURE_CACHE_MB` | memory for the small pictures shown last, 64 if left out |
+
+On AWS the key needs `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on the files and `s3:ListBucket` on the bucket.
+
+**Moving.** Files that are already on the server move to the bucket by themselves after the restart. `docker compose exec clotheshorse node server/storage-check.ts` says how many are left. Each file is compared with what arrived before it is deleted here, everything can be seen meanwhile, and a restart goes on where it stopped. There is no way back by a switch: without the bucket, the pictures in it cannot be seen.
+
+**What it costs.** Each month 10 GB of storage, 1 million writes and 10 million reads are free on R2, and so is all traffic. Photos of a few hundred pieces of clothing usually stay under that. Above it, storage is $0.0185 per GB and month (subscriptions from before 1 January 2027 pay $0.015 until 15 March 2027), $4.50 per million writes and $0.36 per million reads. [Prices](https://developers.cloudflare.com/r2/pricing/) as of December 2026.
+
+**When the bucket cannot be reached**, Clotheshorse keeps running without the pictures it does not have in memory. Adding a photo says so, and work in the background waits for up to a day.
+
+## Where things are kept
+
+On the server, in the volume `clotheshorse_data`, seen inside the container as `/data`:
+
+| | |
+|---|---|
+| `clotheshorse.db` | clothes, wear history, plans, settings, the conversation with the assistant |
+| `secret.key` | unlocks what is saved to read Gmail, Google Calendar and other connections. Not used when `CLOTHESHORSE_SECRET` is set. It never goes to the bucket |
+| `tmp/` | working space, empty most of the time. A backup that is being restored lies here until that is done |
+
+In the bucket, or in the same volume as long as there is none:
+
+| | |
+|---|---|
+| `u/<user>/media/` | every picture, originals included |
+| `u/<user>/sized/` | smaller versions, made again when they are missing |
+| `u/<user>/files/` | the manuals of the washing machine and the dryer, and receipts that are still being read |
+| `backups/` | a copy of `clotheshorse.db` for each of the last seven nights, without the pictures. Copies from before a restore stay 30 days. |
+
+One database holds everybody, and every row in it says whose it is.
+
+To keep it in a folder of your choice instead, make the folder writable for user 1000 and add a `compose.override.yaml`:
+
+```sh
+mkdir -p /srv/clotheshorse && sudo chown 1000:1000 /srv/clotheshorse
+```
+
+```yaml
+services:
+  clotheshorse:
+    volumes: !override
+      - /srv/clotheshorse:/data
+```
+
+Use a local disk. SQLite does not work reliably on NFS or SMB shares.
+
+## Several people
+
+Only `OWNER_EMAIL` and the addresses in `ALLOWED_EMAILS` can sign in. Everybody else is refused, whatever Google says about them. There is nothing about this in the app.
+
+**Add somebody.** Put the address of their Google account in `ALLOWED_EMAILS` in `.env`, separated by commas, and run `docker compose up -d`. They open Clotheshorse and press **Continue with Google**.
+
+**Remove somebody.** Take the address out and run `docker compose up -d`. They are signed out everywhere, also on tablets. Their wardrobe stays in the database and is there again if you add them back.
+
+Everybody has a wardrobe, photos, plans, notifications, connections and backups of their own. Nobody can see anything of the others in Clotheshorse, and neither can the owner. One thing is offered to the others: a washing machine or dryer that somebody has added, with its programmes and manual, but not whose it is. Whoever runs the server can read its database and files, so add people who are fine with that.
+
+**[AI services](#ai-services)** are used by everybody. Nobody sees or enters a key in the app. `CLOTHESHORSE_MONTHLY_BUDGET_USD` is one limit for everybody together.
+
+**A tablet** on the wall shows Today and the laundry in large. On the tablet itself: sign in, then Settings, Tablet, **This device**. From another device: Settings, Tablet, **Another device**, and scan the code with the tablet. One tablet can show several people: hold its clock, then Add person, and enter the code from the other person's Settings.
+
+**Another address for you.** Change `OWNER_EMAIL` and run `docker compose up -d`. The wardrobe belongs to the new address, and the old one is signed out.
+
+## Backups
+
+The nightly copies of the database hold everybody and no pictures. With a bucket they are there and not on the server, so they also help after a broken disk; without one they are on the same disk. To go back to one, download it from `backups/` in the bucket into the current folder and put it in the place of the database:
+
+```sh
+docker compose stop
+docker run --rm -v clotheshorse_data:/data -v "$PWD":/in:ro busybox sh -c 'rm -f /data/clotheshorse.db-wal /data/clotheshorse.db-shm && cp /in/clotheshorse-2026-12-21.db /data/clotheshorse.db && chown 1000:1000 /data/clotheshorse.db'
+docker compose start
+```
+
+Without a bucket the copy is in the volume already: write `/data/backups/clotheshorse-2026-12-21.db` in place of `/in/clotheshorse-2026-12-21.db`.
+
+A bucket is not a backup of the pictures: what is deleted in Clotheshorse is deleted there too. For a real backup use one of these:
+
+**From the app.** Settings, Data, Backup, Download. One zip with every fact, a spreadsheet and all pictures of the person who is signed in, so everybody makes their own. Sign-ins and connections are left out, so you sign in and connect Gmail and the calendar again after restoring on a new server.
+
+**From the server.** This takes everything of everybody, so store it somewhere safe: whoever has this file has your clothes and photos, and with `secret.key` also the permission to read the Gmail and the calendar of everybody who connected them. Set `CLOTHESHORSE_SECRET` in `.env` before anybody connects them, and the file alone no longer unlocks that. Keep a copy of that value; without it everybody has to sign in and connect again. Clotheshorse is stopped for a moment so the copy is complete:
+
+```sh
+docker compose stop
+docker run --rm -v clotheshorse_data:/data:ro -v "$PWD":/out busybox tar czf /out/clotheshorse-backup.tgz -C /data .
+docker compose start
+```
+
+And back, into an empty volume on a new server. This replaces what is in the volume:
+
+```sh
+docker compose create
+docker run --rm -v clotheshorse_data:/data -v "$PWD":/in:ro busybox sh -c 'rm -rf /data/* && tar xzf /in/clotheshorse-backup.tgz -C /data'
+docker compose up -d
+```
+
+## Updating
+
+Take a [backup](#backups) first, then, in the folder with `compose.yaml`:
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+Your data stays in the volume, and the database is brought up to date at the start. Going back to an older version afterwards is not supported. [CHANGELOG.md](../CHANGELOG.md) says what is new, and whether `compose.yaml` has to be fetched again.
+
+To stay on one version, name it in `.env`, for example `CLOTHESHORSE_IMAGE=ghcr.io/wiz1991/clotheshorse:0.1.0`.
+
+The images are built by GitHub from this repository. With the GitHub command line you can check that:
+
+```sh
+gh attestation verify oci://ghcr.io/wiz1991/clotheshorse:0.1.0 --repo Wiz1991/clotheshorse
+```
+
+## Building it yourself
+
+```sh
+git clone https://github.com/Wiz1991/clotheshorse.git
+cd clotheshorse
+cp .env.example .env            # then set OWNER_EMAIL to your Google address, and CLOTHESHORSE_IMAGE=clotheshorse:local
+docker compose up -d --build
+```
+
+The name in `CLOTHESHORSE_IMAGE` keeps your own image apart from the published one. The first build downloads a few hundred MB, needs about 3 GB of disk and takes a few minutes. To update, run `git pull` and the last line again.
+
+A small server can be slow at building. Build elsewhere, for the server's processor, and copy the image over:
+
+```sh
+docker build --platform linux/amd64 -t clotheshorse:local .
+docker save clotheshorse:local | ssh server docker load
+```
+
+Then on the server put `CLOTHESHORSE_IMAGE=clotheshorse:local` in `.env` and run `docker compose up -d --no-build`.
+
+## Intel and AMD servers
+
+Clotheshorse was developed and tested on an ARM machine. The published image for Intel and AMD is built on such a machine and checked that it starts. Everything else about it was only tried in emulation: it reads labels and adds photos. Background removal was too slow in emulation to say anything about its speed, so how long it takes on a real Intel or AMD server has not been measured.
+
+A photo is never lost to it. When background removal takes longer than 90 seconds twice, or runs out of memory, a simpler method takes over. When that fails as well, the photo is added with its background, and you enter the type and the name yourself.
+
+## How it is closed off
+
+The container runs as an ordinary user with no special rights, cannot write anywhere but `/data` and `/tmp`, and is capped at 3 GB of memory (`CLOTHESHORSE_MEMORY`). There are no passwords. Google says who somebody is, and the list says whether they may come in; the list is checked again with every request, so taking an address off it works at once. Pairing a tablet allows ten tries in five minutes for each network address, and twenty wrong codes in all, from wherever they come. A paired tablet can see outfits and laundry, without prices, shops, notes or photos of you, and its access can be taken away in Settings.
+
+Emails, web pages, PDFs and calendars are read in a part of their own with a limit on time and memory. One that is broken, or made to do harm, is skipped.
+
+Clotheshorse opens links you give it and shop pages it finds. It refuses addresses on your own network, so a link cannot be used to reach other machines there.
+
+## Which addresses it calls
+
+The server makes these connections, and only in the cases named. This helps if your firewall blocks what goes out.
+
+| Address | When |
+|---|---|
+| `api.open-meteo.com` `geocoding-api.open-meteo.com` `archive-api.open-meteo.com` | The weather in your town and on trips, finding a town by its name, and the usual weather for a trip that no forecast reaches yet |
+| `www.ecb.europa.eu` | Exchange rates, only while a garment, a find or a price alert has a price in another currency than the one chosen, about twice a day at most |
+| `oauth2.googleapis.com` `www.googleapis.com` `gmail.googleapis.com` | Google sign-in, and Gmail and Google Calendar for those who connected them |
+| The push service of a browser, for example of Apple, Google or Mozilla | Alerts, for devices that switched them on |
+| Shops and other web pages | Links you add, price alerts, finds, garments from order emails, the manual of a washing machine |
+| The address in `S3_ENDPOINT` | Pictures and other files, when a bucket is set |
+| `openrouter.ai` `api.openai.com` `api.anthropic.com` `generativelanguage.googleapis.com` `vertexaisearch.cloud.google.com` `queue.fal.run` `rest.fal.ai` `api.fashn.ai`, or the ones in `AI_BASE_URL` and `IMAGE_BASE_URL` | Only the services with a key or address in `.env`. Finished pictures are fetched from the address the service gives |
+| An ntfy server, a mail server or a calendar link | Only when one was set through the [API](ARCHITECTURE.md#api). No screen offers these yet |
+
+The European Central Bank only gets a request for its public list, the same for everybody on the server. Open-Meteo gets the name of the town you search for, and after that a position rounded to about a kilometre.
+
+The published image comes from `ghcr.io`, and Caddy from Docker Hub. Building the image yourself downloads from Docker Hub, npm, `huggingface.co` and `raw.githubusercontent.com`.

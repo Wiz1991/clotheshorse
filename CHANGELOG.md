@@ -1,0 +1,29 @@
+# Changelog
+
+What changed in each version, for people who use Clotheshorse or run it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a new minor version may change how something is set up. That is then said here.
+
+## [0.1.0] - 2026-12-22
+
+The first public version.
+
+Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have only been tested against stand-ins, not with real accounts and keys.
+
+### Added
+
+- **Today:** a day at home as the starting point, with clothes that stay on until you change them. Five styles for going out, with an outfit for the weather from your own clothes. A tap for each piece says whether it is worn again, goes on the pile, in the laundry or in the wash.
+- **Laundry:** loads by care label, material and colour. With your own washing machine and dryer on file, each load says which programme, temperature and spin to select and how to dry. Wash days, and a time to start by when something is needed.
+- **Plans and trips:** made by writing a sentence. An outfit for each day, the weather there, a packing list, and what has to be washed before.
+- **Adding clothes** by photo, barcode, link, receipt or order email. Photos are checked and cut out on the server, and care labels are read there.
+- **The assistant** in a sidebar on every page, by text or speech. It works by fixed rules in English, and with a language model when one is set up.
+- **Fit and style:** sizes compared in centimetres, colours and shapes that suit you, and a check of a shop's size chart.
+- **Shop:** price alerts, and with an AI service a search for clothes that suit you.
+- **With an AI service:** naming clothes in photos, descriptions, flat lays, pictures of you wearing something, reading the manual of your washing machine, advice on your style. One monthly limit for everything that costs money.
+- **A tablet view** for the wall, for one person or several.
+- **Several people** on one server, each with a wardrobe of their own. Sign-in with Google or with a link from the server, only for addresses on a list.
+- **Alerts** on the phone, and installing as an app.
+- **Prices** in one currency of your choice.
+- **Backup:** a download with all facts and pictures, a way to restore it, and a copy of the database every night.
+- **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
+- **A Docker image** at `ghcr.io/wiz1991/clotheshorse`, and compose files with and without HTTPS by Caddy.
+
+[0.1.0]: https://github.com/Wiz1991/clotheshorse/releases/tag/v0.1.0

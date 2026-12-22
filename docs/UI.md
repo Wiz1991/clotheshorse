@@ -1,0 +1,55 @@
+# How the screens look and read
+
+Clotheshorse should feel like a regular clothing store: white, black, product boxes, a dark theme, few words, quick controls. How the code is put together is in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+Sources: Uniqlo, Everlane and Arket product pages; Apple HIG (Writing, Buttons); Vercel Web Interface Guidelines; Shopify content guidelines.
+
+## Text
+1. If the screen works without a sentence, delete the sentence. No intros, no explaining what a screen is for, no reassurance.
+2. Never show an assumption or a missing setting as content. Unknown weather: show no weather. Only Today offers one line to choose the town. Unknown price: leave the row out. Never "assumed", "not known yet", "unconfirmed", "no price yet".
+3. Setup requests live in Settings and in the one screen that cannot work without them. Never as a stray link.
+4. Titles are nouns: "Laundry", "Black jeans". Not sentences, not questions, no "your"/"my".
+5. Buttons are one or two words, verb first: "Wear this", "Start wash", "Save", "Add photo". The same action has the same word everywhere (list below).
+6. Status is one to three words: "Clean", "Worn", "In laundry", "Washing", "Dry Thu morning", "Away". When something is dry is an estimate, so it is a part of the day, always from `dryText` or `dryWhen` in `shared/logic.ts`.
+7. Numbers are digits. Dates: "Today", "Tomorrow", "Thu 24 Dec". Times: "14:00". Units after a space: "12 °C" is written "12°".
+8. Sentence case. No full stop on labels, statuses and single-line notes. No exclamation marks.
+9. Help text only under a field whose format is not obvious, and only one line. Prefer an example as the placeholder.
+10. Empty: a title of up to four words and one button.
+11. Errors say what to do: "Add a sharper photo".
+12. Detail that some people want (why this outfit, where a fact came from) goes in a closed accordion or an info popover, never in the way.
+
+Words: Wear, Wear again, Worn, Wardrobe (hangs there again), Laundry (goes in the basket), Washing (in the machine now), Start wash, Clean, Home (the clothes for at home), Wear this, Different outfit, Back home, Take off, Put away, Swap (one piece), Shuffle (the outfit of a plan), Plan something, Add, Edit, Change (by talking), Delete, Save, Cancel, Done, Undo.
+
+## Layout
+1. One primary (black) button per view, normal size. Everything else is outline, ghost or an icon. Never full width on a laptop.
+2. Buttons are 36 px high with a mouse, 44 px on touch (`Button` does this). Never bigger, except on the wall tablet.
+3. Product boxes: picture on `bg-tile`, 4:5, square corners, no border, no shadow; below it name (14 px), one muted line, one status. Grid gap 8 px sideways, 32 px down. 2 columns on a phone, 3 on a tablet, 4 to 5 on a laptop.
+4. Group with space and one hairline. No cards in cards, no coloured panels, no shadows except dialogs and menus.
+5. One size of heading per level: page 24 px medium, section 16 px medium. Text 14 to 15 px. Muted text for the second line only.
+6. Colour only for meaning: red for delete and overdue, green tick for fits. Always with a word or icon.
+7. Icons: lucide, 1.5 stroke, 18 to 20 px. An icon alone needs an `aria-label` and a tooltip title, and only for things everyone knows (close, search, settings, more).
+8. Content starts at the top. No heroes. Rare actions go in a "…" menu.
+9. Use `ui/shadcn/*` and Tailwind classes. No new CSS files.
+
+## Talking
+- Answers are one to three short sentences of plain text; everything that can be seen is on the card under them, and a card stands only once, under the last answer about it. While it works it says with what ("Checking the weather in Lisbon"). No name, no face, no greeting.
+- What was done is a row with the pictures, one or two words ("At home", "Deleted") and Undo. When it is not certain which garment is meant: "Which one?" ("This one?" for a single picture) and pictures to tap.
+- `ui/chat/Elements.tsx` has the parts, `ui/chat/Cards.tsx` the cards.
+- `<AssistantButton>` in the bar at the top is the way in, on every page. It opens one sidebar: beside the page on a laptop, which makes room for it from 1280 px on, and over the whole screen on a phone. No page has a box or a conversation of its own.
+- `openAssistant({ about })` opens the same sidebar for a trip, an event or a garment. That is what "Change" and "Plan something" do.
+
+## Build it like this
+Finished examples to copy from: `screens/Home.tsx`, `screens/Wardrobe.tsx`, `screens/Item.tsx`. Look at them running before starting.
+- Page frame: `<Page>` from `ui/Pieces.tsx`, then `h1` `text-2xl font-medium` with the one screen action to its right. Sections: `<Head title note>buttons</Head>`, 48 px apart (`grid gap-12`).
+- Clothes: `<Boxes>` + `<Box>` (big), `<Thumbs>` (small, in rows), `<Controls>` (Wear again / Worn / Laundry / Washing). Do not make another card for a garment.
+- Lists: `ul` `divide-y border-y`, rows `flex items-center gap-4 py-3`, text `text-sm`, second line `text-[13px] text-muted-foreground`, action on the right as `<Button variant="outline" size="sm">`.
+- Choices: more than three options → `Select`. Two or three → `Seg` from `ui/kit.tsx`. What to wear → `<StyleTabs>`, one row of icons, with one place below it that shows what belongs to the icon (`ui/Stage.tsx`), on Today and on the tablet. Filters → outline button with a `DropdownMenu`. Rare actions → `…` menu. Details → `Accordion` as on the item page.
+- Dialogs: `Sheet` from `ui/kit.tsx` (centred, bottom sheet on phones). Forms inside: `Field` + shadcn `Input`/`Select`/`Textarea`, buttons right aligned at the bottom.
+- A load is `<LoadRow>` in a list, or `<LoadLines>` in a row of your own (`ui/PlanBits.tsx`), and `<LoadSheet>` when opened (`ui/WashBits.tsx`). For what happens after the wash use the signs of the care label (`<Sign>` in `ui/CareLabel.tsx`). What to select on the machine is the largest text in it: programme, temperature, spin, time. On the wall pass `big`.
+- Empty: `<Empty title="No plans"><Button>…</Button></Empty>`. Waiting: `<Spinner label="Reading label" />`.
+- Dates and states come from `lib/words.ts`: `date`, `time`, `soon`, `statusText`, `n`. No full weekday sentences. Prices of things people own or could buy go through `usePrice()` from `lib/price.ts`, which shows them in the chosen currency.
+- Weather: `<WeatherNow>` on Today, `<WeatherGlance>` on the wall, `<SkyIcon>` next to a temperature anywhere else (`ui/WeatherBits.tsx`).
+- Toasts: one to three words ("Saved", "Planned", "Deleted"); Undo is added for you.
+- Icons through `Icon` names in `ui/kit.tsx`; add a lucide icon there when one is missing.
+- The only stylesheet is `web/src/theme.css` (tokens and a few base rules).
+- The camera screen is always black, in both themes, with one instruction of up to three words that can be read from the other side of the room. Outlines of people come from `ui/PoseOutline.tsx`: `PoseGuide` over the live picture, `PosePicture` in an empty box.
