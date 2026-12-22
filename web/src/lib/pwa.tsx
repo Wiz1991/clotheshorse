@@ -11,16 +11,16 @@ export const standalone = () => matchMedia('(display-mode: standalone)').matches
 /** iPads say they are Macs, but Macs have no touch screen. */
 export const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
 
-async function heal() { if (waiting) return applyUpdate(); if ('caches' in window) for (const k of await caches.keys()) if (k.startsWith('clotheshorse-shell-')) await caches.delete(k); location.reload(); }
+async function heal() { if (waiting) return applyUpdate(); if ('caches' in window) for (const k of await caches.keys()) if (k.startsWith('dresser-shell-')) await caches.delete(k); location.reload(); }
 
 export function startPwa() {
   // a page whose files are gone (server updated, storage cleared) heals itself, once. Safari also reports this for a page that is being left; that one is gone before the wait is over
-  addEventListener('vite:preloadError', e => { const k = 'clotheshorse:healed'; if (Date.now() - +(sessionStorage.getItem(k) ?? 0) < 60_000) return; e.preventDefault(); setTimeout(() => { sessionStorage.setItem(k, String(Date.now())); heal(); }, 500); });
+  addEventListener('vite:preloadError', e => { const k = 'dresser:healed'; if (Date.now() - +(sessionStorage.getItem(k) ?? 0) < 60_000) return; e.preventDefault(); setTimeout(() => { sessionStorage.setItem(k, String(Date.now())); heal(); }, 500); });
   if (isIos() && !standalone()) startImages();
   const sw = navigator.serviceWorker; if (!sw) return; // only on https or localhost
   if (!import.meta.env.PROD) { sw.getRegistrations().then(a => a.forEach(r => r.unregister())); return; }
   let had = !!sw.controller; sw.addEventListener('controllerchange', () => { if (had) location.reload(); had = true; });
-  sw.addEventListener('message', e => { if (e.data?.type === 'go' && typeof e.data.hash === 'string') location.hash = e.data.hash || '#today'; if (e.data?.type === 'fresh') dispatchEvent(new Event('clotheshorse:fresh')); });
+  sw.addEventListener('message', e => { if (e.data?.type === 'go' && typeof e.data.hash === 'string') location.hash = e.data.hash || '#today'; if (e.data?.type === 'fresh') dispatchEvent(new Event('dresser:fresh')); });
   for (const k of ['pointerdown', 'keydown'] as const) addEventListener(k, () => { touched = Date.now(); }, { passive: true, capture: true });
   sw.register('/sw.js', { updateViaCache: 'none' }).then(reg => {
     const look = () => { const w = reg.waiting; if (w && reg.active && sw.controller) ready(w); }; // on a first visit Safari names the new one as controller before it is active: nothing to update then
@@ -31,7 +31,7 @@ export function startPwa() {
   }).catch(() => {});
 }
 /** Remove everything private this browser stored. */
-export async function forget() { if (!('caches' in window)) return; const c = navigator.serviceWorker?.controller; if (c) await Promise.race([new Promise(f => { const m = new MessageChannel(); m.port1.onmessage = f; c.postMessage('forget', [m.port2]); }), new Promise(f => setTimeout(f, 1500))]); await Promise.all(['clotheshorse-data', 'clotheshorse-media'].map(k => caches.delete(k))).catch(() => {}); }
+export async function forget() { if (!('caches' in window)) return; const c = navigator.serviceWorker?.controller; if (c) await Promise.race([new Promise(f => { const m = new MessageChannel(); m.port1.onmessage = f; c.postMessage('forget', [m.port2]); }), new Promise(f => setTimeout(f, 1500))]); await Promise.all(['dresser-data', 'dresser-media'].map(k => caches.delete(k))).catch(() => {}); }
 
 /** iPhones show a blank screen while an app from the Home Screen starts, unless there is a picture of exactly the screen's size. Drawn here for this very screen, in both themes. */
 function startImages() {

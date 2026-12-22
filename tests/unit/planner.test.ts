@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { createECDH, randomBytes } from 'node:crypto'; import http from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs'; import type { AddressInfo } from 'node:net'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import type { Item, Plan, State } from '../../shared/types.ts';
 import { startFakeAI, type FakeAI } from '../fakes/ai.ts';
 import { startFakeWeather } from '../fakes/weather.ts';
@@ -12,23 +12,23 @@ const sent = vi.hoisted(() => ({ list: [] as { endpoint: string; body: any; topi
 vi.mock('web-push', async load => { const w = await load<typeof import('web-push')>(); return { ...w, sendNotification: async (s: any, body: any, o: any) => { const d = w.generateRequestDetails(s, body, o); if (sent.fail[s.endpoint]) throw Object.assign(new Error('no'), { statusCode: sent.fail[s.endpoint] }); sent.list.push({ endpoint: s.endpoint, body: JSON.parse(body), topic: String(d.headers.Topic) }); return { statusCode: 201, body: '', headers: {} }; } }; });
 const { notify, unnotify } = await import('../../server/lib/notify.ts'), { tick } = await import('../../server/lib/reminders.ts'), { occasionOf, readCalendar, syncCalendar, tripTo } = await import('../../server/lib/calendar.ts');
 
-let r: Clotheshorse, dir: string, cookie = '', sky: Awaited<ReturnType<typeof startFakeWeather>>, claude: FakeAI, ics: { url: string; body: string; status: number; close: () => void }; const posts: any[] = [], DAY = 864e5, HOUR = 36e5;
-const call = async (method: any, url: string, body?: unknown, c = cookie) => { const x = await r.app.inject({ method, url, headers: { 'x-clotheshorse': '1', ...(c && { cookie: c }) }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.headers['content-type']?.toString().includes('json') ? x.json() : x.body, headers: x.headers }; };
+let r: Dresser, dir: string, cookie = '', sky: Awaited<ReturnType<typeof startFakeWeather>>, claude: FakeAI, ics: { url: string; body: string; status: number; close: () => void }; const posts: any[] = [], DAY = 864e5, HOUR = 36e5;
+const call = async (method: any, url: string, body?: unknown, c = cookie) => { const x = await r.app.inject({ method, url, headers: { 'x-dresser': '1', ...(c && { cookie: c }) }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.headers['content-type']?.toString().includes('json') ? x.json() : x.body, headers: x.headers }; };
 const state = async () => (await call('GET', '/api/state')).body as State, note = async (k: RegExp) => (await state()).notices.filter(n => k.test(n.key));
 /** Tuesday 22 December 2026, 11:00 unless told otherwise. */
 const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).getTime(), clock = (d: number, h: number, m = 0) => vi.setSystemTime(at(d, h, m));
 beforeAll(async () => {
   sky = await startFakeWeather(); claude = await startFakeAI();
   const s = http.createServer(async (q, a) => { if (q.method === 'POST') { let b = ''; for await (const c of q) b += c; posts.push({ url: q.url, auth: q.headers.authorization, ...JSON.parse(b) }); return a.end('{}'); } a.writeHead(ics.status, { 'content-type': 'text/calendar' }); a.end(ics.body); }); await new Promise<void>(ok => s.listen(0, '127.0.0.1', ok)); ics = { url: `http://127.0.0.1:${(s.address() as AddressInfo).port}`, body: '', status: 200, close: () => s.close() };
-  Object.assign(process.env, { OPEN_METEO_BASE_URL: sky.url, GEOCODE_BASE_URL: sky.url, ANTHROPIC_BASE_URL: claude.url, CLOTHESHORSE_ALLOW_PRIVATE_FETCH: '1' });
+  Object.assign(process.env, { OPEN_METEO_BASE_URL: sky.url, GEOCODE_BASE_URL: sky.url, ANTHROPIC_BASE_URL: claude.url, DRESSER_ALLOW_PRIVATE_FETCH: '1' });
 });
 afterAll(async () => { await sky.close(); await claude.close(); ics.close(); });
 beforeEach(async () => {
-  vi.useFakeTimers({ toFake: ['Date'] }); clock(22, 11); dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); cookie = ''; sent.list = []; sent.fail = {}; posts.length = 0; claude.calls.length = 0; sky.calls.length = 0; Object.assign(sky.sky, { temp: 7, rain: 0, past: 15, pastRain: 0, down: false }); ics.status = 200;
+  vi.useFakeTimers({ toFake: ['Date'] }); clock(22, 11); dir = mkdtempSync(join(tmpdir(), 'dresser-')); cookie = ''; sent.list = []; sent.fail = {}; posts.length = 0; claude.calls.length = 0; sky.calls.length = 0; Object.assign(sky.sky, { temp: 7, rain: 0, past: 15, pastRain: 0, down: false }); ics.status = 200;
   const { build } = await import('../../server/app.ts'), { core } = await import('../../server/routes/core.ts'), { planner } = await import('../../server/routes/planner.ts'); r = await build({ db: ':memory:', dir, quiet: true, modules: [core, planner] });
   cookie = await signIn(r);
 });
-afterEach(async () => { delete process.env.ANTHROPIC_API_KEY; await r.app.close(); rmSync(dir, { recursive: true, force: true }); vi.useRealTimers(); delete process.env.CLOTHESHORSE_URL; });
+afterEach(async () => { delete process.env.ANTHROPIC_API_KEY; await r.app.close(); rmSync(dir, { recursive: true, force: true }); vi.useRealTimers(); delete process.env.DRESSER_URL; });
 const london = { name: 'London', lat: 51.5085, lon: -.1257 };
 const phone = (n = 1) => { const e = createECDH('prime256v1'); e.generateKeys(); return { endpoint: `https://push.example.com/${n}`, keys: { p256dh: e.getPublicKey().toString('base64url'), auth: randomBytes(16).toString('base64url') } }; };
 
@@ -112,17 +112,17 @@ test('rules answer first, Claude only when they find no occasion', async () => {
 /* ---------- notices and phones ---------- */
 const N = (key: string, o: object = {}) => ({ key, kind: 'wash' as const, title: 'T ' + key, link: '#laundry', ...o });
 test('one notice per key, one push per key, three a day, none at night', async () => {
-  process.env.CLOTHESHORSE_URL = 'https://clotheshorse.example.com/'; expect((await call('POST', '/api/push/test')).status).toBe(409); expect((await call('POST', '/api/push/subscribe', { ...phone(), endpoint: 'https://192.168.1.4/x' })).status).toBe(400);
+  process.env.DRESSER_URL = 'https://dresser.example.com/'; expect((await call('POST', '/api/push/test')).status).toBe(409); expect((await call('POST', '/api/push/subscribe', { ...phone(), endpoint: 'https://192.168.1.4/x' })).status).toBe(400);
   const key = (await call('GET', '/api/push/key')).body.data.key; expect((await call('GET', '/api/push/key')).body.data.key).toBe(key); expect((await call('POST', '/api/push/subscribe', phone())).status).toBe(200);
-  await notify(r, N('a', { body: 'one' }), { push: true }); await notify(r, N('a', { body: 'two' }), { push: true }); expect((await note(/^a$/)).map(n => n.body)).toEqual(['two']); expect(sent.list).toHaveLength(1); expect(sent.list[0].body).toMatchObject({ title: 'T a', body: 'one', link: '#laundry', url: 'https://clotheshorse.example.com/#laundry', tag: 'a' });
+  await notify(r, N('a', { body: 'one' }), { push: true }); await notify(r, N('a', { body: 'two' }), { push: true }); expect((await note(/^a$/)).map(n => n.body)).toEqual(['two']); expect(sent.list).toHaveLength(1); expect(sent.list[0].body).toMatchObject({ title: 'T a', body: 'one', link: '#laundry', url: 'https://dresser.example.com/#laundry', tag: 'a' });
   await notify(r, N('b'), { push: true }); await notify(r, N('deal', { kind: 'deal' }), { push: true }); expect(sent.list).toHaveLength(2); await notify(r, N('c'), { push: true }); await notify(r, N('d'), { push: true }); expect(sent.list.map(x => x.body.tag)).toEqual(['a', 'b', 'c']);
   clock(22, 23); await notify(r, N('night'), { push: true }); await notify(r, N('stale'), { push: true }); unnotify(r, 'stale'); clock(23, 7); await tick(r); expect(sent.list).toHaveLength(3); clock(23, 7, 40); await tick(r); expect(sent.list.slice(3).map(x => x.body.tag)).toEqual(['night']);
   expect((await call('GET', '/api/push/key', undefined, '')).status).toBe(401);
 });
 test('dead phones are forgotten, ntfy gets an absolute link, and a password in its address stays out of sight', async () => {
-  process.env.CLOTHESHORSE_URL = 'https://clotheshorse.example.com'; await call('POST', '/api/push/subscribe', phone(1)); await call('POST', '/api/push/subscribe', { subscription: phone(2) }); sent.fail['https://push.example.com/1'] = 410;
+  process.env.DRESSER_URL = 'https://dresser.example.com'; await call('POST', '/api/push/subscribe', phone(1)); await call('POST', '/api/push/subscribe', { subscription: phone(2) }); sent.fail['https://push.example.com/1'] = 410;
   await call('PATCH', '/api/settings', { ntfy: ics.url.replace('//', '//me:pw@') + '/my-topic' }); expect((await call('POST', '/api/push/test')).body.data.sent).toBe(2); expect(r.store.kv<any[]>('push:subs')!.map(s => s.endpoint)).toEqual(['https://push.example.com/2']);
-  expect(posts[0]).toMatchObject({ url: '/', topic: 'my-topic', title: 'Notifications work', click: 'https://clotheshorse.example.com/#today', auth: 'Basic ' + Buffer.from('me:pw').toString('base64') });
+  expect(posts[0]).toMatchObject({ url: '/', topic: 'my-topic', title: 'Notifications work', click: 'https://dresser.example.com/#today', auth: 'Basic ' + Buffer.from('me:pw').toString('base64') });
   await call('DELETE', '/api/push/subscribe', { endpoint: 'https://push.example.com/2' }); expect((await state()).integrations.find(i => i.id === 'push')!.state).toBe('off');
 });
 

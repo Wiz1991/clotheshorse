@@ -2,7 +2,7 @@
 import { createGoogle } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { transcribe } from 'ai';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Fail } from '../store.ts';
 import { budget, hold, NOT_HERE, noMoney, only, refusal } from './ai.ts';
 import { BASE, keyOf, termsFor, voice, type Voice } from './models.ts';
@@ -13,7 +13,7 @@ export function soundKind(b: Buffer): string | null {
   return b.readUInt32BE(0) === 0x1a45dfa3 ? 'audio/webm' : at(4, 'ftyp') ? 'audio/mp4' : at(0, 'OggS') ? 'audio/ogg' : at(0, 'RIFF') && at(8, 'WAVE') ? 'audio/wav' : at(0, 'ID3') || b[0] === 0xff && (b[1] & 0xe0) === 0xe0 ? 'audio/mpeg' : null;
 }
 /** Brands and names from the wardrobe, so that "Uniqlo" is not heard as "you need low". The shortest and most common first; services take only so many. */
-export function hints(r: Clotheshorse): string[] { const n = new Map<string, number>(), add = (t?: string) => { const x = t?.replace(/\s+/g, ' ').trim(); if (x && x.length > 2 && x.length < 40) n.set(x, (n.get(x) ?? 0) + 1); }; for (const i of r.store.all('item')) { add(i.brand); add(i.name); } for (const t of r.store.all('trip')) if (t.state !== 'done') add(t.place); return [...n].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length).slice(0, 80).map(x => x[0]); }
+export function hints(r: Dresser): string[] { const n = new Map<string, number>(), add = (t?: string) => { const x = t?.replace(/\s+/g, ' ').trim(); if (x && x.length > 2 && x.length < 40) n.set(x, (n.get(x) ?? 0) + 1); }; for (const i of r.store.all('item')) { add(i.brand); add(i.name); } for (const t of r.store.all('trip')) if (t.state !== 'done') add(t.place); return [...n].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length).slice(0, 80).map(x => x[0]); }
 function ear(v: Voice, words: string[]) {
   if (v.from === 'gemini') return { model: createGoogle({ apiKey: keyOf('gemini'), baseURL: BASE.gemini() }).transcription(v.model!), providerOptions: { google: { customVocabulary: words, mode: 'SMART' } } };
   const p = createOpenAI(v.own ? { apiKey: v.own.key ?? 'none', baseURL: v.own.url, fetch: only(v.own.url) as typeof fetch } : { apiKey: keyOf('openai'), baseURL: BASE.openai() }), prompt = `Somebody talks about their clothes: ${words.slice(0, 40).join(', ')}.`;
@@ -29,7 +29,7 @@ async function routed(model: string, sound: Buffer, kind: string, words: string[
   try { return await ask(names ?? {}); } catch (e) { if (!(e instanceof No) || !(names ? ![401, 402, 403].includes(e.status) : e.status >= 500)) throw e; return ask({}); }
 }
 /** The words that were spoken, empty when there were none. `seconds` is what the page says it recorded, for the bill. */
-export async function hear(r: Clotheshorse, sound: Buffer, seconds = 15): Promise<string> {
+export async function hear(r: Dresser, sound: Buffer, seconds = 15): Promise<string> {
   const v = voice(); if (!v.model) throw new Fail(409, 'no_ai', NOT_HERE); const kind = soundKind(sound); if (!kind) throw new Fail(400, 'sound', 'That recording cannot be read.');
   const usd = Math.max(5, Math.min(120, seconds)) / 60 * v.perMinute, b = budget(r); if (usd && b.left < usd) throw noMoney(r, b); const letGo = hold(r, usd);
   const paid = (usd: number) => { if (usd) r.store.spend('voice', usd); r.log.info({ what: 'voice', from: v.from, model: v.model, usd: +usd.toFixed(6) }, 'ai'); }, tidy = (t: string) => t.replace(/\s+/g, ' ').trim().slice(0, 2000);

@@ -10,7 +10,7 @@ import { forServer } from '../ItemForm.tsx';
 
 /* ---- answers typed on this screen: shown at once, sent after a pause, kept until the server has them ---- */
 type Edits = Record<string, Partial<Item>>;
-const KEY = 'clotheshorse.draft-edits', load = (): Edits => { try { return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Edits).map(([id, p]) => [id, Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v ?? undefined]))])); } catch { return {}; } };
+const KEY = 'dresser.draft-edits', load = (): Edits => { try { return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Edits).map(([id, p]) => [id, Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v ?? undefined]))])); } catch { return {}; } };
 let edits = load(); const subs = new Set<() => void>(), timers = new Map<string, number>();
 const put = (e: Edits) => { edits = e; try { Object.keys(e).length ? localStorage.setItem(KEY, JSON.stringify(e, (_, v) => v === undefined ? null : v)) : localStorage.removeItem(KEY); } catch { /* private mode: memory is enough */ } subs.forEach(f => f()); };
 const forget = (id: string) => { clearTimeout(timers.get(id)); const { [id]: _, ...rest } = edits; put(rest); };

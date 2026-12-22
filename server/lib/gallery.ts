@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { GarmentType } from '../../shared/types.ts';
 import { slot } from '../../shared/logic.ts';
 import { boundsOf } from '../../shared/pose.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { ask, hasAI, quoted } from './ai.ts';
 import { de2000, lab, maskOf } from './fidelity.ts';
 type Lab = [number, number, number];
@@ -72,7 +72,7 @@ For each picture:
 - garment: the box around this garment alone, without the head, hands, legs and other clothes, in thousandths of the width and height of the picture.
 cloth: up to five places on the garment in the best front picture where only its main cloth is seen, in ordinary light, away from folds, seams, prints and shadows, in thousandths. n is that picture.`;
 /** `sure`: how many of the first pictures the shop itself gives for this colour. The others may show another one. */
-export async function pick(r: Clotheshorse, all: Buffer[], about: About, sure = 1, free = false): Promise<Choice> {
+export async function pick(r: Dresser, all: Buffer[], about: About, sure = 1, free = false): Promise<Choice> {
   const seen = await Promise.all(all.map(b => look(b, about.type).catch((): Look => ({ alone: false, skin: 0, near: () => 0, why: 'unreadable' })))), fits = (i: number) => i < sure || !seen[i].tint || seen[0].near(seen[i].tint!) > .12;
   const plain = seen.findIndex((x, i) => x.alone && fits(i)); if (plain >= 0) return { main: plain, worn: false, others: [], cloth: [] };
   // nothing certain: of the shop's own pictures for this colour the one with the least skin. The others may show anything

@@ -4,7 +4,7 @@ import type { Advice, Deal, Forecast, Item, Settings, Watch } from '../../shared
 import { DAY, HOUR, TYPES, dressy, gaps, isShoe, outfits, pieces, similar, slot, styleOf, type Idea, offSeason } from '../../shared/logic.ts';
 import { ideasFor } from '../../shared/sample.ts';
 import { cutOf, judge, lab, person, ruleName, toneOf, whyNotes } from '../../shared/stylist.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Fail, id } from '../store.ts';
 import { ask, hasSearch, NOT_HERE } from './ai.ts';
 import { dayKey } from './calendar.ts';
@@ -26,17 +26,17 @@ export function sizeAmong<T extends { size: string; inStock?: boolean }>(all: T[
   const fits = all.filter(x => waist(x.size)?.[1] === w[1]); return fits.find(x => x.inStock !== false) ?? fits[0];
 }
 export interface Seen { title: string; price?: number; currency?: string; was?: number; colour?: string; images: string[]; /** the wanted size, or the product itself when none is wanted; undefined when the page does not say */ inStock?: boolean; /** everything the page says */ product: Product }
-const SAY = { blocked: 'The shop does not let Clotheshorse read this page.', gone: 'The shop no longer has this page.', other: 'There is no single product on this page.', down: 'The shop did not answer.' };
+const SAY = { blocked: 'The shop does not let Dresser read this page.', gone: 'The shop no longer has this page.', other: 'There is no single product on this page.', down: 'The shop did not answer.' };
 /** Read the page itself, never a search: a price from a search can be weeks old. */
-export async function look(r: Clotheshorse, url: string, size?: string): Promise<Seen> {
+export async function look(r: Dresser, url: string, size?: string): Promise<Seen> {
   const f = await readProduct(r, url, { web: false }); if (f.state !== 'ok') throw new Fail(422, f.state, SAY[f.state]); const p = f.product, one = size ? sizeAmong(p.sizes, size) : undefined;
   // a size that is missing from a full list is not for sale, a page without a list says nothing about sizes
   const inStock = !size ? p.inStock : one ? one.inStock ?? (p.inStock === false ? false : undefined) : p.sizes.length > 1 || p.inStock === false ? false : /^one size$/i.test(size) ? p.inStock : undefined;
   return { title: p.name, price: one?.price ?? p.price, currency: p.currency, was: p.was, colour: p.colour, images: p.images, inStock, product: p };
 }
 /** A small copy of the picture: pages of this app never load anything from a shop. */
-const picture = async (r: Clotheshorse, urls: string[]) => (await shopPicture(r, urls, { max: 1000 }).catch(() => null)) ?? undefined;
-const drop = (r: Clotheshorse, d: { image?: string }) => { if (d.image) r.media.remove(d.image).catch(() => {}); };
+const picture = async (r: Dresser, urls: string[]) => (await shopPicture(r, urls, { max: 1000 }).catch(() => null)) ?? undefined;
+const drop = (r: Dresser, d: { image?: string }) => { if (d.image) r.media.remove(d.image).catch(() => {}); };
 const gone = (e: unknown) => e instanceof Fail && e.code === 'gone';
 
 /* ---------- what to look for ---------- */
@@ -91,14 +91,14 @@ const facts = ({ type, name, brand, colour, hex, pattern, texture, size, comp, f
 
 /* ---------- a run ---------- */
 const BUSY = 'deals:running', KEEP = 21 * DAY, CLOSED = ['blocked', 'other'];
-const known = (r: Clotheshorse, url: string) => r.store.known('deal:' + url);
-export async function runDeals(r: Clotheshorse, o: { manual?: boolean; only?: string } = {}) {
+const known = (r: Dresser, url: string) => r.store.known('deal:' + url);
+export async function runDeals(r: Dresser, o: { manual?: boolean; only?: string } = {}) {
   const { store } = r; if (!hasSearch()) throw new Fail(409, 'no_ai', NOT_HERE);
   const mine = () => store.all('item').filter(i => i.status !== 'away'), worn = mine().filter(i => !i.home); if (!o.manual && (worn.length < 5 || worn.every(i => i.sample))) return 0; // nothing to go by yet, so do not spend money
   await notify(r, { key: BUSY, kind: 'job', title: 'Looking through the shops', body: 'This takes a few minutes.', link: '#shop' });
   try {
     const advice = await freshAdvice(r), s = store.settings(), items = mine(), who = person(items, s), turn = store.kv<number>('deals:turn') ?? 0, sky = (store.kv<Forecast>('forecast')?.hours ?? []).slice(0, 14 * 24), w = wants(items, s, turn, sky.length > 48 ? sky.reduce((a, h) => a + h.feels, 0) / sky.length : undefined, o.only, advice);
-    if (!w.length) { if (o.manual) await notify(r, { key: 'deals', kind: 'deal', title: 'Nothing to look for yet', body: 'Add a few tops, bottoms and shoes first, so Clotheshorse can see what is missing.', link: '#shop' }); return 0; }
+    if (!w.length) { if (o.manual) await notify(r, { key: 'deals', kind: 'deal', title: 'Nothing to look for yet', body: 'Add a few tops, bottoms and shoes first, so Dresser can see what is missing.', link: '#shop' }); return 0; }
     const listed = new Set<string>(), a = await ask(r, { what: 'deals', model: 'think', system: HOW, text: searchText(w, s, items), schema: Found, web: { maxUses: 8, country: s.country, listed: u => { try { listed.add(tidyUrl(u)); } catch { /* no address */ } } }, maxTokens: 12_000 });
     const have = new Set([...store.all('deal').map(d => d.url), ...store.all('watch').map(x => x.url), ...items.flatMap(i => { try { return i.url ? [tidyUrl(i.url)] : []; } catch { return []; } })]), good: Deal[] = [], maybe: Deal[] = [], shots = new Map<string, string[]>(), also = new Map<string, string>(), from = new Map<string, Want>();
     /** The product itself must suit the person, not only the idea it was found for. Its own reasons count; those of the idea only while it is the same kind of thing in the same colour. */
@@ -132,12 +132,12 @@ export async function runDeals(r: Clotheshorse, o: { manual?: boolean; only?: st
     if (out.length) store.change(() => out.forEach((d, i) => store.put('deal', { ...d, found: now - i, checked: now - i * 1000 }))); // newest first is how they are listed, so the surest come out on top
     store.setKv('deals:turn', turn + 1); await tryFinds(r);
     if (out.length) { const sure = first.length; await notify(r, { key: `deals:${dayKey(now)}`, kind: 'deal', title: out.length === 1 ? 'One new find' : `${out.length} new finds`, body: list(out.slice(0, 3).map(d => `${d.title}, ${money(d.price, d.currency)}`)) + '.', link: '#shop', due: now + 7 * DAY }, { push: sure > 0 }); unnotify(r, 'deals'); }
-    else if (o.manual) await notify(r, { key: 'deals', kind: 'deal', title: 'Nothing worth showing this time', body: 'Clotheshorse looked and found nothing in your size that suits you and that it could confirm.', link: '#shop' });
+    else if (o.manual) await notify(r, { key: 'deals', kind: 'deal', title: 'Nothing worth showing this time', body: 'Dresser looked and found nothing in your size that suits you and that it could confirm.', link: '#shop' });
     return out.length;
   } finally { unnotify(r, BUSY); }
 }
 /** Once a day: is it still there, in this size, at this price? Old finds make room for new ones. Discarded ones are left alone: they are kept for good, and never read again. */
-export async function recheckDeals(r: Clotheshorse) {
+export async function recheckDeals(r: Dresser) {
   const now = Date.now(), end = (d: Deal) => r.store.change(() => { drop(r, d); r.store.del('deal', d.id); });
   for (const d of r.store.all('deal')) if (d.state === 'new' && (d.found ?? d.checked) < now - KEEP) end(d);
   for (const d of r.store.all('deal').filter(d => (d.state === 'new' || d.state === 'saved') && d.checked < now - 20 * HOUR).sort((a, b) => a.checked - b.checked).slice(0, 15)) {
@@ -154,11 +154,11 @@ export const nextRun = (every: 'daily' | 'weekly', last: number | null, now = Da
 /* ---------- price watch ---------- */
 const TRIES = 5, soon = (now: number) => now + (20 + Math.random() * 8) * HOUR;
 /** Read the page once and say so when it got cheaper or the size is back. Needs no key. */
-export async function checkWatch(r: Clotheshorse, i: string) {
+export async function checkWatch(r: Dresser, i: string) {
   const { store } = r, w = store.get('watch', i), now = Date.now(); if (!w || w.state === 'off') return; const key = (k: string) => `watch:${i}:${k}`, hush = () => { for (const n of store.all('notice')) if (n.key.startsWith(key(''))) unnotify(r, n.key); };
-  let p: Seen; try { p = await look(r, w.url, w.size); if (p.price === undefined) throw new Fail(422, 'no_price', 'There is no price on this page that Clotheshorse can read.'); } catch (e) {
+  let p: Seen; try { p = await look(r, w.url, w.size); if (p.price === undefined) throw new Fail(422, 'no_price', 'There is no price on this page that Dresser can read.'); } catch (e) {
     const n = store.get('watch', i); if (!n || n.state === 'off') return; const fails = (n.fails ?? 0) + 1, broken = fails >= TRIES;
-    store.change(() => store.put('watch', { ...n, fails, error: (e as Error).message, next: soon(now), last: now, state: broken ? 'broken' : n.state })); if (broken) { hush(); await notify(r, { key: key('broken'), kind: 'deal', title: 'A price can no longer be followed', body: `${n.title}: ${(e as Error).message.replace(/\.$/, '')}. Clotheshorse tried ${TRIES} times.`, link: '#shop' }); } return;
+    store.change(() => store.put('watch', { ...n, fails, error: (e as Error).message, next: soon(now), last: now, state: broken ? 'broken' : n.state })); if (broken) { hush(); await notify(r, { key: key('broken'), kind: 'deal', title: 'A price can no longer be followed', body: `${n.title}: ${(e as Error).message.replace(/\.$/, '')}. Dresser tried ${TRIES} times.`, link: '#shop' }); } return;
   }
   const image = w.image ?? await picture(r, p.images), n = store.get('watch', i); if (!n || n.state === 'off') { if (!w.image && image) drop(r, { image }); return; }
   const price = p.price!, cur = p.currency ?? n.currency, same = n.currency === undefined || n.currency === cur, was = same ? n.price : undefined, low = same ? n.low : undefined, title = p.title.slice(0, 120) || n.title, first = n.last === undefined || was === undefined;

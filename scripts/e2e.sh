@@ -6,13 +6,13 @@
 #   E2E_NO_BUILD=1 scripts/e2e.sh          use the image as it is      E2E_WORKERS=4   fewer containers at once
 set -eu
 cd "$(dirname "$0")/.."
-export CLOTHESHORSE_IMAGE="${CLOTHESHORSE_IMAGE:-clotheshorse:dev}"
+export DRESSER_IMAGE="${DRESSER_IMAGE:-dresser:dev}"
 sweep() {
-  ids=$(docker ps -aq --filter label=app.clotheshorse.e2e); [ -z "$ids" ] || docker rm -f $ids >/dev/null
-  vols=$(docker volume ls -q --filter name=clotheshorse-e2e-); [ -z "$vols" ] || docker volume rm -f $vols >/dev/null
+  ids=$(docker ps -aq --filter label=app.dresser.e2e); [ -z "$ids" ] || docker rm -f $ids >/dev/null
+  vols=$(docker volume ls -q --filter name=dresser-e2e-); [ -z "$vols" ] || docker volume rm -f $vols >/dev/null
 }
 trap sweep EXIT; trap 'exit 130' INT TERM
 [ -d node_modules/@playwright/test ] || npm ci --no-audit --no-fund
-[ -n "${E2E_NO_BUILD:-}" ] || docker build -t "$CLOTHESHORSE_IMAGE" .
+[ -n "${E2E_NO_BUILD:-}" ] || docker build -t "$DRESSER_IMAGE" .
 npx playwright install chromium webkit
 npx playwright test "$@"

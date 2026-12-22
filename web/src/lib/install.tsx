@@ -1,4 +1,4 @@
-// Putting Clotheshorse on a phone's home screen or in a computer's dock. Chrome and Edge can ask; Safari cannot, so there the two steps are shown.
+// Putting Dresser on a phone's home screen or in a computer's dock. Chrome and Edge can ask; Safari cannot, so there the two steps are shown.
 import { useState, useSyncExternalStore } from 'react';
 import { Icon, Sheet, type IconName } from '../ui/kit.tsx';
 import { Button } from '../ui/shadcn/button.tsx';
@@ -8,7 +8,7 @@ export type How = 'ask' | 'ios' | 'mac' | 'https' | null;
 let ask: Ask | null = null, installed = false; const subs = new Set<() => void>(), tell = () => subs.forEach(f => f()), sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 /** Safari on a Mac, which can add to the Dock since version 17. */
 const macSafari = () => /Macintosh/.test(navigator.userAgent) && !/Chrom|Edg|Firefox|OPR/.test(navigator.userAgent) && +(/Version\/(\d+).*Safari/.exec(navigator.userAgent)?.[1] ?? 0) >= 17;
-/** How it goes on this device. Nothing when Clotheshorse runs as an app already, or this browser has no way: Chrome stays silent when Clotheshorse is installed. */
+/** How it goes on this device. Nothing when Dresser runs as an app already, or this browser has no way: Chrome stays silent when Dresser is installed. */
 const how = (): How => installed || standalone() ? null : !isSecureContext ? 'https' : ask ? 'ask' : isIos() ? 'ios' : macSafari() ? 'mac' : null;
 export const useInstall = () => useSyncExternalStore(sub, how);
 /** Called once at the start: the browser says only once that it can ask. */
@@ -19,7 +19,7 @@ export function watchInstall() {
 async function run() { const a = ask; if (!a) return; ask = null; await a.prompt(); if ((await a.userChoice).outcome === 'accepted') installed = true; tell(); }
 
 /* ---- the offer after the first sign-in on a phone, once ---- */
-const KEY = 'clotheshorse.install', read = () => { try { return localStorage.getItem(KEY); } catch { return 'done'; } }, write = (v: string) => { try { localStorage.setItem(KEY, v); } catch { /* private window: no offer */ } tell(); };
+const KEY = 'dresser.install', read = () => { try { return localStorage.getItem(KEY); } catch { return 'done'; } }, write = (v: string) => { try { localStorage.setItem(KEY, v); } catch { /* private window: no offer */ } tell(); };
 const settle = () => write('done'), offered = () => read() === 'offer';
 const phone = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
 /** Someone is signed in here, on their own device. */

@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import sharp from 'sharp';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import { forgetRates, readRates } from '../../server/lib/rates.ts';
 import { OWNER, pretend } from '../../server/lib/user.ts';
 import { convert, lookOf } from '../../shared/logic.ts';
@@ -12,11 +12,11 @@ import type { Item, State } from '../../shared/types.ts';
 import { startFakeAI } from '../fakes/ai.ts';
 import { signIn } from '../fakes/session.ts';
 const XML = `<Cube time='2026-12-22'><Cube currency='USD' rate='1.0690'/><Cube currency='JPY' rate='172.84'/><Cube currency='GBP' rate='0.83609'/><Cube currency='SEK' rate='11.2555'/><Cube currency='CHF' rate='0.9247'/><Cube currency='XXX' rate='0'/></Cube>`;
-let r: Clotheshorse, dir: string, cookie = '', bank: http.Server, asked = 0, down = false, ai: Awaited<ReturnType<typeof startFakeAI>>; const was = { ...process.env };
-const call = async (method: any, url: string, body?: unknown) => { const x = await r.app.inject({ method, url, headers: { 'x-clotheshorse': '1', cookie }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.json() }; }, state = () => call('GET', '/api/state').then(x => x.body as State);
+let r: Dresser, dir: string, cookie = '', bank: http.Server, asked = 0, down = false, ai: Awaited<ReturnType<typeof startFakeAI>>; const was = { ...process.env };
+const call = async (method: any, url: string, body?: unknown) => { const x = await r.app.inject({ method, url, headers: { 'x-dresser': '1', cookie }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.json() }; }, state = () => call('GET', '/api/state').then(x => x.body as State);
 const until = async (ok: () => unknown) => { for (let i = 0; i < 200; i++) { if (await ok()) return; await new Promise(f => setTimeout(f, 40)); } throw new Error('It did not happen'); };
 async function start(...names: string[]) { const { build } = await import('../../server/app.ts'), modules = await Promise.all(['core', ...names].map(async n => (await import(`../../server/routes/${n}.ts`))[n])); r = await build({ db: ':memory:', dir, quiet: true, modules }); cookie = await signIn(r); pretend(OWNER); }
-beforeEach(async () => { dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); asked = 0; down = false; forgetRates(); for (const k of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'AI_PROVIDER']) delete process.env[k]; bank = http.createServer((_q, a) => { asked++; a.writeHead(down ? 503 : 200); a.end(XML); }); await new Promise<void>(f => bank.listen(0, '127.0.0.1', f)); process.env.RATES_URL = `http://127.0.0.1:${(bank.address() as AddressInfo).port}`; ai = await startFakeAI(); });
+beforeEach(async () => { dir = mkdtempSync(join(tmpdir(), 'dresser-')); asked = 0; down = false; forgetRates(); for (const k of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'AI_PROVIDER']) delete process.env[k]; bank = http.createServer((_q, a) => { asked++; a.writeHead(down ? 503 : 200); a.end(XML); }); await new Promise<void>(f => bank.listen(0, '127.0.0.1', f)); process.env.RATES_URL = `http://127.0.0.1:${(bank.address() as AddressInfo).port}`; ai = await startFakeAI(); });
 afterEach(async () => { pretend(); await r.app.close(); await ai.close(); await new Promise(f => bank.close(f)); process.env = { ...was }; rmSync(dir, { recursive: true, force: true }); });
 
 describe('prices', () => {

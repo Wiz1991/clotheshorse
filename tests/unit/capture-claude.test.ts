@@ -2,15 +2,15 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join as at } from 'node:path';
 import sharp from 'sharp';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import type { Draft, Item } from '../../shared/types.ts';
 import { startFakeAI, type FakeAI } from '../fakes/ai.ts';
 import { signIn } from '../fakes/session.ts';
-let r: Clotheshorse, dir: string, cookie = '', claude: FakeAI; const keep = { ...process.env }, MODELS = at(import.meta.dirname, '../../data/models'), there = existsSync(at(MODELS, 'ocr/eng.traineddata'));
-const call = async (method: any, url: string, body?: unknown) => { const x = await r.app.inject({ method, url, headers: { 'x-clotheshorse': '1', ...(cookie && { cookie }) }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.json(), headers: x.headers }; };
+let r: Dresser, dir: string, cookie = '', claude: FakeAI; const keep = { ...process.env }, MODELS = at(import.meta.dirname, '../../data/models'), there = existsSync(at(MODELS, 'ocr/eng.traineddata'));
+const call = async (method: any, url: string, body?: unknown) => { const x = await r.app.inject({ method, url, headers: { 'x-dresser': '1', ...(cookie && { cookie }) }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.json(), headers: x.headers }; };
 const NONE = { text: null, parts: [], wash: null, temp: null, bars: null, tumble: null, iron: null, bleach: null, size: null, code: null, brand: null }, shell = (...f: [string, number][]) => [{ part: 'shell', fibres: f.map(([fibre, pct]) => ({ fibre, pct })) }];
 beforeEach(async () => {
-  dir = mkdtempSync(at(tmpdir(), 'clotheshorse-')); claude = await startFakeAI({ label: NONE }); Object.assign(process.env, { MODELS_DIR: at(dir, 'none'), ANTHROPIC_BASE_URL: claude.url, ANTHROPIC_API_KEY: 'fake' }); cookie = '';
+  dir = mkdtempSync(at(tmpdir(), 'dresser-')); claude = await startFakeAI({ label: NONE }); Object.assign(process.env, { MODELS_DIR: at(dir, 'none'), ANTHROPIC_BASE_URL: claude.url, ANTHROPIC_API_KEY: 'fake' }); cookie = '';
   const { build } = await import('../../server/app.ts'), { core } = await import('../../server/routes/core.ts'), { capture } = await import('../../server/routes/capture.ts'); r = await build({ db: ':memory:', dir, quiet: true, modules: [core, capture] });
   cookie = await signIn(r); r.jobs.start();
 });

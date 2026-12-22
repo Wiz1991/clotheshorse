@@ -5,7 +5,7 @@ import { connect, createServer as tcp, type Server as Tcp } from 'node:net';
 import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import { ZipArchive } from 'archiver';
 import sharp from 'sharp';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import type { State } from '../../shared/types.ts';
 import { apart } from '../../server/lib/apart.ts';
 import { ask, budget } from '../../server/lib/ai.ts';
@@ -27,16 +27,16 @@ import { z } from 'zod';
 const routes = vi.hoisted(() => [] as { method: string; url: string }[]);
 vi.mock('fastify', async load => { const m = await load<typeof import('fastify')>(); return { ...m, default: (o: any) => { const a = m.default(o); a.addHook('onRoute', x => { for (const method of [x.method].flat()) routes.push({ method, url: x.url }); }); return a; } }; });
 
-let r: Clotheshorse, dir: string, owner = '', tablet = ''; const keep = { ...process.env }, open: (Server | Tcp)[] = [];
+let r: Dresser, dir: string, owner = '', tablet = ''; const keep = { ...process.env }, open: (Server | Tcp)[] = [];
 type More = { headers?: Record<string, string>; ip?: string };
-const call = async (method: string, url: string, body?: unknown, cookie = owner, o: More = {}) => { const x = await r.app.inject({ method: method as any, url, remoteAddress: o.ip, headers: { 'x-clotheshorse': '1', ...(cookie && { cookie }), ...o.headers }, ...(body !== undefined && { payload: body as any }) }); let j: any = null; try { j = x.json(); } catch { /* not JSON */ } return { status: x.statusCode, body: j, headers: x.headers, set: String(x.headers['set-cookie'] ?? '') }; };
+const call = async (method: string, url: string, body?: unknown, cookie = owner, o: More = {}) => { const x = await r.app.inject({ method: method as any, url, remoteAddress: o.ip, headers: { 'x-dresser': '1', ...(cookie && { cookie }), ...o.headers }, ...(body !== undefined && { payload: body as any }) }); let j: any = null; try { j = x.json(); } catch { /* not JSON */ } return { status: x.statusCode, body: j, headers: x.headers, set: String(x.headers['set-cookie'] ?? '') }; };
 const sid = (x: { set: string }) => x.set.split(';')[0], state = async (c = owner) => (await call('GET', '/api/state', undefined, c)).body as State;
 const boot = async (o: { db?: string } = {}) => {
   routes.length = 0; const { build } = await import('../../server/app.ts'); r = await build({ db: o.db ?? ':memory:', dir, quiet: true });
   owner = await signIn(r); const { body } = await call('POST', '/api/tablets/code'); tablet = sid(await call('POST', '/api/tablets/pair', { code: body.code, name: 'Wall' }, ''));
 };
 const again = async (o?: Parameters<typeof boot>[0]) => { await r.app.close(); await boot(o); };
-beforeEach(async () => { for (const k of ['TRUST_PROXY', 'CLOTHESHORSE_ALLOW_PRIVATE_FETCH', 'ANTHROPIC_API_KEY', 'CLOTHESHORSE_MONTHLY_BUDGET_USD', 'CLOTHESHORSE_READ_LIMIT']) delete process.env[k]; dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); Object.assign(process.env, { WEB_DIR: join(dir, 'none') }); await boot(); });
+beforeEach(async () => { for (const k of ['TRUST_PROXY', 'DRESSER_ALLOW_PRIVATE_FETCH', 'ANTHROPIC_API_KEY', 'DRESSER_MONTHLY_BUDGET_USD', 'DRESSER_READ_LIMIT']) delete process.env[k]; dir = mkdtempSync(join(tmpdir(), 'dresser-')); Object.assign(process.env, { WEB_DIR: join(dir, 'none') }); await boot(); });
 afterEach(async () => { await r.app.close(); open.splice(0).forEach(s => s.close()); rmSync(dir, { recursive: true, force: true }); process.env = { ...keep }; });
 const serve = (f: Parameters<typeof createServer>[1]) => new Promise<string>(ok => { const s = createServer(f as any); open.push(s); s.listen(0, '127.0.0.1', () => ok(`127.0.0.1:${(s.address() as any).port}`)); });
 const picture = () => sharp({ create: { width: 400, height: 500, channels: 3, background: '#26304f' } }).jpeg().toBuffer();
@@ -59,7 +59,7 @@ test('every route refuses a stranger, and a tablet reaches only its own short li
 });
 test('an address written in another way does not slip past the sign-in', async () => {
   for (const u of ['/%61pi/state', '/ap%69/state', '/api/%73tate', '/%61%70%69/export', '/api/state/', '//api/state', '/api//state', '/API/state', '/api/state?x=/healthz', '/healthz/../api/state', '/healthz/%2e%2e/api/state', '/api/state;a=1', '/%6dedia/m1234567']) { const x = await call('GET', u, undefined, ''); expect([401, 404], u).toContain(x.status); expect(JSON.stringify(x.body), u).not.toContain('"items"'); }
-  for (const u of ['/%61pi/sample', '/api/sample']) { expect((await call('POST', u, {}, '')).status, u).toBe(401); expect((await call('POST', u, {}, owner, { headers: { 'x-clotheshorse': '' } })).status, u).toBe(403); expect((await call('POST', u, {}, tablet)).status, u).toBe(403); }
+  for (const u of ['/%61pi/sample', '/api/sample']) { expect((await call('POST', u, {}, '')).status, u).toBe(401); expect((await call('POST', u, {}, owner, { headers: { 'x-dresser': '' } })).status, u).toBe(403); expect((await call('POST', u, {}, tablet)).status, u).toBe(403); }
   expect((await call('GET', '/%61pi/state')).headers['cache-control']).toBe('no-store'); expect((await call('GET', '/api/state/')).headers['cache-control']).toBe('no-store');
   // the full address in the request line, as a proxy would send it
   await r.app.listen({ port: 0, host: '127.0.0.1' }); const { port } = r.app.server.address() as any;
@@ -67,15 +67,15 @@ test('an address written in another way does not slip past the sign-in', async (
   for (const l of ['GET http://x/api/state', 'GET http://x/healthz/../api/state', 'GET http:/api/state', 'GET ///api/state']) { const x = await raw(l); expect(x, l).toMatch(/^HTTP\/1\.1 (401|404|400)/); expect(x, l).not.toContain('"items"'); }
 });
 test('another website cannot act for the owner', async () => {
-  for (const type of ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data; boundary=x']) { const x = await call('POST', '/api/sample', 'a=1', owner, { headers: { 'x-clotheshorse': '', 'content-type': type, origin: 'https://evil.example' } }); expect(x.status, type).toBe(403); expect(x.body.code).toBe('bad_origin'); }
-  const pre = await call('OPTIONS', '/api/sample', undefined, '', { headers: { origin: 'https://evil.example', 'access-control-request-method': 'POST', 'access-control-request-headers': 'x-clotheshorse' } }); expect(pre.headers['access-control-allow-origin']).toBeUndefined(); expect(pre.headers['access-control-allow-headers']).toBeUndefined();
+  for (const type of ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data; boundary=x']) { const x = await call('POST', '/api/sample', 'a=1', owner, { headers: { 'x-dresser': '', 'content-type': type, origin: 'https://evil.example' } }); expect(x.status, type).toBe(403); expect(x.body.code).toBe('bad_origin'); }
+  const pre = await call('OPTIONS', '/api/sample', undefined, '', { headers: { origin: 'https://evil.example', 'access-control-request-method': 'POST', 'access-control-request-headers': 'x-dresser' } }); expect(pre.headers['access-control-allow-origin']).toBeUndefined(); expect(pre.headers['access-control-allow-headers']).toBeUndefined();
   const s = await call('GET', '/api/state', undefined, owner, { headers: { origin: 'https://evil.example' } }), csp = String(s.headers['content-security-policy']); expect(s.headers['access-control-allow-origin']).toBeUndefined(); expect(s.headers).toMatchObject({ 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'cross-origin-resource-policy': 'same-origin', 'cache-control': 'no-store' });
   for (const p of ["default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "base-uri 'none'", "form-action 'self'"]) expect(csp).toContain(p); expect(csp).not.toMatch(/script-src[^;]*'unsafe-(?:inline|eval)'/);
 });
 test('the cookies stay out of scripts and other sites, and are marked for https whenever https is in use', async () => {
   const enter = async (h: Record<string, string> = {}) => { const x = await r.app.inject({ url: `/api/auth/magic-link/verify?token=${await oneTime(r.auth, OWNER_EMAIL)}&callbackURL=%2F`, headers: h }); return { set: String(x.headers['set-cookie']), headers: x.headers }; }, hang = async (h: Record<string, string> = {}) => { const { code } = (await call('POST', '/api/tablets/code')).body; return call('POST', '/api/tablets/pair', { code }, '', { headers: h }); };
   const plain = await enter(); expect(plain.set).toMatch(/HttpOnly/i); expect(plain.set).toMatch(/SameSite=Lax/i); expect(plain.set).not.toMatch(/Secure/i); expect(plain.headers['strict-transport-security']).toBeUndefined(); const wall = await hang(); expect(wall.set).toMatch(/HttpOnly/); expect(wall.set).toMatch(/SameSite=Strict/); expect(wall.set).not.toMatch(/Secure/);
-  for (const f of [enter, hang]) { expect((await f({ origin: 'https://clotheshorse.example.com' })).set).toMatch(/Secure/); expect((await f({ 'x-forwarded-proto': 'https' })).set).not.toMatch(/Secure/); }
+  for (const f of [enter, hang]) { expect((await f({ origin: 'https://dresser.example.com' })).set).toMatch(/Secure/); expect((await f({ 'x-forwarded-proto': 'https' })).set).not.toMatch(/Secure/); }
   process.env.TRUST_PROXY = '1'; await again(); for (const f of [enter, hang]) { const s = await f({ 'x-forwarded-proto': 'https' }); expect(s.set).toMatch(/Secure/); expect(s.headers['strict-transport-security']).toContain('max-age'); }
 });
 
@@ -105,7 +105,7 @@ test('only real pictures are kept, and they are served as pictures', async () =>
   for (const bad of ['<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', '<html><script>alert(1)</script>', 'GIF89a<script>']) await expect(r.media.save(Buffer.from(bad), 'front')).rejects.toThrow();
   const bomb = await sharp({ create: { width: 15_000, height: 15_000, channels: 3, background: '#fff' } }).png({ compressionLevel: 9 }).toBuffer(); expect(bomb.length).toBeLessThan(3e6); await expect(r.media.save(bomb, 'front')).rejects.toThrow();
   const m = await r.media.save(await picture(), 'front'), x = await call('GET', '/media/' + m.id); expect(x.headers['content-type']).toMatch(/^image\/(?:jpeg|png|webp)$/); expect(x.headers['x-content-type-options']).toBe('nosniff');
-  for (const p of ['..%2f..%2fclotheshorse.db', '%2e%2e%2fclotheshorse.db', 'm..%5cclotheshorse.db', 'm1234567%00.jpg']) expect((await call('GET', '/media/' + p)).status, p).toBe(404);
+  for (const p of ['..%2f..%2fdresser.db', '%2e%2e%2fdresser.db', 'm..%5cdresser.db', 'm1234567%00.jpg']) expect((await call('GET', '/media/' + p)).status, p).toBe(404);
 });
 
 /* ---------- what comes from outside ---------- */
@@ -115,12 +115,12 @@ test('long blanks and endless brackets are read at once', () => {
   quick('script', () => parseProduct('<script>' + 'var aa={'.repeat(400_000) + '</script>', 'https://x.example/a'), 4000); quick('size chart', () => readChart('a'.repeat(60_000), 'shirt', 'M'));
   quick('calendar', () => expect(readCalendar(['BEGIN:VCALENDAR', 'VERSION:2.0', ...Array.from({ length: 30 }, (_, i) => ['BEGIN:VEVENT', `UID:${i}`, 'DTSTART:20261201T100000Z', 'DTEND:20261201T100100Z', 'SUMMARY:x', `RRULE:FREQ=DAILY;BYMINUTE=${Array.from({ length: 60 }, (_, m) => m)};BYSECOND=${Array.from({ length: 60 }, (_, m) => m)}`, 'END:VEVENT']).flat(), 'END:VCALENDAR'].join('\r\n'), Date.UTC(2026, 11, 1), Date.UTC(2026, 11, 22))).toEqual([]));
 });
-test('a page made to hang the reader is given up, and Clotheshorse goes on answering', async () => {
-  process.env.CLOTHESHORSE_READ_LIMIT = '1500'; const shop = '<script type="application/ld+json">{"@type":"Product","name":"Oxford shirt","offers":{"price":10,"priceCurrency":"GBP"}}</script>'; let worst = 0, last = performance.now(); const beat = setInterval(() => { const n = performance.now(); worst = Math.max(worst, n - last); last = n; }, 10);
+test('a page made to hang the reader is given up, and Dresser goes on answering', async () => {
+  process.env.DRESSER_READ_LIMIT = '1500'; const shop = '<script type="application/ld+json">{"@type":"Product","name":"Oxford shirt","offers":{"price":10,"priceCurrency":"GBP"}}</script>'; let worst = 0, last = performance.now(); const beat = setInterval(() => { const n = performance.now(); worst = Math.max(worst, n - last); last = n; }, 10);
   await expect(apart('page', '<div>'.repeat(400_000), 'https://x.example/a', true, false)).rejects.toMatchObject({ status: 422, code: 'unreadable' }); clearInterval(beat); expect(worst).toBeLessThan(700); expect((await apart('page', shop, 'https://x.example/a', true, false)).p?.product).toMatchObject({ name: 'Oxford shirt', price: 10 });
 });
 test('one poisoned email does not keep the others from being read, now or later', async () => {
-  const x = await rig(); process.env.CLOTHESHORSE_READ_LIMIT = '3000'; const from = { from: 'noreply@zara.com', name: 'Zara' }, box = await startFakeImap([{ ...from, subject: 'Your order confirmation', days: 1, html: '<div>'.repeat(300_000), id: 'bad1' }, { ...from, subject: 'Your order is confirmed', days: 2, html: '<table><tr><td>'.repeat(5000), id: 'bad2' }, LETTERS.uniqlo], { shop: x.shop.url });
+  const x = await rig(); process.env.DRESSER_READ_LIMIT = '3000'; const from = { from: 'noreply@zara.com', name: 'Zara' }, box = await startFakeImap([{ ...from, subject: 'Your order confirmation', days: 1, html: '<div>'.repeat(300_000), id: 'bad1' }, { ...from, subject: 'Your order is confirmed', days: 2, html: '<table><tr><td>'.repeat(5000), id: 'bad2' }, LETTERS.uniqlo], { shop: x.shop.url });
   try { await x.call('PUT', '/api/mail', { host: '127.0.0.1', port: box.port, user: 'me@example.com', pass: 'app-password', tls: false }); await x.call('POST', '/api/mail/scan', {}); expect((await x.drafts()).length).toBe(3); expect((await x.state()).integrations.find(i => i.id === 'mail')?.state).toBe('on'); box.commands.length = 0; await x.call('POST', '/api/mail/scan', {}); expect(await x.drafts()).toHaveLength(3); expect(box.commands.filter(c => /BODY/i.test(c))).toHaveLength(0); } finally { await x.close(); await box.close(); }
 }, 40_000);
 test('one message cannot fill the wardrobe', async () => {
@@ -131,9 +131,9 @@ test('a shop is known by the address it owns, not by a word in front of someone 
   for (const [h, n] of [['www.zara.com', 'Zara'], ['www2.hm.com', 'H&M'], ['email.hm.com', 'H&M'], ['www.amazon.co.uk', 'Amazon'], ['www.cosstores.com', 'COS'], ['mail.uniqlo.com', 'Uniqlo'], ['www.uniqlo.co.jp', 'Uniqlo'], ['zalando-lounge.de', 'Zalando'], ['nike.com.br', 'Nike']]) expect(shopOf(h).name, h).toBe(n);
 });
 
-/* ---------- where Clotheshorse connects to ---------- */
+/* ---------- where Dresser connects to ---------- */
 test('a key sent to one server does not follow a redirect to another', async () => {
-  process.env.CLOTHESHORSE_ALLOW_PRIVATE_FETCH = '1'; let got: any; const b = await serve((q, a) => { got = q.headers; a.end('ok'); }), a = await serve((_q, s) => s.writeHead(302, { location: `http://${b}/x` }).end()); await safeFetch(`http://${a}/`, { headers: { authorization: 'Bearer secret' } }); expect(got).toBeTruthy(); expect(got.authorization).toBeUndefined(); await safeFetch(`http://${b}/`, { headers: { authorization: 'Bearer secret' } }); expect(got.authorization).toBe('Bearer secret');
+  process.env.DRESSER_ALLOW_PRIVATE_FETCH = '1'; let got: any; const b = await serve((q, a) => { got = q.headers; a.end('ok'); }), a = await serve((_q, s) => s.writeHead(302, { location: `http://${b}/x` }).end()); await safeFetch(`http://${a}/`, { headers: { authorization: 'Bearer secret' } }); expect(got).toBeTruthy(); expect(got.authorization).toBeUndefined(); await safeFetch(`http://${b}/`, { headers: { authorization: 'Bearer secret' } }); expect(got.authorization).toBe('Bearer secret');
 });
 test('a notification address that leads into the home network is not opened', async () => {
   const look = (h: string) => new Promise<any>(ok => publicLookup(h, { all: true }, (e: any, a: any) => ok(e ?? a))); expect(await look('localhost')).toMatchObject({ code: 'private_url' }); expect(await look('localhost.')).toMatchObject({ code: 'private_url' });
@@ -148,15 +148,15 @@ test('trying the mailbox never sends the password without encryption', async () 
 /* ---------- money ---------- */
 test('orders running side by side cannot pass the monthly cap together', async () => {
   const c = await startFakeClaude(); try {
-    Object.assign(process.env, { ANTHROPIC_BASE_URL: c.url, CLOTHESHORSE_MONTHLY_BUDGET_USD: '0.05' }); process.env.ANTHROPIC_API_KEY = 'fake'; c.answers.t = async () => { await new Promise(ok => setTimeout(ok, 150)); return { ok: true }; };
+    Object.assign(process.env, { ANTHROPIC_BASE_URL: c.url, DRESSER_MONTHLY_BUDGET_USD: '0.05' }); process.env.ANTHROPIC_API_KEY = 'fake'; c.answers.t = async () => { await new Promise(ok => setTimeout(ok, 150)); return { ok: true }; };
     const q = { what: 't', text: 'x'.repeat(9000), schema: z.object({ ok: z.boolean() }) }, res = await Promise.allSettled(Array.from({ length: 12 }, () => ask(r, q))), no = res.filter(x => x.status === 'rejected'); expect(c.calls.length).toBeLessThan(12); expect(no.length).toBe(12 - c.calls.length); expect(no.every(x => x.reason.code === 'budget')).toBe(true); expect(budget(r).left).toBeCloseTo(.05 - budget(r).spent, 6);
-    process.env.CLOTHESHORSE_MONTHLY_BUDGET_USD = String(budget(r).spent + 1); const free = await afford(r, .6, true); await expect(afford(r, .6, true)).rejects.toMatchObject({ code: 'budget' }); free(); free(); (await afford(r, .6, true))();
+    process.env.DRESSER_MONTHLY_BUDGET_USD = String(budget(r).spent + 1); const free = await afford(r, .6, true); await expect(afford(r, .6, true)).rejects.toMatchObject({ code: 'budget' }); free(); free(); (await afford(r, .6, true))();
   } finally { await c.close(); }
 });
 
 /* ---------- a crafted backup ---------- */
 test('a backup cannot bring addresses of its own to send things to', async () => {
-  await call('PATCH', '/api/settings', { ntfy: 'https://ntfy.sh/mine' }); const zip = async (settings: object, docs: object = {}) => { const z = new ZipArchive({}), parts: Buffer[] = []; z.on('data', d => parts.push(d)); const end = new Promise(ok => z.on('end', ok)); z.append(JSON.stringify({ format: 'clotheshorse', version: 1, made: Date.now(), settings, docs }), { name: 'clotheshorse.json' }); await z.finalize(); await end; const b = 'xxBxx'; return call('POST', '/api/restore', Buffer.concat([Buffer.from(`--${b}\r\ncontent-disposition: form-data; name="file"; filename="a.zip"\r\ncontent-type: application/zip\r\n\r\n`), ...parts, Buffer.from(`\r\n--${b}--\r\n`)]), owner, { headers: { 'content-type': 'multipart/form-data; boundary=' + b } }); };
+  await call('PATCH', '/api/settings', { ntfy: 'https://ntfy.sh/mine' }); const zip = async (settings: object, docs: object = {}) => { const z = new ZipArchive({}), parts: Buffer[] = []; z.on('data', d => parts.push(d)); const end = new Promise(ok => z.on('end', ok)); z.append(JSON.stringify({ format: 'dresser', version: 1, made: Date.now(), settings, docs }), { name: 'dresser.json' }); await z.finalize(); await end; const b = 'xxBxx'; return call('POST', '/api/restore', Buffer.concat([Buffer.from(`--${b}\r\ncontent-disposition: form-data; name="file"; filename="a.zip"\r\ncontent-type: application/zip\r\n\r\n`), ...parts, Buffer.from(`\r\n--${b}--\r\n`)]), owner, { headers: { 'content-type': 'multipart/form-data; boundary=' + b } }); };
   const evil = { name: 'Sam', ntfy: 'https://evil.example/t', calendars: ['http://192.168.1.1/x.ics'] }; expect((await zip(evil)).status).toBe(200); expect(r.store.settings()).toMatchObject({ name: 'Sam', ntfy: 'https://ntfy.sh/mine', calendars: [] }); await call('PATCH', '/api/settings', { ntfy: null }); expect((await zip(evil)).status).toBe(200); expect(r.store.settings().ntfy).toBeUndefined();
   expect((await zip({}, { draft: [{ id: 'd1', from: 'link', state: 'ready', item: { url: 'javascript:alert(1)' }, unsure: [], created: 1 }] })).status).toBe(400);
 });

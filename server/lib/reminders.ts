@@ -2,7 +2,7 @@
 import type { Item, Occasion, State } from '../../shared/types.ts';
 import { DAY, HOUR, LOADS, OCC, answer, availability, cap, ctxOf, dryClean, loadOf, outfitName, pack, upcoming, washEnd, washOn, washTasks, where, type LoadKey, type WashTask } from '../../shared/logic.ts';
 import { drying, settingText, washes } from '../../shared/washing.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { dayKey } from './calendar.ts';
 import { flush, notify, quiet, unnotify } from './notify.ts';
 
@@ -78,13 +78,13 @@ function morning(s: State): Due | null {
 /* ---------- running it ---------- */
 const OURS = /^(wash1|wash2|clean1|clean2|hang|basket|pack|morning):/;
 /** Learn the usual wash day from the days washes were started. */
-function usualDay(r: Clotheshorse, s: State) {
+function usualDay(r: Dresser, s: State) {
   const h = r.store.kv<{ days: number[]; last: string }>('washdays') ?? { days: [], last: '' }, on = s.items.filter(i => i.status === 'washing' && i.washAt && !dryClean(i)).map(i => i.washAt!).sort((a, b) => b - a)[0];
   if (on && dayKey(on) > h.last) { h.days = [...h.days, new Date(on).getDay()].slice(-10); h.last = dayKey(on); r.store.setKv('washdays', h); }
   const n = (d: number) => h.days.filter(x => x === d).length, best = [0, 1, 2, 3, 4, 5, 6].sort((a, b) => n(b) - n(a))[0]; return h.days.length >= 4 && n(best) >= h.days.length / 2 ? best : null;
 }
 /** `quietly`: only take back what is no longer true, used right after a change. */
-export async function tick(r: Clotheshorse, quietly = false) {
+export async function tick(r: Dresser, quietly = false) {
   const s = r.store.state('owner'), have = s.notices.filter(n => OURS.test(n.key)); if (quietly && !have.length) return;
   const due = reminders(s, { usual: usualDay(r, s) }), keys = new Set(due.map(d => d.key));
   for (const n of have) if (!keys.has(n.key)) unnotify(r, n.key);

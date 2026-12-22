@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { zoneAt } from './tests/e2e/horse.ts';
+import { zoneAt } from './tests/e2e/dresser.ts';
 // Every test gets its own container of the built image, so the screens can run at the same time. `server` holds what does not depend on a screen, `iphone-se` only looks at what a very small screen can break. Start with scripts/e2e.sh.
 process.env.TZ = process.env.E2E_TZ ??= zoneAt(12); // the server, the browsers and the scenarios themselves agree on the hour
 const iphone = devices['iPhone 15'], ipad = { ...devices['iPad (gen 7)'], defaultBrowserType: 'webkit' as const };

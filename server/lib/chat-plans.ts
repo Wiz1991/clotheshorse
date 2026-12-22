@@ -4,7 +4,7 @@ import type { Item, Occasion, Plan, Slot, Trip, TripHow } from '../../shared/typ
 import { DAY, OCC, TYPES, after, answer, asStyle, availFor, basicText, cap, ctxOf, eventIn, mend, pack, pieces, shortName, skyKey, slot, styleIn, sweatOn, tripWashes, upcoming, upper, weatherAt, type Fix, type Outfit, type Packing } from '../../shared/logic.ts';
 import type { State } from '../../shared/types.ts';
 import { daysOf, endOf, meant, read, spread, type Said } from '../../shared/talk.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Fail, id } from '../store.ts';
 import { daily } from './sky.ts';
 import { at, clock, day, hour, iso, list, long, make, nil, quote, short, state, style, text, usable, wd, type Kit, type Turn } from './turn.ts';
@@ -20,7 +20,7 @@ async function town(name: string, near?: string | null): Promise<{ place: Place;
 export interface Want { id?: string; place?: string; lat?: number; lon?: number; from?: number; days?: number; acts?: Occasion[]; how?: Partial<Omit<TripHow, 'sky'>>; temp?: number; rain?: boolean; /** outfits by day; null lets the rules choose that day again */ picks?: Record<number, string[] | null>; /** choose every day again */ fresh?: boolean; /** keep all outfits as they are answered now */ hold?: boolean }
 export interface Made { trip: Trip; k: Packing; fixes: Fix[]; s: State }
 /** Saves a trip with its weather and an outfit for every day that keeps to the rules in shared/logic.ts, whatever was asked for. */
-export async function saveTrip(r: Clotheshorse, w: Want): Promise<Made> {
+export async function saveTrip(r: Dresser, w: Want): Promise<Made> {
   const { store } = r, was = w.id ? store.need('trip', w.id) : null; if (was?.state === 'done') throw new Fail(409, 'done', 'That trip is over.');
   const from = w.from ?? was?.from, days = Math.max(1, Math.min(60, w.days ?? was?.days ?? 0)), name = (w.place ?? was?.place ?? '').slice(0, 80); if (!name || from === undefined || !(w.days ?? was?.days)) throw new Fail(400, 'invalid', 'A trip needs a place and dates.');
   const moved = w.place !== undefined && w.place !== was?.place, lat = moved ? w.lat : was?.lat, lon = moved ? w.lon : was?.lon, same = !!was && !moved && was.from === from && was.days === days, inside = <T>(o?: Record<number, T>) => { const e = Object.entries(o ?? {}).filter(([d]) => +d < days); return e.length ? Object.fromEntries(e) as Record<number, T> : undefined; };
@@ -53,7 +53,7 @@ function tell({ trip: t, k, fixes, s }: Made) {
 /* ---------- making and changing an event ---------- */
 interface WantPlan { id?: string; title?: string; occ?: Occasion; at?: number; place?: string; ids?: string[]; not?: string[]; another?: boolean }
 export interface MadePlan { plan: Plan; items: Item[]; need: { i: Item; by: number }[]; fixes: string[]; none: boolean }
-export function savePlan(r: Clotheshorse, w: WantPlan): MadePlan {
+export function savePlan(r: Dresser, w: WantPlan): MadePlan {
   const { store } = r, was = w.id ? store.need('plan', w.id) : null, plan: Plan = { ...(was ?? { id: id('p'), source: 'you' as const, title: '', occ: asStyle(null), at: 0 }), ...(w.title && { title: w.title.slice(0, 80) }), ...(w.occ && { occ: w.occ }), ...(w.at && { at: w.at }), ...(w.place && { place: w.place.slice(0, 80) }) }, fixes: string[] = []; if (!plan.title || !plan.at) throw new Fail(400, 'invalid', 'An event needs a name and a time.');
   if (w.occ && was && w.occ !== was.occ || w.another) { delete plan.ids; plan.skip = w.another ? ((was?.skip ?? 0) + 1) % 50 : undefined; }
   if (w.ids?.length || w.not?.length) {

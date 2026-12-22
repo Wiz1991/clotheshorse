@@ -25,7 +25,7 @@ export const current = (l = list) => l.find(g => !g.closed);
 /* ---- kept in the browser until the server has them ---- */
 // Pictures are stored as plain bytes, each once: Safari refuses Blobs in some modes, and rewriting megabytes for every change of state would be slow.
 let db: Promise<IDBDatabase | null> | null = null;
-const openDb = () => db ??= new Promise(ok => { try { const r = indexedDB.open('clotheshorse-queue', 1); r.onupgradeneeded = () => { r.result.createObjectStore('g', { keyPath: 'id' }); r.result.createObjectStore('p'); }; r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => { safe = false; ok(null); }; } catch { safe = false; ok(null); } });
+const openDb = () => db ??= new Promise(ok => { try { const r = indexedDB.open('dresser-queue', 1); r.onupgradeneeded = () => { r.result.createObjectStore('g', { keyPath: 'id' }); r.result.createObjectStore('p'); }; r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => { safe = false; ok(null); }; } catch { safe = false; ok(null); } });
 const store = async (name: 'g' | 'p', mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest) => { const d = await openDb(); if (!d) return; try { return await new Promise<any>((ok, no) => { const t = d.transaction(name, mode), q = f(t.objectStore(name)); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }); } catch { safe = false; } };
 const keep = (g: Garment) => store('g', 'readwrite', s => s.put({ ...g, tab: TAB, shots: Object.fromEntries(Object.entries(g.shots).map(([k, p]) => [k, { ...p, url: undefined, file: undefined, small: undefined }])) }));
 let writing = Promise.resolve();
@@ -102,15 +102,15 @@ export const settle = (drafts: Draft[]) => { for (const g of list) if (g.draft &
 /** Picks up what was left when the app was closed. What another open tab is busy with stays with that tab, or both would make a draft of it. */
 let restoring = false, again = false; const waiting = new Set<string>();
 /** Takes over the moment that tab is closed. */
-const after = (tab: string) => { if (waiting.has(tab)) return; waiting.add(tab); navigator.locks.request('clotheshorse-tab-' + tab, () => {}).then(() => { waiting.delete(tab); restore(); }, () => waiting.delete(tab)); };
+const after = (tab: string) => { if (waiting.has(tab)) return; waiting.add(tab); navigator.locks.request('dresser-tab-' + tab, () => {}).then(() => { waiting.delete(tab); restore(); }, () => waiting.delete(tab)); };
 async function restore() {
-  if (restoring) { again = true; return; } restoring = true; try { await (navigator.locks ? navigator.locks.request('clotheshorse-queue', pickUp) : pickUp()); } finally { restoring = false; if (again) { again = false; restore(); } }
+  if (restoring) { again = true; return; } restoring = true; try { await (navigator.locks ? navigator.locks.request('dresser-queue', pickUp) : pickUp()); } finally { restoring = false; if (again) { again = false; restore(); } }
 }
 async function pickUp() {
   const live = new Set(((await navigator.locks?.query())?.held ?? []).map(l => l.name));
   const old: Garment[] = await store('g', 'readonly', s => s.getAll()) ?? [], keys: string[] = await store('p', 'readonly', s => s.getAllKeys()) ?? [];
   for (const g of old.sort((a, b) => a.created - b.created)) {
-    if (get(g.id)) continue; if (g.tab && g.tab !== TAB && live.has('clotheshorse-tab-' + g.tab)) { after(g.tab); continue; } if (g.draft) { store('g', 'readwrite', s => s.delete(g.id)); continue; }
+    if (get(g.id)) continue; if (g.tab && g.tab !== TAB && live.has('dresser-tab-' + g.tab)) { after(g.tab); continue; } if (g.draft) { store('g', 'readwrite', s => s.delete(g.id)); continue; }
     const shots: Garment['shots'] = {}; for (const k of SHOTS) { const p = g.shots[k]; if (!p) continue; const [file, small] = await Promise.all([load(p.id + '.f'), load(p.id + '.s')]); if (!file && !p.media) continue; shots[k] = { ...p, file, small, url: small ?? file ? show((small ?? file)!) : undefined, state: p.state === 'sending' ? 'ready' : p.state }; }
     if (!Object.keys(shots).length) { store('g', 'readwrite', s => s.delete(g.id)); continue; }
     list = [...list.filter(x => x.closed), { ...g, shots, error: undefined }, ...list.filter(x => !x.closed)]; await keep(get(g.id)!); for (const k of SHOTS) if (shots[k]?.state === 'checking') check(g.id, k, shots[k]!.id);
@@ -118,7 +118,7 @@ async function pickUp() {
   const used = new Set([...list, ...old].flatMap(g => Object.values(g.shots).map(p => p!.id))); if (keys.length) lose(...new Set(keys.map(k => k.split('.')[0]).filter(i => !used.has(i))));
   emit(); pump();
 }
-navigator.locks?.request('clotheshorse-tab-' + TAB, () => new Promise(() => {})).catch(() => {}); restore(); setTimeout(restore, 4000); // again shortly after: on a reload the old page may let go a moment late
+navigator.locks?.request('dresser-tab-' + TAB, () => new Promise(() => {})).catch(() => {}); restore(); setTimeout(restore, 4000); // again shortly after: on a reload the old page may let go a moment late
 addEventListener('online', () => { tries = 0; pump(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { pump(); restore(); } });
 addEventListener('beforeunload', e => { if (!safe && list.some(g => Object.values(g.shots).some(p => p!.state !== 'sent'))) e.preventDefault(); });

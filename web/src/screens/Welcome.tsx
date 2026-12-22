@@ -23,7 +23,7 @@ const STEPS = 4;
 /** What was typed and not saved yet. The step and this stay in the tab, so a look at something else or a reload loses nothing. */
 interface Typed { dept?: Settings['dept']; born?: number | null; body: Partial<Record<BodyKey, number | null>>; sizes: Record<string, string> }
 interface Kept { who: string; step: number; fit?: Typed }
-const KEY = 'clotheshorse.welcome', keep = (k: Kept | null) => { try { k ? sessionStorage.setItem(KEY, JSON.stringify(k)) : sessionStorage.removeItem(KEY); } catch { /* private window */ } };
+const KEY = 'dresser.welcome', keep = (k: Kept | null) => { try { k ? sessionStorage.setItem(KEY, JSON.stringify(k)) : sessionStorage.removeItem(KEY); } catch { /* private window */ } };
 const kept = (who: string): Kept => { try { const k = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Kept | null; if (k?.who === who && k.step >= 1 && k.step <= STEPS) return k; } catch { /* starts again */ } return { who, step: 1 }; };
 
 export function Welcome(_: { id: string }) {
@@ -43,7 +43,7 @@ export function Welcome(_: { id: string }) {
     4: ['Add clothes', <ul className="divide-y border-y">{WAYS.map(([k, icon, title, note]) => <li key={k}><button type="button" disabled={!!busy} onClick={() => start(k)} className="flex w-full items-center gap-4 py-3 text-left underline-offset-4 disabled:opacity-50 [&:hover_.t]:underline"><Icon k={icon} /><span className="flex-1"><span className="t block text-sm">{title}</span><span className="block text-[13px] text-muted-foreground">{note}</span></span><Icon k="next" size={18} stroke="var(--muted-foreground)" /></button></li>)}</ul>],
   };
   return <div className="relative mx-auto w-full max-w-md px-4 pt-5 pb-16 lg:pt-[12vh]">
-    <p className="mb-10"><Logo size={36} title="Clotheshorse" /></p>
+    <p className="mb-10"><Logo size={36} title="Dresser" /></p>
     {s.settings.onboarded && <Button asChild variant="ghost" size="icon" title="Close" className="absolute top-3 right-2 lg:top-[calc(12vh-.5rem)]"><a href="#setup" aria-label="Close"><Icon k="close" /></a></Button>}
     <div className="mb-5 flex items-baseline justify-between gap-4"><h1 ref={head} tabIndex={-1} className="text-2xl font-medium outline-none">{body[step][0]}</h1><span className="text-[13px] text-muted-foreground">{step} of {STEPS}</span></div>
     <div className="grid gap-3">{body[step][1]}</div>

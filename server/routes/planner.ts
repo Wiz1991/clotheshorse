@@ -33,7 +33,7 @@ export const planner: Module = r => {
   jobs.every(30 * 6e4, () => { if (store.settings().calendars.length || connected(r, 'calendar') || store.kv('calendar:kept')) jobs.add('calendar', {}, { key: 'calendar' }); }, 4000);
   jobs.every(10 * 6e4, () => { jobs.add('reminders', {}, { key: 'reminders' }); }, 8000);
   // Each change gets its own job: one that is already running may have read the old value.
-  app.server.on('clotheshorse:settings', (b: Record<string, unknown>) => {
+  app.server.on('dresser:settings', (b: Record<string, unknown>) => {
     if ('place' in b) jobs.add('weather'); if ('calendars' in b) jobs.add('calendar');
     if ('ntfy' in b) mark(r, 'ntfy', store.settings().ntfy ? 'on' : 'off');
   });
@@ -50,7 +50,7 @@ export const planner: Module = r => {
   app.get('/api/places', async req => ({ data: await places(z.object({ q: z.string().trim().max(80).default('') }).parse(req.query).q) }));
   app.post('/api/weather/refresh', T, async () => { jobs.add('weather', {}, { key: 'weather' }); return ok(); });
   app.get('/api/weather/trip', async req => { const q = z.object({ lat, lon, from: z.coerce.number().min(Date.now() - 400 * DAY).max(Date.now() + 800 * DAY), days: z.coerce.number().int().min(1).max(60).default(1) }).parse(req.query); return { data: await tripWeather(r, q.lat, q.lon, q.from, q.days) }; });
-  app.server.on('clotheshorse:google', (part: string) => { if (part === 'calendar') jobs.add('calendar', {}, { key: 'calendar' }); });
+  app.server.on('dresser:google', (part: string) => { if (part === 'calendar') jobs.add('calendar', {}, { key: 'calendar' }); });
   app.delete('/api/google/calendar', async () => { await leaveGoogle(r, 'calendar'); jobs.add('calendar', {}, { key: 'calendar' }); return { ok: true, rev: store.rev() }; });
   app.post('/api/calendar/sync', async () => { jobs.add('calendar'); return ok(); });
 

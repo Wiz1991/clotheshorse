@@ -2,14 +2,14 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join as at } from 'node:path';
 import sharp from 'sharp';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import type { Draft, Item } from '../../shared/types.ts';
 import { join } from '../../server/routes/capture.ts';
 import { signIn } from '../fakes/session.ts';
-let r: Clotheshorse & { tidyMedia?: (now?: number) => Promise<number> }, dir: string, cookie = ''; const keep = { ...process.env };
-const call = async (method: any, url: string, body?: unknown, headers = {}) => { const x = await r.app.inject({ method, url, headers: { 'x-clotheshorse': '1', ...(cookie && { cookie }), ...headers }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.json(), headers: x.headers }; };
+let r: Dresser & { tidyMedia?: (now?: number) => Promise<number> }, dir: string, cookie = ''; const keep = { ...process.env };
+const call = async (method: any, url: string, body?: unknown, headers = {}) => { const x = await r.app.inject({ method, url, headers: { 'x-dresser': '1', ...(cookie && { cookie }), ...headers }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.json(), headers: x.headers }; };
 beforeEach(async () => {
-  dir = mkdtempSync(at(tmpdir(), 'clotheshorse-')); delete process.env.ANTHROPIC_API_KEY; Object.assign(process.env, { MODELS_DIR: at(dir, 'none') }); cookie = '';
+  dir = mkdtempSync(at(tmpdir(), 'dresser-')); delete process.env.ANTHROPIC_API_KEY; Object.assign(process.env, { MODELS_DIR: at(dir, 'none') }); cookie = '';
   const { build } = await import('../../server/app.ts'), { core } = await import('../../server/routes/core.ts'), { capture } = await import('../../server/routes/capture.ts'); r = await build({ db: ':memory:', dir, quiet: true, modules: [core, capture] });
   cookie = await signIn(r); r.jobs.start();
 });

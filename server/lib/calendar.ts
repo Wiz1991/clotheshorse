@@ -4,7 +4,7 @@ import ical, { type VEvent } from 'node-ical';
 import { z } from 'zod';
 import type { Occasion, Plan } from '../../shared/types.ts';
 import { DAY, eventIn, OCC, OCCASIONS, styleIn } from '../../shared/logic.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Fail, id } from '../store.ts';
 import { apart } from './apart.ts';
 import { connected, googleEvents, type GoogleEvent } from './google.ts';
@@ -60,7 +60,7 @@ const norm = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim();
 const tidy = (t: string) => t.replace(/https?:\S+|\S+@\S+/gi, '').replace(/[+\d][\d\s().-]{6,}\d/g, '').replace(/\s+/g, ' ').trim().slice(0, 100);
 const Answer = z.object({ events: z.array(z.object({ n: z.number().int(), occasion: z.enum([...OCCASIONS, 'none'] as unknown as [string, ...string[]]) })) });
 /** Ask about titles the rules do not know, once each. Without a key they are left out. */
-async function learn(r: Clotheshorse, titles: string[]) {
+async function learn(r: Dresser, titles: string[]) {
   const known = r.store.kv<Record<string, Occasion | 0>>('calendar:titles') ?? {}, todo = [...new Set(titles.map(norm))].filter(t => !(t in known) && tidy(t).length > 2);
   if (todo.length && hasAI()) for (let i = 0; i < Math.min(todo.length, 180); i += 60) {
     const part = todo.slice(i, i + 60);
@@ -101,7 +101,7 @@ async function load(raw: string, from: number, to: number) {
 /** An all-day event has no hour, so take the usual one for that occasion. */
 const hour = (e: Event, occ: Occasion) => { if (!e.allDay) return e.at; const d = new Date(e.at); const k = eventIn(e.title), late = k === 'date' || k === 'evening'; d.setHours(late ? 19 : k === 'work' ? 9 : { casual: 11, street: 18, smartcasual: 12, smart: 12, sporty: 10 }[occ], late ? 30 : 0, 0, 0); return d.getTime(); };
 
-export async function syncCalendar(r: Clotheshorse, now = Date.now()) {
+export async function syncCalendar(r: Dresser, now = Date.now()) {
   const { store } = r, urls = store.settings().calendars, google = connected(r, 'calendar'), any = google || urls.length > 0, kept = store.kv<Kept>(KEPT) ?? { plans: {}, trips: {} }, from = new Date(now).setHours(0, 0, 0, 0), to = now + AHEAD;
   const got = await Promise.all(urls.map(async u => { try { return { key: sha(u), events: await load(u, from, to), error: '' }; } catch (e) { return { key: sha(u), events: null, error: e instanceof Fail ? e.code === 'unreachable' || e.code === 'timeout' ? 'A calendar could not be reached.' : e.message : 'A calendar could not be read.' }; } }));
   if (google) got.push(await googleEvents(r, from, to).then(l => ({ key: 'google', events: readGoogle(l), error: '' }), e => ({ key: 'google', events: null, error: e instanceof Fail ? e.message : 'The calendar could not be read.' })));
@@ -133,7 +133,7 @@ export async function syncCalendar(r: Clotheshorse, now = Date.now()) {
   const taken = store.all('trip').filter(t => t.state !== 'done');
   for (const { e, p } of trips) {
     const key = 'trip-suggest:' + sha(e.uid), n = Math.round((e.end - e.at) / DAY); next.trips[key] = e.from; if (e.at <= now || taken.some(t => t.from < e.end && t.from + t.days * DAY > e.at)) { unnotify(r, key); continue; }
-    await notify(r, { key, kind: 'trip', title: p ? `Pack for ${p}?` : 'Pack for your trip?', body: `${e.title.slice(0, 80)}, ${new Date(e.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${n} days. Add it as a trip and Clotheshorse plans what to take.`, link: '#plan', due: e.at });
+    await notify(r, { key, kind: 'trip', title: p ? `Pack for ${p}?` : 'Pack for your trip?', body: `${e.title.slice(0, 80)}, ${new Date(e.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${n} days. Add it as a trip and Dresser plans what to take.`, link: '#plan', due: e.at });
   }
   for (const k of Object.keys(kept.trips)) if (!next.trips[k]) if (kept.trips[k].some(f => failed.has(f))) next.trips[k] = kept.trips[k]; else unnotify(r, k);
   store.setKv(KEPT, any ? next : null);

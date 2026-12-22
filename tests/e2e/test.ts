@@ -1,37 +1,37 @@
-// The test function every scenario uses: a fresh Clotheshorse, a browser signed in to it, and a check at the end that nothing went wrong quietly.
+// The test function every scenario uses: a fresh Dresser, a browser signed in to it, and a check at the end that nothing went wrong quietly.
 import { mkdirSync, rmdirSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import type { State } from '../../shared/types.ts';
-import { Clotheshorse } from './horse.ts';
+import { Dresser } from './dresser.ts';
 import { W } from './words.ts';
-export { expect, Clotheshorse, W };
+export { expect, Dresser, W };
 export interface Problems { list: string[]; allow: (...r: RegExp[]) => void }
-interface Fixtures { /** what is in the wardrobe at the start; 'new' was never opened */ begin: 'new' | 'empty' | 'sample'; keys: boolean; env: Record<string, string>; /** more for docker run */ args: string[]; /** takes seconds of every processor, so only two of these run at a time */ heavy: boolean; turn: void; horse: Clotheshorse; problems: Problems }
+interface Fixtures { /** what is in the wardrobe at the start; 'new' was never opened */ begin: 'new' | 'empty' | 'sample'; keys: boolean; env: Record<string, string>; /** more for docker run */ args: string[]; /** takes seconds of every processor, so only two of these run at a time */ heavy: boolean; turn: void; dresser: Dresser; problems: Problems }
 /** Collect console errors, crashes and failed requests of a page. */
 export function watch(page: Page, list: string[], name = '') {
   page.on('console', m => { if (m.type() === 'error') list.push(`${name}console: ${m.text()} ${m.location().url ?? ''}`); }); page.on('pageerror', e => list.push(`${name}crash: ${e.message}`));
   page.on('response', r => { if (r.status() >= 400) list.push(`${name}${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`); });
   page.on('requestfailed', r => { const why = r.failure()?.errorText ?? ''; if (!/abort|cancel/i.test(why) && !r.url().includes('/api/events')) list.push(`${name}failed: ${r.method()} ${r.url()} ${why}`); });
 }
-export const signIn = (c: BrowserContext, horse: Clotheshorse, cookie = horse.cookie) => c.addCookies([{ name: cookie.split('=')[0], value: cookie.slice(cookie.indexOf('=') + 1), url: horse.url, httpOnly: true, sameSite: 'Lax' }]);
+export const signIn = (c: BrowserContext, dresser: Dresser, cookie = dresser.cookie) => c.addCookies([{ name: cookie.split('=')[0], value: cookie.slice(cookie.indexOf('=') + 1), url: dresser.url, httpOnly: true, sameSite: 'Lax' }]);
 /** Cutting a garment out needs 1.5 GB and all processors for some seconds. More than two at once on one computer slow each other down to minutes. */
 const SLOTS = +(process.env.E2E_HEAVY ?? 2);
 async function slot() { for (;;) { for (let n = 0; n < SLOTS; n++) { const d = join(process.env.E2E_SLOTS!, String(n)); try { mkdirSync(d); return () => rmdirSync(d); } catch { /* taken */ } } await new Promise(r => setTimeout(r, 250)); } }
 export const test = base.extend<Fixtures>({
   begin: ['sample', { option: true }], keys: [false, { option: true }], env: [{}, { option: true }], args: [[], { option: true }], heavy: [false, { option: true }],
   turn: [async ({ heavy }, use) => { const done = heavy ? await slot() : null; try { await use(); } finally { done?.(); } }, { timeout: 1_200_000 }],
-  horse: async ({ begin, keys, env, args, turn }, use, info) => { void turn;
-    const horse = new Clotheshorse({ keys, env, args });
-    try { await horse.start(); if (begin !== 'new') await horse.setUp(); if (begin === 'sample') await horse.call('POST', '/api/sample'); await use(horse); if (info.status !== info.expectedStatus) await info.attach('server log', { body: await horse.logs(), contentType: 'text/plain' }); } finally { await horse.remove(); }
+  dresser: async ({ begin, keys, env, args, turn }, use, info) => { void turn;
+    const dresser = new Dresser({ keys, env, args });
+    try { await dresser.start(); if (begin !== 'new') await dresser.setUp(); if (begin === 'sample') await dresser.call('POST', '/api/sample'); await use(dresser); if (info.status !== info.expectedStatus) await info.attach('server log', { body: await dresser.logs(), contentType: 'text/plain' }); } finally { await dresser.remove(); }
   },
-  baseURL: async ({ horse }, use) => use(horse.url),
-  context: async ({ context, horse }, use) => { if (horse.cookie) await signIn(context, horse); await use(context); },
+  baseURL: async ({ dresser }, use) => use(dresser.url),
+  context: async ({ context, dresser }, use) => { if (dresser.cookie) await signIn(context, dresser); await use(context); },
   problems: [async ({ page }, use) => { const list: string[] = [], ok: RegExp[] = []; watch(page, list); await use({ list, allow: (...r) => { ok.push(...r); } }); expect(list.filter(x => !ok.some(r => r.test(x))), 'errors in the browser').toEqual([]); }, { auto: true }],
 });
-/** A second person, phone or tablet looking at the same Clotheshorse. */
-export async function another(browser: Browser, horse: Clotheshorse, o: { cookie?: string; signedIn?: boolean } & Parameters<Browser['newContext']>[0] = {}) { const { cookie, signedIn = true, ...rest } = o, c = await browser.newContext({ baseURL: horse.url, locale: 'en-GB', timezoneId: process.env.E2E_TZ, ...rest }); if (signedIn) await signIn(c, horse, cookie); return c.newPage(); }
+/** A second person, phone or tablet looking at the same Dresser. */
+export async function another(browser: Browser, dresser: Dresser, o: { cookie?: string; signedIn?: boolean } & Parameters<Browser['newContext']>[0] = {}) { const { cookie, signedIn = true, ...rest } = o, c = await browser.newContext({ baseURL: dresser.url, locale: 'en-GB', timezoneId: process.env.E2E_TZ, ...rest }); if (signedIn) await signIn(c, dresser, cookie); return c.newPage(); }
 /** Open a screen by its hash and wait until it has drawn. */
 export async function open(page: Page, screen: string) { await page.goto('/#' + screen); await expect(page.locator('main#view')).toBeVisible(); await expect(page.locator('main#view .spinrow, .fullmsg')).toHaveCount(0); await expect(page.locator('main#view').getByRole('heading').first()).toBeVisible(); }
 /** The first of several candidates that is on screen: lets a test survive a change of wording. */

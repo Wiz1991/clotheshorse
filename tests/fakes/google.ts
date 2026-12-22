@@ -1,4 +1,4 @@
-// Google's sign-in and the Gmail API, as far as Clotheshorse uses them. Better Auth always talks to the real addresses, so calls to them are caught on their way out.
+// Google's sign-in and the Gmail API, as far as Dresser uses them. Better Auth always talks to the real addresses, so calls to them are caught on their way out.
 import { createHash } from 'node:crypto';
 export interface Account { sub: string; email: string; name: string; verified?: boolean; /** raw messages of the mailbox */ mail?: { id: string; from: string; subject: string; days: number; raw: string }[]; /** events of the main calendar, as Google sends them */ events?: any[] }
 export function startGoogle(accounts: Account[]) {

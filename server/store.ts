@@ -13,7 +13,7 @@ export type { Kind, Kinds } from './schema.ts';
 export const id = (p = '') => p + randomBytes(9).toString('base64url');
 export class Fail extends Error { status: number; code: string; constructor(status: number, code: string, message: string) { super(message); this.status = status; this.code = code; } }
 export const DEFAULTS: Settings = {
-  country: process.env.CLOTHESHORSE_COUNTRY ?? 'GB', currency: process.env.CLOTHESHORSE_CURRENCY ?? 'GBP', dept: 'any', dryer: false, washDays: [], warm: 0, homeSet: [], body: {}, look: {}, likes: {}, sizes: {}, shops: [],
+  country: process.env.DRESSER_COUNTRY ?? 'GB', currency: process.env.DRESSER_CURRENCY ?? 'GBP', dept: 'any', dryer: false, washDays: [], warm: 0, homeSet: [], body: {}, look: {}, likes: {}, sizes: {}, shops: [],
   dealsEvery: 'weekly', mailEvery: 'daily', mailShops: ['zara.com', 'uniqlo.com', 'uniqlo.eu', 'hm.com', 'arket.com', 'cos.com', 'cosstores.com', 'asos.com', 'zalando', 'nike.com', 'adidas', 'mango.com', 'massimodutti.com', 'stories.com', 'weekday.com', 'levi.com', 'ralphlauren', 'endclothing.com', 'mrporter.com', 'ssense.com', 'vinted', 'grailed.com'],
   notifyAt: 18, morning: false, calendars: [], onboarded: false, adultConfirmed: false, flatAuto: true, fitAuto: true,
 };

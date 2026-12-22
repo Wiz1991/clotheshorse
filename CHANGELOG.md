@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each version, for people who use Clotheshorse or run it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a new minor version may change how something is set up. That is then said here.
+What changed in each version, for people who use Dresser or run it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a new minor version may change how something is set up. That is then said here.
 
 ## [0.1.0] - 2026-12-22
 
@@ -24,6 +24,6 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Prices** in one currency of your choice.
 - **Backup:** a download with all facts and pictures, a way to restore it, and a copy of the database every night.
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
-- **A Docker image** at `ghcr.io/wiz1991/clotheshorse`, and compose files with and without HTTPS by Caddy.
+- **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
-[0.1.0]: https://github.com/Wiz1991/clotheshorse/releases/tag/v0.1.0
+[0.1.0]: https://github.com/Wiz1991/dresser/releases/tag/v0.1.0

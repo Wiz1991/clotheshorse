@@ -9,7 +9,7 @@ import { Fail, type Store } from '../store.ts';
 import { as, me, OWNER } from './user.ts';
 
 const DAY = 864e5, YEAR = 365 * DAY, sha = (s: string) => createHash('sha256').update(s).digest('hex');
-export const WALL = 'clotheshorse_wall';
+export const WALL = 'dresser_wall';
 export const plainMail = (e: string) => e.trim().toLowerCase();
 /** Gmail ignores dots in front of the @ and has two names for its domain, so these reach one and the same account. */
 const mailbox = (e: string) => plainMail(e).replace(/^(.+)@(?:gmail|googlemail)\.com$/, (_, n: string) => n.replaceAll('.', '') + '@gmail.com');
@@ -24,7 +24,7 @@ export class People {
   constructor(db: Db, store: Store) { this.db = db; this.store = store; this.#owner(); this.#gone(); }
   /** The owner is there from the start, so that everything has somebody to belong to. A new OWNER_EMAIL hands the wardrobe to that address and shuts out the old one. */
   #owner() {
-    const now = new Date(), want = ownerMail(), is = this.db.select().from(users).where(eq(users.id, OWNER)).get(), email = want || is?.email || 'nobody@clotheshorse.invalid'; if (is?.email === email) return;
+    const now = new Date(), want = ownerMail(), is = this.db.select().from(users).where(eq(users.id, OWNER)).get(), email = want || is?.email || 'nobody@dresser.invalid'; if (is?.email === email) return;
     if (this.db.select({ id: users.id }).from(users).where(eq(users.email, email)).get()) throw new Error('OWNER_EMAIL belongs to somebody who already has a wardrobe of their own here. Take that address off the list first, or use another one.');
     if (!is) this.db.insert(users).values({ id: OWNER, name: '', email, emailVerified: true, createdAt: now, updatedAt: now }).run();
     else { this.db.update(users).set({ email, emailVerified: true, updatedAt: now }).where(eq(users.id, OWNER)).run(); this.db.delete(accounts).where(eq(accounts.userId, OWNER)).run(); this.db.delete(sessions).where(eq(sessions.userId, OWNER)).run(); }
@@ -49,7 +49,7 @@ export class People {
   /* ---- tablets: one can hang there for several people ---- */
   /** The tablet that sent this request, and whose wall it shows. */
   tablet(req: IncomingMessage): Wall | null {
-    const t = /(?:^|;)\s*clotheshorse_wall=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1]; if (!t) return null; const now = Date.now();
+    const t = /(?:^|;)\s*dresser_wall=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1]; if (!t) return null; const now = Date.now();
     const w = this.db.select({ hash: walls.hash, userId: walls.userId, tablet: wallUsers.tablet, seen: walls.seen }).from(walls).innerJoin(wallUsers, and(eq(wallUsers.hash, walls.hash), eq(wallUsers.userId, walls.userId))).where(and(eq(walls.hash, sha(t)), gte(walls.expires, now))).get(); if (!w) return null;
     if (now - w.seen > 6e5) { this.db.update(walls).set({ seen: now }).where(eq(walls.hash, w.hash)).run(); for (const x of this.wall(w.hash)) as(x.userId, () => { const t = this.store.get('tablet', x.tablet); if (t) this.store.put('tablet', { ...t, seen: now }); }); } return w;
   }

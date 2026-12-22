@@ -9,13 +9,13 @@ export type Msg = UIMessage<{ about?: string }, { card: ChatCard; done: ChatDone
 /** Errors arrive with a sentence that can be shown as it is, like everywhere else. */
 const send: typeof fetch = async (to, o) => {
   let r: Response; try { r = await fetch(to, o); } catch (e) { if ((e as Error).name === 'AbortError') throw e; throw new ApiFail({ error: 'No connection. Check the network and try again.', code: 'offline' }, 0); }
-  if (r.ok) return r; const j = await r.json().catch(() => null), e = new ApiFail(j ?? { error: 'That did not work. Try again in a moment.', code: 'server' }, r.status); if (e.code === 'signed_out' || e.code === 'other_person') window.dispatchEvent(new Event('clotheshorse:signed-out')); throw e;
+  if (r.ok) return r; const j = await r.json().catch(() => null), e = new ApiFail(j ?? { error: 'That did not work. Try again in a moment.', code: 'server' }, r.status); if (e.code === 'signed_out' || e.code === 'other_person') window.dispatchEvent(new Event('dresser:signed-out')); throw e;
 };
-const headers = () => ({ 'x-clotheshorse': '1', ...(whose() && { 'x-clotheshorse-who': whose() }) }), words = (m?: Msg) => m?.parts.flatMap(p => p.type === 'text' ? [p.text] : []).join('\n') ?? '', fresh = () => { window.dispatchEvent(new Event('clotheshorse:fresh')); };
+const headers = () => ({ 'x-dresser': '1', ...(whose() && { 'x-dresser-who': whose() }) }), words = (m?: Msg) => m?.parts.flatMap(p => p.type === 'text' ? [p.text] : []).join('\n') ?? '', fresh = () => { window.dispatchEvent(new Event('dresser:fresh')); };
 let chat: Chat<Msg> | null = null;
 /** The server keeps the conversation; only the last message is sent. */
 export const theChat = () => chat ??= new Chat<Msg>({
-  id: 'clotheshorse', transport: new DefaultChatTransport<Msg>({ api: '/api/chat', fetch: send, credentials: 'same-origin', prepareSendMessagesRequest: ({ messages, trigger }) => { const m = messages.findLast(x => x.role === 'user'); return { headers: headers(), body: { text: words(m), id: m?.id, about: m?.metadata?.about, ...(trigger === 'regenerate-message' && { again: true }) } }; }, prepareReconnectToStreamRequest: () => ({ api: '/api/chat/stream', headers: headers() }) }),
+  id: 'dresser', transport: new DefaultChatTransport<Msg>({ api: '/api/chat', fetch: send, credentials: 'same-origin', prepareSendMessagesRequest: ({ messages, trigger }) => { const m = messages.findLast(x => x.role === 'user'); return { headers: headers(), body: { text: words(m), id: m?.id, about: m?.metadata?.about, ...(trigger === 'regenerate-message' && { again: true }) } }; }, prepareReconnectToStreamRequest: () => ({ api: '/api/chat/stream', headers: headers() }) }),
   onData: p => { if (p.type === 'data-step') put({ step: p.data.text }); else fresh(); }, onFinish: () => put({ step: '' }), onError: () => put({ step: '' }),
 });
 const idle = (c: Chat<Msg>) => c.status === 'ready' || c.status === 'error';

@@ -19,7 +19,7 @@ export class Near {
   drop(k: string) { const b = this.#m.get(k); if (b) { this.#sum -= b.length; this.#m.delete(k); } }
 }
 export class Media {
-  store: Store; files: Moving; near = new Near((+(process.env.CLOTHESHORSE_PICTURE_CACHE_MB || 64) || 0) * 2 ** 20); #making = new Map<string, Promise<Buffer>>(); #keeping = new Map<string, Promise<void>>(); #few = gate(8);
+  store: Store; files: Moving; near = new Near((+(process.env.DRESSER_PICTURE_CACHE_MB || 64) || 0) * 2 ** 20); #making = new Map<string, Promise<Buffer>>(); #keeping = new Map<string, Promise<void>>(); #few = gate(8);
   constructor(store: Store, files: Moving) { this.store = store; this.files = files; }
 
   /* ---- the table ---- */

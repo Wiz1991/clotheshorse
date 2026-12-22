@@ -1,18 +1,18 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import type { State } from '../../shared/types.ts';
 import { startFakeAI, type FakeAI } from '../fakes/ai.ts';
 import { startFakePrices } from '../fakes/prices.ts';
 import { signIn } from '../fakes/session.ts';
 const { checkWatch, nextRun, recheckDeals, runDeals, sameSize, searchText, sizeAmong, single, sizeFor, wants } = await import('../../server/lib/deals.ts');
-let r: Clotheshorse, dir: string, cookie = '', shop: Awaited<ReturnType<typeof startFakePrices>>, claude: FakeAI; const DAY = 864e5, NOW = new Date(2026, 11, 22, 11).getTime();
-const call = async (method: any, url: string, body?: unknown) => { const x = await r.app.inject({ method, url, headers: { 'x-clotheshorse': '1', ...(cookie && { cookie }) }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.headers['content-type']?.toString().includes('json') ? x.json() : x.body, headers: x.headers }; };
+let r: Dresser, dir: string, cookie = '', shop: Awaited<ReturnType<typeof startFakePrices>>, claude: FakeAI; const DAY = 864e5, NOW = new Date(2026, 11, 22, 11).getTime();
+const call = async (method: any, url: string, body?: unknown) => { const x = await r.app.inject({ method, url, headers: { 'x-dresser': '1', ...(cookie && { cookie }) }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.headers['content-type']?.toString().includes('json') ? x.json() : x.body, headers: x.headers }; };
 const state = async () => (await call('GET', '/api/state')).body as State, titles = async () => (await state()).notices.map(n => n.title);
-beforeAll(async () => { claude = await startFakeAI(); Object.assign(process.env, { ANTHROPIC_BASE_URL: claude.url, CLOTHESHORSE_ALLOW_PRIVATE_FETCH: '1' }); });
+beforeAll(async () => { claude = await startFakeAI(); Object.assign(process.env, { ANTHROPIC_BASE_URL: claude.url, DRESSER_ALLOW_PRIVATE_FETCH: '1' }); });
 afterAll(async () => { await claude.close(); });
 beforeEach(async () => {
-  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW); shop = await startFakePrices(); claude.calls.length = 0; dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); cookie = '';
+  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW); shop = await startFakePrices(); claude.calls.length = 0; dir = mkdtempSync(join(tmpdir(), 'dresser-')); cookie = '';
   const { build } = await import('../../server/app.ts'), { core } = await import('../../server/routes/core.ts'), { deals } = await import('../../server/routes/deals.ts'); r = await build({ db: ':memory:', dir, quiet: true, modules: [core, deals] });
   cookie = await signIn(r); await call('POST', '/api/sample');
 });
@@ -96,7 +96,7 @@ test('a sold-out size comes back, and a price in another currency is not a drop'
   shop.goods.soldout.currency = 'EUR'; shop.goods.soldout.price = 20; await later(a); expect(await get(a)).toMatchObject({ currency: 'EUR', low: 20 }); expect(await titles()).toEqual(['Size M is back']);
 });
 test('a page that stays closed is given up on after five days, with the reason', async () => {
-  const a = await watch('blocked'); expect(await get(a)).toMatchObject({ state: 'on', fails: 1, error: 'The shop does not let Clotheshorse read this page.' }); for (let i = 0; i < 3; i++) await later(a); expect((await get(a)).state).toBe('on'); await later(a); expect(await get(a)).toMatchObject({ state: 'broken', fails: 5 }); expect(await titles()).toEqual(['A price can no longer be followed']);
+  const a = await watch('blocked'); expect(await get(a)).toMatchObject({ state: 'on', fails: 1, error: 'The shop does not let Dresser read this page.' }); for (let i = 0; i < 3; i++) await later(a); expect((await get(a)).state).toBe('on'); await later(a); expect(await get(a)).toMatchObject({ state: 'broken', fails: 5 }); expect(await titles()).toEqual(['A price can no longer be followed']);
   shop.goods.blocked.status = undefined; await call('PATCH', '/api/watches/' + a, { state: 'on' }); await r.jobs.idle(); expect(await get(a)).toMatchObject({ state: 'on', price: 95 }); expect((await get(a)).error).toBeUndefined();
   await call('PATCH', '/api/watches/' + a, { state: 'off' }); shop.hits.length = 0; await later(a); expect(shop.hits).toHaveLength(0);
 });

@@ -1,14 +1,14 @@
 // Changes to several items at once, copies, and the colour families behind the wardrobe filter.
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import type { State } from '../../shared/types.ts';
 import { family, hexOf } from '../../web/src/lib/colour.ts';
 import { signIn } from '../fakes/session.ts';
-let r: Clotheshorse, dir: string, cookie = '';
-const call = async (method: any, url: string, body?: unknown) => { const x = await r.app.inject({ method, url, headers: { 'x-clotheshorse': '1', cookie }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.json(), headers: x.headers }; };
+let r: Dresser, dir: string, cookie = '';
+const call = async (method: any, url: string, body?: unknown) => { const x = await r.app.inject({ method, url, headers: { 'x-dresser': '1', cookie }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.json(), headers: x.headers }; };
 const state = async () => (await call('GET', '/api/state')).body as State, get = async (id: string) => (await state()).items.find(i => i.id === id)!;
-beforeEach(async () => { dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); const { build } = await import('../../server/app.ts'), { core } = await import('../../server/routes/core.ts'); r = await build({ db: ':memory:', dir, quiet: true, modules: [core] }); cookie = await signIn(r); await call('POST', '/api/sample'); });
+beforeEach(async () => { dir = mkdtempSync(join(tmpdir(), 'dresser-')); const { build } = await import('../../server/app.ts'), { core } = await import('../../server/routes/core.ts'); r = await build({ db: ':memory:', dir, quiet: true, modules: [core] }); cookie = await signIn(r); await call('POST', '/api/sample'); });
 afterEach(async () => { await r.app.close(); rmSync(dir, { recursive: true, force: true }); });
 
 test('many items change together and one undo puts all of them back', async () => {

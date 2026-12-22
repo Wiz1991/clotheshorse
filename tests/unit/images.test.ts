@@ -1,19 +1,19 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import sharp from 'sharp';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import type { FlatLay, Item, State, TryOn } from '../../shared/types.ts';
 import { startFakeAI, type FakeAI } from '../fakes/ai.ts';
 import { figure, posed, shirt, type Look } from '../fakes/drawn.ts';
 import { startFakePictures, type FakePictures } from '../fakes/pictures.ts';
 import { signIn } from '../fakes/session.ts';
-let r: Clotheshorse, dir: string, cookie = '', f: FakePictures, claude: FakeAI | undefined;
-const VARS = ['AI_MODEL', 'AI_API_KEY', 'IMAGE_PROVIDER', 'IMAGE_MODEL', 'IMAGE_BASE_URL', 'IMAGE_API_KEY', 'IMAGE_PRICE_USD', 'OPENAI_BASE_URL', 'OPENAI_API_KEY', 'OPENROUTER_BASE_URL', 'OPENROUTER_API_KEY', 'AI_BASE_URL', 'FAL_BASE_URL', 'FAL_KEY', 'GEMINI_BASE_URL', 'GEMINI_API_KEY', 'FASHN_BASE_URL', 'FASHN_API_KEY', 'ANTHROPIC_BASE_URL', 'ANTHROPIC_API_KEY', 'CLOTHESHORSE_MONTHLY_BUDGET_USD'], keys = (...k: ('FAL_KEY' | 'GEMINI_API_KEY' | 'FASHN_API_KEY')[]) => { for (const v of ['FAL_KEY', 'GEMINI_API_KEY', 'FASHN_API_KEY'] as const) if (k.includes(v)) process.env[v] = 'fake'; else delete process.env[v]; };
+let r: Dresser, dir: string, cookie = '', f: FakePictures, claude: FakeAI | undefined;
+const VARS = ['AI_MODEL', 'AI_API_KEY', 'IMAGE_PROVIDER', 'IMAGE_MODEL', 'IMAGE_BASE_URL', 'IMAGE_API_KEY', 'IMAGE_PRICE_USD', 'OPENAI_BASE_URL', 'OPENAI_API_KEY', 'OPENROUTER_BASE_URL', 'OPENROUTER_API_KEY', 'AI_BASE_URL', 'FAL_BASE_URL', 'FAL_KEY', 'GEMINI_BASE_URL', 'GEMINI_API_KEY', 'FASHN_BASE_URL', 'FASHN_API_KEY', 'ANTHROPIC_BASE_URL', 'ANTHROPIC_API_KEY', 'DRESSER_MONTHLY_BUDGET_USD'], keys = (...k: ('FAL_KEY' | 'GEMINI_API_KEY' | 'FASHN_API_KEY')[]) => { for (const v of ['FAL_KEY', 'GEMINI_API_KEY', 'FASHN_API_KEY'] as const) if (k.includes(v)) process.env[v] = 'fake'; else delete process.env[v]; };
 const start = async (db: string) => { const { build } = await import('../../server/app.ts'), { core } = await import('../../server/routes/core.ts'), { images } = await import('../../server/routes/images.ts'); r = await build({ db, dir, quiet: true, modules: [core, images] }); };
-const call = async (method: any, url: string, body?: unknown, c = cookie) => { const x = await r.app.inject({ method, url, headers: { 'x-clotheshorse': '1', ...(c && { cookie: c }) }, ...(body !== undefined && { payload: body as any }) }); let j: any = null; try { j = x.json(); } catch { /* a picture */ } return { status: x.statusCode, body: j, headers: x.headers }; };
+const call = async (method: any, url: string, body?: unknown, c = cookie) => { const x = await r.app.inject({ method, url, headers: { 'x-dresser': '1', ...(c && { cookie: c }) }, ...(body !== undefined && { payload: body as any }) }); let j: any = null; try { j = x.json(); } catch { /* a picture */ } return { status: x.statusCode, body: j, headers: x.headers }; };
 const state = async () => (await call('GET', '/api/state')).body as State;
 beforeEach(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); for (const v of VARS) delete process.env[v]; f = await startFakePictures(); Object.assign(process.env, f.env); keys('FAL_KEY'); await start(join(dir, 'clotheshorse.db'));
+  dir = mkdtempSync(join(tmpdir(), 'dresser-')); for (const v of VARS) delete process.env[v]; f = await startFakePictures(); Object.assign(process.env, f.env); keys('FAL_KEY'); await start(join(dir, 'dresser.db'));
   cookie = await signIn(r); r.jobs.start();
 });
 afterEach(async () => { await r.app.close(); await r.jobs.stop(); await f.close(); await claude?.close(); claude = undefined; for (const v of VARS) delete process.env[v]; rmSync(dir, { recursive: true, force: true }); });
@@ -21,7 +21,7 @@ const add = async (type: Item['type'], look: Look = {}, more: Partial<Item> = {}
   const cut = await r.media.save(await shirt({ noise: 6, shade: .08, ...look }), 'cut'), front = await r.media.save(await shirt({ ground: '#b9b2a4', ...look }), 'photo'), it = { id: r.store.all('item').length + type, type, name: type, brand: '', colour: 'Navy', hex: '#2f4a78', pattern: 'plain', texture: 'jersey', size: 'M', comp: [], tags: [], status: 'ready', wears: 0, total: 0, photos: { front: front.id, cut: cut.id }, src: {}, created: 1, updated: 1, ...more } as Item;
   r.store.change(() => r.store.put('item', it)); return it;
 };
-const upload = (buf: Buffer, kind = 'front', extra: Record<string, string> = {}, url = '/api/body/photos') => { const b = '----x', part = (n: string, v: string) => `--${b}\r\ncontent-disposition: form-data; name="${n}"\r\n\r\n${v}\r\n`, payload = Buffer.concat([Buffer.from([part('kind', kind), ...Object.entries(extra).map(([k, v]) => part(k, v))].join('') + `--${b}\r\ncontent-disposition: form-data; name="file"; filename="a.jpg"\r\ncontent-type: image/jpeg\r\n\r\n`), buf, Buffer.from(`\r\n--${b}--\r\n`)]); return r.app.inject({ method: 'POST', url, headers: { cookie, 'x-clotheshorse': '1', 'content-type': `multipart/form-data; boundary=${b}` }, payload }); };
+const upload = (buf: Buffer, kind = 'front', extra: Record<string, string> = {}, url = '/api/body/photos') => { const b = '----x', part = (n: string, v: string) => `--${b}\r\ncontent-disposition: form-data; name="${n}"\r\n\r\n${v}\r\n`, payload = Buffer.concat([Buffer.from([part('kind', kind), ...Object.entries(extra).map(([k, v]) => part(k, v))].join('') + `--${b}\r\ncontent-disposition: form-data; name="file"; filename="a.jpg"\r\ncontent-type: image/jpeg\r\n\r\n`), buf, Buffer.from(`\r\n--${b}--\r\n`)]); return r.app.inject({ method: 'POST', url, headers: { cookie, 'x-dresser': '1', 'content-type': `multipart/form-data; boundary=${b}` }, payload }); };
 const me = async () => { r.store.change(() => r.store.setSettings({ adultConfirmed: true, body: { height: 180, chest: 98, waist: 82 } })); const x = await upload(await figure()); expect(x.statusCode, x.body).toBe(200); return x.json().data.id as string; };
 const flat = async (it: Item) => { const x = await call('POST', `/api/items/${it.id}/flatlay`); expect(x.status, JSON.stringify(x.body)).toBe(200); await r.jobs.idle(); return r.store.all('flatlay').find(l => l.itemId === it.id) as FlatLay; };
 const wear = async (ids: string[]) => { const x = await call('POST', '/api/tryon', { ids }); expect(x.status, JSON.stringify(x.body)).toBe(200); await r.jobs.idle(); return r.store.get('tryon', x.body.data.id) as TryOn; };
@@ -44,7 +44,7 @@ test('pictures of a different garment are never offered', async () => {
 });
 test('a restart picks up the same order and pays once', async () => {
   f.polls = 1e9; const it = await add('tee'); await call('POST', `/api/items/${it.id}/flatlay`); await expect.poll(() => r.store.all('flatlay')[0]?.calls?.[0]?.state, { timeout: 30000 }).toBe('sent');
-  r.store.db.$client.prepare("update jobs set state='running'").run(); const saved = r.store.all('flatlay')[0]; await r.app.close(); const old = r; f.polls = 0; await start(join(dir, 'clotheshorse.db')); r.jobs.start(); await r.jobs.idle(); await old.jobs.stop();
+  r.store.db.$client.prepare("update jobs set state='running'").run(); const saved = r.store.all('flatlay')[0]; await r.app.close(); const old = r; f.polls = 0; await start(join(dir, 'dresser.db')); r.jobs.start(); await r.jobs.idle(); await old.jobs.stop();
   const l = r.store.get('flatlay', saved.id)!; expect(l.state).toBe('ready'); expect(f.orders).toHaveLength(1); expect(r.store.spent(0)).toBeCloseTo(.054);
   // finished, but the server stopped before the queue knew: nothing is ordered again
   r.store.db.$client.prepare("update jobs set state='queued', tries=1, run_at=1").run(); await r.jobs.idle(); expect(f.orders).toHaveLength(1); expect(r.store.all('flatlay')).toHaveLength(1);
@@ -62,7 +62,7 @@ test('refusals are explained and not charged, a busy service is tried again', as
   f.odd.push('broken'); await call('POST', `/api/items/${it.id}/flatlay`); await expect.poll(() => r.store.all('flatlay')[0].step, { timeout: 30000 }).toMatch(/^Busy/); queued(); (r.jobs as any).add('noop'); await expect.poll(() => r.store.all('flatlay')[0].state, { timeout: 45000 }).toBe('ready'); expect(r.store.spent(0)).toBeCloseTo(.108);
 }, 60000);
 test('no key, no photo or no budget is said before anything is ordered', async () => {
-  const it = await add('tee'), bare = await add('tee', {}, { photos: {} }); expect((await call('POST', `/api/items/${bare.id}/flatlay`)).body.code).toBe('no_picture'); process.env.CLOTHESHORSE_MONTHLY_BUDGET_USD = '0.01'; expect((await call('POST', `/api/items/${it.id}/flatlay`)).body.code).toBe('budget');
+  const it = await add('tee'), bare = await add('tee', {}, { photos: {} }); expect((await call('POST', `/api/items/${bare.id}/flatlay`)).body.code).toBe('no_picture'); process.env.DRESSER_MONTHLY_BUDGET_USD = '0.01'; expect((await call('POST', `/api/items/${it.id}/flatlay`)).body.code).toBe('budget');
   keys(); expect((await call('POST', `/api/items/${it.id}/flatlay`)).body.code).toBe('no_images'); r.store.change(() => r.store.put('item', it)); expect((await state()).can).toEqual({ read: false, search: false, pictures: false, tryon: false, hear: false }); expect(f.orders).toHaveLength(0);
 });
 test('throwing a running job away cancels it at the service', async () => {
@@ -108,7 +108,7 @@ test('OpenAI: a refusal is explained and free, a wish for a verified account too
   f.odd.push('cut'); expect((await flat(it)).error).toMatch(/not ordered again/); expect(f.orders).toHaveLength(1); expect(r.store.spent(0)).toBeGreaterThan(.05); f.odd.push({ status: 504 }); expect((await flat(it)).error).toMatch(/not ordered again/); expect(f.orders).toHaveLength(1);
   process.env.OPENAI_API_KEY = 'bad'; expect((await flat(it)).error).toBe('Not available right now.');
 });
-test('a model Clotheshorse does not know works at OpenRouter and at an address of one\'s own; its price is given or guessed high', async () => {
+test('a model Dresser does not know works at OpenRouter and at an address of one\'s own; its price is given or guessed high', async () => {
   keys(); process.env.OPENROUTER_API_KEY = 'fake'; const it = await add('tee'); pick('openrouter', 'maker/new-model'); const l = await flat(it); expect(l.state, l.error).toBe('ready'); expect(f.orders).toHaveLength(2); expect(f.orders[0]).toMatchObject({ service: 'openrouter', model: 'maker/new-model', body: { aspect_ratio: '4:5' } }); expect(l.cost).toBeCloseTo(.0864);
   delete process.env.OPENROUTER_API_KEY; pick('other', 'my-model'); Object.assign(process.env, { IMAGE_BASE_URL: f.url + '/other/v1', IMAGE_PRICE_USD: '.01' }); const o = await flat(it); expect(o.state, o.error).toBe('ready'); expect(f.orders[2]).toMatchObject({ service: 'other', model: 'my-model', body: { size: '1024x1024' } }); expect(o.cost).toBeCloseTo(.02);
 });

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import { readChart, sizeChart } from '../../server/lib/sizechart.ts';
 const uniqlo = `Product measurements (cm)\nSize\tS\tM\tL\nBody length back\t67\t70\t73\nShoulder width\t44\t46\t48\nBody width\t52\t55\t58\nSleeve length (centre back)\t82\t85\t88`;
 test('garment chart with sizes across the top', () => { const c = readChart(uniqlo, 'knit', 'M'); expect(c).toMatchObject({ kind: 'garment', fit: { chest: 55, shoulder: 46, length: 70, sleeve: 62 } }); });
@@ -15,4 +15,4 @@ test('a size that is not in the chart, words for one size, and shoes', () => {
   expect(readChart(uniqlo, 'knit', 'XXL')).toMatchObject({ kind: 'none', note: 'The chart has no size XXL.' }); expect(readChart('Measured flat, size M: chest 54 cm, length 71 cm', 'tee', 'M').fit).toEqual({ chest: 54, length: 71 }); expect(readChart('Measured flat, size M: chest 54 cm, length 71 cm', 'tee', 'L').note).toContain('size M'); expect(readChart(uniqlo, 'boot', '43').fit).toEqual({}); expect(readChart('Free delivery in 3 days', 'tee', 'M').kind).toBe('none');
 });
 test('a table copied with single spaces', () => expect(readChart('Product dimensions\nSize S M L\nLength 68 70 72\nChest width 50 53 56', 'tee', 'L').fit).toEqual({ length: 72, chest: 56 }));
-test('without a key messy text stays unread', async () => { const r = { secrets: { has: () => false } } as unknown as Clotheshorse; expect((await sizeChart(r, 'the chest is about fifty', 'tee', 'M')).kind).toBe('none'); });
+test('without a key messy text stays unread', async () => { const r = { secrets: { has: () => false } } as unknown as Dresser; expect((await sizeChart(r, 'the chest is about fifty', 'tee', 'M')).kind).toBe('none'); });

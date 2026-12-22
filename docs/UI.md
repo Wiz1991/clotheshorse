@@ -1,6 +1,6 @@
 # How the screens look and read
 
-Clotheshorse should feel like a regular clothing store: white, black, product boxes, a dark theme, few words, quick controls. How the code is put together is in [ARCHITECTURE.md](ARCHITECTURE.md).
+Dresser should feel like a regular clothing store: white, black, product boxes, a dark theme, few words, quick controls. How the code is put together is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Sources: Uniqlo, Everlane and Arket product pages; Apple HIG (Writing, Buttons); Vercel Web Interface Guidelines; Shopify content guidelines.
 

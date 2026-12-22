@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { z } from 'zod';
 import type { BodyPhoto, FlatLay, Item, PictureCall, TryOn } from '../../shared/types.ts';
 import { kindOf, slot } from '../../shared/logic.ts';
-import type { Module, Clotheshorse, Req } from '../context.ts';
+import type { Module, Dresser, Req } from '../context.ts';
 import { Retry } from '../jobs.ts';
 import { alike, compare, judge, matchColour, partsOf, plainCut, type Known } from '../lib/fidelity.ts';
 import { lift, tile } from '../lib/lift.ts';
@@ -140,6 +140,6 @@ export const images: Module = r => {
     for (const t of store.all('tryon')) if (t.deal && t.state !== 'working') { const d = store.get('deal', t.deal); if (!d ? t.created < now - 11 * MINUTE : d.state === 'hidden' && (d.discarded ?? 0) < now - 11 * MINUTE) forget(t); }
     const old = media.old(now - 10 * MINUTE, ['flat', 'tryon', 'body', 'raw']); if (!old.length) return; const used = store.mentions([], now); for (const i of old) if (!used.includes(i)) await media.remove(i);
   }
-  jobs.every(5 * MINUTE, () => tidy(), 20_000); (r as Clotheshorse & { tidyPictures?: typeof tidy }).tidyPictures = tidy; // by hand in tests
+  jobs.every(5 * MINUTE, () => tidy(), 20_000); (r as Dresser & { tidyPictures?: typeof tidy }).tidyPictures = tidy; // by hand in tests
   r.people.forAll(() => { void tryFinds(r).catch(e => log.error(e)); }); // finds from before there was a service for pictures get theirs now
 };

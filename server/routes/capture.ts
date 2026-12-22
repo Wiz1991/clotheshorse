@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import type { Draft, Item, ItemPhotos, Source } from '../../shared/types.ts';
 import { cap } from '../../shared/logic.ts';
-import type { Module, Clotheshorse } from '../context.ts';
+import type { Module, Dresser } from '../context.ts';
 import { Retry } from '../jobs.ts';
 import { checkPhoto, type ShotKind } from '../lib/checks.ts';
 import { hasAI } from '../lib/ai.ts';
@@ -140,5 +140,5 @@ export const capture: Module = r => {
   function later(p?: ItemPhotos) { const ids = [p?.front, p?.back, p?.texture, p?.label, p?.cut, p?.shop, ...p?.more ?? []].filter((x): x is string => !!x); if (ids.length) jobs.add('media.drop', { ids }, { at: Date.now() + 12 * MINUTE }); }
   jobs.on('media.drop', async (p: { ids: string[] }) => { await drop(p.ids); }, { lane: 'tidy' });
   const tidy = async (now = Date.now()) => drop(media.old(now - 7 * DAY));
-  jobs.every(DAY, () => tidy(), 10 * MINUTE); (r as Clotheshorse & { tidyMedia?: typeof tidy }).tidyMedia = tidy; // by hand in tests
+  jobs.every(DAY, () => tidy(), 10 * MINUTE); (r as Dresser & { tidyMedia?: typeof tidy }).tidyMedia = tidy; // by hand in tests
 };

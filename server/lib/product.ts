@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { z } from 'zod';
 import type { Care, Fibre, Item, ItemPhotos, ShopMatch } from '../../shared/types.ts';
 import { cap } from '../../shared/logic.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Fail } from '../store.ts';
 import { apart } from './apart.ts';
 import { ask, hasAI, hasSearch, quoted } from './ai.ts';
@@ -158,7 +158,7 @@ const WALL = /access denied|are you (?:a )?(?:human|robot)|captcha|just a moment
 /** The product on a page, and whether the page is only a wall in front of it. */
 export const readPage = (html: string, url: string, good: boolean, small: boolean) => ({ p: good ? parseProduct(html, url) : null, short: small && WALL.test(pageText(html, 3000) + load(html)('title').text()) });
 /** Reads the product at an address. `web: false` never pays for a search. Private or malformed addresses throw. */
-export async function readProduct(r: Clotheshorse, raw: string, o: { web?: boolean } = {}): Promise<Found> {
+export async function readProduct(r: Dresser, raw: string, o: { web?: boolean } = {}): Promise<Found> {
   const url = tidyUrl(raw), host = webUrl(url).hostname, shop = shopOf(host).name; let miss: Exclude<Found, { state: 'ok' }>;
   try {
     const f = await safeFetch(raw.trim(), { accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5', max: 12 * 2 ** 20 }), html = f.body.toString(/charset=["']?(?:iso-8859-1|windows-1252|latin1)/i.test(f.type + f.body.subarray(0, 2000).toString('latin1')) ? 'latin1' : 'utf8');
@@ -186,13 +186,13 @@ const facts = z.object({ found: z.boolean(), name: z.string().max(200).nullable(
 const FACTS = 'name: the product name without the brand. composition: the exact words about fibres and percentages, copied, outer fabric first. care: the exact care words, copied. colour: the colour of this exact version. images: full addresses of product pictures that you saw, never made up.';
 const http = (u: string) => /^https?:\/\//i.test(u);
 const made = (a: z.infer<typeof facts>, url: string, shop: { name: string; own: boolean }, how: Product['how']): Product | null => { if (!a.found || !a.name) return null; const brand = a.brand ?? (shop.own ? shop.name : undefined), code = (http(url) ? codeIn(url) : undefined) ?? a.code ?? undefined, care = careIn(a.care ?? ''); return { name: tidyName(a.name, brand, shop.name, a.colour ?? undefined), ...(brand && { brand }), ...(a.colour && { colour: tidyColour(a.colour) }), ...(a.price && a.price > 0 && { price: a.price }), ...(a.currency && /^[a-z]{3}$/i.test(a.currency) && { currency: a.currency.toUpperCase() }), sizes: a.sizes.filter(isSize).map(s => ({ size: tidySize(s) })), comp: compIn(a.composition ?? ''), ...(care && { care }), images: a.images.filter(http), ...(code && { code }), url, shop: shop.name, how }; };
-async function searchPage(r: Clotheshorse, url: string, host: string): Promise<Product | null> {
+async function searchPage(r: Dresser, url: string, host: string): Promise<Product | null> {
   const a = await ask(r, { what: 'link:product', system: `Find the facts of one product for sale. ${FACTS} found: false when you cannot find this exact product.`, text: `The product at this address: ${quoted('address', url)}${codeIn(url) ? ` Its product code is ${codeIn(url)}.` : ''}\nThe shop does not answer automated requests, so use web search to find what is known about exactly this product.`, schema: facts, web: { maxUses: 4, country: r.store.settings().country, domains: [site(host)] } });
   return made(a, url, shopOf(host), 'search');
 }
 const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\d%]/gu, '');
 /** A product from page text the person pasted. */
-export async function productFromText(r: Clotheshorse, text: string, url?: string): Promise<{ product: Product | null; sure: boolean }> {
+export async function productFromText(r: Dresser, text: string, url?: string): Promise<{ product: Product | null; sure: boolean }> {
   const shop = url ? shopOf(new URL(url).hostname) : (() => { const s = shopNamed(text); return s ? { name: s[0], own: s[2] } : { name: '', own: false }; })();
   if (hasAI()) try {
     const a = await ask(r, { what: 'link:product', system: `Read one product from the text of a shop page. ${FACTS} The page also lists other products: ignore them. found: false when the text is not about a garment, shoes or an accessory.`, text: quoted('page', text.slice(0, 40_000)), schema: facts }), p = made(a, url ?? '', shop, 'text');
@@ -228,7 +228,7 @@ function exact(text: string, country: string): Code | null {
 }
 const hits = z.object({ matches: z.array(z.object({ name: z.string().max(200), brand: z.string().max(80).nullable(), url: z.string(), image: z.string().nullable(), price: z.number().nullable(), currency: z.string().max(3).nullable(), colour: z.string().max(60).nullable(), code: z.string().max(40).nullable(), why: z.string().max(160) })).max(8) });
 /** Shop pages that may be the garment, best first, each checked and with its picture stored here. Needs a model that searches the web. */
-export async function findProducts(r: Clotheshorse, text: string, code: Code | null): Promise<ShopMatch[]> {
+export async function findProducts(r: Dresser, text: string, code: Code | null): Promise<ShopMatch[]> {
   const set = r.store.settings(), named = code ? undefined : shopNamed(text), domains = code?.domains ?? (named ? [named[1].split('|')[0] === 'hm' ? 'hm.com' : `${named[1].split('|')[0]}.com`] : undefined);
   const a = await ask(r, {
     what: 'link:search', schema: hits, web: { maxUses: 5, country: set.country, domains }, system: `Find the shop page of a garment someone owns. Return pages about one product each: the brand's own shop first, then well-known shops, then archived or resale listings when it is no longer sold. Leave out search pages, category pages, reviews and blogs. url and image: full addresses you saw in the results, never made up. why: at most ten words on what matches, such as "Same product code". Return an empty list rather than something that only looks similar${code ? ': the product code must match' : ''}.`,
@@ -268,14 +268,14 @@ async function download(u: string, min: number): Promise<Buffer | null> {
   return null;
 }
 /** Downloads the best garment picture from a list and stores it. Returns its media id, or null when none is a real picture. */
-export async function shopPicture(r: Clotheshorse, urls: string[], o: { /** shortest side in pixels */ min?: number; max?: number } = {}): Promise<string | null> {
+export async function shopPicture(r: Dresser, urls: string[], o: { /** shortest side in pixels */ min?: number; max?: number } = {}): Promise<string | null> {
   const got = (await Promise.all([...new Set(urls)].filter(looksLikePicture).slice(0, 6).map(u => download(u, o.min ?? 120)))).filter((b): b is Buffer => !!b); if (!got.length) return null;
   const scored = await Promise.all(got.map(async (b, i) => ({ b, s: await plainness(b).catch(() => -9) - i * .04 }))), best = scored.sort((a, b) => b.s - a.s)[0]; // the shop's own order breaks ties
   try { return (await r.media.save(best.b, 'shop', { max: o.max ?? 2000 })).id; } catch (e) { if (isAway(e)) throw e; return null; }
 }
 export interface Shown { photos: Pick<ItemPhotos, 'shop' | 'more' | 'worn'>; /** what the extraction needs, when the shop only has pictures of somebody wearing it */ lift?: { views: string[]; tint?: [number, number, number] } }
 /** The garment by itself, from all the pictures of the product. When there is none: the best one of somebody wearing it, cut to the garment, with the other views. `free`: no question to a model that costs money. */
-export async function garmentPicture(r: Clotheshorse, p: Product, about: About, o: { free?: boolean } = {}): Promise<Shown | null> {
+export async function garmentPicture(r: Dresser, p: Product, about: About, o: { free?: boolean } = {}): Promise<Shown | null> {
   const mine = picturesOf(p, about.colour), urls = [...new Set([...mine, ...p.images.filter(u => !p.colours?.length || mine.includes(u)), ...p.more ?? []])].filter(looksLikePicture).slice(0, 14); if (!mine.length) return null;
   const got: (Buffer | null)[] = urls.map(() => null); await each(urls.keys(), 4, async i => { got[i] = await download(urls[i], mine.includes(urls[i]) ? 120 : 280); }); const all = got.filter(b => !!b), sure = got.slice(0, mine.length).filter(b => !!b).length; if (!sure) return null;
   const c = await pick(r, all, about, sure, o.free), save = async (b: Buffer, max = 2000) => (await r.media.save(b, 'shop', { max })).id;
@@ -286,7 +286,7 @@ export async function garmentPicture(r: Clotheshorse, p: Product, about: About, 
   } catch (e) { if (isAway(e)) throw e; return null; }
 }
 /** Cuts the garment out of its shop picture. Returns what to add to the item; nothing when the result is not good enough. */
-export async function cutShop(r: Clotheshorse, shop: string): Promise<{ cut?: string; colour?: GarmentColour }> {
+export async function cutShop(r: Dresser, shop: string): Promise<{ cut?: string; colour?: GarmentColour }> {
   try { const c = await cutout(await r.media.read(shop)); if (!c.confident) return {}; const m = await r.media.save(c.image, 'cut'), colour = await garmentColour(c.image).catch(() => undefined); return { cut: m.id, ...(colour?.metrics && { colour }) }; } catch (e) { if (isAway(e)) throw e; r.log.info({ err: String((e as Error)?.message ?? e).slice(0, 120) }, 'no cut-out for a shop picture'); return {}; }
 }
 

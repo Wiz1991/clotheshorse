@@ -31,7 +31,7 @@ test('pictures nobody uses any more are cleared after a day, the rest stay', asy
   const { tidyMedia } = await import('../../server/lib/intake.ts'), d = await look(`${x.shop.url}/boots`), stray = await x.r.media.save(await x.r.media.read(d.item.photos!.shop!), 'receipt'); await tidyMedia(x.r); expect(x.r.media.row(stray.id)).toBeTruthy(); await tidyMedia(x.r, Date.now() + 2 * 864e5); expect(x.r.media.row(stray.id)).toBeFalsy(); expect(x.r.media.row(d.item.photos!.shop!)).toBeTruthy();
 });
 test('nothing private is fetched, and bad input is refused politely', async () => {
-  process.env.CLOTHESHORSE_ALLOW_PRIVATE_FETCH = '0'; const d = await look('http://127.0.0.1:1/products/shirt'); expect(d.state).toBe('failed'); expect(x.shop.seen).toHaveLength(0); process.env.CLOTHESHORSE_ALLOW_PRIVATE_FETCH = 'only';
+  process.env.DRESSER_ALLOW_PRIVATE_FETCH = '0'; const d = await look('http://127.0.0.1:1/products/shirt'); expect(d.state).toBe('failed'); expect(x.shop.seen).toHaveLength(0); process.env.DRESSER_ALLOW_PRIVATE_FETCH = 'only';
   for (const t of ['', 'x']) expect((await x.call('POST', '/api/lookup', { text: t })).status).toBe(400); expect((await x.call('POST', '/api/lookup', { text: 'shirt', draft: 'nope' })).status).toBe(404); expect((await x.call('POST', '/api/receipts', { text: ' ' })).status).toBe(400); expect((await x.call('POST', '/api/lookup', { text: 'shirt' }, { cookie: 'a=b' })).status).toBe(401);
   expect(linkIn('zara.com/uk/en/x-p07545300.html')).toContain('https://zara.com/'); expect(linkIn('S/M shirt')).toBeNull(); expect(linkIn('javascript:alert(1)')).toBeNull();
 });

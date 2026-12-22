@@ -17,8 +17,8 @@ test('choosing what to wear, on Today and on the wall', async ({ page }, info) =
   }
   expect(bad).toEqual([]);
 });
-test('the sign-in and first screens', async ({ page, browser, horse }, info) => {
-  const p = await another(browser, horse, { ...info.project.use as object, baseURL: horse.url, signedIn: false }); await p.goto('/'); await expect(p.getByRole('button', { name: /tablet/i })).toBeVisible(); const bad = await sound(p, 'sign in'); await p.getByRole('button', { name: /tablet/i }).click(); bad.push(...await sound(p, 'connect a tablet')); await p.context().close(); expect(bad).toEqual([]); void page;
+test('the sign-in and first screens', async ({ page, browser, dresser }, info) => {
+  const p = await another(browser, dresser, { ...info.project.use as object, baseURL: dresser.url, signedIn: false }); await p.goto('/'); await expect(p.getByRole('button', { name: /tablet/i })).toBeVisible(); const bad = await sound(p, 'sign in'); await p.getByRole('button', { name: /tablet/i }).click(); bad.push(...await sound(p, 'connect a tablet')); await p.context().close(); expect(bad).toEqual([]); void page;
 });
 test.describe('an empty wardrobe', () => {
   test.use({ begin: 'empty' });

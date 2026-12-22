@@ -55,7 +55,7 @@ type Look = 'system' | 'light' | 'dark';
 /** Kept on this device. web/public/theme.js applies it before the first paint. */
 function Theme() {
   const [v, set] = useState<Look>(() => { const d = document.documentElement.dataset.theme; return d === 'light' || d === 'dark' ? d : 'system'; });
-  const pick = (t: Look) => { set(t); try { t === 'system' ? localStorage.removeItem('clotheshorse.theme') : localStorage.setItem('clotheshorse.theme', t); } catch { /* private window: lasts until it is closed */ } (window as unknown as { clotheshorseTheme?: (t: string) => void }).clotheshorseTheme?.(t); };
+  const pick = (t: Look) => { set(t); try { t === 'system' ? localStorage.removeItem('dresser.theme') : localStorage.setItem('dresser.theme', t); } catch { /* private window: lasts until it is closed */ } (window as unknown as { dresserTheme?: (t: string) => void }).dresserTheme?.(t); };
   return <Row title="Theme"><Seg label="Theme" value={v} set={pick} options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} /></Row>;
 }
 
@@ -72,7 +72,7 @@ export function SettingsScreen({ id }: { id: string }) {
   const secrets = useGet<Secrets>('/api/secrets', s.rev), google = secrets?.google, sys = useGet<System>('/api/system', s.rev), close = () => setOpen(null), mail = stateOf(s.integrations, 'mail'), cal = stateOf(s.integrations, 'calendar');
   const save = (p: { [K in keyof Settings]?: Settings[K] | null }, text = 'Saved') => act('PATCH', '/api/settings', p, text), samples = s.items.filter(i => i.sample).length, url = sys?.url ?? null, short = (i?: Integration) => i?.state === 'error' ? <span className="text-destructive">{i.detail?.split(/(?<=\.) /)[0].replace(/\.$/, '') ?? 'Not working'}</span> : undefined;
   const none = google && !google.ready ? 'Not set up on this server' : null;
-  const out = async () => { const stay = leaving(); try { await disablePush().catch(() => {}); await api('POST', '/api/logout'); location.hash = '#today'; dispatchEvent(new Event('clotheshorse:signed-out')); /* App reloads and clears this browser */ } catch (e) { stay(); await forget(); say((e as Error).message, { bad: true }); } };
+  const out = async () => { const stay = leaving(); try { await disablePush().catch(() => {}); await api('POST', '/api/logout'); location.hash = '#today'; dispatchEvent(new Event('dresser:signed-out')); /* App reloads and clears this browser */ } catch (e) { stay(); await forget(); say((e as Error).message, { bad: true }); } };
   const body: ReactNode[] = [
     <Rows>
       <Row title="Name"><Saved label="Name" value={t.name ?? ''} save={v => save({ name: v || null })} autoComplete="given-name" maxLength={60} /></Row>
@@ -145,14 +145,14 @@ function Mail({ close }: { close: () => void }) {
 }
 
 /* ---------- notifications ---------- */
-/** Only while Clotheshorse is open in a browser that can install it. */
+/** Only while Dresser is open in a browser that can install it. */
 function InstallApp() { const { how, press, sheet } = useInstallButton(); return how && <><Row title="Install app" note={how === 'https' && 'Needs https on the server'}>{how !== 'https' && <Small name="Install app" onClick={press}>Install</Small>}</Row>{sheet}</>; }
 function ThisDevice({ url }: { url: string | null }) {
   const { act, say } = useApp(), [st, set] = useState<PushState | null>(null), [busy, setBusy] = useState(false);
   useEffect(() => { const look = () => { pushState().then(set, () => set('unsupported')); }; look(); document.addEventListener('visibilitychange', look); return () => document.removeEventListener('visibilitychange', look); }, []);
   const flip = async () => { setBusy(true); try { if (st === 'on') { await disablePush(); set('off'); say('Alerts off'); } else { const r = await enablePush(); set(r); if (r === 'on') await act('POST', '/api/push/test', undefined, 'Alerts on'); } } catch (e) { say((e as Error).message, { bad: true }); } setBusy(false); };
   const why: Partial<Record<PushState, ReactNode>> = {
-    https: url?.startsWith('https:') ? <>Needs https. Open <a className="underline underline-offset-4" href={url}>{hostOf(url)}</a></> : 'Needs https on the server', homescreen: 'In Safari: Share, Add to Home Screen, then open Clotheshorse from there',
+    https: url?.startsWith('https:') ? <>Needs https. Open <a className="underline underline-offset-4" href={url}>{hostOf(url)}</a></> : 'Needs https on the server', homescreen: 'In Safari: Share, Add to Home Screen, then open Dresser from there',
     old: 'Needs iOS 16.4 or later', blocked: `Blocked. Allow it in the ${/iPhone|iPad/.test(navigator.userAgent) ? 'device settings, Notifications' : 'browser, next to the address'}`, unsupported: 'Not supported by this browser',
   };
   return <Row title="This device" note={st && (why[st] ?? 'At most 3 a day')}>{st === 'on' && <Small name="Send test alert" onClick={() => act('POST', '/api/push/test', undefined, 'Test sent')}>Test</Small>}{(st === 'on' || st === 'off') && <Flip label="Alerts on this device" on={st === 'on'} set={() => { if (!busy) flip(); }} />}</Row>;
@@ -162,7 +162,7 @@ function ThisDevice({ url }: { url: string | null }) {
 /** This browser stops being somebody's own and only shows the tablet view. The way back is signing in again. */
 function Here({ close }: { close: () => void }) {
   const { say } = useApp(), [name, setName] = useState(''), [busy, setBusy] = useState(false);
-  const go = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); const stay = leaving(); try { await disablePush().catch(() => {}); const { code } = await api<{ code: string }>('POST', '/api/tablets/code'); await api('POST', '/api/tablets/pair', { code, name: name.trim() || 'Tablet' }); await api('POST', '/api/logout'); location.hash = '#wall'; dispatchEvent(new Event('clotheshorse:signed-out')); } catch (x) { stay(); say((x as Error).message, { bad: true }); setBusy(false); } };
+  const go = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); const stay = leaving(); try { await disablePush().catch(() => {}); const { code } = await api<{ code: string }>('POST', '/api/tablets/code'); await api('POST', '/api/tablets/pair', { code, name: name.trim() || 'Tablet' }); await api('POST', '/api/logout'); location.hash = '#wall'; dispatchEvent(new Event('dresser:signed-out')); } catch (x) { stay(); say((x as Error).message, { bad: true }); setBusy(false); } };
   return <Sheet title="Use as tablet" close={close}><form className="grid gap-5" onSubmit={go}><p className="text-sm">This device will only show today's outfit and the laundry. To leave, hold the clock.</p><Field label="Name"><Input className="h-11" value={name} onChange={e => setName(e.target.value)} placeholder="Bathroom" maxLength={40} autoComplete="off" /></Field><Foot><Button type="button" variant="outline" onClick={close}>Cancel</Button><Button disabled={busy}>Use as tablet</Button></Foot></form></Sheet>;
 }
 function NewTablet({ url, close }: { url: string | null; close: () => void }) {
@@ -172,16 +172,16 @@ function NewTablet({ url, close }: { url: string | null; close: () => void }) {
   const left = Math.max(0, Math.round((ends - Date.now()) / 1000)), here = /^(localhost|127\.|\[?::1)/.test(location.hostname), at = url?.replace(/\/+$/, '') ?? (here ? null : location.origin), qr = useMemo(() => at && code ? renderSVG(`${at}/#tablet-${code}`, { border: 2 }) : '', [at, code]);
   if (added) return <Sheet title={added.name} close={close}><p className="flex items-center gap-2 text-sm" role="status"><Icon k="ok" size={18} stroke="var(--good)" />Connected</p><Foot><Button type="button" onClick={close}>Done</Button></Foot></Sheet>;
   return <Sheet title="Connect a tablet" close={close}>
-    {!at && <p className="text-sm">Other devices cannot open localhost. Set CLOTHESHORSE_URL on the server to the address they use.</p>}
+    {!at && <p className="text-sm">Other devices cannot open localhost. Set DRESSER_URL on the server to the address they use.</p>}
     {left > 0 && <>{qr && <><p className="text-sm">Scan this with the tablet's camera.</p><div className="mx-auto w-52 bg-white [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label="Code to scan" dangerouslySetInnerHTML={{ __html: qr }} /></>}
-      <p className="text-sm text-muted-foreground">{at ? 'Or open ' : 'On the tablet, open Clotheshorse, '}{at && <span className="[overflow-wrap:anywhere] text-foreground">{at.replace(/^https?:\/\//, '')}</span>}{at ? ' there, choose Use as tablet and enter' : 'choose Use as tablet and enter'} <span className="font-medium whitespace-nowrap text-foreground tabular-nums" aria-label={`Code ${code.split('').join(' ')}`}>{code.slice(0, 3)} {code.slice(3)}</span></p></>}
+      <p className="text-sm text-muted-foreground">{at ? 'Or open ' : 'On the tablet, open Dresser, '}{at && <span className="[overflow-wrap:anywhere] text-foreground">{at.replace(/^https?:\/\//, '')}</span>}{at ? ' there, choose Use as tablet and enter' : 'choose Use as tablet and enter'} <span className="font-medium whitespace-nowrap text-foreground tabular-nums" aria-label={`Code ${code.split('').join(' ')}`}>{code.slice(0, 3)} {code.slice(3)}</span></p></>}
     <Bad>{err}</Bad>{!err && code && !left && <Foot><Button type="button" onClick={make}>New code</Button></Foot>}
   </Sheet>;
 }
 function Restore({ close, now }: { close: () => void; now: { clothes: number; pictures: number } }) {
   const { refresh, say } = useApp(), [f, setF] = useState<File | null>(null), [part, setPart] = useState<number | null>(null), [err, setErr] = useState(''), req = useRef<XMLHttpRequest | null>(null); useEffect(() => () => req.current?.abort(), []);
   // fetch cannot say how much has been sent
-  const send = () => { if (!f) return; setErr(''); setPart(0); const x = new XMLHttpRequest(), b = new FormData(); req.current = x; b.append('file', f); x.open('POST', '/api/restore'); x.setRequestHeader('x-clotheshorse', '1'); x.setRequestHeader('x-clotheshorse-who', whose()); x.upload.onprogress = e => setPart(e.lengthComputable ? e.loaded / e.total : 0);
+  const send = () => { if (!f) return; setErr(''); setPart(0); const x = new XMLHttpRequest(), b = new FormData(); req.current = x; b.append('file', f); x.open('POST', '/api/restore'); x.setRequestHeader('x-dresser', '1'); x.setRequestHeader('x-dresser-who', whose()); x.upload.onprogress = e => setPart(e.lengthComputable ? e.loaded / e.total : 0);
     x.onload = () => { let j: any = {}; try { j = JSON.parse(x.responseText); } catch { /* a proxy answered */ } setPart(null); if (x.status !== 200) return setErr(j.error ?? (x.status === 413 ? 'File too large for the proxy. Raise its upload limit' : 'No answer from the server. Nothing was changed')); say('Restored'); refresh(); close(); }; x.onerror = () => { setPart(null); setErr('Connection lost. Nothing was changed'); }; x.send(b); };
   const busy = part !== null;
   return <Sheet title="Restore" close={() => { if (!busy || part < 1) close(); }}>

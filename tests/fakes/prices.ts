@@ -1,5 +1,5 @@
 // A small clothes shop whose prices, sizes and answers can be changed while it runs, for offers and price watches. (shop.ts next door holds fixed pages for the page reader.)
-// In a test:  const shop = await startFakePrices(); shop.goods.crew.price = 29.9; … await shop.close();   (needs CLOTHESHORSE_ALLOW_PRIVATE_FETCH=1)
+// In a test:  const shop = await startFakePrices(); shop.goods.crew.price = 29.9; … await shop.close();   (needs DRESSER_ALLOW_PRIVATE_FETCH=1)
 // By hand:    node tests/fakes/prices.ts 8897   then watch http://localhost:8897/p/crew
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -34,6 +34,6 @@ export async function startFakePrices(port = 0) {
     send(200, 'text/html; charset=utf-8', `<!doctype html><html lang="en"><head><title>${esc(p.name)} | ${esc(p.brand)}</title><meta property="og:type" content="product"><meta property="og:title" content="${esc(p.name)}"><meta property="og:image" content="${url}/img/${i}.jpg"><link rel="canonical" href="${page}"><script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script></head><body><h1>${esc(p.name)}</h1><p>${esc(p.colour)}</p>${p.was ? `<del>${money(p.was)}</del> ` : ''}<b>${money(p.price)}</b></body></html>`);
   });
   await new Promise<void>(ok => server.listen(port, '127.0.0.1', ok)); url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  return { url, env: { CLOTHESHORSE_ALLOW_PRIVATE_FETCH: '1' }, /** change prices, sizes or status while running */ goods: g, /** every path that was asked for */ hits, page: (k: string) => `${url}/p/${k}`, close: () => new Promise<void>(ok => { server.closeAllConnections(); server.close(() => ok()); }) };
+  return { url, env: { DRESSER_ALLOW_PRIVATE_FETCH: '1' }, /** change prices, sizes or status while running */ goods: g, /** every path that was asked for */ hits, page: (k: string) => `${url}/p/${k}`, close: () => new Promise<void>(ok => { server.closeAllConnections(); server.close(() => ok()); }) };
 }
 if (import.meta.main) { const s = await startFakePrices(+(process.argv[2] ?? 8897)); console.log(`fake shop on ${s.url}: ${Object.keys(s.goods).map(k => '/p/' + k).join(' ')}`); }

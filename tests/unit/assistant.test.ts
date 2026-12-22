@@ -1,15 +1,15 @@
 // The assistant and the wardrobe: which garment is meant, asking with pictures, doing it in one step with a way back. With a model (stand-in) and by rules.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import type { ChatAsk, ChatDone, ChatMessage, Outing, State } from '../../shared/types.ts';
 import { as } from '../../server/lib/user.ts';
 import { startFakeAI, type Call, type FakeAI, type Say } from '../fakes/ai.ts';
 import { startFakeWeather } from '../fakes/weather.ts';
 import { signIn } from '../fakes/session.ts';
 
-let r: Clotheshorse, dir: string, cookie = '', sky: Awaited<ReturnType<typeof startFakeWeather>>, ai: FakeAI; const keep = { ...process.env };
-const call = async (method: any, url: string, body?: unknown, c = cookie) => { const x = await r.app.inject({ method, url, headers: { 'x-clotheshorse': '1', cookie: c }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, text: x.body, body: x.headers['content-type']?.toString().includes('json') ? x.json() : null }; };
+let r: Dresser, dir: string, cookie = '', sky: Awaited<ReturnType<typeof startFakeWeather>>, ai: FakeAI; const keep = { ...process.env };
+const call = async (method: any, url: string, body?: unknown, c = cookie) => { const x = await r.app.inject({ method, url, headers: { 'x-dresser': '1', cookie: c }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, text: x.body, body: x.headers['content-type']?.toString().includes('json') ? x.json() : null }; };
 const state = async (c = cookie) => (await call('GET', '/api/state', undefined, c)).body as State, item = async (id: string) => (await state()).items.find(i => i.id === id), on = async () => { const o = (await state()).day.findLast(x => !x.end); return o && { home: !!o.home, ids: [...o.ids].sort() }; }, messages = async () => (await call('GET', '/api/chat')).body.data.messages as ChatMessage[];
 const say = async (text: string, more: object = {}) => { const x = await call('POST', '/api/chat', { text, ...more }), c = x.text.split('\n\n').filter(y => y.startsWith('data: {')).map(y => JSON.parse(y.slice(6))); return { status: x.status, text: c.filter(y => y.type === 'text-delta').map(y => y.delta).join(''), done: c.find(y => y.type === 'data-done')?.data as ChatDone | undefined, ask: c.find(y => y.type === 'data-ask')?.data as ChatAsk | undefined, cards: c.filter(y => y.type === 'data-card').map(y => y.data) }; };
 const G = (id: string, type: string, colour: string, hex: string, o: object = {}) => ({ id, type, name: id, brand: '', colour, hex, pattern: 'plain', texture: 'jersey', size: 'M', comp: [], tags: [], status: 'ready', wears: 0, total: 3, photos: {}, src: {}, created: 1, updated: 1, ...o }) as any;
@@ -18,8 +18,8 @@ const script = (f: (c: Call) => Say | string) => { process.env.ANTHROPIC_API_KEY
 
 beforeAll(async () => { sky = await startFakeWeather(); ai = await startFakeAI(); }); afterAll(async () => { await sky.close(); await ai.close(); });
 beforeEach(async () => {
-  for (const k of ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY', 'AI_PROVIDER', 'AI_BASE_URL', 'CLOTHESHORSE_MONTHLY_BUDGET_USD', 'ALLOWED_EMAILS']) delete process.env[k]; Object.assign(process.env, { ...ai.env, OPEN_METEO_BASE_URL: sky.url, GEOCODE_BASE_URL: sky.url });
-  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 11, 22, 11)); dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); ai.calls.length = 0;
+  for (const k of ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY', 'AI_PROVIDER', 'AI_BASE_URL', 'DRESSER_MONTHLY_BUDGET_USD', 'ALLOWED_EMAILS']) delete process.env[k]; Object.assign(process.env, { ...ai.env, OPEN_METEO_BASE_URL: sky.url, GEOCODE_BASE_URL: sky.url });
+  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 11, 22, 11)); dir = mkdtempSync(join(tmpdir(), 'dresser-')); ai.calls.length = 0;
   const { build } = await import('../../server/app.ts'), [{ core }, { chat }] = await Promise.all([import('../../server/routes/core.ts'), import('../../server/routes/chat.ts')]); r = await build({ db: ':memory:', dir, quiet: true, modules: [core, chat] }); cookie = await signIn(r); as('owner', () => r.store.change(() => { for (const i of WARDROBE) r.store.put('item', i); }));
 });
 afterEach(async () => { await r.app.close(); rmSync(dir, { recursive: true, force: true }); vi.useRealTimers(); process.env = { ...keep }; });

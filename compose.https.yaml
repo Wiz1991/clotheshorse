@@ -1,25 +1,25 @@
 # Adds Caddy in front, which gets and renews an HTTPS certificate by itself. For a server the internet can reach on ports 80 and 443.
-#   In .env:   CLOTHESHORSE_DOMAIN=wardrobe.example.com
+#   In .env:   DRESSER_DOMAIN=wardrobe.example.com
 #              COMPOSE_FILE=compose.yaml:compose.https.yaml
 #   Then:      docker compose up -d
 # Needs the file Caddyfile next to it.
 services:
-  clotheshorse:
-    ports: !reset [] # only Caddy talks to Clotheshorse
+  dresser:
+    ports: !reset [] # only Caddy talks to Dresser
     environment:
       TRUST_PROXY: "1"
-      CLOTHESHORSE_URL: https://${CLOTHESHORSE_DOMAIN:?Set CLOTHESHORSE_DOMAIN in .env to the name that points at this server}
+      DRESSER_URL: https://${DRESSER_DOMAIN:?Set DRESSER_DOMAIN in .env to the name that points at this server}
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
     depends_on:
-      clotheshorse: { condition: service_healthy }
+      dresser: { condition: service_healthy }
     ports:
-      - "${CLOTHESHORSE_HTTP_PORT:-80}:80"
-      - "${CLOTHESHORSE_HTTPS_PORT:-443}:443"
-      - "${CLOTHESHORSE_HTTPS_PORT:-443}:443/udp"
+      - "${DRESSER_HTTP_PORT:-80}:80"
+      - "${DRESSER_HTTPS_PORT:-443}:443"
+      - "${DRESSER_HTTPS_PORT:-443}:443/udp"
     environment:
-      CLOTHESHORSE_DOMAIN: ${CLOTHESHORSE_DOMAIN}
+      DRESSER_DOMAIN: ${DRESSER_DOMAIN}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data # certificates: keep this volume

@@ -1,7 +1,7 @@
 // The conversation about trips and events: with a model on every service (stand-ins only), without one, and what it must never do.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs'; import type { AddressInfo } from 'node:net'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import type { ChatMessage, State, Trip } from '../../shared/types.ts';
 import { pack, pieces, slot, upcoming } from '../../shared/logic.ts';
 import { as } from '../../server/lib/user.ts';
@@ -9,8 +9,8 @@ import { startFakeAI, type Call, type FakeAI, type Say } from '../fakes/ai.ts';
 import { startFakeWeather } from '../fakes/weather.ts';
 import { signIn } from '../fakes/session.ts';
 
-let r: Clotheshorse, dir: string, cookie = '', sky: Awaited<ReturnType<typeof startFakeWeather>>, ai: FakeAI, logged: string[] = []; const keep = { ...process.env }, KEYS = { anthropic: 'ANTHROPIC_API_KEY', openai: 'OPENAI_API_KEY', gemini: 'GEMINI_API_KEY', openrouter: 'OPENROUTER_API_KEY' } as const;
-const call = async (method: any, url: string, body?: unknown, c = cookie) => { const x = await r.app.inject({ method, url, headers: { 'x-clotheshorse': '1', cookie: c }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, text: x.body, body: x.headers['content-type']?.toString().includes('json') ? x.json() : null, headers: x.headers }; };
+let r: Dresser, dir: string, cookie = '', sky: Awaited<ReturnType<typeof startFakeWeather>>, ai: FakeAI, logged: string[] = []; const keep = { ...process.env }, KEYS = { anthropic: 'ANTHROPIC_API_KEY', openai: 'OPENAI_API_KEY', gemini: 'GEMINI_API_KEY', openrouter: 'OPENROUTER_API_KEY' } as const;
+const call = async (method: any, url: string, body?: unknown, c = cookie) => { const x = await r.app.inject({ method, url, headers: { 'x-dresser': '1', cookie: c }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, text: x.body, body: x.headers['content-type']?.toString().includes('json') ? x.json() : null, headers: x.headers }; };
 const state = async (c = cookie) => (await call('GET', '/api/state', undefined, c)).body as State, talk = async (c = cookie) => (await call('GET', '/api/chat', undefined, c)).body.data as { messages: ChatMessage[]; busy: boolean };
 /** Says something and reads the whole answer the way the page does. */
 const read = (t: string) => t.split('\n\n').filter(x => x.startsWith('data: {')).map(x => JSON.parse(x.slice(6)));
@@ -25,8 +25,8 @@ const planner = (c: Call): Say => c.results.length === 0 ? { use: [{ name: 'weat
 beforeAll(async () => { sky = await startFakeWeather(); ai = await startFakeAI(); });
 afterAll(async () => { await sky.close(); await ai.close(); });
 beforeEach(async () => {
-  for (const k of [...Object.values(KEYS), 'AI_PROVIDER', 'AI_MODEL', 'AI_BASE_URL', 'CLOTHESHORSE_MONTHLY_BUDGET_USD', 'ALLOWED_EMAILS']) delete process.env[k]; Object.assign(process.env, { ...ai.env, OPEN_METEO_BASE_URL: sky.url, GEOCODE_BASE_URL: sky.url });
-  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 11, 22, 11)); dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); ai.calls.length = 0; ai.odd.length = 0; ai.seen.length = 0; ai.slow = 0; script(planner); Object.assign(sky.sky, { temp: 14, rain: 0, past: 15, pastRain: 0, down: false });
+  for (const k of [...Object.values(KEYS), 'AI_PROVIDER', 'AI_MODEL', 'AI_BASE_URL', 'DRESSER_MONTHLY_BUDGET_USD', 'ALLOWED_EMAILS']) delete process.env[k]; Object.assign(process.env, { ...ai.env, OPEN_METEO_BASE_URL: sky.url, GEOCODE_BASE_URL: sky.url });
+  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 11, 22, 11)); dir = mkdtempSync(join(tmpdir(), 'dresser-')); ai.calls.length = 0; ai.odd.length = 0; ai.seen.length = 0; ai.slow = 0; script(planner); Object.assign(sky.sky, { temp: 14, rain: 0, past: 15, pastRain: 0, down: false });
   const { build } = await import('../../server/app.ts'), [{ core }, { planner: p }, { chat }] = await Promise.all([import('../../server/routes/core.ts'), import('../../server/routes/planner.ts'), import('../../server/routes/chat.ts')]); r = await build({ db: ':memory:', dir, quiet: true, modules: [core, p, chat] });
   logged = []; for (const k of ['info', 'warn', 'error', 'debug'] as const) { const was = r.log[k].bind(r.log); (r.log as any)[k] = (...a: any[]) => { logged.push(JSON.stringify(a)); return (was as any)(...a); }; } cookie = await signIn(r); dress();
 });
@@ -78,10 +78,10 @@ describe('with a model', () => {
     const said = ai.calls[1].results.map(y => typeof y.output === 'string' ? y.output : y.output.error); expect(said.slice(0, 4)).toEqual(['The trip ends before it starts.', 'No town called Nowhereville was found.', 'from is not a date.', 'A new event needs title and date.']); expect(said[4]).toMatch(/invalid/i); expect(x.text).toBe('Sorry.'); expect((await state()).trips).toEqual([]);
   });
   test('the monthly limit: used up means the rules answer, and it also holds in the middle', async () => {
-    process.env.ANTHROPIC_API_KEY = 'fake'; process.env.CLOTHESHORSE_MONTHLY_BUDGET_USD = '0'; const x = await say('dinner Friday at 8'); expect(ai.calls).toHaveLength(0); expect(x.text).toBe('Planned.'); expect((await state()).plans).toHaveLength(1);
-    process.env.CLOTHESHORSE_MONTHLY_BUDGET_USD = '0.05'; r.store.spend('chat', .02); script(c => { r.store.spend('chat', .03); return planner(c); }); const y = await say('Lisbon'); expect(ai.calls).toHaveLength(1); expect(y.error).toBe(''); expect(y.text).toBe('When?'); expect((await state()).trips).toEqual([]);
+    process.env.ANTHROPIC_API_KEY = 'fake'; process.env.DRESSER_MONTHLY_BUDGET_USD = '0'; const x = await say('dinner Friday at 8'); expect(ai.calls).toHaveLength(0); expect(x.text).toBe('Planned.'); expect((await state()).plans).toHaveLength(1);
+    process.env.DRESSER_MONTHLY_BUDGET_USD = '0.05'; r.store.spend('chat', .02); script(c => { r.store.spend('chat', .03); return planner(c); }); const y = await say('Lisbon'); expect(ai.calls).toHaveLength(1); expect(y.error).toBe(''); expect(y.text).toBe('When?'); expect((await state()).trips).toEqual([]);
     // once something was made it stays, and the answer says why it ends there
-    process.env.CLOTHESHORSE_MONTHLY_BUDGET_USD = '0.2'; script(c => { r.store.spend('chat', .2); return use('save_trip', LISBON); }); const z = await say('Lisbon'); expect(ai.calls).toHaveLength(2); expect(z.error).toBe('Not available until the 1st.'); expect(z.cards).toHaveLength(1); expect((await state()).trips).toHaveLength(1);
+    process.env.DRESSER_MONTHLY_BUDGET_USD = '0.2'; script(c => { r.store.spend('chat', .2); return use('save_trip', LISBON); }); const z = await say('Lisbon'); expect(ai.calls).toHaveLength(2); expect(z.error).toBe('Not available until the 1st.'); expect(z.cards).toHaveLength(1); expect((await state()).trips).toHaveLength(1);
   });
   test('a service that is away gives a sentence and a second try, a model without tools gives way to the rules', async () => {
     process.env.ANTHROPIC_API_KEY = 'fake'; ai.odd.push({ status: 529 }, { status: 529 }, { status: 529 }); const x = await say('Lisbon'); expect(x.error).toBe('Not available right now.'); expect((await talk()).messages.map(m => m.role)).toEqual(['user']);
@@ -99,7 +99,7 @@ describe('the conversation is kept', () => {
   });
   test('it does not grow for ever', async () => { r.store.setKv('chat', { messages: Array.from({ length: 200 }, (_, i) => ({ id: 'm' + i, role: i % 2 ? 'assistant' : 'user', parts: [{ type: 'text', text: 'x'.repeat(900) }] })) }); await say('dinner Friday at 8'); const { messages } = await talk(); expect(messages.length).toBeLessThanOrEqual(80); expect(messages[0].role).toBe('user'); expect(messages.at(-1)!.parts[0]).toEqual({ type: 'text', text: 'Planned.' }); });
   test('an answer goes on without the page, can be picked up again, and can be stopped', async () => {
-    process.env.ANTHROPIC_API_KEY = 'fake'; ai.slow = 5; await r.app.listen({ port: 0, host: '127.0.0.1' }); const at = `http://127.0.0.1:${(r.app.server.address() as AddressInfo).port}/api/chat`, headers = { cookie, 'x-clotheshorse': '1', 'content-type': 'application/json' }, c = new AbortController();
+    process.env.ANTHROPIC_API_KEY = 'fake'; ai.slow = 5; await r.app.listen({ port: 0, host: '127.0.0.1' }); const at = `http://127.0.0.1:${(r.app.server.address() as AddressInfo).port}/api/chat`, headers = { cookie, 'x-dresser': '1', 'content-type': 'application/json' }, c = new AbortController();
     const x = await fetch(at, { method: 'POST', headers, body: JSON.stringify({ text: 'Lisbon' }), signal: c.signal }); await x.body!.getReader().read(); c.abort(); expect((await talk()).busy).toBe(true); expect((await say('and another')).code).toBe('busy');
     const back = read(await (await fetch(at + '/stream', { headers })).text()); expect(back[0].type).toBe('start'); expect(back.at(-1).type).toBe('finish'); expect((await talk()).busy).toBe(false); expect((await state()).trips).toHaveLength(1); expect((await fetch(at + '/stream', { headers })).status).toBe(204);
     script(() => 'A long story. '.repeat(200)); const y = fetch(at, { method: 'POST', headers, body: JSON.stringify({ text: 'tell me' }) }).then(z => z.text()); await vi.waitFor(async () => expect(ai.calls).toHaveLength(4)); await new Promise(ok => setTimeout(ok, 60)); await call('POST', '/api/chat/stop'); expect(read(await y).at(-1).type).toBe('abort'); expect((await talk()).busy).toBe(false); const kept = (await talk()).messages.at(-1)!; expect(kept.role).toBe('assistant'); expect(JSON.stringify(kept).length).toBeLessThan(2500);

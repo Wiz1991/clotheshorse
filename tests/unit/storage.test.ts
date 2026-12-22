@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import Database from 'better-sqlite3';
 import Fastify from 'fastify';
 import sharp from 'sharp';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import { openDb } from '../../server/db.ts';
 import { Jobs } from '../../server/jobs.ts';
 import { copies, exportZip, nightly, openCopy, restoreZip } from '../../server/lib/backup.ts';
@@ -20,14 +20,14 @@ import { startS3, type FakeS3 } from '../fakes/s3.ts';
 import { signIn } from '../fakes/session.ts';
 
 const ANN = 'ann1234567', NO = {}; let dirs: string[] = [], open: (() => unknown)[] = [];
-const folder = () => { const d = mkdtempSync(join(tmpdir(), 'clotheshorse-')); dirs.push(d); return d; }, on = (d: string) => existsSync(d) ? readdirSync(d, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => join(f.parentPath, f.name).slice(d.length + 1)).sort() : [];
+const folder = () => { const d = mkdtempSync(join(tmpdir(), 'dresser-')); dirs.push(d); return d; }, on = (d: string) => existsSync(d) ? readdirSync(d, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => join(f.parentPath, f.name).slice(d.length + 1)).sort() : [];
 const bucket = async (o = {}): Promise<FakeS3> => { const s = await startS3(o); open.push(s.close); return s; };
 const picture = (colour = '#26304f', w = 900) => sharp({ create: { width: w, height: 1100, channels: 3, background: colour } }).jpeg().toBuffer();
-/** The parts of Clotheshorse that have to do with files, for the owner and Ann. */
+/** The parts of Dresser that have to do with files, for the owner and Ann. */
 async function some(env: Record<string, string> = NO, dir = folder()) {
   const store = new Store(openDb(':memory:')), now = new Date(); for (const [id, name] of [[OWNER, 'Sam'], [ANN, 'Ann']]) store.db.insert(users).values({ id, name, email: `${name}@example.com`, emailVerified: true, createdAt: now, updatedAt: now }).run();
   const files = await openFiles(dir, env), media = new Media(store, files), said: object[] = [], log = { info: () => {}, warn: () => {}, error: (o: object) => { said.push(o); } }, jobs = new Jobs(store, log); open.push(() => jobs.stop(), () => files.stop());
-  return { r: { store, media, jobs, log } as unknown as Clotheshorse, store, media, files, dir, jobs, said };
+  return { r: { store, media, jobs, log } as unknown as Dresser, store, media, files, dir, jobs, said };
 }
 const all = async (s: AsyncIterable<Buffer>) => { const p: Buffer[] = []; for await (const c of s) p.push(c); return Buffer.concat(p); };
 beforeEach(() => { pace.by = 1; });
@@ -82,27 +82,27 @@ describe.each(['disk', 'bucket'])('files in the %s', kind => {
     const bad = await as(OWNER, () => exportZip(x.r)); await x.files.remove(ids.map(i => `u/${OWNER}/media/${i}.jpg`)); await expect(all(bad.zip)).rejects.toThrow('gone');
   }, 60_000);
   test('seven nightly copies are kept, one file for everybody, and what only an old copy knew goes with it', async () => {
-    const x = await some(await env()), day = (d: number) => new Date(2026, 5, d, 4).getTime(), go = (t: number) => as(OWNER, () => nightly(x.r, t)), m = await as(ANN, async () => x.media.save(await picture(), 'front')); for (let d = 1; d <= 9; d++) await go(day(d)); await go(day(9)); const names = async () => (await copies(x.r)).map(c => c.name).sort(); expect(await names()).toEqual([3, 4, 5, 6, 7, 8, 9].map(d => `clotheshorse-2026-06-0${d}.db`));
-    const f = join(folder(), 'copy.db'); writeFileSync(f, await all((await openCopy(x.r, 'clotheshorse-2026-06-09.db'))!.stream)); const d = new Database(f, { readonly: true }); expect(d.prepare('select user_id, id from media').all()).toEqual([{ user_id: ANN, id: m.id }]); d.close(); expect(await openCopy(x.r, '../clotheshorse.db')).toBeNull(); expect(await openCopy(x.r, 'clotheshorse-2020-01-01.db')).toBeNull();
+    const x = await some(await env()), day = (d: number) => new Date(2026, 5, d, 4).getTime(), go = (t: number) => as(OWNER, () => nightly(x.r, t)), m = await as(ANN, async () => x.media.save(await picture(), 'front')); for (let d = 1; d <= 9; d++) await go(day(d)); await go(day(9)); const names = async () => (await copies(x.r)).map(c => c.name).sort(); expect(await names()).toEqual([3, 4, 5, 6, 7, 8, 9].map(d => `dresser-2026-06-0${d}.db`));
+    const f = join(folder(), 'copy.db'); writeFileSync(f, await all((await openCopy(x.r, 'dresser-2026-06-09.db'))!.stream)); const d = new Database(f, { readonly: true }); expect(d.prepare('select user_id, id from media').all()).toEqual([{ user_id: ANN, id: m.id }]); d.close(); expect(await openCopy(x.r, '../dresser.db')).toBeNull(); expect(await openCopy(x.r, 'dresser-2020-01-01.db')).toBeNull();
     await x.files.put('backups/before-restore-2026-06-09-abcde.db', { file: f }); as(ANN, () => x.media.forget(m.id)); await go(Date.now() + 29 * 864e5); expect(await x.files.head(`u/${ANN}/media/${m.id}.jpg`)).not.toBeNull(); await go(Date.now() + 31 * 864e5); expect(await x.files.head(`u/${ANN}/media/${m.id}.jpg`)).toBeNull(); expect((await names()).some(n => n.startsWith('before'))).toBe(false);
-    expect(readdirSync(tmpdir()).filter(n => n.startsWith(`clotheshorse-tmp-${process.pid}-`))).toEqual([]);
+    expect(readdirSync(tmpdir()).filter(n => n.startsWith(`dresser-tmp-${process.pid}-`))).toEqual([]);
   });
   test('the check writes, reads, lists, copies and deletes, and leaves nothing', async () => { const x = await some(await env()); await x.files.check(); expect(await x.files.list('check/')).toEqual([]); });
 });
 
 test('long lists come in pages, many are deleted at once, and a folder in the bucket keeps two servers apart', async () => {
-  const s = await bucket(), a = bucketFrom({ ...s.env, S3_PREFIX: '/clotheshorse/one/' })!, b = bucketFrom({ ...s.env, S3_PREFIX: 'clotheshorse/two' })!; for (let i = 0; i < 2300; i++) s.objects.set(`clotheshorse/one/u/x/media/m${i}`, { body: Buffer.from('x'), type: '', md5: '9dd4e461268c8034f5c8564e155c67a6', at: new Date() }); await b.put('u/x/media/m1', Buffer.from('two'));
-  const l = await a.list('u/x/'); expect(l).toHaveLength(2300); expect(l[0]).toMatchObject({ bytes: 1, sum: '9dd4e461268c8034f5c8564e155c67a6' }); expect(l[0].key.startsWith('u/x/media/m')).toBe(true); await a.remove(l.map(o => o.key)); expect([...s.objects.keys()]).toEqual(['clotheshorse/two/u/x/media/m1']); expect(s.calls.filter(c => c.op === 'POST bucket')).toHaveLength(3);
+  const s = await bucket(), a = bucketFrom({ ...s.env, S3_PREFIX: '/dresser/one/' })!, b = bucketFrom({ ...s.env, S3_PREFIX: 'dresser/two' })!; for (let i = 0; i < 2300; i++) s.objects.set(`dresser/one/u/x/media/m${i}`, { body: Buffer.from('x'), type: '', md5: '9dd4e461268c8034f5c8564e155c67a6', at: new Date() }); await b.put('u/x/media/m1', Buffer.from('two'));
+  const l = await a.list('u/x/'); expect(l).toHaveLength(2300); expect(l[0]).toMatchObject({ bytes: 1, sum: '9dd4e461268c8034f5c8564e155c67a6' }); expect(l[0].key.startsWith('u/x/media/m')).toBe(true); await a.remove(l.map(o => o.key)); expect([...s.objects.keys()]).toEqual(['dresser/two/u/x/media/m1']); expect(s.calls.filter(c => c.op === 'POST bucket')).toHaveLength(3);
 });
 test('a file too large for memory is sent from the disk as it is', async () => { const s = await bucket(), f = join(folder(), 'big'), b = randomBytes(30e6); writeFileSync(f, b); const sent = await bucketFrom(s.env)!.put('backups/big', { file: f }); expect(s.objects.get('backups/big')!.body.equals(b)).toBe(true); expect(sent).toEqual({ bytes: 30e6, sum: s.objects.get('backups/big')!.md5 }); });
 
 /** A data folder as version 1 left it. */
 async function old(dir = folder()) {
   const pics = await Promise.all(Array.from({ length: 6 }, async (_, i) => ({ id: `mold${i}abcdef`, kind: 'front', mime: 'image/jpeg', w: 900, h: 1100, bytes: 0, created: i, body: await picture(`#${i}${i}4455`) }))), put = (p: string, b: Buffer | string) => { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), b); };
-  for (const p of pics) { p.bytes = p.body.length; put(`media/${p.id.slice(1, 3)}/${p.id}.jpg`, p.body); put(`media/sized/${p.id}-320.webp`, 'small'); } put('media/inbox/fabc.pdf', '%PDF-1'); put('machine/manual.pdf', '%PDF-2'); put('backups/clotheshorse-2026-12-01.db', 'copy'); put('backups/mine.txt', 'by hand'); put('media/notes.txt', 'by hand'); put('clotheshorse.db', 'live'); put('secret.key', 'key');
+  for (const p of pics) { p.bytes = p.body.length; put(`media/${p.id.slice(1, 3)}/${p.id}.jpg`, p.body); put(`media/sized/${p.id}-320.webp`, 'small'); } put('media/inbox/fabc.pdf', '%PDF-1'); put('machine/manual.pdf', '%PDF-2'); put('backups/dresser-2026-12-01.db', 'copy'); put('backups/mine.txt', 'by hand'); put('media/notes.txt', 'by hand'); put('dresser.db', 'live'); put('secret.key', 'key');
   return { dir, pics, add: (m: Media) => as(OWNER, () => { for (const { body: _, ...p } of pics) m.add(p); }) };
 }
-const MOVED = ['backups/clotheshorse-2026-12-01.db', 'u/owner/files/inbox/fabc.pdf', 'u/owner/files/manual.pdf', ...Array.from({ length: 6 }, (_, i) => `u/owner/media/mold${i}abcdef.jpg`)], STAY = ['backups/mine.txt', 'clotheshorse.db', 'media/notes.txt', 'secret.key'];
+const MOVED = ['backups/dresser-2026-12-01.db', 'u/owner/files/inbox/fabc.pdf', 'u/owner/files/manual.pdf', ...Array.from({ length: 6 }, (_, i) => `u/owner/media/mold${i}abcdef.jpg`)], STAY = ['backups/mine.txt', 'dresser.db', 'media/notes.txt', 'secret.key'];
 
 test('files of an earlier version move to the bucket, can be seen all the time, and only then leave the disk', async () => {
   const s = await bucket(), o = await old(), x = await some(s.env, o.dir); o.add(x.media); expect([x.files.left, x.files.total]).toEqual([9, 9]); const look = () => as(OWNER, () => Promise.all(o.pics.map(async p => { expect((await x.media.read(p.id)).equals(p.body), p.id).toBe(true); })));
@@ -111,7 +111,7 @@ test('files of an earlier version move to the bucket, can be seen all the time, 
 });
 test('without a bucket they move into the new folders, and from there to a bucket that comes later', async () => {
   const o = await old(), x = await some(NO, o.dir); o.add(x.media); await x.files.run(); expect(on(o.dir)).toEqual([...MOVED, ...STAY].sort()); expect((await as(OWNER, () => x.media.read(o.pics[3].id))).equals(o.pics[3].body)).toBe(true); await as(OWNER, () => x.media.show(o.pics[3].id, 160).load()); await expect.poll(() => on(o.dir).some(f => f.startsWith('u/owner/sized/'))).toBe(true); // it is kept after it was shown
-  writeFileSync(join(o.dir, 'clotheshorse-before-users.db'), 'old'); const s = await bucket(), y = await some(s.env, o.dir); await y.files.run(); expect([...s.objects.keys()].sort()).toEqual(['backups/before-users.db', ...MOVED].sort()); expect(on(o.dir)).toEqual(STAY);
+  writeFileSync(join(o.dir, 'dresser-before-users.db'), 'old'); const s = await bucket(), y = await some(s.env, o.dir); await y.files.run(); expect([...s.objects.keys()].sort()).toEqual(['backups/before-users.db', ...MOVED].sort()); expect(on(o.dir)).toEqual(STAY);
 });
 test('moving stops when the bucket goes away and goes on where it was', async () => {
   const s = await bucket(), o = await old(), x = await some(s.env, o.dir); o.add(x.media); pace.by = 40; s.mode = 'error'; await x.files.run(x.r.log as any); expect(x.files.left).toBe(9); expect(x.files.error).toBe('The bucket does not answer. Try again later'); expect(on(o.dir)).toHaveLength(STAY.length + 15); expect((await as(OWNER, () => x.media.read(o.pics[0].id))).length).toBe(o.pics[0].bytes); s.mode = 'slow'; const t = Date.now(); for (const p of o.pics) expect((await as(OWNER, () => x.media.show(p.id, 320).load())).bytes, 'also small ones, at once').toBeGreaterThan(20); expect(Date.now() - t).toBeLessThan(1000); s.mode = 'error';
@@ -139,11 +139,11 @@ test('a job waits for the bucket without using up its tries', async () => {
 test('through the app: pictures come out of the bucket, and the copies of everybody are for the owner only', async () => {
   const s = await bucket(), dir = folder(), was = { ...process.env }; Object.assign(process.env, s.env); open.push(() => { for (const k of Object.keys(s.env)) if (was[k] === undefined) delete process.env[k]; else process.env[k] = was[k]; });
   const { build } = await import('../../server/app.ts'), { core } = await import('../../server/routes/core.ts'), { system } = await import('../../server/routes/system.ts'), r = await build({ db: ':memory:', dir, quiet: true, modules: [core, system] }); open.push(() => r.app.close());
-  const sam = await signIn(r); process.env.ALLOWED_EMAILS = 'eve@example.com'; const eve = await signIn(r, 'eve@example.com'), call = (cookie: string, method: 'GET' | 'POST', url: string, payload?: Buffer, headers = {}) => r.app.inject({ method, url, payload, headers: { 'x-clotheshorse': '1', cookie, ...headers } });
+  const sam = await signIn(r); process.env.ALLOWED_EMAILS = 'eve@example.com'; const eve = await signIn(r, 'eve@example.com'), call = (cookie: string, method: 'GET' | 'POST', url: string, payload?: Buffer, headers = {}) => r.app.inject({ method, url, payload, headers: { 'x-dresser': '1', cookie, ...headers } });
   const form = async (b: Buffer) => { const x = 'xxBOUNDxx'; return call(sam, 'POST', '/api/media', Buffer.concat([Buffer.from(`--${x}\r\ncontent-disposition: form-data; name="file"; filename="a.jpg"\r\ncontent-type: image/jpeg\r\n\r\n`), b, Buffer.from(`\r\n--${x}--\r\n`)]), { 'content-type': 'multipart/form-data; boundary=' + x }); }, up = await form(await picture()), m = up.json().data; expect(up.statusCode).toBe(200); expect([...s.objects.keys()]).toEqual([`u/${OWNER}/media/${m.id}.jpg`]); expect(on(dir).filter(f => !f.startsWith('secret'))).toEqual([]);
   const pic = await call(sam, 'GET', `/media/${m.id}?w=300`); expect(pic.statusCode).toBe(200); expect(pic.headers).toMatchObject({ 'content-type': 'image/webp', 'cache-control': 'private, max-age=31536000, immutable', vary: expect.stringContaining('cookie') }); expect(JSON.stringify(pic.headers)).not.toContain(new URL(s.url).host); expect((await call(eve, 'GET', `/media/${m.id}`)).statusCode).toBe(404); expect((await call('', 'GET', `/media/${m.id}`)).statusCode).toBe(401);
   await as(OWNER, () => nightly(r)); const sys = (await call(sam, 'GET', '/api/system')).json().data; expect(sys).toMatchObject({ pictures: { n: 1, bytes: m.bytes } }); expect(Object.keys(sys).sort(), 'nothing about the server').toEqual(['pictures', 'url', 'version']);
   // the copies hold everybody's data, so nobody gets them through the app
-  for (const c of [sam, eve]) for (const u of ['/api/backups', '/api/backups/clotheshorse-2026-12-22.db', '/api/storage/check']) expect((await call(c, 'GET', u)).statusCode, u).toBe(404); s.mode = 'denied'; const lost = await form(await picture('#003300')); expect([lost.statusCode, lost.json().code]).toEqual([503, 'storage']);
+  for (const c of [sam, eve]) for (const u of ['/api/backups', '/api/backups/dresser-2026-12-22.db', '/api/storage/check']) expect((await call(c, 'GET', u)).statusCode, u).toBe(404); s.mode = 'denied'; const lost = await form(await picture('#003300')); expect([lost.statusCode, lost.json().code]).toEqual([503, 'storage']);
   const full = await call(sam, 'GET', '/media/' + m.id); expect(full.statusCode).toBe(503); expect(full.headers['cache-control']).toBeUndefined(); expect((await call(sam, 'GET', '/api/state')).statusCode, 'the rest goes on').toBe(200);
 });

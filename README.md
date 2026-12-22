@@ -5,26 +5,26 @@
   <img alt="" src="docs/images/logo-light.svg" width="96" height="96">
 </picture>
 
-# Clotheshorse
+# Dresser
 
 **What you own, what is clean, what to wear and what to wash.**<br>
 A wardrobe and laundry app for your own server.
 
-[![CI](https://github.com/Wiz1991/clotheshorse/actions/workflows/ci.yml/badge.svg)](https://github.com/Wiz1991/clotheshorse/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Wiz1991/clotheshorse?color=111)](https://github.com/Wiz1991/clotheshorse/releases)
-[![Docker image](https://img.shields.io/badge/ghcr.io-clotheshorse-111?logo=docker&logoColor=white)](https://github.com/Wiz1991/clotheshorse/pkgs/container/clotheshorse)
+[![CI](https://github.com/Wiz1991/dresser/actions/workflows/ci.yml/badge.svg)](https://github.com/Wiz1991/dresser/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Wiz1991/dresser?color=111)](https://github.com/Wiz1991/dresser/releases)
+[![Docker image](https://img.shields.io/badge/ghcr.io-dresser-111?logo=docker&logoColor=white)](https://github.com/Wiz1991/dresser/pkgs/container/dresser)
 [![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-111)](LICENSE)
 
 [Quick start](#quick-start) · [What it does](#what-it-does) · [Guide](docs/GUIDE.md) · [Deploying](docs/DEPLOY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.webp">
-  <img alt="Clotheshorse on a laptop, a tablet and a phone: today's weather, a row of styles and an outfit for the chosen one" src="docs/images/hero-light.webp">
+  <img alt="Dresser on a laptop, a tablet and a phone: today's weather, a row of styles and an outfit for the chosen one" src="docs/images/hero-light.webp">
 </picture>
 
 </div>
 
-Most wardrobe apps stop at outfits. Clotheshorse also does the part that decides whether you can wear them: it knows what is clean, sorts the basket into loads by care label, names the programme on **your** washing machine, and tells you when to start it so that the shirt is dry on Friday.
+Most wardrobe apps stop at outfits. Dresser also does the part that decides whether you can wear them: it knows what is clean, sorts the basket into loads by care label, names the programme on **your** washing machine, and tells you when to start it so that the shirt is dry on Friday.
 
 It runs on your own server, for you or for everybody at home with a wardrobe each. It works on a laptop, a phone and a tablet on the bathroom wall, and it does its daily job without any AI. Add a key and it can also read labels from photos, plan trips and be talked to.
 
@@ -109,11 +109,11 @@ Install it on the home screen. Or give an old tablet a job: it shows what to wea
 You need Docker with Compose 2.24 or newer and about 2 GB of free memory.
 
 ```sh
-mkdir clotheshorse && cd clotheshorse
-curl -fsSLO https://raw.githubusercontent.com/Wiz1991/clotheshorse/main/compose.yaml
+mkdir dresser && cd dresser
+curl -fsSLO https://raw.githubusercontent.com/Wiz1991/dresser/main/compose.yaml
 echo "OWNER_EMAIL=you@example.com" > .env      # your Google address, if you want to sign in with Google later
 docker compose up -d
-docker compose exec clotheshorse node server/sign-in.ts
+docker compose exec dresser node server/sign-in.ts
 ```
 
 The last line prints a link that signs you in once. Open it, and load the **sample wardrobe** to look around before you add your own clothes.
@@ -132,12 +132,12 @@ Everything is set on the server, in `.env`. Only the first one is needed. [.env.
 | Setting | What it is for |
 |---|---|
 | `OWNER_EMAIL`, `ALLOWED_EMAILS` | Who may sign in. Nobody else can |
-| `CLOTHESHORSE_URL` | Your address, for example `https://clothes.example.com` |
+| `DRESSER_URL` | Your address, for example `https://clothes.example.com` |
 | `TZ` | Your time zone, for wash times and reminders |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign-in with Google, Gmail and Google Calendar |
 | `S3_ENDPOINT`, `S3_BUCKET`, … | Keep pictures in a bucket, such as Cloudflare R2, instead of on the disk |
 | `OPENROUTER_API_KEY` | One key for everything AI: reading, pictures and voice. OpenAI, Gemini, Anthropic, fal, FASHN and a model of your own work too |
-| `CLOTHESHORSE_MONTHLY_BUDGET_USD` | The most all AI together may cost in a month. 20 unless you change it |
+| `DRESSER_MONTHLY_BUDGET_USD` | The most all AI together may cost in a month. 20 unless you change it |
 
 ## With and without AI
 
@@ -152,11 +152,11 @@ Keys belong to the server. People who use the app never see or enter one.
 
 ## What leaves your server
 
-Nothing about your clothes, unless you set up a service for it. By itself Clotheshorse asks [Open-Meteo](https://open-meteo.com/) for the weather in your town, and the European Central Bank for exchange rates if a price is in another currency. A shop whose link you paste gets a visit from your server. There is no telemetry. [Every address it calls](docs/DEPLOY.md#which-addresses-it-calls) is listed.
+Nothing about your clothes, unless you set up a service for it. By itself Dresser asks [Open-Meteo](https://open-meteo.com/) for the weather in your town, and the European Central Bank for exchange rates if a price is in another currency. A shop whose link you paste gets a visit from your server. There is no telemetry. [Every address it calls](docs/DEPLOY.md#which-addresses-it-calls) is listed.
 
 ## How finished is it?
 
-This is the first public version. The daily things are covered by more than 700 unit tests and by browser tests. Google, buckets and the AI services have so far been tested against stand-ins, not with every real account there is. If one of them does something odd, please [open an issue](https://github.com/Wiz1991/clotheshorse/issues/new/choose). Keep a backup, as with anything young.
+This is the first public version. The daily things are covered by more than 700 unit tests and by browser tests. Google, buckets and the AI services have so far been tested against stand-ins, not with every real account there is. If one of them does something odd, please [open an issue](https://github.com/Wiz1991/dresser/issues/new/choose). Keep a backup, as with anything young.
 
 ## Built with
 
@@ -164,11 +164,11 @@ TypeScript on Node 24, Fastify, SQLite with Drizzle, React, Vite, Tailwind and s
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) gets you from a clone to a running app in a few minutes, without any account or key. For questions, use [Discussions](https://github.com/Wiz1991/clotheshorse/discussions). Found a security problem? [Report it privately](SECURITY.md).
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) gets you from a clone to a running app in a few minutes, without any account or key. For questions, use [Discussions](https://github.com/Wiz1991/dresser/discussions). Found a security problem? [Report it privately](SECURITY.md).
 
 ## The name
 
-A clotheshorse is somebody who is fond of clothes. It is also the rack you dry them on.
+A dresser is where your clothes live. It is also somebody who helps you get dressed.
 
 ## Licence
 

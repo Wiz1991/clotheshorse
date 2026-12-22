@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { ChatAsk, ChatCard, ChatDone, ChatMessage, Occasion, State } from '../../shared/types.ts';
 import { DAY, OCCASIONS } from '../../shared/logic.ts';
 import type { Deed } from '../../shared/orders.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Fail } from '../store.ts';
 import type { Place } from './weather.ts';
 
@@ -15,7 +15,7 @@ export const list = (a: string[]) => a.length < 2 ? a.join('') : a.slice(0, -1).
 export const quote = (a: string[], what = 'Not understood') => a.length ? `${what}: ${list(a.map(x => `“${x.slice(0, 60)}”`))}.` : '';
 
 export interface Turn {
-  r: Clotheshorse; /** what is being done right now, for the screen */ step: (text: string) => void; card: (c: ChatCard) => void; done: (d: Omit<ChatDone, 'at'>) => void; /** pictures to tap; the deed waits on the server until then */ ask: (a: ChatAsk, deed: Deed) => void;
+  r: Dresser; /** what is being done right now, for the screen */ step: (text: string) => void; card: (c: ChatCard) => void; done: (d: Omit<ChatDone, 'at'>) => void; /** pictures to tap; the deed waits on the server until then */ ask: (a: ChatAsk, deed: Deed) => void;
   /** what the person writes about: a trip, an event or a garment */ about?: string; /** places looked up in this turn */ found: Map<string, Place>; deleted: number;
 }
 export const state = (t: Turn): State => t.r.store.state('owner');

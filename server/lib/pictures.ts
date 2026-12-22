@@ -2,7 +2,7 @@
 import { createOpenAI } from '@ai-sdk/openai';
 import { generateImage, NoImageGeneratedError, type ImageModel } from 'ai';
 import type { PictureCall } from '../../shared/types.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Retry } from '../jobs.ts';
 import { Fail } from '../store.ts';
 import { budget, hold, noMoney, NOT_HERE, ownServer, refusal } from './ai.ts';
@@ -90,7 +90,7 @@ const AUTO: Record<Use, string[]> = {
 const BASE: Record<'fal' | 'gemini' | 'fashn', () => string> = { fal: () => process.env.FAL_BASE_URL || 'https://queue.fal.run', gemini: () => process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com', fashn: () => process.env.FASHN_BASE_URL || 'https://api.fashn.ai' };
 const base = (p: keyof typeof BASE) => BASE[p]().replace(/\/+$/, '');
 
-/** A model by the name in an order, old names included. One that Clotheshorse does not know gets the usual shape of its service. */
+/** A model by the name in an order, old names included. One that Dresser does not know gets the usual shape of its service. */
 export function modelOf(v: string): Model | undefined {
   const id = modern(v), known = MODELS[id], i = split(id); if (!i || i.from === 'anthropic' || !known && i.from === 'fashn') return known;
   const { from, model: name } = i, all = { name, label: name, use: ['flat', 'one', 'outfit'] as Use[], text: true };
@@ -124,17 +124,17 @@ const neverSent = (e: any) => /ECONNREFUSED|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENE
 /** The model an order is waiting at. It is collected there, whatever has been chosen since. */
 export const waitingAt = (calls?: PictureCall[]): Model | undefined => { const c = calls?.findLast(x => x.state === 'sent' || x.state === 'sending'); return c && modelOf(c.model); };
 /** Room left this month for one more order. Shared with everything else that costs money. `keep` also sets the money aside until the answer is called. */
-export async function afford(r: Clotheshorse, usd: number, keep = false) {
+export async function afford(r: Dresser, usd: number, keep = false) {
   if (!usd) return () => {}; const b = budget(r); if (b.left < usd) throw Object.assign(noMoney(r, b), { final: true }); return keep ? hold(r, usd) : () => {};
 }
 /** Make `s.n` pictures and return the media ids. Calling it again with the same book and key continues where it stopped. */
-export async function make(r: Clotheshorse, m: Model, s: Shot, book: Book, key: string): Promise<string[]> {
+export async function make(r: Dresser, m: Model, s: Shot, book: Book, key: string): Promise<string[]> {
   if (m.from === 'openrouter') { await learnPictures(m.name); m = modelOf(m.id) ?? m; } const out: string[] = []; s = { ...s, images: s.images.slice(0, m.refs) };
   for (let k = 0, left = s.n; left > 0; k++, left -= m.batch) try { out.push(...await order(r, m, s, Math.min(left, m.batch), book, key + k)); } catch (e: any) { if (!out.length || !e?.final || e instanceof Gone) throw e; r.log.warn({ model: m.id, err: e.message }, 'one picture failed, going on with the others'); }
   return out;
 }
-async function order(r: Clotheshorse, m: Model, s: Shot, n: number, book: Book, key: string) { const kept = { free: () => {} }; try { return await placed(r, m, s, n, book, key, kept); } finally { kept.free(); } }
-async function placed(r: Clotheshorse, m: Model, s: Shot, n: number, book: Book, key: string, kept: { free: () => void }): Promise<string[]> {
+async function order(r: Dresser, m: Model, s: Shot, n: number, book: Book, key: string) { const kept = { free: () => {} }; try { return await placed(r, m, s, n, book, key, kept); } finally { kept.free(); } }
+async function placed(r: Dresser, m: Model, s: Shot, n: number, book: Book, key: string, kept: { free: () => void }): Promise<string[]> {
   let c = book.calls().find(x => x.key === key && x.state !== 'failed'); const usd = m.price(s, n), secret = m.from === 'other' ? address('IMAGE') && 'none' : keyOf(m.from), who = { from: m.from, model: m.name };
   if (c?.state === 'done') return c.media ?? [];
   const lost = (text: string) => { r.store.change(() => { book.save({ ...c!, state: 'failed', usd }); r.store.spend(s.what, usd); }); r.log.warn(who, 'a picture was paid for and lost'); return final(502, 'images_lost', text); };
@@ -181,7 +181,7 @@ type Kind = 'key' | 'verify' | 'credit' | 'content' | 'input' | 'busy' | 'model'
 class Refused extends Error {
   kind: Kind; constructor(kind: Kind, detail = '') { super(`${kind} ${detail}`.slice(0, 200)); this.kind = kind; }
   /** For the person without a name, for whoever runs the server with everything. */
-  say(r: Clotheshorse, m: Model) {
+  say(r: Dresser, m: Model) {
     const off = { key: 'the key was not accepted', verify: 'the organization has to be verified at the service before it makes pictures', credit: 'the account has no credit left', model: 'this model is not offered to this key, see IMAGE_MODEL' } as Partial<Record<Kind, string>>, why = off[this.kind];
     r.log[why ? 'error' : 'warn']({ from: m.from, model: m.name, err: this.message }, why ? `no pictures: ${why}` : 'picture refused'); if (why) return final(409, 'images_off', 'Not available right now.');
     if (this.kind === 'content') return final(422, 'images_refused', 'This picture was turned down. The rules for photos of people are strict. Another photo may work.');

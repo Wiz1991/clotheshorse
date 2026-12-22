@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { z } from 'zod';
 import type { FlatLay, Item } from '../../shared/types.ts';
 import { kindOf, slot } from '../../shared/logic.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { ask, hasAI } from './ai.ts';
 import { de2000, lab, plainCut, rgb, type Check, type Verdict } from './fidelity.ts';
 import { choose, make, type Book } from './pictures.ts';
@@ -41,7 +41,7 @@ async function moved(made: Buffer, off: Lab): Promise<Buffer> {
 const Parts = z.object({ parts: z.array(z.string().max(80)).max(16) });
 const Judged = z.object({ person: z.boolean(), others: z.boolean(), parts: z.array(z.object({ part: z.string().max(60), same: z.boolean(), note: z.string().max(140).nullable() })).max(20), overall: z.enum(['same', 'close', 'different']) });
 /** One picture of the garment alone, or null when no try came close enough. `tint`: its cloth as measured on the shop's picture. */
-export async function lift(r: Clotheshorse, i: Partial<Item> & Pick<Item, 'type'>, shots: Buffer[], o: { book: Book; key: string; tint?: Lab | null; tell?: (step: string) => void }): Promise<FlatLay['candidates'][number] | null> {
+export async function lift(r: Dresser, i: Partial<Item> & Pick<Item, 'type'>, shots: Buffer[], o: { book: Book; key: string; tint?: Lab | null; tell?: (step: string) => void }): Promise<FlatLay['candidates'][number] | null> {
   const model = choose('flat'); if (!model || !shots.length) return null; const plain = (b: Buffer, max: number) => sharp(b).rotate().resize({ width: max, height: max, fit: 'inside', withoutEnlargement: true }).flatten({ background: '#fff' }).jpeg({ quality: 93 }).toBuffer();
   const pics = await Promise.all(shots.slice(0, 4).map((b, k) => plain(b, k ? 1024 : 1536))), smart = hasAI(), name = plainText(i.name ?? kindOf(i as Item), 60); let parts: string[] = [], wrong: string[] = [];
   if (smart) try { parts = (await ask(r, { what: 'judge', images: pics, schema: Parts, text: `These pictures from a shop show one garment, "${name}", worn by somebody or from close by. List every part a picture of the front of the garment alone must have, one short phrase each, with counts and places: collar, hood or neckline, closure, buttons, pockets, cuffs, hem, quilting, seams that show, pattern, logo, print, visible words. Only what belongs to this garment, nothing of the person or of other clothes.` })).parts.map(p => p.replace(/[^\p{L}\p{N} .,'"()°%/-]/gu, '').trim()).filter(Boolean); } catch { /* the pictures alone have to do */ }

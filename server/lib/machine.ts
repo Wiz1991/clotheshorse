@@ -4,7 +4,7 @@
 import { load } from 'cheerio';
 import { z } from 'zod';
 import type { Action, Dryness, Fabric, Machine, Programme, Settings } from '../../shared/types.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Fail } from '../store.ts';
 import { apart } from './apart.ts';
 import { ask, quoted } from './ai.ts';
@@ -16,18 +16,18 @@ export const FABRICS = ['cotton', 'synthetic', 'mixed', 'delicate', 'wool', 'sil
 export type Which = 'machine' | 'dryer';
 const CALLED: Record<Which, string> = { machine: 'washing machine', dryer: 'tumble dryer' };
 /** Where the manual is kept, and where one waits that was sent and not read yet. */
-export const manualFile = (r: Clotheshorse, of: Which = 'machine') => r.media.file(of === 'dryer' ? 'manual-dryer.pdf' : 'manual.pdf'), manualNew = (r: Clotheshorse, of: Which = 'machine') => r.media.file(of === 'dryer' ? 'manual-dryer-new.pdf' : 'manual-new.pdf');
-export const machine = (r: Clotheshorse, of: Which = 'machine') => r.store.kv<Machine>(of);
+export const manualFile = (r: Dresser, of: Which = 'machine') => r.media.file(of === 'dryer' ? 'manual-dryer.pdf' : 'manual.pdf'), manualNew = (r: Dresser, of: Which = 'machine') => r.media.file(of === 'dryer' ? 'manual-dryer-new.pdf' : 'manual-new.pdf');
+export const machine = (r: Dresser, of: Which = 'machine') => r.store.kv<Machine>(of);
 const canDry = (m?: Machine | null) => !!m?.programmes.some(p => p.use === 'dry');
 /** Puts a machine on file, inside a change. When it is the first that dries, an old "no dryer" no longer holds. */
-export function putMachine(r: Clotheshorse, of: Which, m: Machine | null) { const dried = canDry(machine(r, of)); r.store.setKv(of, m); if (!dried && canDry(m) && r.store.kv<Partial<Settings>>('settings')?.dryer === false) r.store.setSettings({ dryer: undefined }); }
+export function putMachine(r: Dresser, of: Which, m: Machine | null) { const dried = canDry(machine(r, of)); r.store.setKv(of, m); if (!dried && canDry(m) && r.store.kv<Partial<Settings>>('settings')?.dryer === false) r.store.setSettings({ dryer: undefined }); }
 /** Changes what is on file. Does nothing when the machine was taken away meanwhile. */
-export function patchMachine(r: Clotheshorse, of: Which, p: Partial<Machine>) { const m = machine(r, of); if (m) r.store.change(() => putMachine(r, of, { ...m, ...p })); }
+export function patchMachine(r: Dresser, of: Which, p: Partial<Machine>) { const m = machine(r, of); if (m) r.store.change(() => putMachine(r, of, { ...m, ...p })); }
 
 /* ---------- which machine ---------- */
 const Plate = z.object({ brand: z.string().max(60).nullable(), model: z.string().max(80).nullable(), kg: z.number().nullable(), washer: z.boolean() });
 /** Brand and model from a photo of the type plate or the front. */
-export async function identify(r: Clotheshorse, photos: Buffer[], of: Which = 'machine') {
+export async function identify(r: Dresser, photos: Buffer[], of: Which = 'machine') {
   const a = await ask(r, { what: 'machine', images: photos, schema: Plate, text: `These photos show a ${CALLED[of]} or its type plate. Give the brand and the exact model number as printed.
 - The plate is usually inside the door or on its frame. The model may be called Model, Mod., Type, E-Nr., PNC or Art. No. Take the one a shop would use, such as WX840-T2, not the serial number (S/N, FD).
 - kg: the largest load, when it is printed.
@@ -41,7 +41,7 @@ export async function identify(r: Clotheshorse, photos: Buffer[], of: Which = 'm
 const Manuals = z.object({ manuals: z.array(z.object({ title: z.string().max(200), url: z.string().max(2000), exact: z.boolean(), language: z.string().max(40).nullable() })).max(8) });
 const flat = (s: string) => s.toUpperCase().normalize('NFKD').replace(/[^A-Z0-9]/g, '');
 /** Looks for the manual on the web. Only addresses the search really returned come back. */
-export async function findManuals(r: Clotheshorse, brand: string, model: string, of: Which = 'machine'): Promise<{ title: string; url: string; exact: boolean }[]> {
+export async function findManuals(r: Dresser, brand: string, model: string, of: Which = 'machine'): Promise<{ title: string; url: string; exact: boolean }[]> {
   const listed = new Set<string>(), key = (u: string) => { try { const x = new URL(u); return x.hostname.replace(/^www\./, '') + x.pathname.replace(/\/$/, '') + x.search; } catch { return u; } };
   const a = await ask(r, { what: 'machine', model: 'think', schema: Manuals, web: { maxUses: 6, country: r.store.settings().country, listed: u => { listed.add(key(u)); } }, text: `Find the instruction manual (user manual, operating instructions) of this ${CALLED[of]}. ${quoted('machine', `${brand} ${model}`)}
 - Best is the PDF itself on the maker's own site, then the maker's support page for this model, then a library of manuals. No shops, forums, videos, spare parts, installation leaflets, energy labels or quick guides.
@@ -116,7 +116,7 @@ For each programme:
 notes: up to 8 warnings of this manual that protect clothes, short and in your own words.`;
 export const question = (src: { pdf?: unknown; pages?: number[]; brand: string; model: string; of?: Which }) => prompt(`This is ${src.pdf ? 'part of the manual' : 'a set of photos of the manual'} of a ${CALLED[src.of ?? 'machine']}. ${quoted('machine', `${src.brand} ${src.model}`)}\n${src.pages ? `The file holds pages ${src.pages.join(', ')} of the manual in this order. Give pages by these numbers.` : src.pdf ? 'Give pages as counted from the first page of the file.' : 'Give the number of the photo as page.'} If the manual covers several models, use what applies to this one.`);
 /** Reads the programmes once. */
-const readOnce = (r: Clotheshorse, src: { pdf?: Buffer; photos?: Buffer[]; pages?: number[]; brand: string; model: string; of?: Which }, turn: number) => ask(r, {
+const readOnce = (r: Dresser, src: { pdf?: Buffer; photos?: Buffer[]; pages?: number[]; brand: string; model: string; of?: Which }, turn: number) => ask(r, {
   what: 'machine:read', model: 'think', effort: turn ? 'medium' : 'high', maxTokens: 16_000, schema: Reading, ...(src.pdf ? { pdfs: [src.pdf] } : { images: src.photos }),
   text: question(src),
 });
@@ -152,7 +152,7 @@ export function settle(a: Read, b: Read, texts?: string[]): Pick<Machine, 'kg' |
   return { ...(kg && kg > 2 && kg < 30 && { kg }), ...(dryKg && dryKg > .5 && dryKg < 30 && (!kg || dryKg <= kg) && { dryKg }), spins, drawer: { ...(agree('drawerMain') && { main: agree('drawerMain') }), ...(agree('drawerSoftener') && { softener: agree('drawerSoftener') }) }, programmes: out, notes: a.notes.map(n => ({ text: n.text, ...(n.page && { page: n.page }) })) };
 }
 /** The whole reading: pages picked, read twice, compared. */
-export async function readManual(r: Clotheshorse, src: { pdf?: Buffer; photos?: Buffer[]; brand: string; model: string; of?: Which }, step: (t: string) => void) {
+export async function readManual(r: Dresser, src: { pdf?: Buffer; photos?: Buffer[]; brand: string; model: string; of?: Which }, step: (t: string) => void) {
   let texts: string[] | undefined, pages: number[] | undefined, pdf = src.pdf;
   if (pdf) {
     texts = await apart('pages', new Uint8Array(pdf)); const pick = pagesFor(texts), n = texts.length;
@@ -167,7 +167,7 @@ export async function readManual(r: Clotheshorse, src: { pdf?: Buffer; photos?: 
 
 /* ---------- jobs ---------- */
 export interface Work { at: number; of?: Which; /** find: search the web. url: this address. file: the PDF that was sent. photos: pictures of pages. */ from: 'find' | 'url' | 'file' | 'photos'; url?: string; title?: string; media?: string[] }
-export async function runMachine(r: Clotheshorse, w: Work) {
+export async function runMachine(r: Dresser, w: Work) {
   const of = w.of ?? 'machine', m = machine(r, of); if (!m || m.at !== w.at) return; const step = (t: string) => { if (machine(r, of)?.at === w.at) patchMachine(r, of, { step: t }); }; let pdf: Buffer | undefined, url: string | undefined, title = w.title ?? `${m.brand} ${m.model}`.trim(), other = false, photos: Buffer[] | undefined;
   if (w.from === 'find') {
     step('Looking for the manual'); const found = await findManuals(r, m.brand, m.model, of); patchMachine(r, of, { found }); let why = '';

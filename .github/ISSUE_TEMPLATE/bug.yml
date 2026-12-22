@@ -54,5 +54,5 @@ body:
     id: log
     attributes:
       label: Log
-      description: The last lines of `docker compose logs clotheshorse`. Look through them for addresses and keys first.
+      description: The last lines of `docker compose logs dresser`. Look through them for addresses and keys first.
       render: text

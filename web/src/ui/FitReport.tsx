@@ -7,7 +7,7 @@ import { refWords, type Judged } from '../lib/fitcheck.ts';
 import { Icon, Seg, StateIcon } from './kit.tsx';
 
 /* cm or inches is a habit of the reader, so it stays on this device */
-const KEY = 'clotheshorse.unit', subs = new Set<() => void>(); let unit: Unit | null = null;
+const KEY = 'dresser.unit', subs = new Set<() => void>(); let unit: Unit | null = null;
 const readUnit = (): Unit => unit ??= (() => { try { return localStorage.getItem(KEY) === 'in' ? 'in' : 'cm'; } catch { return 'cm'; } })();
 export const setUnit = (u: Unit) => { unit = u; try { localStorage.setItem(KEY, u); } catch { /* private window */ } subs.forEach(f => f()); };
 export const useUnit = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f); }, readUnit);

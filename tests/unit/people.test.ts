@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { z } from 'zod';
 import type { State } from '../../shared/types.ts';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import * as schema from '../../server/schema.ts';
 import { ask, budget, hold, needBudget } from '../../server/lib/ai.ts';
 import { as, OWNER, pretend } from '../../server/lib/user.ts';
@@ -17,18 +17,18 @@ import { OWNER_EMAIL, signIn } from '../fakes/session.ts';
 const routes = vi.hoisted(() => new Set<string>());
 vi.mock('fastify', async load => { const m = await load<typeof import('fastify')>(); return { ...m, default: (o: any) => { const a = m.default(o); a.addHook('onRoute', x => { for (const method of [x.method].flat()) if (method !== 'HEAD') routes.add(`${method} ${x.url}`); }); return a; } }; });
 
-let r: Clotheshorse, dir: string; const keep = { ...process.env }, ends: (() => unknown)[] = [];
+let r: Dresser, dir: string; const keep = { ...process.env }, ends: (() => unknown)[] = [];
 interface Person { id: string; email: string; cookie: string }
-const call = async (method: string, url: string, body?: unknown, cookie = '', headers: Record<string, string> = {}) => { const x = await r.app.inject({ method: method as any, url, headers: { 'x-clotheshorse': '1', ...(cookie && { cookie }), ...headers }, ...(body !== undefined && { payload: body as any }) }); let j: any = null; try { j = x.json(); } catch { /* not JSON */ } return { status: x.statusCode, body: j, text: x.body, set: [x.headers['set-cookie']].flat().filter(Boolean).map(c => c!.split(';')[0]) }; };
+const call = async (method: string, url: string, body?: unknown, cookie = '', headers: Record<string, string> = {}) => { const x = await r.app.inject({ method: method as any, url, headers: { 'x-dresser': '1', ...(cookie && { cookie }), ...headers }, ...(body !== undefined && { payload: body as any }) }); let j: any = null; try { j = x.json(); } catch { /* not JSON */ } return { status: x.statusCode, body: j, text: x.body, set: [x.headers['set-cookie']].flat().filter(Boolean).map(c => c!.split(';')[0]) }; };
 const state = async (c: string) => (await call('GET', '/api/state', undefined, c)).body as State;
-const boot = async () => { const { build } = await import('../../server/app.ts'); r = await build({ db: join(dir, 'clotheshorse.db'), dir, quiet: true }); };
+const boot = async () => { const { build } = await import('../../server/app.ts'); r = await build({ db: join(dir, 'dresser.db'), dir, quiet: true }); };
 const again = async () => { await r.app.close(); await boot(); };
 const enter = async (email: string): Promise<Person> => { const cookie = await signIn(r, email); return { cookie, email, id: (await call('GET', '/api/session', undefined, cookie)).body.who }; };
 const owner = () => enter(OWNER_EMAIL), join2 = async (_by: Person, email = 'ben@example.com') => { process.env.ALLOWED_EMAILS = [process.env.ALLOWED_EMAILS, email].filter(Boolean).join(', '); return enter(email); };
-const pair = async (by: string, tablet = '', name?: string) => { const { code } = (await call('POST', '/api/tablets/code', undefined, by)).body, x = await call('POST', '/api/tablets/pair', { code, ...(name && { name }) }, tablet); expect(x.status, x.text).toBe(200); return x.set.find(c => c.startsWith('clotheshorse_wall=')) ?? tablet; };
+const pair = async (by: string, tablet = '', name?: string) => { const { code } = (await call('POST', '/api/tablets/code', undefined, by)).body, x = await call('POST', '/api/tablets/pair', { code, ...(name && { name }) }, tablet); expect(x.status, x.text).toBe(200); return x.set.find(c => c.startsWith('dresser_wall=')) ?? tablet; };
 const picture = (c = '#26304f') => sharp({ create: { width: 400, height: 500, channels: 3, background: c } }).jpeg().toBuffer();
 // here nothing may lean on the stand-in user that the other tests have
-beforeEach(async () => { pretend(); for (const k of ['ALLOWED_EMAILS', 'TRUST_PROXY', 'ANTHROPIC_API_KEY', 'FAL_KEY', 'GEMINI_API_KEY', 'FASHN_API_KEY', 'OPENAI_API_KEY', 'OPENROUTER_API_KEY', 'AI_PROVIDER', 'IMAGE_PROVIDER', 'CLOTHESHORSE_MONTHLY_BUDGET_USD', 'CLOTHESHORSE_SECRET']) delete process.env[k]; dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); Object.assign(process.env, { WEB_DIR: join(dir, 'none'), MODELS_DIR: join(dir, 'none'), CLOTHESHORSE_ALLOW_PRIVATE_FETCH: 'only', OPEN_METEO_BASE_URL: 'http://127.0.0.1:9', GEOCODE_BASE_URL: 'http://127.0.0.1:9' }); await boot(); });
+beforeEach(async () => { pretend(); for (const k of ['ALLOWED_EMAILS', 'TRUST_PROXY', 'ANTHROPIC_API_KEY', 'FAL_KEY', 'GEMINI_API_KEY', 'FASHN_API_KEY', 'OPENAI_API_KEY', 'OPENROUTER_API_KEY', 'AI_PROVIDER', 'IMAGE_PROVIDER', 'DRESSER_MONTHLY_BUDGET_USD', 'DRESSER_SECRET']) delete process.env[k]; dir = mkdtempSync(join(tmpdir(), 'dresser-')); Object.assign(process.env, { WEB_DIR: join(dir, 'none'), MODELS_DIR: join(dir, 'none'), DRESSER_ALLOW_PRIVATE_FETCH: 'only', OPEN_METEO_BASE_URL: 'http://127.0.0.1:9', GEOCODE_BASE_URL: 'http://127.0.0.1:9' }); await boot(); });
 afterEach(async () => { await r.app.close(); for (const f of ends.splice(0)) await f(); rmSync(dir, { recursive: true, force: true }); process.env = { ...keep }; });
 
 /* ---------- nothing of one reaches another ---------- */
@@ -91,11 +91,11 @@ test('everybody hears their own changes and not those of others', async () => {
 });
 test('only the cookie says who is calling', async () => {
   const a = await owner(), b = await join2(a); await call('POST', '/api/items', { type: 'tee', name: 'annsecret' }, a.cookie);
-  for (const headers of [{ 'x-user': OWNER, 'x-clotheshorse-user': OWNER, 'x-forwarded-user': OWNER, me: OWNER, role: 'owner' }] as Record<string, string>[]) { const s = await call('GET', '/api/state?me=owner&who=owner', undefined, b.cookie, headers); expect(s.status).toBe(200); expect(s.text).not.toContain('annsecret'); expect((await call('GET', '/api/state', undefined, '', headers)).status).toBe(401); }
+  for (const headers of [{ 'x-user': OWNER, 'x-dresser-user': OWNER, 'x-forwarded-user': OWNER, me: OWNER, role: 'owner' }] as Record<string, string>[]) { const s = await call('GET', '/api/state?me=owner&who=owner', undefined, b.cookie, headers); expect(s.status).toBe(200); expect(s.text).not.toContain('annsecret'); expect((await call('GET', '/api/state', undefined, '', headers)).status).toBe(401); }
   // a cookie that was changed is no cookie
   const forged = b.cookie.replace(/=.{6}/, '=AAAAAA'); expect((await call('GET', '/api/state', undefined, forged)).status).toBe(401);
   // a page that somebody else left open can only be refused by what it says, never let in
-  for (const [c, page, is] of [[b.cookie, OWNER, 409], [b.cookie, b.id, 200], [a.cookie, b.id, 409], ['', OWNER, 401]] as const) expect((await call('POST', '/api/items', { type: 'tee', name: 'y' }, c, { 'x-clotheshorse-who': page })).status, `${page} ${is}`).toBe(is);
+  for (const [c, page, is] of [[b.cookie, OWNER, 409], [b.cookie, b.id, 200], [a.cookie, b.id, 409], ['', OWNER, 401]] as const) expect((await call('POST', '/api/items', { type: 'tee', name: 'y' }, c, { 'x-dresser-who': page })).status, `${page} ${is}`).toBe(is);
 });
 test('work in the background is done for whoever asked, and heavy work one at a time with everybody getting a turn', async () => {
   const a = await owner(), b = await join2(a); let now = 0, most = 0; const order: string[] = []; r.jobs.on('t.heavy', async p => { most = Math.max(most, ++now); order.push(p.n); await new Promise(ok => setTimeout(ok, 30)); r.store.change(() => r.store.setKv('t', p.n)); now--; }, { lane: 'cpu' }); r.jobs.start();
@@ -124,7 +124,7 @@ test('a new OWNER_EMAIL hands over the wardrobe and shuts the old address out', 
   await join2(n); process.env.OWNER_EMAIL = 'ben@example.com'; await r.app.close(); await expect(boot()).rejects.toThrow('OWNER_EMAIL belongs to somebody'); process.env.OWNER_EMAIL = 'new@example.com'; await boot();
 });
 test('a link from the server works once and only for an address on the list; nobody can ask for one from outside', async () => {
-  const { oneTime } = await import('../../server/lib/auth.ts'), token = await oneTime(r.auth, OWNER_EMAIL), go = () => call('GET', `/api/auth/magic-link/verify?token=${token}&callbackURL=%2F`); expect((await go()).set.some(c => c.startsWith('clotheshorse.session_token='))).toBe(true); expect((await go()).set.some(c => /^clotheshorse\.session_token=./.test(c))).toBe(false);
+  const { oneTime } = await import('../../server/lib/auth.ts'), token = await oneTime(r.auth, OWNER_EMAIL), go = () => call('GET', `/api/auth/magic-link/verify?token=${token}&callbackURL=%2F`); expect((await go()).set.some(c => c.startsWith('dresser.session_token='))).toBe(true); expect((await go()).set.some(c => /^dresser\.session_token=./.test(c))).toBe(false);
   for (const u of ['/api/auth/sign-in/magic-link', '/api/auth/sign-in/email', '/api/auth/sign-up/email']) expect([400, 404], u).toContain((await call('POST', u, { email: OWNER_EMAIL, password: 'long enough', name: 'x', callbackURL: '/' })).status); expect(r.store.db.select().from(schema.verifications).all()).toHaveLength(0);
 });
 
@@ -141,7 +141,7 @@ test('the AI keys of the deployment work for everybody, and nobody sees, enters 
   for (const k of ['mail', 'calendar', 'ntfy', 'vapid'] as const) expect(as(b.id, () => r.secrets.get(k)), k).toBeNull(); const key = async (c: string) => (await call('GET', '/api/push/key', undefined, c)).body.key; expect(await key(a.cookie)).not.toBe(await key(b.cookie));
 });
 test('one monthly limit for everybody together, and it says when it goes on, not what it costs', async () => {
-  process.env.CLOTHESHORSE_MONTHLY_BUDGET_USD = '10'; process.env.ANTHROPIC_API_KEY = 'fake'; const a = await owner(), b = await join2(a); as(a.id, () => r.store.spend('label', 4)); as(b.id, () => r.store.spend('label', 5)); expect(budget(r)).toMatchObject({ spent: 9, left: 1, reached: false });
+  process.env.DRESSER_MONTHLY_BUDGET_USD = '10'; process.env.ANTHROPIC_API_KEY = 'fake'; const a = await owner(), b = await join2(a); as(a.id, () => r.store.spend('label', 4)); as(b.id, () => r.store.spend('label', 5)); expect(budget(r)).toMatchObject({ spent: 9, left: 1, reached: false });
   const free = as(b.id, () => hold(r, 1)); for (const p of [a, b]) expect(() => as(p.id, () => needBudget(r))).toThrow(/until the 1st/); free(); free(); needBudget(r);
   const c = await startFakeAI(); ends.push(() => c.close()); process.env.ANTHROPIC_BASE_URL = c.url; c.answers.t = { ok: true }; const was = r.people.spent(0); await as(b.id, () => ask(r, { what: 't', text: 'x', schema: z.object({ ok: z.boolean() }) })); expect(r.people.spent(0)).toBeGreaterThan(was); expect(as(a.id, () => r.store.spent(0))).toBe(4);
   as(a.id, () => r.store.spend('label', 1)); let said = ''; try { needBudget(r); } catch (e) { said = (e as Error).message; } expect(said).toMatch(/until the 1st/); expect(said).not.toMatch(/\$|10|limit/);

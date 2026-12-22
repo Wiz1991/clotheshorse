@@ -16,12 +16,12 @@ export function Login({ google, owner, done }: { /** set up on this server */ go
   const pair = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); setErr(''); try { await api('POST', '/api/tablets/pair', { code: code.replace(/\D/g, ''), name: name.trim() || 'Tablet' }); done(); } catch (x) { setErr((x as Error).message); setBusy(false); } };
   const swap = <Button type="button" variant="ghost" className="-mx-4 justify-self-start px-4 font-normal text-muted-foreground" onClick={() => { setTablet(!tablet); setErr(''); }}>{tablet ? 'Back' : 'Use as tablet'}</Button>, said = err && <p className="text-sm text-destructive" role="alert">{err}</p>;
   return <main className="mx-auto w-full max-w-80 px-4 pt-[14vh] pb-10">
-    <h1 className="mb-8"><Logo size={44} title="Clotheshorse" /></h1>
+    <h1 className="mb-8"><Logo size={44} title="Dresser" /></h1>
     {tablet ? <form onSubmit={pair} className="grid gap-4"><h2 className="text-base font-medium">Tablet</h2>
       {!given.current && <Field label="Code" hint={<span className="font-normal">On another device: Settings, Tablet, Another device</span>}><Input className="h-11 tabular-nums" value={code} onChange={e => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={7} required autoFocus placeholder="000 000" aria-invalid={bad} /></Field>}
       <Field label="Name"><Input className="h-11" value={name} onChange={e => setName(e.target.value)} maxLength={40} placeholder="Bathroom" autoComplete="off" /></Field>{said}
       <div className="mt-2 flex items-center justify-between gap-2"><Button disabled={busy}>Connect</Button>{swap}</div></form>
       : <div className="grid gap-4">{google && owner ? <Button type="button" variant="outline" size="lg" className="h-12! gap-3" disabled={busy} onClick={go}><G />Continue with Google</Button>
-        : <div className="grid gap-2 text-sm"><p>{owner ? 'Google sign-in is not set up' : 'OWNER_EMAIL is not set'}</p>{owner && <p className="text-muted-foreground">For a sign-in link, on the server:<code className="mt-1 block [overflow-wrap:anywhere] text-foreground">docker compose exec clotheshorse node server/sign-in.ts</code></p>}</div>}{said}{swap}</div>}
+        : <div className="grid gap-2 text-sm"><p>{owner ? 'Google sign-in is not set up' : 'OWNER_EMAIL is not set'}</p>{owner && <p className="text-muted-foreground">For a sign-in link, on the server:<code className="mt-1 block [overflow-wrap:anywhere] text-foreground">docker compose exec dresser node server/sign-in.ts</code></p>}</div>}{said}{swap}</div>}
   </main>;
 }

@@ -9,7 +9,7 @@ import { Choose, usePhone } from './Choose.tsx';
 import type { D } from './drafts.ts';
 import { Orders } from './Orders.tsx';
 
-const KEY = 'clotheshorse.receipt'; let held: { files: File[]; text: string } = { files: [], text: (() => { try { return sessionStorage.getItem(KEY) ?? ''; } catch { return ''; } })() }; const subs = new Set<() => void>();
+const KEY = 'dresser.receipt'; let held: { files: File[]; text: string } = { files: [], text: (() => { try { return sessionStorage.getItem(KEY) ?? ''; } catch { return ''; } })() }; const subs = new Set<() => void>();
 const set = (p: Partial<typeof held>) => { held = { ...held, ...p }; try { held.text ? sessionStorage.setItem(KEY, held.text) : sessionStorage.removeItem(KEY); } catch { /* memory is enough */ } subs.forEach(f => f()); };
 export const PAPER = 'image/jpeg,image/png,image/webp,application/pdf,message/rfc822,.eml,.pdf';
 export const isPaper = (f: File) => /pdf|rfc822/.test(f.type) || /\.(pdf|eml)$/i.test(f.name);

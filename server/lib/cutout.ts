@@ -186,7 +186,7 @@ async function render(rgb: Buffer, w: number, h: number, m: Mask): Promise<Pick<
 type Ask = { id: number; photo: Uint8Array; want: 'cut' | 'find' }; type Reply = { id: number; ok?: any; error?: string };
 let session: Promise<Infer | null> | undefined;
 async function loadModel(): Promise<Infer | null> {
-  if (process.env.CLOTHESHORSE_CUTOUT === 'plain' || !hasModel()) return null;
+  if (process.env.DRESSER_CUTOUT === 'plain' || !hasModel()) return null;
   try {
     // no memory arena: it would keep the peak for ever. Its own logging is turned down to real errors.
     const ort = await import('onnxruntime-node'), s = await ort.InferenceSession.create(modelFile(), { intraOpNumThreads: Math.max(1, Math.min(6, availableParallelism() - 1)), interOpNumThreads: 1, enableCpuMemArena: false, enableMemPattern: false, logSeverityLevel: 3 }), n = SIDE * SIDE, mean = [.485, .456, .406], std = [.229, .224, .225], lut = mean.map((m, c) => Float32Array.from({ length: 256 }, (_, i) => (i / 255 - m) / std[c]));
@@ -204,7 +204,7 @@ export async function work(photo: Uint8Array, want: 'cut' | 'find'): Promise<Cut
   if (m.share < .004) throw new Error(EMPTY);
   return { ...await render(rgb, w, h, m), share: m.share, confident: m.confident, method: m.method, ...(m.why && { why: m.why }) };
 }
-if (process.env.CLOTHESHORSE_CHILD === 'cutout' && process.send) {
+if (process.env.DRESSER_CHILD === 'cutout' && process.send) {
   sharp.cache(false); sharp.concurrency(2); let line = Promise.resolve(); process.on('disconnect', () => process.exit(0));
   process.on('message', (q: Ask) => { line = line.then(async () => { let r: Reply; try { r = { id: q.id, ok: await work(q.photo, q.want) }; } catch (e: any) { r = { id: q.id, error: String(e?.message ?? e) }; } process.send!(r); }); });
 }
@@ -214,7 +214,7 @@ const IDLE = 5 * 60_000, LIMIT = 90_000;
 function start(plain: boolean) {
   const { PATH, HOME, TMPDIR, MODELS_DIR, DATA_DIR, LD_LIBRARY_PATH } = process.env, env: Record<string, string> = {}; for (const [k, v] of Object.entries({ PATH, HOME, TMPDIR, MODELS_DIR, DATA_DIR, LD_LIBRARY_PATH })) if (v) env[k] = v;
   // The runtime reports usage to its maker unless told not to. The MALLOC settings make Linux hand large blocks back at once. No keys are passed on.
-  const c = fork(fileURLToPath(import.meta.url), [], { env: { ...env, CLOTHESHORSE_CHILD: 'cutout', ...(plain && { CLOTHESHORSE_CUTOUT: 'plain' }), ORT_DISABLE_TELEMETRY: '1', MALLOC_ARENA_MAX: '2', MALLOC_MMAP_THRESHOLD_: '1048576', MALLOC_TRIM_THRESHOLD_: '1048576' }, execArgv: [], serialization: 'advanced', stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+  const c = fork(fileURLToPath(import.meta.url), [], { env: { ...env, DRESSER_CHILD: 'cutout', ...(plain && { DRESSER_CUTOUT: 'plain' }), ORT_DISABLE_TELEMETRY: '1', MALLOC_ARENA_MAX: '2', MALLOC_MMAP_THRESHOLD_: '1048576', MALLOC_TRIM_THRESHOLD_: '1048576' }, execArgv: [], serialization: 'advanced', stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
   c.on('message', (r: Reply) => { const w = waiting.get(r.id); waiting.delete(r.id); if (r.error) w?.no(new Error(r.error)); else w?.ok(r.ok); rest(); });
   c.on('error', () => c.kill()); c.on('exit', () => { if (child !== c) return; child = undefined; const all = [...waiting.values()]; waiting.clear(); if (all.length) { crashes++; const e = Object.assign(new Error('The picture could not be processed: the helper stopped, probably because the server ran out of memory.'), { crashed: true }); all.forEach(w => w.no(e)); } });
   return c;

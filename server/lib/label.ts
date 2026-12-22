@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { z } from 'zod';
 import type { Care, Either, Fibre, Item } from '../../shared/types.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Fail } from '../store.ts';
 import { blobs, boxBlur } from './cutout.ts';
 import { ask, hasAI } from './ai.ts';
@@ -245,7 +245,7 @@ const say = (c: Fibre[]) => c.map(f => `${+f.pct.toFixed(1)}% ${f.fibre}`).join(
 const PARTWORD: Record<string, string> = { lining: 'Lining', filling: 'Filling', trim: 'Trim' };
 
 /** Everything the label says. Without a model the reader's answer counts when its percentages add up; with one, agreement settles it and a difference is shown to the person. */
-export async function readLabel(r: Clotheshorse, photo: Buffer): Promise<LabelRead> {
+export async function readLabel(r: Dresser, photo: Buffer): Promise<LabelRead> {
   let gone: string | undefined; const smart = async () => { if (!hasAI()) return null; try { return await ask(r, { what: 'label', text: ASK, images: [photo], schema: modelLabel }); } catch (e) { if (e instanceof Fail) { if (e.code !== 'unreadable') gone = e.message; return null; } throw e; } };
   const [a, b] = await Promise.all([ocrLabel(photo).catch(e => { r.log.error({ err: String(e?.message ?? e) }, 'label reader failed'); return null; }), smart()]);
   return { ...merge(a, b), ...(gone && { notes: [...merge(a, b).notes, gone] }) };

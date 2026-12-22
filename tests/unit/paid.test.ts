@@ -7,12 +7,12 @@ let ip = 1;
 const KEYS = ['OPENAI_API_KEY', 'FAL_KEY', 'GEMINI_API_KEY', 'FASHN_API_KEY', 'ANTHROPIC_API_KEY'];
 async function rig(o: { keys?: string[]; sample?: boolean; jobs?: boolean; claude?: boolean } = {}) {
   const { startFakeAI } = await imp('tests/fakes/ai.ts'), { startFakePictures } = await imp('tests/fakes/pictures.ts'), { startFakePrices } = await imp('tests/fakes/prices.ts');
-  const claude = await startFakeAI(), f = await startFakePictures(), shop = await startFakePrices(), dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); let cookie = '';
-  Object.assign(process.env, f.env, { ANTHROPIC_BASE_URL: claude.url, CLOTHESHORSE_ALLOW_PRIVATE_FETCH: '1' }); delete process.env.CLOTHESHORSE_MONTHLY_BUDGET_USD;
+  const claude = await startFakeAI(), f = await startFakePictures(), shop = await startFakePrices(), dir = mkdtempSync(join(tmpdir(), 'dresser-')); let cookie = '';
+  Object.assign(process.env, f.env, { ANTHROPIC_BASE_URL: claude.url, DRESSER_ALLOW_PRIVATE_FETCH: '1' }); delete process.env.DRESSER_MONTHLY_BUDGET_USD;
   const key = (...k: string[]) => { for (const v of KEYS) if (k.includes(v)) process.env[v] = 'fake'; else delete process.env[v]; }; key(...(o.keys ?? ['GEMINI_API_KEY']));
   const x: any = { claude, f, shop, dir, key };
-  x.start = async () => { const { build } = await imp('server/app.ts'), m = await Promise.all(['core', 'deals', 'images', 'style', 'system'].map(n => imp(`server/routes/${n}.ts`))); x.r = await build({ db: join(dir, 'clotheshorse.db'), dir, quiet: true, modules: [m[0].core, m[1].deals, m[2].images, m[3].style, m[4].system] }); };
-  x.call = async (method: any, url: string, body?: unknown, ck = cookie) => { const a = await x.r.app.inject({ method, url, remoteAddress: `10.${(ip >> 16) & 255}.${(ip >> 8) & 255}.${ip++ & 255}`, headers: { 'x-clotheshorse': '1', ...(ck && { cookie: ck }) }, ...(body !== undefined && { payload: body }) }); return { status: a.statusCode, body: a.headers['content-type']?.toString().includes('json') ? a.json() : a.body, headers: a.headers }; };
+  x.start = async () => { const { build } = await imp('server/app.ts'), m = await Promise.all(['core', 'deals', 'images', 'style', 'system'].map(n => imp(`server/routes/${n}.ts`))); x.r = await build({ db: join(dir, 'dresser.db'), dir, quiet: true, modules: [m[0].core, m[1].deals, m[2].images, m[3].style, m[4].system] }); };
+  x.call = async (method: any, url: string, body?: unknown, ck = cookie) => { const a = await x.r.app.inject({ method, url, remoteAddress: `10.${(ip >> 16) & 255}.${(ip >> 8) & 255}.${ip++ & 255}`, headers: { 'x-dresser': '1', ...(ck && { cookie: ck }) }, ...(body !== undefined && { payload: body }) }); return { status: a.statusCode, body: a.headers['content-type']?.toString().includes('json') ? a.json() : a.body, headers: a.headers }; };
   await x.start(); cookie = await signIn(x.r); x.cookie = cookie;
   if (o.sample !== false) await x.call('POST', '/api/sample'); if (o.claude !== false) process.env.ANTHROPIC_API_KEY = 'fake'; if (o.jobs) x.r.jobs.start();
   x.state = async () => (await x.call('GET', '/api/state')).body; x.item = (i: string) => x.r.store.get('item', i);

@@ -42,7 +42,7 @@ function ItemPage({ i }: { i: Item }) {
   const hunt = () => act('PATCH', own, { tags: hunting ? i.tags.filter(t => t !== REPLACE) : [...i.tags, REPLACE] }, hunting ? 'Stopped' : 'Looking for a replacement');
   // on top of what is on now, in the place of whatever filled that part of the body
   const wear = () => { if (!s.wearing && !['outer', 'shoes', 'extra'].includes(slot(i))) return act('POST', '/api/home', { add: i.id }, 'Wearing'); const w = s.wearing, now = w?.ids.map(byId).filter((x): x is Item => !!x) ?? [], o: Outfit = { ...Object.fromEntries(now.map(x => [slot(x), x])), [slot(i)]: i }; act('POST', '/api/wear', { ids: pieces(o).map(x => x.id), occ: w?.occ ?? ('casual' as Occasion), change: !!w, ...(w?.planId && { planId: w.planId }) }, 'Wearing'); };
-  useEffect(() => { document.title = `${i.name} · Clotheshorse`; }, [i.name]);
+  useEffect(() => { document.title = `${i.name} · Dresser`; }, [i.name]);
   return <Page>
     <a className="hit -ml-1 mb-3 inline-flex max-md:mb-1.5 h-9 items-center gap-1 text-[13px] text-muted-foreground no-underline hover:text-foreground" href="#wardrobe"><Icon k="back" size={16} />Wardrobe</a>
     {/* on a phone the pictures leave room for the name, the status and the buttons; the small ones follow below those */}

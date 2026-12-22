@@ -61,10 +61,10 @@ function Fibres({ value, set, unsure }: { value: Fibre[]; set: (v: Fibre[]) => v
   return <div className="col-span-full grid gap-1.5" role="group" aria-label="Material">
     <div className="flex items-baseline gap-2 text-sm"><span className="font-medium">Material</span>{unsure && <Mark />}</div>
     {rows.map((r, k) => <div className="flex gap-2" key={k}>
-      <Text aria-label={`Fibre ${k + 1}`} list="clotheshorse-fibres" autoCapitalize="none" maxLength={40} placeholder="Cotton" value={r.fibre} set={v => push(rows.map((x, j) => j === k ? { fibre: v, pct: x.pct ?? (v ? Math.max(0, 100 - sum) || undefined : undefined) } : x))} />
+      <Text aria-label={`Fibre ${k + 1}`} list="dresser-fibres" autoCapitalize="none" maxLength={40} placeholder="Cotton" value={r.fibre} set={v => push(rows.map((x, j) => j === k ? { fibre: v, pct: x.pct ?? (v ? Math.max(0, 100 - sum) || undefined : undefined) } : x))} />
       <span className="relative w-20 shrink-0"><NumberInput aria-label={`Percent of fibre ${k + 1}`} placeholder="100" className="pr-7" value={r.pct} set={v => push(rows.map((x, j) => j === k ? { ...x, pct: v } : x))} /><span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground" aria-hidden="true">%</span></span>
       {(rows.length > 1 || r.fibre) && <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${r.fibre || 'fibre'}`} title="Remove" onClick={() => push(rows.length > 1 ? rows.filter((_, j) => j !== k) : [{ fibre: '' }])}><Icon k="close" size={16} /></Button>}</div>)}
-    <datalist id="clotheshorse-fibres">{FIBRES.map(f => <option key={f} value={f} />)}</datalist>
+    <datalist id="dresser-fibres">{FIBRES.map(f => <option key={f} value={f} />)}</datalist>
     {off && <div className="flex min-h-9 items-center justify-between gap-3">{rows.length < 8 && <Button type="button" variant="link" size="sm" className="px-0 font-normal" onClick={() => setRows([...rows, { fibre: '', pct: sum && sum < 100 ? 100 - sum : undefined }])}>Add fibre</Button>}<span className="text-[13px] text-warn" role="status">Total {Math.round(sum)}%</span></div>}
   </div>;
 }
@@ -88,16 +88,16 @@ export function ItemForm({ value, onChange, unsure = [], missing = [], sizes, ex
     <div className={two}>
       <F label="Name" check={doubt('name')} missing={missing.includes('name')} wide>{t => <Text {...t} value={i.name} set={v => put({ name: v })} maxLength={120} placeholder="Oxford shirt" />}</F>
       <F label="Type" check={doubt('type')} missing={missing.includes('type')} wide={!!sizes?.length}>{t => <Choice {...t} placeholder="Select" value={value.type ?? ''} set={v => put({ type: v as GarmentType })} groups={ORDER.map(o => [SLOT_NAMES[o], (Object.keys(TYPES) as GarmentType[]).filter(x => TYPES[x].slot === o).map(x => [x, TYPES[x].label])])} />}</F>
-      <F label="Size" check={doubt('size')} wide={!!sizes?.length}>{t => sizes?.length ? <Sizes tie={t} sizes={sizes.slice(0, 20)} value={i.size} set={v => put({ size: v })} /> : <Text {...t} value={i.size} set={v => put({ size: v })} maxLength={40} list="clotheshorse-sizes" autoCapitalize="characters" placeholder={k === 'shoes' ? 'EU 43' : k === 'bottom' ? '32/32' : 'M'} />}</F>
-      <F label="Brand" check={doubt('brand')}>{t => <Text {...t} value={i.brand} set={v => put({ brand: v })} maxLength={60} list="clotheshorse-brands" />}</F>
+      <F label="Size" check={doubt('size')} wide={!!sizes?.length}>{t => sizes?.length ? <Sizes tie={t} sizes={sizes.slice(0, 20)} value={i.size} set={v => put({ size: v })} /> : <Text {...t} value={i.size} set={v => put({ size: v })} maxLength={40} list="dresser-sizes" autoCapitalize="characters" placeholder={k === 'shoes' ? 'EU 43' : k === 'bottom' ? '32/32' : 'M'} />}</F>
+      <F label="Brand" check={doubt('brand')}>{t => <Text {...t} value={i.brand} set={v => put({ brand: v })} maxLength={60} list="dresser-brands" />}</F>
       <F label="Colour" check={doubt('colour')}>{t => <span className="relative"><Text {...t} className="pr-11" value={i.colour} set={v => { const h = hexOf(v); put({ colour: v, ...(h && { hex: h }) }); }} maxLength={60} placeholder="Navy" /><input type="color" aria-label="Exact colour" className="absolute top-0 right-0 size-11 min-h-0 cursor-pointer appearance-none rounded-md border-0 bg-transparent p-3 pointer-fine:size-9 pointer-fine:p-2.5 [&::-moz-color-swatch]:rounded-full [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-foreground/25 [&::-webkit-color-swatch-wrapper]:p-0" value={/^#[0-9a-f]{6}$/i.test(i.hex) ? i.hex : '#8a8d94'} onChange={e => put({ hex: e.target.value })} /></span>}</F>
       <Fibres value={i.comp} set={v => put({ comp: v })} unsure={doubt('comp')} />
       {extra && <div className="col-span-full">{extra}</div>}
       <F label="Price" check={doubt('price')}>{t => <NumberInput {...t} digits={2} value={i.price} set={v => put({ price: v, currency: cur })} placeholder="39.90" />}</F>
       <F label="Currency">{t => <Choice {...t} value={cur} set={v => put({ currency: v })} options={[...new Set([cur, s.settings.currency, ...CURRENCIES])].map(x => [x, x])} />}</F>
     </div>
-    <datalist id="clotheshorse-brands">{[...new Set(s.items.map(x => x.brand).filter(Boolean))].sort().map(b => <option key={b} value={b} />)}</datalist>
-    <datalist id="clotheshorse-sizes">{known.map(z => <option key={z} value={z} />)}</datalist>
+    <datalist id="dresser-brands">{[...new Set(s.items.map(x => x.brand).filter(Boolean))].sort().map(b => <option key={b} value={b} />)}</datalist>
+    <datalist id="dresser-sizes">{known.map(z => <option key={z} value={z} />)}</datalist>
     <Accordion type="single" collapsible value={more ? 'more' : ''} onValueChange={v => setMore(!!v)} className="mt-3 border-t"><AccordionItem value="more" className="border-b!"><AccordionTrigger className="items-center py-4 font-normal hover:no-underline">More</AccordionTrigger><AccordionContent className="grid gap-5 px-px pb-6">
       <div className="grid gap-2">
         <div className={two}><F label="Wash" check={doubt('care')} wide={!wet}>{t => <Choice {...t} value={c.wash === 'machine' && c.mild ? 'gentle' : c.wash} set={v => setCare(v === 'gentle' ? { wash: 'machine', mild: true } : { wash: v as Care['wash'], mild: v === 'machine' ? false : undefined })} options={WASH} />}</F>

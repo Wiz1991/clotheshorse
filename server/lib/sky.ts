@@ -1,7 +1,7 @@
 // The weather of a trip day by day, where the forecast reaches that far. The one figure for the whole trip comes from weather.ts.
 import type { Trip, TripSky } from '../../shared/types.ts';
 import { DAY, HOUR, skyKey } from '../../shared/logic.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { fetchForecast } from './weather.ts';
 
 const REACH = 16, pad = (n: number) => String(n).padStart(2, '0'), iso = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -14,7 +14,7 @@ export async function daily(lat: number, lon: number, from: number, days: number
 }
 const wants = (t: Trip, now: number) => t.lat !== undefined && t.lon !== undefined && t.state !== 'done' && t.from + t.days * DAY > now && t.from - now < (REACH - 1) * DAY;
 /** Looks again for the trips that are close enough. `onlyNew`: leave alone what is there already. */
-export async function fillSky(r: Clotheshorse, onlyNew = false, now = Date.now()) {
+export async function fillSky(r: Dresser, onlyNew = false, now = Date.now()) {
   for (const t of r.store.all('trip')) {
     const key = skyKey(t), had = t.how?.sky; if (!wants(t, now) || had?.key === key && (onlyNew || now - had.at < 3 * HOUR)) continue;
     let days: (TripSky | null)[]; try { days = await daily(t.lat!, t.lon!, t.from, t.days, now); } catch (e) { r.log.warn({ err: (e as Error).message }, 'trip weather'); continue; }

@@ -3,7 +3,7 @@ import { load } from 'cheerio';
 import { z } from 'zod';
 import type { GarmentFit, GarmentType } from '../../shared/types.ts';
 import { TYPES } from '../../shared/logic.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Fail } from '../store.ts';
 import { ask, hasAI, quoted } from './ai.ts';
 import { pageText } from './product.ts';
@@ -22,7 +22,7 @@ const GARMENT = /garment (?:measurements?|dimensions?)|(?:product|item|clothing|
 const nums = (s: string) => [...s.replace(/(\d)\s?1\/2/g, '$1.5').replace(/(\d)\s?1\/4/g, '$1.25').replace(/(\d)\s?3\/4/g, '$1.75').replace(/½/g, '.5').replace(/¼/g, '.25').replace(/¾/g, '.75').matchAll(/\d{1,3}(?:[.,]\d{1,2})?/g)].map(m => +m[0].replace(',', '.'));
 const range = (s: string) => /\d\s?(?:-|–|—|to|bis|à|\/)\s?\d{2}/.test(s.replace(/\d\s?1\/[24]|3\/4/g, '1'));
 const unitOf = (s: string): Unit | null => /\bcm\b|centimet|zentimeter/i.test(s) ? 'cm' : /\b(?:in|inch(?:es)?|zoll|pouces|pulgadas)\b\.?|\d\s?(?:"|”|″)/i.test(s) ? 'in' : null;
-/** Brings one number to centimetres and to the way Clotheshorse measures: chest, shoulder, sleeve, length and hem flat, waist and hip all the way round. */
+/** Brings one number to centimetres and to the way Dresser measures: chest, shoulder, sleeve, length and hem flat, waist and hip all the way round. */
 function settle(f: Field, label: string, v: number, unit: Unit, got: GarmentFit): number | null {
   let x = unit === 'in' ? v * 2.54 : v; const flat = /flat|half|across|pit to pit|1\/2|halb|demi|à plat/i.test(label), round = /circumference|around|full|umfang|tour|contorno|circonferenza/i.test(label);
   if (f === 'chest' && (round || !flat && x > 76)) x /= 2; if (f === 'hem' && (round || x > 60)) x /= 2; if (f === 'waist' && !round && (flat || x < 58)) x *= 2; if (f === 'hip' && !round && (flat || x < 76)) x *= 2;
@@ -61,7 +61,7 @@ function judge(cells: [string, string][], around: string, allow: Set<Field>, siz
   return Object.keys(fit).length ? { fit, kind: 'garment', note: `The shop's own measurements of size ${size}${unit === 'in' ? ', turned from inches into centimetres' : ''}.` } : { fit: {}, kind: 'none', note: 'No measurement in this chart fits this kind of garment.' };
 }
 const wanted = (type: GarmentType) => new Set<Field>(({ top: ['chest', 'shoulder', 'length', 'sleeve', 'hem'], bottom: ['waist', 'hip', 'rise', 'inseam', 'hem', 'length'], full: ['chest', 'shoulder', 'length', 'sleeve', 'waist', 'hip', 'inseam', 'rise', 'hem'] } as Record<string, Field[]>)[({ top: 'top', mid: 'top', outer: 'top', base: 'top', bottom: 'bottom', full: 'full' } as Record<string, string>)[TYPES[type].slot] ?? ''] ?? []);
-const wantedFor = (type: GarmentType) => { const w = wanted(type); if (['jeans', 'chinos', 'trousers', 'sweats', 'leggings', 'shorts'].includes(type)) w.delete('length'); return w; }; // "length" on trousers is the outside leg, which Clotheshorse does not use
+const wantedFor = (type: GarmentType) => { const w = wanted(type); if (['jeans', 'chinos', 'trousers', 'sweats', 'leggings', 'shorts'].includes(type)) w.delete('length'); return w; }; // "length" on trousers is the outside leg, which Dresser does not use
 /** Reads a chart by rules. kind 'none' means nothing usable was found. */
 export function readChart(src: string, type: GarmentType, size: string, html = false): Chart {
   const allow = wantedFor(type), none: Chart = { fit: {}, kind: 'none', note: 'No size chart was found here.' }; if (!allow.size) return { ...none, note: 'Measurements are only used for clothes, not for shoes and accessories.' };
@@ -73,7 +73,7 @@ export function readChart(src: string, type: GarmentType, size: string, html = f
 }
 const answer = z.object({ kind: z.enum(['garment', 'body', 'unclear']), unit: z.enum(['cm', 'in']), values: z.array(z.object({ field: z.enum(['chest', 'shoulder', 'length', 'sleeve', 'waist', 'hip', 'rise', 'inseam', 'hem']), label: z.string().max(80), value: z.number() })).max(12) });
 /** Rules first. A model only for text they cannot read, and only numbers that really stand in the text are kept. */
-export async function sizeChart(r: Clotheshorse, src: string, type: GarmentType, size: string, html = false): Promise<Chart> {
+export async function sizeChart(r: Dresser, src: string, type: GarmentType, size: string, html = false): Promise<Chart> {
   const c = readChart(src, type, size, html); if (c.kind !== 'none' || !hasAI() || !wantedFor(type).size) return c;
   const text = html ? pageText(src) : src; if (!/\d{2}/.test(text) || !NAMES.some(([f, re]) => f && re.test(text))) return c;
   try {

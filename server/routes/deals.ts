@@ -24,12 +24,12 @@ export const deals: Module = r => {
     if (now - (store.kv<number>('deals:checked') ?? 0) > 22 * HOUR && store.all('deal').length) { store.setKv('deals:checked', now); jobs.add('deals.check', {}, { key: 'deals.check' }); }
     for (const w of store.all('watch')) if (w.state === 'on' && (w.next ?? 0) <= now) jobs.add('watch.check', { id: w.id }, { key: 'watch:' + w.id, at: now + Math.random() * 20 * 6e4 });
   }, 15_000);
-  app.server.on('clotheshorse:settings', (b: Record<string, unknown>) => { if ('dealsEvery' in b) plan(); });
+  app.server.on('dresser:settings', (b: Record<string, unknown>) => { if ('dealsEvery' in b) plan(); });
 
   app.post('/api/deals/run', { config: { rateLimit: { max: 6, timeWindow: '10 minutes' } } }, async req => {
     const { only } = z.object({ only: z.string().max(60).optional() }).parse(req.body ?? {});
     if (!hasSearch()) throw new Fail(409, 'no_ai', NOT_HERE); needBudget(r);
-    if (jobs.open('deals.run').length) throw new Fail(409, 'busy', 'Clotheshorse is already looking.'); store.setKv('deals:last', Date.now()); jobs.add('deals.run', { manual: true, ...(only && { only }) }, { key: 'deals.run' }); return ok();
+    if (jobs.open('deals.run').length) throw new Fail(409, 'busy', 'Dresser is already looking.'); store.setKv('deals:last', Date.now()); jobs.add('deals.run', { manual: true, ...(only && { only }) }, { key: 'deals.run' }); return ok();
   });
   /** 'hidden' is discarded. The whole record stays, so that it can say something about taste one day; nothing reads it for that yet. */
   app.patch<{ Params: { id: string } }>('/api/deals/:id', async req => {

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { z } from 'zod';
 import type { Integration } from '../../shared/types.ts';
-import type { Module, Clotheshorse, Req } from '../context.ts';
+import type { Module, Dresser, Req } from '../context.ts';
 import { exportZip, LIMITS, nightly, restoreZip } from '../lib/backup.ts';
 import { mark } from '../lib/integrations.ts';
 import { connected, googleEvents, hasGoogle } from '../lib/google.ts';
@@ -21,7 +21,7 @@ type Result = { state: Integration['state']; detail: string };
 const on = (detail: string): Result => ({ state: 'on', detail }), off = (detail: string): Result => ({ state: 'off', detail }), err = (detail: string): Result => ({ state: 'error', detail });
 const base = (env: string, usual: string) => (process.env[env] || usual).replace(/\/+$/, '');
 
-const TESTS: Record<(typeof IDS)[number], (r: Clotheshorse, req: Req) => Promise<Result>> = {
+const TESTS: Record<(typeof IDS)[number], (r: Dresser, req: Req) => Promise<Result>> = {
   async mail(r) {
     const m = r.secrets.json<{ host: string; port: number; user: string; pass: string; tls?: boolean }>('mail'); if (hasGmail(r)) try { return on(`Reads ${(await gmailAddress(r)).emailAddress}.`); } catch (e) { return err((e as Fail).message); } if (!m) return off('Connect a mailbox first.');
     try { await testMail({ ...m, tls: m.tls !== false }); return on(`Signed in as ${m.user}.`); } catch (e) { return err((e as Fail).message); }
@@ -33,15 +33,15 @@ const TESTS: Record<(typeof IDS)[number], (r: Clotheshorse, req: Req) => Promise
   },
   async weather(r) {
     const p = r.store.settings().place; if (!p) return off('Say where you live first.');
-    try { const x = await fetch(`${base('OPEN_METEO_BASE_URL', 'https://api.open-meteo.com')}/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}&current=temperature_2m`, { signal: AbortSignal.timeout(12_000) }), t = x.ok && (await x.json() as any)?.current?.temperature_2m; return typeof t === 'number' ? on(`${Math.round(t)}° in ${p.name} now.`) : err('The weather service did not answer. Clotheshorse tries again by itself.'); } catch { return err('The weather service did not answer. Clotheshorse tries again by itself.'); }
+    try { const x = await fetch(`${base('OPEN_METEO_BASE_URL', 'https://api.open-meteo.com')}/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}&current=temperature_2m`, { signal: AbortSignal.timeout(12_000) }), t = x.ok && (await x.json() as any)?.current?.temperature_2m; return typeof t === 'number' ? on(`${Math.round(t)}° in ${p.name} now.`) : err('The weather service did not answer. Dresser tries again by itself.'); } catch { return err('The weather service did not answer. Dresser tries again by itself.'); }
   },
   // the planner module owns sending; ask it the way a screen would, as the same person
-  async push(r, req) { const x = await r.app.inject({ method: 'POST', url: '/api/push/test', headers: { 'x-clotheshorse': '1', cookie: req.headers.cookie ?? '' } }); return x.statusCode < 300 ? on('A test alert is on its way.') : x.statusCode < 500 ? off(x.json().error) : err('The alert could not be sent. Turn alerts off and on again on this device.'); },
+  async push(r, req) { const x = await r.app.inject({ method: 'POST', url: '/api/push/test', headers: { 'x-dresser': '1', cookie: req.headers.cookie ?? '' } }); return x.statusCode < 300 ? on('A test alert is on its way.') : x.statusCode < 500 ? off(x.json().error) : err('The alert could not be sent. Turn alerts off and on again on this device.'); },
   async ntfy(r) {
     const u = r.store.settings().ntfy; if (!u) return off('Add an ntfy address first.');
     // typed by the owner, and often a server at home, so private addresses are allowed here
     const to = new URL(u), auth = to.username && 'Basic ' + Buffer.from(`${decodeURIComponent(to.username)}:${decodeURIComponent(to.password)}`).toString('base64'); to.username = to.password = ''; if (to.pathname.length < 2) return err('The address must end with a topic, like https://ntfy.sh/my-topic.');
-    try { const x = await fetch(to, { method: 'POST', body: 'Alerts from your wardrobe arrive here.', headers: { title: 'Clotheshorse', ...(auth && { authorization: auth }) }, signal: AbortSignal.timeout(10_000), redirect: 'error' }); await x.body?.cancel(); return x.ok ? on('A test alert was sent.') : err(x.status === 401 || x.status === 403 ? 'That ntfy topic needs a sign-in. Put it in the address: https://user:password@server/topic.' : 'ntfy refused the message. Check the address.'); } catch { return err('That ntfy address did not answer. Check it and try again.'); }
+    try { const x = await fetch(to, { method: 'POST', body: 'Alerts from your wardrobe arrive here.', headers: { title: 'Dresser', ...(auth && { authorization: auth }) }, signal: AbortSignal.timeout(10_000), redirect: 'error' }); await x.body?.cancel(); return x.ok ? on('A test alert was sent.') : err(x.status === 401 || x.status === 403 ? 'That ntfy topic needs a sign-in. Put it in the address: https://user:password@server/topic.' : 'ntfy refused the message. Check the address.'); } catch { return err('That ntfy address did not answer. Check it and try again.'); }
   },
 };
 
@@ -58,7 +58,7 @@ export const system: Module = r => {
   const version = readFile(join(import.meta.dirname, '..', '..', 'package.json'), 'utf8').then(t => JSON.parse(t).version as string, () => '');
   app.get('/api/system', async () => {
     const all = media.rows(), pictures = { n: all.length, bytes: all.reduce((a, m) => a + m.bytes, 0) };
-    return { data: { version: await version, url: process.env.CLOTHESHORSE_URL || null, pictures } };
+    return { data: { version: await version, url: process.env.DRESSER_URL || null, pictures } };
   });
 
 
@@ -70,7 +70,7 @@ export const system: Module = r => {
     try { return await temp(async dir => {
       if (+(req.headers['content-length'] ?? 0) + 16 * 2 ** 20 > await room()) throw full(); const file = join(dir, 'backup.zip'), f = await req.file({ limits: { fileSize: LIMITS.zip, files: 1 } }); if (!f) throw new Fail(400, 'no_file', 'Choose a backup first.');
       await pipeline(f.file, createWriteStream(file, { mode: 0o600 })).catch(e => { throw e?.code === 'ENOSPC' ? full() : e; }); if (f.file.truncated) throw new Fail(413, 'too_big', 'That file is larger than this server accepts. Nothing was changed.');
-      const data = await restoreZip(r, file); app.server.emit('clotheshorse:settings', store.settings()); log.info({ items: data.items, pictures: data.pictures }, 'restored'); return { ok: true, rev: store.rev(), data };
+      const data = await restoreZip(r, file); app.server.emit('dresser:settings', store.settings()); log.info({ items: data.items, pictures: data.pictures }, 'restored'); return { ok: true, rev: store.rev(), data };
     }); } finally { busy = false; }
   });
   void sweep(); void rm(join(files.root, 'restore-tmp'), { recursive: true, force: true }); // left over from a restart half way, now and in earlier versions

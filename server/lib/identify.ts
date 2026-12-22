@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import type { Draft, GarmentType, Item, Pattern, Texture } from '../../shared/types.ts';
 import { NOT_KEPT, TYPES, cap } from '../../shared/logic.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Fail } from '../store.ts';
 import { ask, hasAI } from './ai.ts';
 
@@ -26,7 +26,7 @@ const FIBRE = /\b(?:organic |pure |supima |lambs?)?(?:cotton|wool(?:len)?|merino
 const strong = (s?: string) => !!s && s !== 'photo' && s !== 'guess';
 
 /** Returns {} without a key. Facts that came from a label, a shop, an order or the person are kept as they are. Throws when it is worth trying again, and 'not_kept' for socks and underwear. */
-export async function identify(r: Clotheshorse, d: Draft): Promise<Partial<Draft>> {
+export async function identify(r: Dresser, d: Draft): Promise<Partial<Draft>> {
   const p = d.item.photos ?? {}, shots: [string, string | undefined][] = [['the front', p.front ?? p.cut ?? p.shop], ['a close-up of the fabric', p.texture], ['the back', p.back]], have = shots.filter((s): s is [string, string] => !!s[1] && !!r.media.row(s[1]));
   if (!hasAI() || !have.length) return {};
   let a: z.infer<typeof seen>;

@@ -1,7 +1,7 @@
 // Reading order emails, from Gmail with Google's permission (lib/gmail.ts) or from any other mailbox over IMAP. A mailbox is only ever opened read-only: nothing is marked, moved or deleted.
 import { createHash } from 'node:crypto';
 import { ImapFlow } from 'imapflow';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Retry } from '../jobs.ts';
 import { Fail } from '../store.ts';
 import { dayKey } from './calendar.ts';
@@ -20,7 +20,7 @@ const OUTLOOK = /@(?:outlook|hotmail|live|msn)\./i;
 
 function client(l: MailLogin) {
   const plain = privateOk() && /^(?:127\.|localhost$)/.test(l.host); // the test server speaks no TLS; everywhere else a password never travels in the open
-  const c = new ImapFlow({ host: l.host, port: l.port, secure: l.tls, ...(!l.tls && !plain && { doSTARTTLS: true }), auth: { user: l.user, pass: l.pass }, logger: false, disableAutoIdle: true, connectionTimeout: 15_000, greetingTimeout: 12_000, socketTimeout: 180_000, tls: { rejectUnauthorized: true, minVersion: 'TLSv1.2' }, clientInfo: { name: 'Clotheshorse' } });
+  const c = new ImapFlow({ host: l.host, port: l.port, secure: l.tls, ...(!l.tls && !plain && { doSTARTTLS: true }), auth: { user: l.user, pass: l.pass }, logger: false, disableAutoIdle: true, connectionTimeout: 15_000, greetingTimeout: 12_000, socketTimeout: 180_000, tls: { rejectUnauthorized: true, minVersion: 'TLSv1.2' }, clientInfo: { name: 'Dresser' } });
   c.on('error', () => {}); return c; // a dropped connection also rejects the command that was running
 }
 /** What went wrong, for the person. Never contains the password. */
@@ -39,13 +39,13 @@ export const testMail = (l: MailLogin) => connected(l, async c => { const b = aw
 /* ---------- reading ---------- */
 interface Cursor { validity: string; uid: number; since: number; shops: string[] }
 type Back = Record<string, { at: number; kind: 'return' | 'cancel'; lines: string[] }>;
-const DAY = 864e5, FIRST = 18, hash = (s: string) => createHash('sha256').update(s).digest('base64url').slice(0, 24), saw = (r: Clotheshorse, k: string) => r.store.known(k);
+const DAY = 864e5, FIRST = 18, hash = (s: string) => createHash('sha256').update(s).digest('base64url').slice(0, 24), saw = (r: Dresser, k: string) => r.store.known(k);
 /** Fields of imapflow's search. `or` takes a list of alternatives. */
 const from = (shops: string[]) => shops.length > 1 ? { or: shops.map(s => ({ from: s })) } : { from: shops[0] };
 const say = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 
 /** Marks what went back: drafts get a note, things already in the wardrobe get a notice, and orders read later skip those lines. */
-export async function sentBack(r: Clotheshorse, o: Order) {
+export async function sentBack(r: Dresser, o: Order) {
   const word = o.kind === 'cancel' ? 'Cancelled' : 'Returned', note = `${word} at ${o.shop} on ${say(o.at)}.`, mine = o.id ? r.store.all('draft').filter(d => d.orderId === o.id) : [];
   if (o.id) { const all = r.store.kv<Back>('mail:back') ?? {}, was = all[o.id]?.lines ?? []; r.store.setKv('mail:back', Object.fromEntries([...Object.entries(all).filter(([k]) => k !== o.id).slice(-400), [o.id, { at: o.at, kind: o.kind, lines: [...new Set([...was, ...o.lines.map(lineKey)])] }]])); }
   const add = (i: string, n: string) => patch(r, i, d => d.notes?.includes(n) ? {} : { notes: [n, ...d.notes ?? []] });
@@ -60,7 +60,7 @@ export interface Scan { read: number; added: number; back: number; shops: string
 interface Found { kind: string; at: number; key: string; read: () => Promise<Buffer | null> }
 type Ask = { months?: number; shops: string[] };
 /** Every kind of mailbox lists what is new, hands over single messages, and keeps in mind how far it got. */
-async function fromGmail(r: Clotheshorse, o: Ask, each: (list: Found[]) => Promise<void>) {
+async function fromGmail(r: Dresser, o: Ask, each: (list: Found[]) => Promise<void>) {
   const was = r.store.kv<{ since: number; shops: string[] }>('mail:gmail'), now = Date.now(), first = now - (o.months ?? FIRST) * 30.5 * DAY, key = (i: string) => 'mail:g:' + hash(i), skip = (i: string) => saw(r, key(i)), got = new Map<string, Awaited<ReturnType<typeof gmailList>>[number]>();
   // new ones since the last time, with two days to spare; for shops that were added since, everything
   const look = async (shops: string[], since: number) => { for (let i = 0; i < shops.length; i += 20) for (const m of await gmailList(r, shops.slice(i, i + 20), since, skip)) got.set(m.id, m); };
@@ -68,7 +68,7 @@ async function fromGmail(r: Clotheshorse, o: Ask, each: (list: Found[]) => Promi
   await each([...got.values()].map(m => ({ kind: kindOf(m.subject), at: m.at, key: key(m.id), size: m.size, read: () => gmailRaw(r, m.id).catch(e => { if (e instanceof Fail && e.code === 'gone') return null; throw e; }) })).filter(m => m.kind !== 'other' && m.size < 15e6));
   r.store.setKv('mail:gmail', { since: now, shops: o.shops });
 }
-const fromImap = (r: Clotheshorse, l: MailLogin, o: Ask, each: (list: Found[]) => Promise<void>) => connected(l, async c => {
+const fromImap = (r: Dresser, l: MailLogin, o: Ask, each: (list: Found[]) => Promise<void>) => connected(l, async c => {
   const gmail = c.capabilities.has('X-GM-EXT-1'), folders = await c.list(), all = folders.find(f => f.specialUse === '\\All')?.path, paths = gmail && all ? [all] : ['INBOX', ...folders.filter(f => f.specialUse === '\\Archive').map(f => f.path)], jobs: Found[] = [], after: Record<string, Cursor> = {}, cursors = r.store.kv<Record<string, Cursor>>('mail:cursor') ?? {}, box = hash(l.user).slice(0, 8); let open = '';
   const read = (path: string, uid: number) => async () => { if (open !== path) { await c.mailboxOpen(path, { readOnly: true }); open = path; } const f = await c.fetchOne(String(uid), { uid: true, source: true }, { uid: true }); return f && f.source || null; };
   for (const path of paths) {
@@ -86,9 +86,9 @@ const fromImap = (r: Clotheshorse, l: MailLogin, o: Ask, each: (list: Found[]) =
   await each(jobs); r.store.setKv('mail:cursor', { ...cursors, ...after });
 });
 /** Whether there is anything to read. */
-export const hasMail = (r: Clotheshorse) => hasGmail(r) || r.secrets.has('mail');
+export const hasMail = (r: Dresser) => hasGmail(r) || r.secrets.has('mail');
 /** Reads new order emails, or everything of the last `months` when given. */
-export async function scanMail(r: Clotheshorse, o: { months?: number } = {}): Promise<Scan> {
+export async function scanMail(r: Dresser, o: { months?: number } = {}): Promise<Scan> {
   const l = r.secrets.json<MailLogin>('mail'), gmail = hasGmail(r), out: Scan = { read: 0, added: 0, back: 0, shops: [] }; if (!l && !gmail) throw new Fail(409, 'no_mail', 'Connect a mailbox in Settings first.');
   const shops = [...new Set(r.store.settings().mailShops.map(s => s.trim().toLowerCase().replace(/^@|["\\()]/g, '')).filter(s => s.length > 2))]; if (!shops.length) { mark(r, 'mail', 'on', 'No shops to look for. Add some in Settings.'); return out; }
   mark(r, 'mail', 'on', 'Looking for order emails'); let told = Date.now();
@@ -109,10 +109,10 @@ export async function scanMail(r: Clotheshorse, o: { months?: number } = {}): Pr
   return out;
 }
 /** Job mail.scan. */
-export async function runScan(r: Clotheshorse, o: { months?: number; quiet?: boolean } = {}) {
+export async function runScan(r: Dresser, o: { months?: number; quiet?: boolean } = {}) {
   try {
     const s = await scanMail(r, o); if (s.added) await notify(r, { key: `mail:${dayKey(Date.now())}`, kind: 'mail', title: `${s.added} ${s.added === 1 ? 'thing' : 'things'} from your order emails`, body: `From ${s.shops.join(', ')}. Have a look and add ${s.added === 1 ? 'it' : 'them'}.`, link: '#add' }, { push: !o.quiet });
   } catch (e) { const f = e as Fail; mark(r, 'mail', 'error', e instanceof Fail ? f.message : 'Something went wrong while reading the mailbox. It will be tried again.'); if (e instanceof Fail && ['mail_down', 'ai_down'].includes(f.code)) throw new Retry(f.message, 10 * 60_000); throw e instanceof Fail ? Object.assign(e, { final: true }) : e; }
 }
 /** Whether the schedule in Settings asks for a scan now. */
-export function mailDue(r: Clotheshorse, now = Date.now()) { const every = r.store.settings().mailEvery, gap = every === 'daily' ? DAY : every === 'weekly' ? 7 * DAY : Infinity; return hasMail(r) && now - (r.store.kv<number>('mail:last') ?? 0) >= gap - 36e5; }
+export function mailDue(r: Dresser, now = Date.now()) { const every = r.store.settings().mailEvery, gap = every === 'daily' ? DAY : every === 'weekly' ? 7 * DAY : Infinity; return hasMail(r) && now - (r.store.kv<number>('mail:last') ?? 0) >= gap - 36e5; }

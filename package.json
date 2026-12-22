@@ -1,5 +1,5 @@
 {
-  "name": "clotheshorse",
+  "name": "dresser",
   "version": "0.1.0",
   "private": true,
   "description": "Self-hosted wardrobe and laundry app: what you own, what is clean, what to wear today and how to wash it",
@@ -16,11 +16,11 @@
     "sqlite",
     "docker"
   ],
-  "homepage": "https://github.com/Wiz1991/clotheshorse#readme",
-  "bugs": "https://github.com/Wiz1991/clotheshorse/issues",
+  "homepage": "https://github.com/Wiz1991/dresser#readme",
+  "bugs": "https://github.com/Wiz1991/dresser/issues",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Wiz1991/clotheshorse.git"
+    "url": "git+https://github.com/Wiz1991/dresser.git"
   },
   "license": "AGPL-3.0-only",
   "type": "module",

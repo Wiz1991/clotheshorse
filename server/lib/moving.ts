@@ -9,7 +9,7 @@ import { OWNER } from './user.ts';
 type Log = { info: (o: object, m: string) => void; error: (o: object, m: string) => void };
 const HOUR = 36e5, gone = (e: any) => { if (e?.code === 'ENOENT') return null; throw e; };
 /** Whether a database copy is one of ours. Anything else in that folder was put there by hand and stays. */
-export const isCopy = (name: string) => /^(clotheshorse|before-restore)-[\w-]+\.db$/.test(name);
+export const isCopy = (name: string) => /^(dresser|before-restore)-[\w-]+\.db$/.test(name);
 export class Moving implements Files {
   to: S3 | Disk; root: string; /** how far it is, for Settings */ total = 0; done = 0; /** why it stands still */ error?: string;
   #left = new Map<string, Obj & { path: string }>(); #waste: string[] = []; #line = new Map<string, Promise<unknown>>(); #busy?: Promise<void>; #looked = 0; #stop = false; #timer?: NodeJS.Timeout;
@@ -39,7 +39,7 @@ export class Moving implements Files {
     const add = (o: Obj, key: string) => { const path = old.path(o.key); if (/^u\/[\w-]+\/sized\//.test(key)) waste.push(path); /* made again when somebody looks */ else found.push({ ...o, key, path }); };
     for (const o of await old.list('media/')) { const n = basename(o.key); if (o.key.startsWith('media/inbox/')) add(o, `${mine}files/inbox/${n}`); else if (o.key.startsWith('media/sized/')) add(o, `${mine}sized/${n}`); else if (/^m[\w-]{6,40}\.(jpg|png|webp)$/.test(n)) add(o, `${mine}media/${n}`); }
     for (const o of await old.list('machine/')) if (o.key === 'machine/manual.pdf') add(o, `${mine}files/manual.pdf`); else if (o.key === 'machine/manual.pdf.new') add(o, `${mine}files/manual-new.pdf`);
-    if (this.to.kind === 'bucket') { for (const dir of ['u/', 'removed/']) for (const o of await old.list(dir)) if (basename(o.key) !== 'secret.key') add(o, o.key); for (const o of await old.list('backups/')) if (isCopy(o.key.slice(8))) add(o, o.key); const was = await old.head('clotheshorse-before-users.db'); if (was) add(was, 'backups/before-users.db'); /* set aside by db.ts */ }
+    if (this.to.kind === 'bucket') { for (const dir of ['u/', 'removed/']) for (const o of await old.list(dir)) if (basename(o.key) !== 'secret.key') add(o, o.key); for (const o of await old.list('backups/')) if (isCopy(o.key.slice(8))) add(o, o.key); const was = await old.head('dresser-before-users.db'); if (was) add(was, 'backups/before-users.db'); /* set aside by db.ts */ }
     for (const f of found) this.#left.set(f.key, f); this.#waste = waste; this.total = found.length; this.done = 0; return this;
   }
   async #move(key: string) {

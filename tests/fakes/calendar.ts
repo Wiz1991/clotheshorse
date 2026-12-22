@@ -3,7 +3,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 const DAY = 864e5, utc = (t: number) => new Date(t).toISOString().replace(/[-:]|\.\d+/g, ''), at = (days: number, h: number) => new Date(Date.now() + days * DAY).setUTCHours(h, 0, 0, 0);
-export const ics = () => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Clotheshorse//Test//EN',
+export const ics = () => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dresser//Test//EN',
   'BEGIN:VEVENT', 'UID:dinner@test', `DTSTAMP:${utc(Date.now())}`, `DTSTART:${utc(at(2, 19))}`, `DTEND:${utc(at(2, 21))}`, 'SUMMARY:Dinner at Kiln', 'LOCATION:Soho\\, London', 'END:VEVENT',
   'BEGIN:VEVENT', 'UID:standup@test', `DTSTAMP:${utc(Date.now())}`, `DTSTART:${utc(at(-7, 9))}`, `DTEND:${utc(at(-7, 10))}`, 'RRULE:FREQ=WEEKLY;COUNT=5', 'SUMMARY:Client meeting', 'END:VEVENT',
   'BEGIN:VEVENT', 'UID:off@test', `DTSTAMP:${utc(Date.now())}`, `DTSTART:${utc(at(4, 18))}`, 'STATUS:CANCELLED', 'SUMMARY:Cancelled drinks', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');

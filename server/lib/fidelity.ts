@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { GarmentType, Item } from '../../shared/types.ts';
 import { boundsOf } from '../../shared/pose.ts';
 export { boundsOf };
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 
 export interface Check { name: string; ok: boolean; note?: string }
 export interface Verdict { score: number; checks: Check[] }
@@ -178,13 +178,13 @@ export function alike(a: string, b: string) { a = a.toLowerCase(); b = b.toLower
 /* ---------- a second pair of eyes ---------- */
 const Parts = z.object({ parts: z.array(z.string().max(80)).max(16) });
 /** What can be seen on the real garment, counted, for the instructions and for the comparison. Empty without a model. */
-export async function partsOf(r: Clotheshorse, images: Buffer[]): Promise<string[]> {
+export async function partsOf(r: Dresser, images: Buffer[]): Promise<string[]> {
   const { ask, hasAI } = await import('./ai.ts'); if (!hasAI()) return [];
   try { return (await ask(r, { what: 'judge', images, schema: Parts, text: 'These pictures show one garment: first the whole front, then possibly a close-up of the cloth and the back. List every part a copy of the front must have, one short phrase each, with counts and places: collar or neckline, closure, buttons, pockets, cuffs, hem, seams that show, stripes, logo, print, visible words. Only what can be seen on the front. Example: "7 white buttons down the front".' })).parts.map(p => p.replace(/[^\p{L}\p{N} .,'"()°%/-]/gu, '').trim()).filter(Boolean); } catch { return []; }
 }
 const Judged = z.object({ parts: z.array(z.object({ part: z.string().max(60), same: z.boolean(), note: z.string().max(140).nullable() })).max(20), overall: z.enum(['same', 'close', 'different']) });
 /** A careful look by a model at both pictures. It can only lower the score, never lift it. */
-export async function judge(r: Clotheshorse, real: Buffer, made: Buffer, v: Verdict, parts: string[] = []): Promise<Verdict> {
+export async function judge(r: Dresser, real: Buffer, made: Buffer, v: Verdict, parts: string[] = []): Promise<Verdict> {
   const { ask, hasAI } = await import('./ai.ts'); if (!hasAI()) return v;
   try {
     const j = await ask(r, { what: 'judge', images: [real, made], schema: Judged, text: `Picture 1 is a real garment, cut out of a photo. Picture 2 is a computer-made picture that should show the very same garment. Compare them part by part: buttons (count), pockets, collar or neckline, cuffs, seams, closure, logo, print, visible words${parts.length ? `, and each of these, listed earlier from the real one: ${parts.join('; ')}` : ''}. Creases, light and how it is laid out may differ. For each part say whether it is the same; if not, say in at most 12 plain words what differs. overall: "same" if nobody would notice a difference, "close" for one small difference, "different" otherwise.` });

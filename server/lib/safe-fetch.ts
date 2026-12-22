@@ -14,8 +14,8 @@ for (const [a, n] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127
 open6.addSubnet('2000::', 3, 'ipv6'); for (const [a, n] of [['2001::', 23], ['2001:db8::', 32], ['2002::', 16], ['3fff::', 20]] as const) closed.addSubnet(a, n, 'ipv6');
 /** True for an address on the public internet. IPv4-mapped and NAT64 addresses fall outside 2000::/3, so they are refused. */
 export const isPublic = (ip: string) => { const v = isIP(ip.split('%')[0]); return v === 4 ? !closed.check(ip) : v === 6 ? !ip.includes('%') && open6.check(ip, 'ipv6') && !closed.check(ip, 'ipv6') : false; };
-/** For tests. CLOTHESHORSE_ALLOW_PRIVATE_FETCH=1 opens the home network too, =only opens nothing but this machine and the home network. */
-export const privateOk = () => /^(?:1|only)$/.test(process.env.CLOTHESHORSE_ALLOW_PRIVATE_FETCH ?? '');
+/** For tests. DRESSER_ALLOW_PRIVATE_FETCH=1 opens the home network too, =only opens nothing but this machine and the home network. */
+export const privateOk = () => /^(?:1|only)$/.test(process.env.DRESSER_ALLOW_PRIVATE_FETCH ?? '');
 
 /** Checks the form of an address and returns it without credentials or fragment. */
 export function webUrl(raw: string): URL {
@@ -24,7 +24,7 @@ export function webUrl(raw: string): URL {
   u.hash = ''; return u;
 }
 async function addresses(host: string) {
-  const bare = host.replace(/^\[|\]$/g, ''); if (process.env.CLOTHESHORSE_ALLOW_PRIVATE_FETCH === 'only' && bare !== 'localhost' && (!isIP(bare) || isPublic(bare))) throw new Fail(502, 'unreachable', `${bare} could not be found.`);
+  const bare = host.replace(/^\[|\]$/g, ''); if (process.env.DRESSER_ALLOW_PRIVATE_FETCH === 'only' && bare !== 'localhost' && (!isIP(bare) || isPublic(bare))) throw new Fail(502, 'unreachable', `${bare} could not be found.`);
   const no = () => new Fail(400, 'private_url', 'That address is on a private network, so it was not opened.');
   if (isIP(bare)) { if (!privateOk() && !isPublic(bare)) throw no(); return [{ address: bare, family: isIP(bare) }]; }
   if (!privateOk() && (/(^|\.)(localhost|local|internal|intranet|lan|home|corp|arpa)$/i.test(bare.replace(/\.$/, '')) || !bare.includes('.'))) throw no();
@@ -34,7 +34,7 @@ async function addresses(host: string) {
 }
 /** For a library that opens its own connection: the name is looked up and checked at the moment of connecting. */
 export const publicLookup = (host: string, o: any, cb: (e: any, a?: any, family?: number) => void) => { addresses(host).then(ok => typeof o === 'object' && o.all ? cb(null, ok) : cb(null, ok[0].address, ok[0].family), cb); };
-const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Clotheshorse/1.0';
+const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Dresser/1.0';
 type Opts = { max?: number; timeout?: number; accept?: string; headers?: Record<string, string> };
 
 export async function safeFetch(url: string, o: Opts = {}): Promise<Fetched> {

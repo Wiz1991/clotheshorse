@@ -1,5 +1,5 @@
-// Starts every stand-in for an outside service in this folder and prints the environment that points Clotheshorse at them, as one line of JSON.
-//   node tests/fakes/all.ts           (runs until its input closes or it is stopped; FAKES_HOST=host.docker.internal when Clotheshorse runs in a container)
+// Starts every stand-in for an outside service in this folder and prints the environment that points Dresser at them, as one line of JSON.
+//   node tests/fakes/all.ts           (runs until its input closes or it is stopped; FAKES_HOST=host.docker.internal when Dresser runs in a container)
 // A fake is a file that exports start…(), which returns { url, close } and may return env.
 import { readdirSync } from 'node:fs';
 import net from 'node:net';

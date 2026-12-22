@@ -4,7 +4,7 @@ import { OCC, OCCASIONS, answer, availFor, ctxOf, dressy, loadOf, shortName, slo
 import { find, namesUnkept } from '../../shared/find.ts';
 import { POINTS, type Deed, type Fits, type Order } from '../../shared/orders.ts';
 import { settingText, washes, type Wash } from '../../shared/washing.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Fail, id } from '../store.ts';
 import { dayOf } from './day.ts';
 import { state, type Turn } from './turn.ts';
@@ -48,9 +48,9 @@ function together(was: Item[], add: Item[]): string[] { const kinds = new Set(ad
 /** One good outfit with a piece for every style it can be worn in. */
 export function looksWith(s: State, i: Item, only?: string | null) { return (only ? [only as (typeof OCCASIONS)[number]] : stylesOf(i)).flatMap(o => { const x = answer(s.items, ctxOf(s, o), { n: 1, lock: { [slot(i)]: i }, avail: availFor(s, s.now) }), y = x.ready[0] ?? x.wash?.outfit; return y ? [{ style: o, ids: y.ids }] : []; }); }
 /** What a tap on the last picture leads to, as a part of the answer. */
-export function fulfil(r: Clotheshorse, deed: Deed, ids: string[]): ChatPart { if (deed.do === 'with') { const s = r.store.state('owner'), l = looksWith(s, s.items.find(i => i.id === ids[0])!, deed.style), k = id('l'); return { type: 'data-card', id: 'data-card' + k, data: { kind: 'looks', id: k, looks: l } }; } const c = carry(r, deed, ids); return { type: 'data-done', id: 'data-done' + c.id, data: { ...c, at: Date.now() } }; }
+export function fulfil(r: Dresser, deed: Deed, ids: string[]): ChatPart { if (deed.do === 'with') { const s = r.store.state('owner'), l = looksWith(s, s.items.find(i => i.id === ids[0])!, deed.style), k = id('l'); return { type: 'data-card', id: 'data-card' + k, data: { kind: 'looks', id: k, looks: l } }; } const c = carry(r, deed, ids); return { type: 'data-done', id: 'data-done' + c.id, data: { ...c, at: Date.now() } }; }
 /** The change itself. Every garment has been chosen by now. Uses the same steps as the buttons on the screens. */
-function carry(r: Clotheshorse, deed: Exclude<Deed, { do: 'with' }>, ids: string[]): Omit<ChatDone, 'at'> {
+function carry(r: Dresser, deed: Exclude<Deed, { do: 'with' }>, ids: string[]): Omit<ChatDone, 'at'> {
   const { store } = r, day = dayOf(store), text = nameOf(deed), items = ids.map(x => store.need('item', x)); let shown = ids, was: Item[] | undefined;
   const c = store.change(() => {
     if (deed.do === 'wear') {

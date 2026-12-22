@@ -1,22 +1,22 @@
 // Speaking: who turns it into words, what is sent, that nothing of it stays, and when the microphone stops by itself.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, test } from 'vitest';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import { forgetTerms, voice as choose } from '../../server/lib/models.ts';
 import { soundKind } from '../../server/lib/voice.ts';
 import { Ear } from '../../web/src/ui/chat/voice.ts';
 import { startFakeAI, type FakeAI } from '../fakes/ai.ts';
 import { signIn } from '../fakes/session.ts';
 
-let r: Clotheshorse, dir: string, cookie = '', ai: FakeAI, logged: string[] = []; const keep = { ...process.env };
+let r: Dresser, dir: string, cookie = '', ai: FakeAI, logged: string[] = []; const keep = { ...process.env };
 const WEBM = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.from('a voice that nobody else should hear '.repeat(40))]), MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypM4A isomiso2 '), Buffer.alloc(900, 7)]);
-const send = async (sound: Buffer, type = 'audio/webm', name = 'speech.webm') => { const b = 'xxx', x = await r.app.inject({ method: 'POST', url: '/api/voice', headers: { 'x-clotheshorse': '1', cookie, 'content-type': `multipart/form-data; boundary=${b}` }, payload: Buffer.concat([Buffer.from(`--${b}\r\ncontent-disposition: form-data; name="seconds"\r\n\r\n4\r\n--${b}\r\ncontent-disposition: form-data; name="sound"; filename="${name}"\r\ncontent-type: ${type}\r\n\r\n`), sound, Buffer.from(`\r\n--${b}--\r\n`)]) }); return { status: x.statusCode, body: x.json() }; };
+const send = async (sound: Buffer, type = 'audio/webm', name = 'speech.webm') => { const b = 'xxx', x = await r.app.inject({ method: 'POST', url: '/api/voice', headers: { 'x-dresser': '1', cookie, 'content-type': `multipart/form-data; boundary=${b}` }, payload: Buffer.concat([Buffer.from(`--${b}\r\ncontent-disposition: form-data; name="seconds"\r\n\r\n4\r\n--${b}\r\ncontent-disposition: form-data; name="sound"; filename="${name}"\r\ncontent-type: ${type}\r\n\r\n`), sound, Buffer.from(`\r\n--${b}--\r\n`)]) }); return { status: x.statusCode, body: x.json() }; };
 const files = (d: string): string[] => readdirSync(d).flatMap(f => statSync(join(d, f)).isDirectory() ? files(join(d, f)) : [join(d, f)]);
 beforeAll(async () => { ai = await startFakeAI(); }); afterAll(() => ai.close());
 beforeEach(async () => {
-  for (const k of ['VOICE_PROVIDER', 'VOICE_MODEL', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENROUTER_API_KEY', 'AI_PROVIDER', 'AI_BASE_URL', 'AI_MODEL', 'CLOTHESHORSE_MONTHLY_BUDGET_USD']) delete process.env[k]; Object.assign(process.env, ai.env); ai.heard.length = 0; ai.odd.length = 0; ai.speech = '  I am wearing the Uniqlo\n sweatpants ';
-  dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); const { build } = await import('../../server/app.ts'), [{ core }, { voice }] = await Promise.all([import('../../server/routes/core.ts'), import('../../server/routes/voice.ts')]); r = await build({ dir, quiet: true, modules: [core, voice] }); logged = []; for (const k of ['info', 'warn', 'error'] as const) { const was = r.log[k].bind(r.log); (r.log as any)[k] = (...a: any[]) => { logged.push(JSON.stringify(a)); return (was as any)(...a); }; }
-  cookie = await signIn(r); await r.app.inject({ method: 'POST', url: '/api/sample', headers: { 'x-clotheshorse': '1', cookie } });
+  for (const k of ['VOICE_PROVIDER', 'VOICE_MODEL', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENROUTER_API_KEY', 'AI_PROVIDER', 'AI_BASE_URL', 'AI_MODEL', 'DRESSER_MONTHLY_BUDGET_USD']) delete process.env[k]; Object.assign(process.env, ai.env); ai.heard.length = 0; ai.odd.length = 0; ai.speech = '  I am wearing the Uniqlo\n sweatpants ';
+  dir = mkdtempSync(join(tmpdir(), 'dresser-')); const { build } = await import('../../server/app.ts'), [{ core }, { voice }] = await Promise.all([import('../../server/routes/core.ts'), import('../../server/routes/voice.ts')]); r = await build({ dir, quiet: true, modules: [core, voice] }); logged = []; for (const k of ['info', 'warn', 'error'] as const) { const was = r.log[k].bind(r.log); (r.log as any)[k] = (...a: any[]) => { logged.push(JSON.stringify(a)); return (was as any)(...a); }; }
+  cookie = await signIn(r); await r.app.inject({ method: 'POST', url: '/api/sample', headers: { 'x-dresser': '1', cookie } });
 });
 afterEach(async () => { await r.app.close(); rmSync(dir, { recursive: true, force: true }); process.env = { ...keep }; });
 const can = async () => (await r.app.inject({ url: '/api/state', headers: { cookie } })).json().can;
@@ -41,7 +41,7 @@ test('nothing of the recording stays, and neither it nor the words are logged', 
 test('a server of its own, and a model that takes a sentence as its hint', async () => { Object.assign(process.env, { VOICE_PROVIDER: 'other', VOICE_MODEL: 'whisper-large-v3', AI_BASE_URL: ai.home }); expect((await send(WEBM)).status).toBe(200); expect(ai.heard[0]).toMatchObject({ from: 'other', model: 'whisper-large-v3' }); expect(ai.heard[0].hints).toContain('Somebody talks about their clothes'); expect(r.store.spent(0)).toBe(0); });
 test('without a service, at the limit, with rubbish, and when it is away', async () => {
   expect((await can()).hear).toBe(false); expect((await send(WEBM)).body).toEqual({ error: 'Not set up on this server.', code: 'no_ai' }); process.env.ANTHROPIC_API_KEY = 'fake'; expect((await can()).hear, 'this one cannot hear').toBe(false); process.env.OPENAI_API_KEY = 'fake'; expect((await send(Buffer.from('<html>not a sound at all</html>'))).body.code).toBe('sound'); expect(ai.heard).toEqual([]);
-  process.env.CLOTHESHORSE_MONTHLY_BUDGET_USD = '0'; expect((await send(WEBM)).body.code).toBe('budget'); delete process.env.CLOTHESHORSE_MONTHLY_BUDGET_USD; ai.odd.push({ status: 500 }, { status: 500 }); expect((await send(WEBM)).body).toEqual({ error: 'Speaking does not work right now. Type it instead.', code: 'ai_down' }); ai.speech = ''; expect((await send(WEBM)).body).toEqual({ data: { text: '' } });
+  process.env.DRESSER_MONTHLY_BUDGET_USD = '0'; expect((await send(WEBM)).body.code).toBe('budget'); delete process.env.DRESSER_MONTHLY_BUDGET_USD; ai.odd.push({ status: 500 }, { status: 500 }); expect((await send(WEBM)).body).toEqual({ error: 'Speaking does not work right now. Type it instead.', code: 'ai_down' }); ai.speech = ''; expect((await send(WEBM)).body).toEqual({ data: { text: '' } });
 });
 it('takes what is set up, and says what is wrong with it', () => { expect(choose().model).toBeUndefined(); process.env.GEMINI_API_KEY = 'x'; process.env.OPENAI_API_KEY = 'x'; expect(choose().from).toBe('openai'); process.env.AI_PROVIDER = 'google'; expect(choose().from).toBe('gemini'); process.env.VOICE_PROVIDER = 'off'; expect(choose()).toEqual({ perMinute: 0 }); process.env.VOICE_PROVIDER = 'fal'; expect(choose().bad).toMatch(/cannot do this/); process.env.VOICE_PROVIDER = 'other'; expect(choose().bad).toMatch(/AI_BASE_URL is empty/); });
 it('knows a recording by how it begins', () => { expect(soundKind(WEBM)).toBe('audio/webm'); expect(soundKind(MP4)).toBe('audio/mp4'); expect(soundKind(Buffer.from('OggS and more and more'))).toBe('audio/ogg'); expect(soundKind(Buffer.from('%PDF-1.7 something else'))).toBeNull(); });

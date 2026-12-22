@@ -139,7 +139,7 @@ export const core: Module = r => {
     if (moved && had.budget !== undefined && b.budget === undefined) { await refreshRates(r).catch(() => {}); const v = convert(had.budget, had.currency, b.currency!, store.kv<Rates>('rates')); b.budget = v === null ? null : Math.max(1, Math.round(v)); }
     return store.change(() => { const s = store.settings(), n: any = { ...b };
     if (moved) for (const i of store.all('item')) if (i.price !== undefined && !i.currency) store.put('item', { ...i, currency: had.currency }); // a price without a name for its money was in the old one
-    if (b.body) n.body = b.body; if (b.look) n.look = Object.fromEntries(Object.entries({ ...s.look, ...b.look }).filter(([, v]) => v !== null && v !== undefined)); for (const k of Object.keys(n)) if (n[k] === null) n[k] = undefined; store.setSettings(n); app.server.emit('clotheshorse:settings', b); }, 'Saved');
+    if (b.body) n.body = b.body; if (b.look) n.look = Object.fromEntries(Object.entries({ ...s.look, ...b.look }).filter(([, v]) => v !== null && v !== undefined)); for (const k of Object.keys(n)) if (n[k] === null) n[k] = undefined; store.setSettings(n); app.server.emit('dresser:settings', b); }, 'Saved');
   });
   /** Measurements without those of the sample wardrobe, and without garments that are gone. */
   const ownBody = ({ refs, ...b }: Settings['body'], left: Set<string>): Settings['body'] => { const { refs: _r, ...given } = sample().settings.body!, kept = Object.fromEntries(Object.entries(refs ?? {}).filter(([, x]) => left.has(x))), mine = JSON.stringify(Object.entries(b).sort()) !== JSON.stringify(Object.entries(given).sort()); return { ...(mine && b), ...(Object.keys(kept).length && { refs: kept }) }; };

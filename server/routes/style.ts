@@ -22,7 +22,7 @@ export const style: Module = r => {
   });
   app.post('/api/style/advice', { config: { rateLimit: { max: 6, timeWindow: '10 minutes' } } }, async req => {
     const b = z.object({ photos: z.boolean().optional() }).parse(req.body ?? {}); if (!hasAI()) throw new Fail(409, 'no_ai', KEY); needBudget(r);
-    if (jobs.open('style.advice').length) throw new Fail(409, 'busy', 'Clotheshorse is already on it.');
+    if (jobs.open('style.advice').length) throw new Fail(409, 'busy', 'Dresser is already on it.');
     jobs.add('style.advice', { photos: !!b.photos }, { key: 'style.advice' }); return { ok: true as const, rev: store.rev() };
   });
   app.delete('/api/style/advice', async () => store.change(() => { store.setKv('advice', null); }, 'Advice deleted'));

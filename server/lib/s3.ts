@@ -1,4 +1,4 @@
-// A bucket at any service that speaks S3: Cloudflare R2, AWS, MinIO, Backblaze. Only the calls Clotheshorse needs, signed here (AWS Signature 4) and sent with fetch.
+// A bucket at any service that speaks S3: Cloudflare R2, AWS, MinIO, Backblaze. Only the calls Dresser needs, signed here (AWS Signature 4) and sent with fetch.
 // The official client does the same with 26 packages and 19 MB. What this one leaves out is uploads in parts, so one file can have 5 GB at most.
 import { createHash, createHmac } from 'node:crypto';
 import { createReadStream, openAsBlob } from 'node:fs';

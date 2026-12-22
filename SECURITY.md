@@ -1,10 +1,10 @@
 # Security
 
-Clotheshorse holds photos of people, what they own and where they are going. If you find a way to get at any of that, please say so in private first.
+Dresser holds photos of people, what they own and where they are going. If you find a way to get at any of that, please say so in private first.
 
 ## Reporting a problem
 
-Open the [Security tab](https://github.com/Wiz1991/clotheshorse/security) of this repository and press **Report a vulnerability**, or go [straight to the form](https://github.com/Wiz1991/clotheshorse/security/advisories/new). Only the maintainers can read it.
+Open the [Security tab](https://github.com/Wiz1991/dresser/security) of this repository and press **Report a vulnerability**, or go [straight to the form](https://github.com/Wiz1991/dresser/security/advisories/new). Only the maintainers can read it.
 
 Please do not open an issue or a pull request about it before there is a fix.
 
@@ -19,7 +19,7 @@ Test only on a server of your own.
 
 ## Which versions are looked after
 
-The newest release. Clotheshorse is at 0.x, so fixes come in a new release and not for older ones.
+The newest release. Dresser is at 0.x, so fixes come in a new release and not for older ones.
 
 ## What the app protects
 
@@ -35,9 +35,9 @@ The newest release. Clotheshorse is at 0.x, so fixes come in a new release and n
 ## What you have to do as the operator
 
 - Put [HTTPS](docs/DEPLOY.md#why-https) in front. Without it sign-ins travel in the open.
-- On a server the internet can reach, set `CLOTHESHORSE_BIND=127.0.0.1` before the first start. Docker opens its ports past a firewall such as ufw.
+- On a server the internet can reach, set `DRESSER_BIND=127.0.0.1` before the first start. Docker opens its ports past a firewall such as ufw.
 - Set `TRUST_PROXY` only when a proxy is really in front.
-- Keep `.env` to yourself. It holds your keys. Set `CLOTHESHORSE_SECRET` and keep a copy of it somewhere else.
+- Keep `.env` to yourself. It holds your keys. Set `DRESSER_SECRET` and keep a copy of it somewhere else.
 - Keep the bucket private, and give its key access to that one bucket only.
 - Install updates, and make [backups](docs/DEPLOY.md#backups). Whoever has a copy of the data volume has all of it.
 

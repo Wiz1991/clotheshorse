@@ -17,13 +17,13 @@ export const auth: Module = async r => {
   app.addHook('onRequest', async req => {
     // Judged by the route that will answer, never by the address as typed: "/%61pi/state" reaches the same route as "/api/state". Only the app's own files and addresses without a route are let through.
     const c = req.routeOptions.config, route = req.routeOptions.url; if ((!route || route === '/*') && !/^\/(api|media)\//.test(req.url)) return;
-    const s = /(?:^|;)\s*clotheshorse\.session_token=/.test(req.headers.cookie ?? '') ? await r.auth.api.getSession({ headers: headersOf(req) }) : null;
+    const s = /(?:^|;)\s*dresser\.session_token=/.test(req.headers.cookie ?? '') ? await r.auth.api.getSession({ headers: headersOf(req) }) : null;
     // the list is looked at with every request: somebody who was taken off it is out, whatever else is still valid
     if (s && people.allowed(s.user.email)) { req.me = s.user.id; req.role = 'owner'; } else { const w = people.tablet(req.raw); if (w) { req.me = w.userId; req.role = 'tablet'; req.wall = w.hash; } }
-    if (!['GET', 'HEAD'].includes(req.method) && req.headers['x-clotheshorse'] !== '1') throw new Fail(403, 'bad_origin', 'That request did not come from this app.');
+    if (!['GET', 'HEAD'].includes(req.method) && req.headers['x-dresser'] !== '1') throw new Fail(403, 'bad_origin', 'That request did not come from this app.');
     if (c.open) return; if (!req.me) throw new Fail(401, 'signed_out', 'Please sign in.'); if (req.role === 'tablet' && !c.tablet) throw new Fail(403, 'owner_only', 'Do that on your phone or laptop.');
     // a page that was opened by somebody else must not write here. It can only be refused by this, never let in
-    const page = req.headers['x-clotheshorse-who']; if (page && page !== req.me && !['GET', 'HEAD'].includes(req.method)) throw new Fail(409, 'other_person', 'Somebody else is signed in here now.');
+    const page = req.headers['x-dresser-who']; if (page && page !== req.me && !['GET', 'HEAD'].includes(req.method)) throw new Fail(409, 'other_person', 'Somebody else is signed in here now.');
   });
   // from here on everything runs for that user. Reading a body leaves the context, so it is entered again after it
   for (const hook of ['onRequest', 'preValidation', 'preHandler'] as const) app.addHook(hook as 'onRequest', (req, _reply, done) => { if (req.me) as(req.me, done); else done(); });

@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { mkdtemp, readdir, rm, stat, statfs } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-const NAME = 'clotheshorse-tmp-';
+const NAME = 'dresser-tmp-';
 export async function temp<T>(fn: (dir: string) => Promise<T>): Promise<T> { const d = await mkdtemp(join(tmpdir(), `${NAME}${process.pid}-`)); try { return await fn(d); } finally { await rm(d, { recursive: true, force: true }); } }
 /** Bytes that still fit in there. */
 export const room = async () => { const s = await statfs(tmpdir()); return s.bavail * s.bsize; };

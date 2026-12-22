@@ -1,5 +1,5 @@
 // Says where pictures and other files are kept, and tries it: writes a small file, reads it back, lists it, copies it and deletes it.
-//   docker compose exec clotheshorse node server/storage-check.ts
+//   docker compose exec dresser node server/storage-check.ts
 import { DATA } from './db.ts';
 import { openFiles } from './lib/moving.ts';
 import type { Away } from './lib/storage.ts';

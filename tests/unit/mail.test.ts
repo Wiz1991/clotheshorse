@@ -15,7 +15,7 @@ test('connecting checks the details, keeps the password secret, and says what is
   expect(JSON.stringify(seen.body) + JSON.stringify(await x.state()) + JSON.stringify(x.r.store.db.$client.prepare('select * from user_values').all())).not.toContain('app-password'); expect((await mailState())?.state).toBe('on');
   expect((await x.call('DELETE', '/api/mail')).status).toBe(200); expect(x.r.secrets.has('mail')).toBe(false); expect((await mailState())?.state).toBe('off');
 });
-test('a password never travels without encryption to another machine', async () => { const { testMail } = await import('../../server/lib/mail.ts'); process.env.CLOTHESHORSE_ALLOW_PRIVATE_FETCH = '0'; await expect(testMail(login())).rejects.toMatchObject({ code: 'mail_tls' }); expect(box.commands.filter(c => /LOGIN|AUTH/.test(c))).toHaveLength(0); });
+test('a password never travels without encryption to another machine', async () => { const { testMail } = await import('../../server/lib/mail.ts'); process.env.DRESSER_ALLOW_PRIVATE_FETCH = '0'; await expect(testMail(login())).rejects.toMatchObject({ code: 'mail_tls' }); expect(box.commands.filter(c => /LOGIN|AUTH/.test(c))).toHaveLength(0); });
 test('orders become drafts with picture, price and date; returns, adverts and repeats do not; nothing in the mailbox changes', async () => {
   await x.call('PUT', '/api/mail', login()); const d = await scan(), names = d.map(i => i.item.name).sort(); expect(d.every(i => i.state === 'ready' && i.from === 'mail')).toBe(true);
   expect(names).toEqual(['574 trainers', 'AIRism Cotton Oversized T-Shirt', 'AIRism Cotton Oversized T-Shirt', 'Leinenhemd Regular Fit', 'Merino Crew Neck Jumper', 'Oxford shirt', 'Pantalon droit en lin', 'Pull en laine mérinos', 'Slim Jeans']); // the Zara jeans went back

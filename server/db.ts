@@ -9,7 +9,7 @@ import * as schema from './schema.ts';
 export const DATA = process.env.DATA_DIR ?? join(import.meta.dirname, '..', 'data');
 export type Db = BetterSQLite3Database<typeof schema> & { $client: Database.Database };
 const settle = (d: Database.Database) => { d.pragma('journal_mode = WAL'); d.pragma('foreign_keys = ON'); d.pragma('busy_timeout = 4000'); return d; };
-export function openDb(file = join(DATA, 'clotheshorse.db')): Db {
+export function openDb(file = join(DATA, 'dresser.db')): Db {
   if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
   const db = drizzle(settle(new Database(file)), { schema }) as Db;
   // tables that others point at can only be rebuilt while nobody checks

@@ -4,7 +4,7 @@ import { simpleParser, type ParsedMail } from 'mailparser';
 import type { Draft, Item, ItemPhotos, PictureCall } from '../../shared/types.ts';
 import { NOT_KEPT, cap } from '../../shared/logic.ts';
 import { namesUnkept } from '../../shared/find.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Fail, id } from '../store.ts';
 import { apart } from './apart.ts';
 import { hasAI, hasSearch } from './ai.ts';
@@ -21,11 +21,11 @@ import { webUrl } from './safe-fetch.ts';
 import { readChart } from './sizechart.ts';
 import { isAway } from './storage.ts';
 
-export const newDraft = (r: Clotheshorse, d: Omit<Partial<Draft>, 'id' | 'created'> & Pick<Draft, 'from'>): Draft => { const x: Draft = { state: 'working', item: {}, unsure: [], ...d, id: id('d'), created: Date.now() }; r.store.change(() => r.store.put('draft', x)); return x; };
+export const newDraft = (r: Dresser, d: Omit<Partial<Draft>, 'id' | 'created'> & Pick<Draft, 'from'>): Draft => { const x: Draft = { state: 'working', item: {}, unsure: [], ...d, id: id('d'), created: Date.now() }; r.store.change(() => r.store.put('draft', x)); return x; };
 /** Changes a draft, or does nothing when the person has already thrown it away. */
-export function patch(r: Clotheshorse, i: string, p: Partial<Draft> | ((d: Draft) => Partial<Draft>)): Draft | null { const d = r.store.get('draft', i); if (!d) return null; const n = { ...d, ...(typeof p === 'function' ? p(d) : p) }; r.store.change(() => r.store.put('draft', n)); return n; }
+export function patch(r: Dresser, i: string, p: Partial<Draft> | ((d: Draft) => Partial<Draft>)): Draft | null { const d = r.store.get('draft', i); if (!d) return null; const n = { ...d, ...(typeof p === 'function' ? p(d) : p) }; r.store.change(() => r.store.put('draft', n)); return n; }
 const ready = { state: 'ready' as const, step: undefined, error: undefined }, final = (e: unknown) => e instanceof Fail && e.code !== 'ai_down';
-export const fail = (r: Clotheshorse, i: string, error: string) => patch(r, i, { state: 'failed', step: undefined, error });
+export const fail = (r: Dresser, i: string, error: string) => patch(r, i, { state: 'failed', step: undefined, error });
 const guessed = (p: Partial<Item>) => Object.fromEntries((['name', 'type', 'colour'] as const).filter(k => p[k]).map(k => [k, 'guess' as const]));
 
 /* ---------- links, codes, words ---------- */
@@ -38,7 +38,7 @@ function fromAddress(url: string): Partial<Item> {
   const u = new URL(url), s = shopOf(u.hostname), code = codeIn(url), slug = inPath(url).filter(x => typeOf(x)).sort((a, b) => b.length - a.length)[0], name = slug && slug.length < 90 ? cap(slug) : undefined, d = name ? describe(name) : {};
   return { ...d, ...(name && { name }), url, store: s.name, ...(s.own && { brand: s.name }), ...(code && { code }), src: { ...guessed({ ...d, name }), ...(s.own && { brand: 'shop' }), ...(code && { code: 'shop' }) } };
 }
-async function applyProduct(r: Clotheshorse, i: string, p: Product, html?: string) {
+async function applyProduct(r: Dresser, i: string, p: Product, html?: string) {
   const d = r.store.get('draft', i); if (!d) return; if (unkept(p.name) && !d.item.type) return void fail(r, i, NOT_KEPT); const { item, unsure } = toItem(p, d.item), chart = html && item.type && item.size ? await apart('chart', html, item.type, item.size, true).catch(() => null) : null;
   if (chart?.kind === 'garment' && !item.fit) { item.fit = chart.fit; item.src = { ...item.src, fit: 'shop' }; }
   patch(r, i, { item, unsure, candidates: undefined, step: 'Getting the picture', ...(p.sizes.length > 1 && { sizes: [...new Set(p.sizes.map(s => s.size))] }), notes: p.how === 'search' ? [`${p.shop} does not let this server in, so these facts come from a web search.`] : undefined });
@@ -47,7 +47,7 @@ async function applyProduct(r: Clotheshorse, i: string, p: Product, html?: strin
   if (got?.lift) takeOff(r, i, got, 'busy'); else if (shop) { patch(r, i, { step: 'Cutting out the picture' }); r.jobs.add('draft.cut', { draft: i, shop }); } else patch(r, i, ready);
 }
 /** Job draft.link: a product link, a code from a tag, words, or the text of a shop page. */
-export async function runLink(r: Clotheshorse, { id: i, text }: { id: string; text: string }): Promise<void> {
+export async function runLink(r: Dresser, { id: i, text }: { id: string; text: string }): Promise<void> {
   const d = r.store.get('draft', i); if (!d) return; const url = linkIn(text), long = text.length > 300 || text.trim().split('\n').length > 4; if (!url && !long && namesUnkept(text)) return void fail(r, i, NOT_KEPT);
   if (long) { // the page itself, copied by hand because the shop keeps servers out
     patch(r, i, { step: 'Reading the text' }); const known = url ?? d.item.url, { product, sure } = await productFromText(r, text, known); if (!product) return void fail(r, i, 'No product was found in that text. Copy the part of the page with the name, price and composition.');
@@ -68,32 +68,32 @@ export async function runLink(r: Clotheshorse, { id: i, text }: { id: string; te
   patch(r, i, { ...ready, candidates: found, unsure: ['name', 'type', 'colour', 'size'] });
 }
 /** Guesses made from the address give way to what the page says. */
-function clear(r: Clotheshorse, i: string, p: Product): Product { patch(r, i, d => { const src = { ...d.item.src }, item: Partial<Item> = { ...d.item }; for (const k of ['name', 'type', 'colour'] as const) if (src[k] === 'guess') { delete item[k]; delete src[k]; } if (!src.colour) delete item.hex; delete item.pattern; delete item.texture; return { item: { ...item, src } }; }); return p; }
+function clear(r: Dresser, i: string, p: Product): Product { patch(r, i, d => { const src = { ...d.item.src }, item: Partial<Item> = { ...d.item }; for (const k of ['name', 'type', 'colour'] as const) if (src[k] === 'guess') { delete item[k]; delete src[k]; } if (!src.colour) delete item.hex; delete item.pattern; delete item.texture; return { item: { ...item, src } }; }); return p; }
 
 /** The shop only shows it on somebody. The draft is ready with that picture; the garment by itself follows when it is made, now or once it is kept. */
-function takeOff(r: Clotheshorse, i: string, got: Shown, worn: 'busy' | 'later') {
+function takeOff(r: Dresser, i: string, got: Shown, worn: 'busy' | 'later') {
   const can = hasPictures(), { shop } = got.photos, { views, tint } = got.lift!, hex = tint && '#' + rgb(tint).map(c => c.toString(16).padStart(2, '0')).join('');
   patch(r, i, d => ({ ...ready, item: { ...d.item, photos: { ...d.item.photos, worn: can ? worn : 'done' }, ...(hex && { hex: shade(d.item.colour, { hex, name: '' }).hex }) } })); if (can && worn === 'busy') r.jobs.add('draft.lift', { shop, views, tint }, { key: 'lift:' + shop });
 }
 /** Whoever has this shop picture now: the draft, or the garment it has become. */
-const holder = (r: Clotheshorse, shop: string) => { const d = r.store.all('draft').find(d => d.item.photos?.shop === shop), i = d ? undefined : r.store.all('item').find(i => i.photos.shop === shop); return d ? { item: d.item, set: (p: Partial<ItemPhotos>, notes?: string[]) => void patch(r, d.id, x => ({ item: { ...x.item, photos: { ...x.item.photos, ...p } }, ...(notes && { notes: [...x.notes ?? [], ...notes] }) })) } : i ? { item: i as Partial<Item>, set: (p: Partial<ItemPhotos>) => void r.store.change(() => { const n = r.store.get('item', i.id); if (n) r.store.put('item', { ...n, photos: { ...n.photos, ...p }, updated: Date.now() }); }) } : null; };
+const holder = (r: Dresser, shop: string) => { const d = r.store.all('draft').find(d => d.item.photos?.shop === shop), i = d ? undefined : r.store.all('item').find(i => i.photos.shop === shop); return d ? { item: d.item, set: (p: Partial<ItemPhotos>, notes?: string[]) => void patch(r, d.id, x => ({ item: { ...x.item, photos: { ...x.item.photos, ...p } }, ...(notes && { notes: [...x.notes ?? [], ...notes] }) })) } : i ? { item: i as Partial<Item>, set: (p: Partial<ItemPhotos>) => void r.store.change(() => { const n = r.store.get('item', i.id); if (n) r.store.put('item', { ...n, photos: { ...n.photos, ...p }, updated: Date.now() }); }) } : null; };
 export interface LiftJob { shop: string; views?: string[]; tint?: [number, number, number] }
 /** Job draft.lift: a picture of only the garment, made from the shop's pictures of somebody wearing it. What was ordered is written down, so a restart does not pay twice. */
-export async function runLift(r: Clotheshorse, { shop, views, tint }: LiftJob, stopping: () => boolean): Promise<void> {
+export async function runLift(r: Dresser, { shop, views, tint }: LiftJob, stopping: () => boolean): Promise<void> {
   const h = holder(r, shop), key = 'lift:' + shop; if (!h) return void r.store.change(() => r.store.setKv(key, null)); const type = h.item.type; if (!type) return h.set({ worn: 'done' });
   const shots: Buffer[] = []; for (const m of [shop, ...views ?? h.item.photos?.more ?? []].slice(0, 4)) if (r.media.row(m)) shots.push(await r.media.read(m));
   const calls = () => r.store.kv<PictureCall[]>(key) ?? [], got = await lift(r, { ...h.item, type }, shots, { key: 'lift', tint, book: { calls, save: c => r.store.setKv(key, [...calls().filter(x => x.key !== c.key || x.state === 'failed' && x.at !== c.at), c]), alive: () => !!holder(r, shop), stopping } });
   const now = holder(r, shop); r.store.change(() => { r.store.setKv(key, null); now?.set({ worn: 'done', ...(got && { flat: got.media }) }, got ? undefined : [NOT_ALONE]); });
 }
 export const NOT_ALONE = 'No good picture of the clothing alone could be made, so this is the shop photo.';
-export const liftDead = (r: Clotheshorse, { shop }: LiftJob) => { r.store.setKv('lift:' + shop, null); holder(r, shop)?.set({ worn: 'done' }, [NOT_ALONE]); };
+export const liftDead = (r: Dresser, { shop }: LiftJob) => { r.store.setKv('lift:' + shop, null); holder(r, shop)?.set({ worn: 'done' }, [NOT_ALONE]); };
 /** Job draft.cut: the garment without its background. The draft may have become an item in the meantime. */
 /** Shop pictures often show a whole outfit, so the measured colour counts only when it fits the colour the shop or the person names. */
 export function shade(named: string | undefined, seen: { hex: string; name: string }): { hex: string; fits: boolean } {
   const h = named ? hexOf(named) : null; if (!h) return { hex: seen.hex, fits: true }; const d = deltaE(hexLab(h), hexLab(seen.hex)), word = named!.toLowerCase().split(/[^\p{L}]+/u).some(w => w.length > 2 && !/^(?:dark|light|pale|deep|and)$/.test(w) && seen.name.includes(w));
   return d < (word ? 26 : 14) ? { hex: seen.hex, fits: true } : { hex: h, fits: false };
 }
-export async function runCut(r: Clotheshorse, { draft, shop }: { draft: string; shop: string }) {
+export async function runCut(r: Dresser, { draft, shop }: { draft: string; shop: string }) {
   if (!r.media.row(shop)) return void patch(r, draft, ready); const { cut, colour } = await cutShop(r, shop), it = r.store.all('item').find(x => x.photos.shop === shop);
   const add = <T extends Partial<Item>>(x: T): T => { const known = !!x.colour && x.src?.colour !== 'guess', tone = colour && shade(known ? x.colour : undefined, colour); return { ...x, ...(cut && { photos: { ...x.photos, cut } }), ...(colour && tone && { hex: tone.hex, ...(!known && { colour: cap(colour.name), src: { ...x.src, colour: 'photo' as const } }), ...(tone.fits && colour.pattern && (!x.pattern || x.pattern === 'plain') && { pattern: colour.pattern }) }) }; };
   if (r.store.get('draft', draft)) patch(r, draft, d => ({ ...(d.state === 'working' ? ready : {}), item: add(d.item) })); else if (it && !it.photos.cut && cut) r.store.change(() => r.store.put('item', { ...add(it), updated: Date.now() }));
@@ -103,10 +103,10 @@ export async function runCut(r: Clotheshorse, { draft, shop }: { draft: string; 
 const flat = (s = '') => s.toLowerCase().replace(/[^\p{L}\d]/gu, '');
 export const lineKey = (l: Pick<Line, 'name' | 'size'>) => `${flat(l.name)}|${flat(l.size)}`;
 const sameThing = (a: Partial<Item>, l: Line, shop: string) => a.store === shop && (!!l.code && flat(a.code) === flat(l.code) && (!l.size || a.size === l.size) || flat(a.name) === flat(l.name) && (a.size ?? '') === (l.size ?? ''));
-export const matching = (r: Clotheshorse, l: Line, shop: string) => ({ drafts: r.store.all('draft').filter(d => sameThing(d.item, l, shop)), items: r.store.all('item').filter(i => sameThing(i, l, shop)) });
+export const matching = (r: Dresser, l: Line, shop: string) => ({ drafts: r.store.all('draft').filter(d => sameThing(d.item, l, shop)), items: r.store.all('item').filter(i => sameThing(i, l, shop)) });
 const MOST = 100; // pieces from one message or receipt: more is a mistake or a prank
 /** One draft for each piece bought, never the same piece twice. Returns the new ones. */
-export function addLines(r: Clotheshorse, o: Pick<Order, 'shop' | 'id' | 'at' | 'lines'>, how: { from: 'mail' | 'receipt'; skip?: (l: Line) => boolean; doubt?: boolean; pics?: Map<string, string> }): Draft[] {
+export function addLines(r: Dresser, o: Pick<Order, 'shop' | 'id' | 'at' | 'lines'>, how: { from: 'mail' | 'receipt'; skip?: (l: Line) => boolean; doubt?: boolean; pics?: Map<string, string> }): Draft[] {
   const { currency } = r.store.settings(), out: Draft[] = [], count = new Map<string, number>();
   for (const l of o.lines) for (let q = 0; q < l.qty; q++) {
     if (out.length >= MOST) return out;
@@ -128,7 +128,7 @@ const shut = new Map<string, number>(); // shops that turned this server away to
 export function sameGarment(item: Pick<Partial<Item>, 'name' | 'type'>, title: string): boolean {
   const t = typeOf(title), words = (s = ''): string[] => s.toLowerCase().match(/\p{L}{4,}/gu) ?? []; return !t || !item.type || t === item.type || words(title).some(w => words(item.name).includes(w));
 }
-export async function runShop(r: Clotheshorse, { id: i, image, url }: { id: string; image?: string; url?: string }) {
+export async function runShop(r: Dresser, { id: i, image, url }: { id: string; image?: string; url?: string }) {
   let taken: Shown | undefined;
   let d: Draft | null | undefined = r.store.get('draft', i); if (!d) return;
   if (!d.item.photos?.shop && image) { const shop = await shopPicture(r, [image], { min: 60 }); if (shop) d = patch(r, i, x => ({ item: { ...x.item, photos: { ...x.item.photos, shop } } })); if (!d) return; }
@@ -147,11 +147,11 @@ export async function runShop(r: Clotheshorse, { id: i, image, url }: { id: stri
 export const parseMail = (b: Buffer) => simpleParser(b, { skipImageLinks: true, skipTextToHtml: true });
 export const toMessage = (m: ParsedMail): Message => ({ from: m.from?.value[0]?.address ?? '', name: m.from?.value[0]?.name || undefined, subject: (m.subject ?? '').slice(0, 300), date: m.date && +m.date > 0 && +m.date < Date.now() + 864e5 ? +m.date : Date.now(), html: m.html ? m.html.slice(0, 3e6) : undefined, text: (m.text ?? '').slice(0, 200_000) });
 /** Pictures that travelled inside the message, saved for the lines that show them. */
-export async function inside(r: Clotheshorse, m: ParsedMail, lines: Line[]): Promise<Map<string, string>> { const out = new Map<string, string>(); for (const l of lines) { const c = /^cid:(.+)$/i.exec(l.image ?? '')?.[1], a = c && m.attachments.find(x => x.cid === c || x.contentId === `<${c}>`); if (a && a.contentType.startsWith('image/') && !out.has(l.image!)) try { out.set(l.image!, (await r.media.save(a.content, 'shop', { max: 2000 })).id); } catch (e) { if (isAway(e)) throw e; /* else it was not a picture after all */ } } return out; }
+export async function inside(r: Dresser, m: ParsedMail, lines: Line[]): Promise<Map<string, string>> { const out = new Map<string, string>(); for (const l of lines) { const c = /^cid:(.+)$/i.exec(l.image ?? '')?.[1], a = c && m.attachments.find(x => x.cid === c || x.contentId === `<${c}>`); if (a && a.contentType.startsWith('image/') && !out.has(l.image!)) try { out.set(l.image!, (await r.media.save(a.content, 'shop', { max: 2000 })).id); } catch (e) { if (isAway(e)) throw e; /* else it was not a picture after all */ } } return out; }
 /** The words in a PDF. Empty for a scan. */
 export const pdfText = (b: Buffer): Promise<string> => apart('pdf', new Uint8Array(b));
 /** An order from a message, looking into an attached PDF when the message itself lists nothing. */
-export async function orderIn(r: Clotheshorse, m: ParsedMail): Promise<Order> {
+export async function orderIn(r: Dresser, m: ParsedMail): Promise<Order> {
   const msg = toMessage(m), o = await understand(r, msg); if (o.kind !== 'order' || o.lines.length) return o;
   for (const a of m.attachments.filter(a => a.contentType === 'application/pdf' && a.size < 10e6).slice(0, 3)) { const t = await pdfText(a.content).catch(() => ''); const lines = t ? receiptLines(t, r.store.settings().currency, o.shop) : []; if (lines.length) return { ...o, lines, id: o.id ?? orderId(t) }; } return o;
 }
@@ -160,11 +160,11 @@ export function receiptLines(text: string, currency: string, shop = ''): Line[] 
 
 /** `path`: its name in the inbox. Earlier versions wrote a whole path there, so only the end of it counts. */
 export interface Upload { name: string; path: string; type: 'pdf' | 'mail' }
-const inbox = (r: Clotheshorse, f: Pick<Upload, 'path'>) => r.media.file('inbox/' + basename(f.path));
-export async function keep(r: Clotheshorse, b: Buffer, name: string, type: Upload['type']): Promise<Upload> { const f = { name, path: id('f') + (type === 'pdf' ? '.pdf' : '.eml'), type }; await r.media.files.put(inbox(r, f), b); return f; }
-export const forget = (r: Clotheshorse, files: Upload[] = []) => r.media.files.remove(files.map(f => inbox(r, f)));
+const inbox = (r: Dresser, f: Pick<Upload, 'path'>) => r.media.file('inbox/' + basename(f.path));
+export async function keep(r: Dresser, b: Buffer, name: string, type: Upload['type']): Promise<Upload> { const f = { name, path: id('f') + (type === 'pdf' ? '.pdf' : '.eml'), type }; await r.media.files.put(inbox(r, f), b); return f; }
+export const forget = (r: Dresser, files: Upload[] = []) => r.media.files.remove(files.map(f => inbox(r, f)));
 /** Job draft.receipt: pictures (parts of one receipt), a PDF, a saved email or text. The draft that stands for the receipt gives way to one draft per garment. */
-export async function runReceipt(r: Clotheshorse, { id: i, media = [], files = [], text }: { id: string; media?: string[]; files?: Upload[]; text?: string }) {
+export async function runReceipt(r: Dresser, { id: i, media = [], files = [], text }: { id: string; media?: string[]; files?: Upload[]; text?: string }) {
   if (!r.store.get('draft', i)) return void await forget(r, files); const { country, currency } = r.store.settings(), smart = hasAI(), made: Draft[] = []; let seen = false, why = '';
   const top = (t: string) => t.split('\n').slice(0, 5).map(l => shopNamed(cap(l.trim().toLowerCase().replace(/\s+(?:plc|ltd|limited|gmbh|retail)\b.*$/, '')))).find(Boolean)?.[0], shopIn = (t: string) => top(t) ?? shopNamed(t.slice(0, 600))?.[0] ?? shopNamed(t)?.[0] ?? '', words = async (t: string, doubt: boolean, pdf?: Buffer) => {
     let shop = shopIn(t); const rules = receiptLines(t, currency, shop), good = !doubt && rules.length > 0 && rules.every(l => typeOf(l.name) && l.price !== undefined && l.size); let lines = rules, at = dateIn(t), sure = good;
@@ -189,9 +189,9 @@ export async function runReceipt(r: Clotheshorse, { id: i, media = [], files = [
   fail(r, i, seen ? 'Everything on it is already here.' : why || 'No clothes were found on it. Try a sharper picture, or paste the text.');
 }
 /** Shop, receipt and cut-out pictures that no draft, garment, deal or undo step points to any more. */
-export async function tidyMedia(r: Clotheshorse, now = Date.now()) {
+export async function tidyMedia(r: Dresser, now = Date.now()) {
   const old = r.media.old(now - 864e5, ['shop', 'receipt', 'cut']); if (!old.length) return; const used = r.store.mentions([], now);
   for (const i of old) if (!used.includes(i)) await r.media.remove(i);
 }
 /** Uploads whose job was taken back. A job that still wants one gives up after a day. */
-export async function tidyInbox(r: Clotheshorse, now = Date.now()) { const late = (await r.media.files.list(r.media.file('inbox/'))).filter(o => o.at < now - 2 * 864e5).map(o => o.key); if (late.length) await r.media.files.remove(late); }
+export async function tidyInbox(r: Dresser, now = Date.now()) { const late = (await r.media.files.list(r.media.file('inbox/'))).filter(o => o.at < now - 2 * 864e5).map(o => o.key); if (late.length) await r.media.files.remove(late); }

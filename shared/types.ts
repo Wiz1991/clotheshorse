@@ -47,7 +47,7 @@ export interface Item {
 }
 
 /* ---------- the washing machine ---------- */
-/** What a programme is made for, in the words of Clotheshorse. 'hand': the manual says it is safe for things labelled hand wash. */
+/** What a programme is made for, in the words of Dresser. 'hand': the manual says it is safe for things labelled hand wash. */
 export type Fabric = 'cotton' | 'synthetic' | 'mixed' | 'delicate' | 'wool' | 'silk' | 'denim' | 'dark' | 'shirts' | 'sport' | 'outdoor' | 'down' | 'towels' | 'hand';
 export type Action = 'normal' | 'mild' | 'verymild';
 /** How dry a drying programme leaves things. time: it runs as long as one sets it. */

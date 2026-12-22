@@ -1,16 +1,16 @@
 // Faults that were found and fixed once: what was chosen, paid for or typed stays.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import type { Item, State } from '../../shared/types.ts';
 import { sample } from '../../shared/sample.ts';
 import { DAY, after, answer, loadOf, outfits, pieces, slot } from '../../shared/logic.ts';
 import { signIn } from '../fakes/session.ts';
-let r: Clotheshorse, dir: string, cookie = '';
-const call = async (method: any, url: string, body?: unknown) => { const x = await r.app.inject({ method, url, headers: { 'x-clotheshorse': '1', ...(cookie && { cookie }) }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.headers['content-type']?.toString().includes('json') ? x.json() : x.body, headers: x.headers }; };
+let r: Dresser, dir: string, cookie = '';
+const call = async (method: any, url: string, body?: unknown) => { const x = await r.app.inject({ method, url, headers: { 'x-dresser': '1', ...(cookie && { cookie }) }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.headers['content-type']?.toString().includes('json') ? x.json() : x.body, headers: x.headers }; };
 const state = async () => (await call('GET', '/api/state')).body as State, item = (id: string) => r.store.need('item', id);
 beforeEach(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); cookie = ''; const { build } = await import('../../server/app.ts'), { core } = await import('../../server/routes/core.ts');
+  dir = mkdtempSync(join(tmpdir(), 'dresser-')); cookie = ''; const { build } = await import('../../server/app.ts'), { core } = await import('../../server/routes/core.ts');
   r = await build({ db: ':memory:', dir, quiet: true, modules: [core] }); cookie = await signIn(r); await call('POST', '/api/sample'); r.store.setKv('day', null); // each test starts with nothing on
 });
 afterEach(async () => { await r.app.close(); rmSync(dir, { recursive: true, force: true }); });

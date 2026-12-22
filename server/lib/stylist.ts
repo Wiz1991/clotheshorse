@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Advice, Item, Look, Occasion } from '../../shared/types.ts';
 import { DAY, TYPES, kindOf, slot } from '../../shared/logic.ts';
 import { EYES, HAIRS, TONES, contrastOf, cutOf, depthOf, dressAge, judge, nearest, person, ruleName, shapeOf, toneOf } from '../../shared/stylist.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Fail } from '../store.ts';
 import { ask, quoted } from './ai.ts';
 
@@ -28,7 +28,7 @@ export async function coloursAt(buf: Buffer, at: Spots): Promise<Pick<Look, 'ski
 }
 const spot = z.object({ x: z.number(), y: z.number() }).nullable(), Found = z.object({ skin: spot, hair: spot, eye: spot, white: spot, bald: z.boolean().nullable() });
 /** Where to measure, found by a model. It points; the numbers come from the picture. */
-export async function findSpots(r: Clotheshorse, photo: Buffer): Promise<{ at: Spots; bald?: boolean }> {
+export async function findSpots(r: Dresser, photo: Buffer): Promise<{ at: Spots; bald?: boolean }> {
   const a = await ask(r, { what: 'style:spots', images: [photo], schema: Found, maxTokens: 2000, system: 'Point at places in a portrait so that software can measure colours there. x and y run from 0 to 1, from the left and from the top.',
     text: 'Give the middle of: an evenly lit patch of bare skin on the cheek or forehead without shine, shadow, beard or make-up; the hair on the head, away from highlights; the coloured ring of one open eye, beside the pupil; something plainly white in the same light, such as paper, a wall or a shirt, or null when nothing is. bald is true when there is no hair on the head.' });
   const p = (s: z.infer<typeof spot>): Spot | undefined => s && s.x >= 0 && s.x <= 1 && s.y >= 0 && s.y <= 1 ? [s.x, s.y] : undefined, skin = p(a.skin); if (!skin) throw new Fail(422, 'no_face', 'No face was found in this photo. Tap the places yourself.');
@@ -44,7 +44,7 @@ When they come across as young, keep it clean, current and well fitted: nothing 
 Write plainly to the person. Never guess at ethnicity, health or weight, never judge looks, and never flatter. sum is at most 60 words: what works on them, and why. why is at most 14 words, about this person and this piece, not general praise. hex is the exact colour of the cloth. dressiness runs from 1, the sofa, to 5, black tie. cut is null for shoes and accessories. Give up to six ideas, best first, or fewer.`;
 const words = (n?: number, a = '') => n ? `${a}${Math.round(n)} cm` : '';
 /** Everything about the person and the wardrobe that goes with the question: no name, no brands, no prices. */
-export function profileText(r: Clotheshorse): string {
+export function profileText(r: Dresser): string {
   const s = r.store.settings(), l = s.look, b = s.body, items = r.store.all('item').filter(i => i.status !== 'away'), p = person(items, s), shape = shapeOf(s), age = dressAge(p), tidy = (x: string, n = 60) => x.replace(/[^\p{L}\p{N} .,&'/-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n), out: string[] = [];
   out.push(`Department: ${s.dept === 'any' ? 'no preference' : s.dept === 'men' ? "men's" : "women's"}.`);
   const size = [words(b.height, 'height '), words(b.chest, 'chest '), words(b.waist, 'waist '), words(b.hip, 'hips '), words(b.shoulder, 'shoulders '), words(b.inseam, 'inside leg ')].filter(Boolean); if (size.length) out.push(`Measurements: ${size.join(', ')}.`); if (shape.build || shape.tall) out.push(`Build: ${[shape.tall, shape.build].filter(Boolean).join(', ')}.`);
@@ -59,7 +59,7 @@ export function profileText(r: Clotheshorse): string {
 }
 const FRESH = 14 * DAY, HEX = /^#[0-9a-f]{6}$/i;
 /** Ask for advice and keep it. The rules have the last word on every idea. `photos` only when the person asked for that. */
-export async function advise(r: Clotheshorse, o: { photos?: boolean } = {}): Promise<Advice> {
+export async function advise(r: Dresser, o: { photos?: boolean } = {}): Promise<Advice> {
   const { store } = r, items = store.all('item'), s = store.settings(), who = person(items, s), had = store.kv<Advice>('advice'), images: Buffer[] = [];
   if (o.photos) for (const k of ['face', 'front'] as const) { const p = store.all('bodyphoto').find(x => x.kind === k); if (p) images.push(await r.media.read(p.id)); }
   const a = await ask(r, { what: 'style', model: 'think', system: HOW, images, schema: Reply, maxTokens: 10_000, text: `${profileText(r)}${images.length ? '\n\nThe pictures show this person.' : had?.sum ? `\n\nWhat was seen in their photos before: ${quoted('before', had.sum)}` : ''}\n\nWhat suits this person, and what is worth buying?` });
@@ -70,4 +70,4 @@ export async function advise(r: Clotheshorse, o: { photos?: boolean } = {}): Pro
   const advice: Advice = { at: now, ideas, why, ...(a.sum.trim() && { sum: a.sum.trim().slice(0, 600) }) }; store.change(() => store.setKv('advice', advice)); return advice;
 }
 /** Before a search: ask again once the last answer is two weeks old. Without a profile the answer would be general, so then not. Never throws. */
-export async function freshAdvice(r: Clotheshorse): Promise<Advice | undefined> { const a = r.store.kv<Advice>('advice') ?? undefined; if (!a || Date.now() - a.at < FRESH) return a; try { return await advise(r); } catch { return a; } }
+export async function freshAdvice(r: Dresser): Promise<Advice | undefined> { const a = r.store.kv<Advice>('advice') ?? undefined; if (!a || Date.now() - a.at < FRESH) return a; try { return await advise(r); } catch { return a; } }

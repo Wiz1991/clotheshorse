@@ -1,8 +1,8 @@
 # Architecture
 
-For somebody who wants to change Clotheshorse. [CONTRIBUTING.md](../CONTRIBUTING.md) says how to set it up and run it, [UI.md](UI.md) how the screens look and read.
+For somebody who wants to change Dresser. [CONTRIBUTING.md](../CONTRIBUTING.md) says how to set it up and run it, [UI.md](UI.md) how the screens look and read.
 
-Clotheshorse is a self-hosted wardrobe for one person or a household, each with a wardrobe of their own, on a laptop, a phone and a tablet on the wall. One Node 24 process runs TypeScript directly, without a server build. Data is in one SQLite file, pictures are in a bucket or beside it. The web app is React 19, built by Vite and served by the same process. All of it ships as one Docker image.
+Dresser is a self-hosted wardrobe for one person or a household, each with a wardrobe of their own, on a laptop, a phone and a tablet on the wall. One Node 24 process runs TypeScript directly, without a server build. Data is in one SQLite file, pictures are in a bucket or beside it. The web app is React 19, built by Vite and served by the same process. All of it ships as one Docker image.
 
 **What it is meant to be like:** as little manual work as possible. Every fact is found by the app, and only doubtful ones are asked about. A day at home needs no tap at all. Without any AI service the app is still fully useful.
 
@@ -50,7 +50,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/store.ts`, `server/r
 - The server: who may sign in, Google, AI, storage, limits. Only in `.env`, never on a screen.
 - Settings (`#setup`): what belongs to the person or this device: name, theme, currency, connections, alerts, tablets, backup.
 - Sizes and measurements in Fit, the washing machine, dryer and wash days in Laundry, shops and budget in Shop.
-- What Google lets Clotheshorse read is in `lib/google.ts`: one account row per person, a scope per part. Connecting one more asks for all that are in use, so none is lost and none that was taken back returns.
+- What Google lets Dresser read is in `lib/google.ts`: one account row per person, a scope per part. Connecting one more asks for all that are in use, so none is lost and none that was taken back returns.
 - A rule about clothes: `shared/logic.ts`, `washing.ts` or `stylist.ts`, with a unit test.
 - A new kind of request: a file in `server/routes/`. It exports a `Module` with the same name as the file.
 - A new table or column: `server/schema.ts` and the type in `shared/types.ts`. See [The database](#the-database).
@@ -90,11 +90,11 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/store.ts`, `server/r
 - `me()` in `server/lib/user.ts` is the current user. It is set for each request from the cookie alone, for each job from its row, and for each turn of `jobs.every`. Without one, every read and write throws, so a forgotten context is an error and not a leak. `as(id, fn)` runs something for somebody; `OWNER` is the fixed id of the person in `OWNER_EMAIL`.
 - Never take a person from a header, an address or a body. Things kept in memory for a person go in an `Each<T>`, never in a variable of the module.
 - Only `OWNER_EMAIL` and `ALLOWED_EMAILS` may sign in; the app shows nothing about it. That is checked by Better Auth before an account or session is made, and again by `server/routes/auth.ts` with every request.
-- Tablets have a cookie and tables of their own (`clotheshorse_wall`, `walls`, `wall_users`) and show one person at a time.
+- Tablets have a cookie and tables of their own (`dresser_wall`, `walls`, `wall_users`) and show one person at a time.
 - Secrets: `r.secrets` holds the mail login, calendar, ntfy and push keys of each person, and nothing else.
-- Money: one limit for everybody (`CLOTHESHORSE_MONTHLY_BUDGET_USD`). `budget(r)`, `needBudget(r)`, `hold(r, usd)` and `afford(r, usd)`; every paid call ends in `store.spend(what, usd)`. People read "Not available until the 1st.", the amounts are only in the log.
-- `State.who` is the person a state belongs to, `State.me` who is signed in, `State.wall` whose walls a tablet can show. In the browser `lib/who.ts` clears everything of the person before when it changes. Anything new that is kept in the browser starts with `clotheshorse`, or it is not cleared; what belongs to the device goes in its `DEVICE` list.
-- Everything but reading needs the header `x-clotheshorse: 1`, which another site cannot send along. Changes from the web app also carry `x-clotheshorse-who`. It can only get a request refused (a page left open by somebody else), never let in.
+- Money: one limit for everybody (`DRESSER_MONTHLY_BUDGET_USD`). `budget(r)`, `needBudget(r)`, `hold(r, usd)` and `afford(r, usd)`; every paid call ends in `store.spend(what, usd)`. People read "Not available until the 1st.", the amounts are only in the log.
+- `State.who` is the person a state belongs to, `State.me` who is signed in, `State.wall` whose walls a tablet can show. In the browser `lib/who.ts` clears everything of the person before when it changes. Anything new that is kept in the browser starts with `dresser`, or it is not cleared; what belongs to the device goes in its `DEVICE` list.
+- Everything but reading needs the header `x-dresser: 1`, which another site cannot send along. Changes from the web app also carry `x-dresser-who`. It can only get a request refused (a page left open by somebody else), never let in.
 - `tests/unit/people.test.ts` calls every registered route with the ids of somebody else. A new route is included by itself; add its body to `inBody` when it takes ids. In other unit tests `pretend()` stands in for a signed-in owner.
 
 ### Styles
@@ -228,7 +228,7 @@ The variables somebody sets on a server are in [.env.example](../.env.example), 
 
 Besides those: `DATA_DIR` (the data folder, `data/` in the project if left out), `PORT` (8080), `HOST` (all addresses), `WEB_DIR` (the built web app, `dist/`), `MODELS_DIR` (the local models, `DATA_DIR/models`), `LOG_LEVEL`.
 
-For tests only: `ANTHROPIC_BASE_URL` `OPENAI_BASE_URL` `OPENROUTER_BASE_URL` `CLOTHESHORSE_FAKES=1` `FAL_BASE_URL` `GEMINI_BASE_URL` `FASHN_BASE_URL` `OPEN_METEO_BASE_URL` `GEOCODE_BASE_URL` `RATES_URL` `GMAIL_BASE_URL` `GCAL_BASE_URL` `GOOGLE_REVOKE_URL` `CLOTHESHORSE_ALLOW_PRIVATE_FETCH=1` `CLOTHESHORSE_READ_LIMIT`.
+For tests only: `ANTHROPIC_BASE_URL` `OPENAI_BASE_URL` `OPENROUTER_BASE_URL` `DRESSER_FAKES=1` `FAL_BASE_URL` `GEMINI_BASE_URL` `FASHN_BASE_URL` `OPEN_METEO_BASE_URL` `GEOCODE_BASE_URL` `RATES_URL` `GMAIL_BASE_URL` `GCAL_BASE_URL` `GOOGLE_REVOKE_URL` `DRESSER_ALLOW_PRIVATE_FETCH=1` `DRESSER_READ_LIMIT`.
 
 ### Decisions that stand
 

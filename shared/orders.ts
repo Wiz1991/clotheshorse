@@ -24,7 +24,7 @@ export function split(words: string): string[] {
 const FIT: [RegExp, Fits][] = [[/small|tight|short/i, 'small'], [/snug|slim|close/i, 'snug'], [/loose|baggy|wide/i, 'loose'], [/big|large|long|huge/i, 'big'], [/well|perfect|good|fine|great/i, 'good']], FITS = '(?:small|tight|short|snug|slim|loose|baggy|wide|big|large|long|huge)', SOME = '(?:(?:a bit|a little|a little bit|too|very|now|slightly|quite|rather|really|kind of|getting|more of a)\\s+)*';
 export function order(text: string): Order | null {
   let t = text.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim(); const link = LINK.exec(t)?.[0]; if (link) return { pieces: [], add: t.slice(0, 500) };
-  t = t.replace(/^(?:(?:hey|hi|hello|oh|ok|okay|so|well|um|uh|please|also|and|then|listen|clotheshorse)\b[\s,!.]*)+/i, '').replace(/[\s.!]+$/, ''); const m = (re: RegExp) => re.exec(t), of = (deed: Deed, words: string): Order => ({ deed, pieces: split(words) }), named = (r: RegExpExecArray | null) => r && names(r[1]) ? r : null;
+  t = t.replace(/^(?:(?:hey|hi|hello|oh|ok|okay|so|well|um|uh|please|also|and|then|listen|dresser)\b[\s,!.]*)+/i, '').replace(/[\s.!]+$/, ''); const m = (re: RegExp) => re.exec(t), of = (deed: Deed, words: string): Order => ({ deed, pieces: split(words) }), named = (r: RegExpExecArray | null) => r && names(r[1]) ? r : null;
   /* questions */
   if (/^what(?:'s| is| am i| do i have)\b.*\b(?:wearing|on|have on)\b/i.test(t) && !/weather/i.test(t)) return { pieces: [], ask: 'worn' };
   if (/\bweather\b|^(?:is it|will it) (?:going to )?(?:rain|cold|warm|snow)/i.test(t)) return { pieces: [], ask: 'weather' };

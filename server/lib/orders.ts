@@ -4,7 +4,7 @@ import { load, type CheerioAPI } from 'cheerio';
 import { z } from 'zod';
 import type { Item } from '../../shared/types.ts';
 import { TYPES } from '../../shared/logic.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Fail } from '../store.ts';
 import { apart } from './apart.ts';
 import { ask, hasAI, quoted } from './ai.ts';
@@ -137,7 +137,7 @@ export function forModel(m: Message): { text: string; pics: string[] } {
   return { text, pics };
 }
 /** Rules first, a model only for messages the rules could not read well. */
-export async function understand(r: Clotheshorse, m: Message): Promise<Order> {
+export async function understand(r: Dresser, m: Message): Promise<Order> {
   const o = await apart('order', m); if (o.kind === 'other' || !o.thin || !hasAI()) return o; const { text, pics } = await apart('letter', m);
   try {
     const a = await ask(r, { what: 'mail', system: `Read an email from a shop. ${HOW}`, text: `Subject: ${quoted('subject', m.subject)}\n${quoted('email', text)}`, schema: answer }), lines = believe(a, `${m.subject}\n${text}`, { name: o.shop, own: o.own }, pics), id = a.orderId && squash(text + m.subject).includes(squash(a.orderId)) ? a.orderId.toUpperCase() : o.id;
@@ -145,7 +145,7 @@ export async function understand(r: Clotheshorse, m: Message): Promise<Order> {
   } catch (e) { if (e instanceof Fail && e.code !== 'ai_down') return o; throw e; }
 }
 /** Asks a model about receipts: pictures, PDF pages or text. */
-export async function askReceipt(r: Clotheshorse, q: { images?: Buffer[]; pdfs?: Buffer[]; text?: string }): Promise<{ said: Said; lines: Line[]; at?: number }> {
+export async function askReceipt(r: Dresser, q: { images?: Buffer[]; pdfs?: Buffer[]; text?: string }): Promise<{ said: Said; lines: Line[]; at?: number }> {
   const said = await ask(r, { what: 'receipt', system: `Read a till receipt, invoice or order. Till names are often cut short: write name as printed when it cannot be made out, but expand obvious short forms ("OXF SHIRT" is "Oxford shirt"). ${HOW}`, text: q.text ? quoted('receipt', q.text.slice(0, 40_000)) : 'Read the receipt.', images: q.images, pdfs: q.pdfs, schema: answer }), s = said.shop ? shopNamed(said.shop) ?? [said.shop, '', false] as const : ['', '', false] as const, shop = { name: s[0], own: s[2] };
   const lines = q.text ? believe(said, q.text, shop) : said.lines.filter(l => l.wearable && !notClothes(l.name)).map(l => tidy({ name: l.name, qty: Math.max(1, Math.min(20, Math.round(l.quantity ?? 1))), ...(l.brand && { brand: l.brand }), ...(l.colour && { colour: tidyColour(l.colour) }), ...(l.size && { size: tidySize(l.size) }), ...(l.price && l.price > 0 && { price: l.price }), ...(l.currency && { currency: l.currency }), ...(l.code && { code: l.code }) }, shop)); return { said, lines, at: said.date ? dateIn(said.date) : undefined };
 }

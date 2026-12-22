@@ -3,7 +3,7 @@ import http from 'node:http'; import type { AddressInfo } from 'node:net'; impor
 import { isPublic, safeFetch } from '../../server/lib/safe-fetch.ts';
 let s: http.Server, url = '', seen: http.IncomingHttpHeaders[] = [];
 beforeEach(async () => {
-  process.env.CLOTHESHORSE_ALLOW_PRIVATE_FETCH = '1'; seen = [];
+  process.env.DRESSER_ALLOW_PRIVATE_FETCH = '1'; seen = [];
   s = http.createServer((q, a) => {
     seen.push(q.headers); const p = q.url!;
     if (p === '/zip') { a.writeHead(200, { 'content-type': 'text/html', 'content-encoding': 'gzip' }); return a.end(gzipSync('hello')); }
@@ -15,14 +15,14 @@ beforeEach(async () => {
     a.writeHead(p === '/gone' ? 404 : 200, { 'content-type': 'text/plain' }); a.end(q.headers.cookie ?? 'ok');
   }); await new Promise<void>(ok => s.listen(0, '127.0.0.1', ok)); url = `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
 });
-afterEach(() => { delete process.env.CLOTHESHORSE_ALLOW_PRIVATE_FETCH; s.closeAllConnections(); s.close(); });
+afterEach(() => { delete process.env.DRESSER_ALLOW_PRIVATE_FETCH; s.closeAllConnections(); s.close(); });
 
 test('only public addresses count as public', () => {
   for (const ip of ['127.0.0.1', '10.1.2.3', '172.20.0.1', '192.168.1.1', '169.254.169.254', '100.100.100.200', '0.0.0.0', '224.0.0.1', '255.255.255.255', '198.18.0.1', '::1', '::', 'fe80::1', 'fe80::1%en0', 'fc00::1', 'fd00:ec2::254', '::ffff:127.0.0.1', '::ffff:7f00:1', '64:ff9b::7f00:1', '2002:7f00:1::', '2001:0:1::', '2001:db8::1', 'ff02::1', 'nonsense']) expect(isPublic(ip), ip).toBe(false);
   for (const ip of ['1.1.1.1', '8.8.8.8', '172.32.0.1', '100.63.0.1', '2606:4700:4700::1111', '2a00:1450:4009::200e']) expect(isPublic(ip), ip).toBe(true);
 });
 test('addresses inside the network are refused however they are written', async () => {
-  delete process.env.CLOTHESHORSE_ALLOW_PRIVATE_FETCH;
+  delete process.env.DRESSER_ALLOW_PRIVATE_FETCH;
   for (const u of [url, 'http://localhost/', 'http://2130706433/', 'http://0x7f.1/', 'http://127.1/', 'http://[::1]/', 'http://[::ffff:127.0.0.1]/', 'http://169.254.169.254/latest/meta-data/', 'http://printer.local/', 'http://router/', 'http://metadata.google.internal/']) await expect(safeFetch(u), u).rejects.toMatchObject({ code: 'private_url' });
   for (const u of ['file:///etc/passwd', 'ftp://example.com/', 'javascript:alert(1)', 'nope']) await expect(safeFetch(u), u).rejects.toMatchObject({ code: 'bad_url' });
   expect(seen).toHaveLength(0);

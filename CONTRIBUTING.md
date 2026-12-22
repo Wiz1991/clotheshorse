@@ -2,9 +2,9 @@
 
 Bug reports, ideas, better words and code are all welcome. Be kind to each other: the [code of conduct](CODE_OF_CONDUCT.md) applies here.
 
-- **Something does not work:** open an [issue](https://github.com/Wiz1991/clotheshorse/issues). Say what you did, what you expected and what happened, and which version it was. Leave out names, addresses, keys and photos of yourself.
+- **Something does not work:** open an [issue](https://github.com/Wiz1991/dresser/issues). Say what you did, what you expected and what happened, and which version it was. Leave out names, addresses, keys and photos of yourself.
 - **A hole in the security:** not in an issue. [SECURITY.md](SECURITY.md) says where.
-- **A question:** ask in the [discussions](https://github.com/Wiz1991/clotheshorse/discussions).
+- **A question:** ask in the [discussions](https://github.com/Wiz1991/dresser/discussions).
 - **An idea or a larger change:** open an issue first, before you spend an evening on it.
 - **A real account or key:** reports on how Google sign-in, Gmail, a bucket or an AI service behave outside the tests are especially useful, because they have only been tested against stand-ins so far.
 
@@ -13,8 +13,8 @@ Bug reports, ideas, better words and code are all welcome. Be kind to each other
 You need Node 24 or newer. Docker is only needed for the tests in a browser.
 
 ```sh
-git clone https://github.com/Wiz1991/clotheshorse.git
-cd clotheshorse
+git clone https://github.com/Wiz1991/dresser.git
+cd dresser
 npm install
 npm run models       # background removal and label reading, a few hundred MB, once
 ```
@@ -43,7 +43,7 @@ OWNER_EMAIL=you@example.com node server/sign-in.ts
 
 Open the link once. It leads to port 8080, where there may be nothing to see. That is fine: you are signed in now, and the app is at `http://localhost:5173`. Settings, Data, **Sample wardrobe** gives you clothes to work with.
 
-The data is in `data/`, which git ignores. To start afresh, delete `data/clotheshorse.db` and the files beside it that begin the same way.
+The data is in `data/`, which git ignores. To start afresh, delete `data/dresser.db` and the files beside it that begin the same way.
 
 **You need no account and no key.** `node tests/fakes/all.ts` starts a stand-in for every outside service, AI included, and prints the variables that point the server at them. Put those in front of `npm run dev:server` to see the screens that only appear with a service.
 
@@ -83,4 +83,4 @@ For maintainers. Put the new version in `package.json` with `npm version <versio
 
 ## Licence
 
-Clotheshorse is under the [GNU Affero General Public License, version 3](LICENSE). What you contribute is published under the same licence.
+Dresser is under the [GNU Affero General Public License, version 3](LICENSE). What you contribute is published under the same licence.

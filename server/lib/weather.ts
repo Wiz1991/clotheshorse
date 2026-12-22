@@ -1,7 +1,7 @@
 // Weather from Open-Meteo: free, no key. Only rounded coordinates are sent, never who is asking.
 import type { Forecast, Sky, Trip } from '../../shared/types.ts';
 import { DAY, HOUR } from '../../shared/logic.ts';
-import type { Clotheshorse } from '../context.ts';
+import type { Dresser } from '../context.ts';
 import { Fail } from '../store.ts';
 import { mark } from './integrations.ts';
 
@@ -9,7 +9,7 @@ const base = (live: string) => (process.env.OPEN_METEO_BASE_URL || live).replace
 const near = (n: number) => +n.toFixed(2); // about a kilometre: plenty for weather, too coarse for an address
 const down = () => new Fail(502, 'weather_down', 'The weather service did not answer. The last forecast is still shown.');
 async function get(url: string): Promise<any> {
-  let r: Response; try { r = await fetch(url, { signal: AbortSignal.timeout(15_000), headers: { accept: 'application/json', 'user-agent': 'clotheshorse' } }); } catch { throw down(); }
+  let r: Response; try { r = await fetch(url, { signal: AbortSignal.timeout(15_000), headers: { accept: 'application/json', 'user-agent': 'dresser' } }); } catch { throw down(); }
   const j = await r.json().catch(() => null) as any; if (!r.ok || !j || j.error) throw down(); return j;
 }
 const nums = (a: unknown): (number | null)[] => Array.isArray(a) ? a.map(x => typeof x === 'number' && Number.isFinite(x) ? x : null) : [];
@@ -38,7 +38,7 @@ export async function fetchForecast(lat: number, lon: number, place: string, day
 }
 
 /** Fetch the forecast for home. Keeps the last good one when the service is down, but never the weather of another town. */
-export async function refreshWeather(r: Clotheshorse) {
+export async function refreshWeather(r: Dresser) {
   const { store } = r, p = store.settings().place, key = p ? `${near(p.lat)},${near(p.lon)}` : '';
   if (store.kv('forecast') && store.kv('forecast:for') !== key) store.change(() => { store.setKv('forecast', null); store.setKv('forecast:for', null); });
   if (!p) return mark(r, 'weather', 'off', 'Choose where you live in Settings.');
@@ -53,10 +53,10 @@ const told = new Map<string, TripWeather>(); // what was shown lately, by place 
 export interface TripWeather { temp: number; min: number; max: number; rain: boolean; kind: 'forecast' | 'usual' }
 const REACH = 16, YEARS = 5, WET = 1, SHARE = .25; // days ahead, years averaged, mm that make a day wet, share of wet days that asks for a raincoat
 /** What it will be like, or what it usually is like on those dates when the forecast does not reach that far. `temp` is how a day outside feels. */
-export async function tripWeather(r: Clotheshorse | null, lat: number, lon: number, from: number, days: number, now = Date.now()): Promise<TripWeather> {
+export async function tripWeather(r: Dresser | null, lat: number, lon: number, from: number, days: number, now = Date.now()): Promise<TripWeather> {
   const w = await look(r, lat, lon, from, days, now); told.set(keyOf(lat, lon, from, days), w); if (told.size > 200) told.delete(told.keys().next().value!); return w;
 }
-async function look(r: Clotheshorse | null, lat: number, lon: number, from: number, days: number, now = Date.now()): Promise<TripWeather> {
+async function look(r: Dresser | null, lat: number, lon: number, from: number, days: number, now = Date.now()): Promise<TripWeather> {
   const first = Math.max(from, now), ahead = Math.floor((new Date(first).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY), left = Math.max(1, days - Math.max(0, Math.floor((now - from) / DAY))), covered = Math.min(left, REACH - ahead);
   if (covered >= left / 2 && covered > 0) {
     const f = await fetchForecast(lat, lon, '', REACH, now), start = dateIn(first, f.tz), i = f.days.findIndex(d => d.date === start), span = i < 0 ? [] : f.days.slice(i, i + left);
@@ -79,12 +79,12 @@ async function look(r: Clotheshorse | null, lat: number, lon: number, from: numb
 }
 const keyOf = (lat: number, lon: number, from: number, days: number) => [near(lat), near(lon), new Date(from).toDateString(), days].join(), tripKey = (t: Trip) => keyOf(t.lat!, t.lon!, t.from, t.days);
 /** The trip form shows our numbers and sends them back with the trip. Those are still ours, so they keep following the forecast. */
-export function adopt(r: Clotheshorse) { for (const t of r.store.all('trip')) { if (t.lat === undefined || t.lon === undefined || t.weather?.key === tripKey(t) && !t.weather.set) continue; const w = told.get(tripKey(t)); if (w && t.temp === w.temp && !!t.rain === w.rain) r.store.change(() => r.store.put('trip', { ...t, rain: w.rain, weather: { ...w, key: tripKey(t), at: Date.now() } })); } }
+export function adopt(r: Dresser) { for (const t of r.store.all('trip')) { if (t.lat === undefined || t.lon === undefined || t.weather?.key === tripKey(t) && !t.weather.set) continue; const w = told.get(tripKey(t)); if (w && t.temp === w.temp && !!t.rain === w.rain) r.store.change(() => r.store.put('trip', { ...t, rain: w.rain, weather: { ...w, key: tripKey(t), at: Date.now() } })); } }
 /** Which of the two numbers the person typed. Anything that differs from what we last filled in is theirs, and stays theirs until they clear it. */
 const typed = (t: Trip) => ({ temp: t.temp !== undefined && (!!t.weather?.set?.temp || t.temp !== t.weather?.temp), rain: t.rain !== undefined && (!!t.weather?.set?.rain || t.rain !== t.weather?.rain) });
-const toFill = (r: Clotheshorse, now = Date.now()) => r.store.all('trip').filter(t => { if (t.lat === undefined || t.lon === undefined || t.state === 'done' || t.from + t.days * DAY <= now) return false; const y = typed(t); return !y.temp || !y.rain; });
+const toFill = (r: Dresser, now = Date.now()) => r.store.all('trip').filter(t => { if (t.lat === undefined || t.lon === undefined || t.state === 'done' || t.from + t.days * DAY <= now) return false; const y = typed(t); return !y.temp || !y.rain; });
 /** Give trips a temperature. What the person set is left alone; ours is brought up to date as the dates come closer. */
-export async function fillTrips(r: Clotheshorse, onlyNew = false) {
+export async function fillTrips(r: Dresser, onlyNew = false) {
   adopt(r); for (const t of toFill(r)) {
     const key = tripKey(t); if (fresh(t) && (onlyNew || Date.now() - t.weather!.at < 3 * HOUR)) continue;
     let w: TripWeather; try { w = await look(r, t.lat!, t.lon!, t.from, t.days); } catch (e) { r.log.warn({ err: (e as Error).message }, 'trip weather'); continue; }
@@ -95,4 +95,4 @@ export async function fillTrips(r: Clotheshorse, onlyNew = false) {
   }
 }
 const fresh = (t: Trip) => t.temp !== undefined && t.rain !== undefined && t.weather?.key === tripKey(t);
-export const needsFill = (r: Clotheshorse) => toFill(r).some(t => !fresh(t));
+export const needsFill = (r: Dresser) => toFill(r).some(t => !fresh(t));

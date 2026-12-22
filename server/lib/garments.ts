@@ -3,7 +3,7 @@ import type { Care, Fibre, GarmentType, Item, Pattern, Texture } from '../../sha
 import { cap } from '../../shared/logic.ts';
 
 // [type, words where the last one names the thing (English, German, Dutch), words where the first one does (French, Spanish, Italian)]
-// 'unkept': socks and underwear, which Clotheshorse does not keep. They are known, so that they are left out and not taken for something else
+// 'unkept': socks and underwear, which Dresser does not keep. They are known, so that they are left out and not taken for something else
 const KINDS: [GarmentType | 'unkept', RegExp, RegExp?][] = [
   ['overshirt', /over ?shirts?\b|shackets?\b|shirt jackets?\b|hemdjacken?\b/gi, /\bsur-?chemises?\b|\bsobrecamisas?\b/gi],
   ['swimwear', /swim ?(?:wear|suits?|shorts|trunks)\b|bikinis?\b|badehosen?\b|badeanz(?:u|ü)ge?\b|board ?shorts\b/gi, /\bmaillots? de bain\b|\bbañador(?:es)?\b|\bcostume da bagno\b/gi],

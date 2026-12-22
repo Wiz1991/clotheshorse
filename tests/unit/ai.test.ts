@@ -3,19 +3,19 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import sharp from 'sharp';
 import { z } from 'zod';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import { ask as put, budget as left, costOf, hasAI, hasSearch, quoted, type Ask } from '../../server/lib/ai.ts';
 import { chosen } from '../../server/lib/models.ts';
 import { as, OWNER } from '../../server/lib/user.ts';
 import { startFakeAI, type FakeAI, type Service } from '../fakes/ai.ts';
 import { pdf } from '../fakes/rig.ts';
-let r: Clotheshorse, dir: string, c: FakeAI; const keep = { ...process.env }, KEYS = ['AI_PROVIDER', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY', 'AI_BASE_URL', 'AI_API_KEY', 'AI_MODEL', 'FAL_KEY', 'FASHN_API_KEY', 'CLOTHESHORSE_MONTHLY_BUDGET_USD'];
+let r: Dresser, dir: string, c: FakeAI; const keep = { ...process.env }, KEYS = ['AI_PROVIDER', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY', 'AI_BASE_URL', 'AI_API_KEY', 'AI_MODEL', 'FAL_KEY', 'FASHN_API_KEY', 'DRESSER_MONTHLY_BUDGET_USD'];
 const ask = <T>(q: Ask<T>) => as(OWNER, () => put(r, q)), me = <T>(fn: () => T) => as(OWNER, fn), budget = () => me(() => left(r));
 /** Only this service is set up. */
 const use = (s: Service, key = 'fake', model = '') => { for (const k of KEYS) delete process.env[k]; Object.assign(process.env, s === 'other' ? { AI_BASE_URL: c.home, AI_API_KEY: key, AI_MODEL: model || 'llama-4' } : { [`${s.toUpperCase()}_API_KEY`]: key, ...(model && { AI_PROVIDER: s, AI_MODEL: model }) }); };
 /** What the server writes in its log. */
 let log: string[]; const listen = () => { log = []; for (const k of ['info', 'warn', 'error'] as const) r.log[k] = ((...a: unknown[]) => { log.push(JSON.stringify(a)); }) as never; };
-beforeEach(async () => { c = await startFakeAI(); for (const k of KEYS) delete process.env[k]; Object.assign(process.env, c.env); dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); const { build } = await import('../../server/app.ts'); r = await build({ db: ':memory:', dir, quiet: true, modules: [] }); listen(); });
+beforeEach(async () => { c = await startFakeAI(); for (const k of KEYS) delete process.env[k]; Object.assign(process.env, c.env); dir = mkdtempSync(join(tmpdir(), 'dresser-')); const { build } = await import('../../server/app.ts'); r = await build({ db: ':memory:', dir, quiet: true, modules: [] }); listen(); });
 afterEach(async () => { await r.app.close(); await c.close(); rmSync(dir, { recursive: true, force: true }); process.env = { ...keep }; });
 const shirt = z.object({ name: z.string().max(80), size: z.string().optional(), price: z.number().min(0).max(1000).nullable(), tags: z.array(z.enum(['a', 'b'])).max(4).default([]), more: z.object({ x: z.number().optional() }).optional() });
 const q = { what: 't', text: 'What is it?', schema: shirt }, shot = (w = 40) => sharp({ create: { width: w, height: Math.round(w * .75), channels: 3, background: '#335577' } }).png().toBuffer();
@@ -87,8 +87,8 @@ test('the environment decides: the first key in order, or the one that is named,
   delete process.env.OPENAI_API_KEY; expect(is(), 'no text goes to a service nobody named').toBeNull(); await expect(ask(q)).rejects.toMatchObject({ code: 'no_ai' });
 });
 test('the monthly limit stops paid calls, but not a server at home', async () => {
-  use('openai'); process.env.CLOTHESHORSE_MONTHLY_BUDGET_USD = '1'; me(() => r.store.spend('x', 1.2)); await expect(ask(q)).rejects.toMatchObject({ status: 402, code: 'budget', message: 'Not available until the 1st.' }); expect(c.calls).toHaveLength(0);
-  process.env.CLOTHESHORSE_MONTHLY_BUDGET_USD = '0'; expect(budget().reached).toBe(true); process.env.CLOTHESHORSE_MONTHLY_BUDGET_USD = 'oops'; expect(budget().limit).toBe(20); process.env.CLOTHESHORSE_MONTHLY_BUDGET_USD = '0'; use('other'); c.answers.t = { name: 'Shirt', price: 3 }; expect((await ask(q)).name).toBe('Shirt');
+  use('openai'); process.env.DRESSER_MONTHLY_BUDGET_USD = '1'; me(() => r.store.spend('x', 1.2)); await expect(ask(q)).rejects.toMatchObject({ status: 402, code: 'budget', message: 'Not available until the 1st.' }); expect(c.calls).toHaveLength(0);
+  process.env.DRESSER_MONTHLY_BUDGET_USD = '0'; expect(budget().reached).toBe(true); process.env.DRESSER_MONTHLY_BUDGET_USD = 'oops'; expect(budget().limit).toBe(20); process.env.DRESSER_MONTHLY_BUDGET_USD = '0'; use('other'); c.answers.t = { name: 'Shirt', price: 3 }; expect((await ask(q)).name).toBe('Shirt');
 });
 test('a server of one\'s own needs no key, and a redirect is not followed', async () => {
   Object.assign(process.env, { AI_BASE_URL: c.home, AI_MODEL: 'llama-4' }); c.answers.t = { name: 'Shirt', price: 3 }; await ask(q); expect(c.calls[0]).toMatchObject({ from: 'other', model: 'llama-4' }); expect(c.calls[0].headers.authorization).toBeUndefined();

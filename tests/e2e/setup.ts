@@ -8,11 +8,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { passage } from '../fakes/all.ts';
-import { docker, LABEL, RATES } from './horse.ts';
-const sweep = async () => { const ids = (await docker('ps', '-aq', '--filter', `label=${LABEL}`)).split('\n').filter(Boolean); if (ids.length) await docker('rm', '-f', ...ids); const v = (await docker('volume', 'ls', '-q', '--filter', 'name=clotheshorse-e2e-')).split('\n').filter(Boolean); if (v.length) await docker('volume', 'rm', '-f', ...v).catch(() => ''); };
+import { docker, LABEL, RATES } from './dresser.ts';
+const sweep = async () => { const ids = (await docker('ps', '-aq', '--filter', `label=${LABEL}`)).split('\n').filter(Boolean); if (ids.length) await docker('rm', '-f', ...ids); const v = (await docker('volume', 'ls', '-q', '--filter', 'name=dresser-e2e-')).split('\n').filter(Boolean); if (v.length) await docker('volume', 'rm', '-f', ...v).catch(() => ''); };
 export default async function setup() {
-  await docker('image', 'inspect', process.env.CLOTHESHORSE_IMAGE ?? 'clotheshorse:dev').catch(() => { throw new Error('Build the image first: scripts/e2e.sh does it for you.'); });
-  await sweep(); const slots = process.env.E2E_SLOTS = mkdtempSync(join(tmpdir(), 'clotheshorse-e2e-'));
+  await docker('image', 'inspect', process.env.DRESSER_IMAGE ?? 'dresser:dev').catch(() => { throw new Error('Build the image first: scripts/e2e.sh does it for you.'); });
+  await sweep(); const slots = process.env.E2E_SLOTS = mkdtempSync(join(tmpdir(), 'dresser-e2e-'));
   const p = spawn(process.execPath, [join(import.meta.dirname, '../fakes/all.ts')], { stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, FAKES_HOST: 'host.docker.internal' } }), lines = createInterface(p.stdout);
   const first = await Promise.race([once(lines, 'line'), once(p, 'exit').then(() => { throw new Error('The fakes did not start.'); })]);
   // exchange rates, written the way the European Central Bank writes them

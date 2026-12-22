@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe as group, expect, test } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import { careIn, colourIn, describe, fibresIn, hexOf, moneyIn, notClothes, sizeIn, typeOf } from '../../server/lib/garments.ts';
 import { codeIn, codeOf, findProducts, larger, looksLikePicture, parseProduct, productFromText, readProduct, shopNamed, shopOf, shopPicture, tidyName, tidyUrl, toItem, picturesOf } from '../../server/lib/product.ts';
 import { startFakeAI, type FakeAI } from '../fakes/ai.ts';
@@ -36,8 +36,8 @@ group('pages', () => {
   });
 });
 group('fetching', () => {
-  let r: Clotheshorse, dir: string, c: FakeAI, s: FakeShop; const keep = { ...process.env };
-  beforeEach(async () => { c = await startFakeAI(); s = await startFakeShop(); process.env.ANTHROPIC_BASE_URL = c.url; process.env.CLOTHESHORSE_ALLOW_PRIVATE_FETCH = '1'; delete process.env.ANTHROPIC_API_KEY; dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); const { build } = await import('../../server/app.ts'); r = await build({ db: ':memory:', dir, quiet: true, modules: [] }); });
+  let r: Dresser, dir: string, c: FakeAI, s: FakeShop; const keep = { ...process.env };
+  beforeEach(async () => { c = await startFakeAI(); s = await startFakeShop(); process.env.ANTHROPIC_BASE_URL = c.url; process.env.DRESSER_ALLOW_PRIVATE_FETCH = '1'; delete process.env.ANTHROPIC_API_KEY; dir = mkdtempSync(join(tmpdir(), 'dresser-')); const { build } = await import('../../server/app.ts'); r = await build({ db: ':memory:', dir, quiet: true, modules: [] }); });
   afterEach(async () => { await r.app.close(); await c.close(); await s.close(); rmSync(dir, { recursive: true, force: true }); process.env = { ...keep }; });
   const facts = { found: true, name: 'Oxford shirt', brand: 'Zara', colour: 'Sky blue', price: 29.99, currency: 'GBP', composition: '100% cotton', care: null, code: '7545/300', sizes: ['M'], images: [] };
   test('a Shopify shop gives every size and its stock', async () => { const f = await readProduct(r, s.url + '/products/field-jumper?variant=1'); expect(f).toMatchObject({ state: 'ok', product: { name: 'Field Jumper', colour: 'Moss', price: 95, was: 120, sizes: [{ size: 'M', inStock: false }, { size: 'L', inStock: true }], comp: [{ fibre: 'wool', pct: 100 }], care: { wash: 'hand' } } }); });

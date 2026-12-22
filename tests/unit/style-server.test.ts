@@ -1,20 +1,20 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import sharp from 'sharp';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import type { State } from '../../shared/types.ts';
 import { startFakeAI, type FakeAI } from '../fakes/ai.ts';
 import { lab } from '../../shared/stylist.ts';
 import { ctxOf, outfits } from '../../shared/logic.ts';
 import { signIn } from '../fakes/session.ts';
 const { advise, coloursAt, freshAdvice, profileText } = await import('../../server/lib/stylist.ts');
-let r: Clotheshorse, dir: string, cookie = '', claude: FakeAI;
-const call = async (method: any, url: string, body?: unknown) => { const x = await r.app.inject({ method, url, headers: { 'x-clotheshorse': '1', ...(cookie && { cookie }) }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.json(), headers: x.headers }; };
+let r: Dresser, dir: string, cookie = '', claude: FakeAI;
+const call = async (method: any, url: string, body?: unknown) => { const x = await r.app.inject({ method, url, headers: { 'x-dresser': '1', ...(cookie && { cookie }) }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.json(), headers: x.headers }; };
 const state = async () => (await call('GET', '/api/state')).body as State;
 beforeAll(async () => { claude = await startFakeAI(); Object.assign(process.env, { ANTHROPIC_BASE_URL: claude.url }); });
 afterAll(async () => { await claude.close(); });
 beforeEach(async () => {
-  claude.calls.length = 0; dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); cookie = ''; const { build } = await import('../../server/app.ts'), { core } = await import('../../server/routes/core.ts'), { style } = await import('../../server/routes/style.ts'); r = await build({ db: ':memory:', dir, quiet: true, modules: [core, style] });
+  claude.calls.length = 0; dir = mkdtempSync(join(tmpdir(), 'dresser-')); cookie = ''; const { build } = await import('../../server/app.ts'), { core } = await import('../../server/routes/core.ts'), { style } = await import('../../server/routes/style.ts'); r = await build({ db: ':memory:', dir, quiet: true, modules: [core, style] });
   cookie = await signIn(r); await call('POST', '/api/sample');
 });
 afterEach(async () => { delete process.env.ANTHROPIC_API_KEY; await r.app.close(); rmSync(dir, { recursive: true, force: true }); });
@@ -64,7 +64,7 @@ test('the profile is saved piece by piece, checked, and can be emptied again', a
 
 test('a tablet picks the same outfits without getting measurements, birth year or notes', async () => {
   await call('PATCH', '/api/settings', { dept: 'men', body: { height: 165, chest: 92, waist: 70, hip: 92, inseam: 70 }, look: { eyes: '#5f83a6', skin: '#f3e7db', hair: '#c9a873', born: 2001, seems: 'younger', note: 'private words' } });
-  const mine = await state(), { body } = await call('POST', '/api/tablets/code'), p = await r.app.inject({ method: 'POST', url: '/api/tablets/pair', headers: { 'x-clotheshorse': '1' }, payload: { code: body.code, name: 'Hall' } }), x = await r.app.inject({ method: 'GET', url: '/api/state', headers: { cookie: String(p.headers['set-cookie']).split(';')[0] } }), theirs = x.json() as State;
+  const mine = await state(), { body } = await call('POST', '/api/tablets/code'), p = await r.app.inject({ method: 'POST', url: '/api/tablets/pair', headers: { 'x-dresser': '1' }, payload: { code: body.code, name: 'Hall' } }), x = await r.app.inject({ method: 'GET', url: '/api/state', headers: { cookie: String(p.headers['set-cookie']).split(';')[0] } }), theirs = x.json() as State;
   expect(theirs.role).toBe('tablet'); expect(theirs.settings.body).toEqual({}); expect(x.body).not.toMatch(/private words|"born"|"seems"|"inseam":70/); expect(theirs.settings.look.derived?.shape).toMatchObject({ tall: 'short', legs: 'short' });
   for (const occ of ['casual', 'smartcasual', 'smartcasual'] as const) { const ids = (s: State) => outfits(s.items, { ...ctxOf(s, occ), now: mine.now }, { n: 4 }).map(o => o.ids.join()); expect(ids(theirs)).toEqual(ids(mine)); }
 });

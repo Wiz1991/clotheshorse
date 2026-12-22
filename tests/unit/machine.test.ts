@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import sharp from 'sharp';
-import type { Clotheshorse } from '../../server/context.ts';
+import type { Dresser } from '../../server/context.ts';
 import type { Machine, State } from '../../shared/types.ts';
 import { washes, settingText } from '../../shared/washing.ts';
 import { apart } from '../../server/lib/apart.ts';
@@ -10,15 +10,15 @@ import { names, pagesFor, settle, type Read } from '../../server/lib/machine.ts'
 import { startFakeAI, type FakeAI } from '../fakes/ai.ts';
 import { answersFor, manualPdf, PROGRAMMES, READING, startMaker } from '../fakes/machine.ts';
 import { signIn } from '../fakes/session.ts';
-let r: Clotheshorse, dir: string, cookie = '', claude: FakeAI, maker: Awaited<ReturnType<typeof startMaker>>, pdf: Buffer, texts: string[];
-const call = async (method: any, url: string, body?: unknown, headers: Record<string, string> = {}) => { const x = await r.app.inject({ method, url, headers: { 'x-clotheshorse': '1', ...(cookie && { cookie }), ...headers }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: /json/.test(String(x.headers['content-type'])) ? x.json() : x.rawPayload, headers: x.headers }; };
+let r: Dresser, dir: string, cookie = '', claude: FakeAI, maker: Awaited<ReturnType<typeof startMaker>>, pdf: Buffer, texts: string[];
+const call = async (method: any, url: string, body?: unknown, headers: Record<string, string> = {}) => { const x = await r.app.inject({ method, url, headers: { 'x-dresser': '1', ...(cookie && { cookie }), ...headers }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: /json/.test(String(x.headers['content-type'])) ? x.json() : x.rawPayload, headers: x.headers }; };
 const now = async () => ((await call('GET', '/api/state')).body as State).machine!, done = async () => { await r.jobs.idle(60_000); return now(); };
 const send = (url: string, files: { name: string; type: string; data: Buffer }[]) => { const b = 'xxBOUNDxx'; return call('POST', url, Buffer.concat([...files.flatMap(f => [Buffer.from(`--${b}\r\ncontent-disposition: form-data; name="file"; filename="${f.name}"\r\ncontent-type: ${f.type}\r\n\r\n`), f.data, Buffer.from('\r\n')]), Buffer.from(`--${b}--\r\n`)]), { 'content-type': `multipart/form-data; boundary=${b}` }); };
 const photo = () => sharp({ create: { width: 900, height: 700, channels: 3, background: '#ccc' } }).jpeg().toBuffer(), like = (f: (x: Read) => void): Read => { const x = structuredClone(READING); f(x); return x; }, of = (m: { programmes: Machine['programmes'] }, n: string) => m.programmes.find(p => p.name === n)!;
-beforeAll(async () => { claude = await startFakeAI(); maker = await startMaker(); pdf = await manualPdf(); texts = await apart('pages', new Uint8Array(pdf)); Object.assign(process.env, { ANTHROPIC_BASE_URL: claude.url, CLOTHESHORSE_ALLOW_PRIVATE_FETCH: 'only' }); });
+beforeAll(async () => { claude = await startFakeAI(); maker = await startMaker(); pdf = await manualPdf(); texts = await apart('pages', new Uint8Array(pdf)); Object.assign(process.env, { ANTHROPIC_BASE_URL: claude.url, DRESSER_ALLOW_PRIVATE_FETCH: 'only' }); });
 afterAll(async () => { await claude.close(); await maker.close(); });
 beforeEach(async () => {
-  claude.calls.length = 0; claude.odd.length = 0; claude.unnamed.length = 0; Object.assign(claude.answers, answersFor(maker.url)); dir = mkdtempSync(join(tmpdir(), 'clotheshorse-')); cookie = ''; const { build } = await import('../../server/app.ts'), { core } = await import('../../server/routes/core.ts'), { machine } = await import('../../server/routes/machine.ts');
+  claude.calls.length = 0; claude.odd.length = 0; claude.unnamed.length = 0; Object.assign(claude.answers, answersFor(maker.url)); dir = mkdtempSync(join(tmpdir(), 'dresser-')); cookie = ''; const { build } = await import('../../server/app.ts'), { core } = await import('../../server/routes/core.ts'), { machine } = await import('../../server/routes/machine.ts');
   r = await build({ db: ':memory:', dir, quiet: true, modules: [core, machine] }); cookie = await signIn(r); process.env.ANTHROPIC_API_KEY = 'fake'; r.jobs.start();
 });
 afterEach(async () => { await r.app.close(); rmSync(dir, { recursive: true, force: true }); });

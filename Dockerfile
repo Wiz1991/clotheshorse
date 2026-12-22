@@ -1,4 +1,4 @@
-# Clotheshorse. One process, one image, any 64-bit Linux server (amd64 or arm64).
+# Dresser. One process, one image, any 64-bit Linux server (amd64 or arm64).
 #   docker compose up -d --build
 # The version of Node stands here twice and nowhere else: once for the CPU the image is for, once for the machine that builds it.
 FROM node:24-bookworm-slim AS target
@@ -8,7 +8,7 @@ FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS builder
 FROM builder AS web
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN --mount=type=cache,id=clotheshorse-npm,target=/root/.npm npm ci --ignore-scripts --no-audit --no-fund
+RUN --mount=type=cache,id=dresser-npm,target=/root/.npm npm ci --ignore-scripts --no-audit --no-fund
 COPY tsconfig.json vite.config.ts ./
 COPY shared ./shared
 COPY web ./web
@@ -19,7 +19,7 @@ FROM target AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 # No install scripts: every native module ships its Linux binary in the package, and onnxruntime's script would only fetch several hundred MB of GPU libraries.
-RUN --mount=type=cache,id=clotheshorse-npm,target=/root/.npm npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+RUN --mount=type=cache,id=dresser-npm,target=/root/.npm npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 # Leave out what never runs here: other platforms' binaries, C sources, browser copies of the OCR engine, the web app's own libraries (already in dist), typings and source maps.
 RUN set -eu; cd node_modules; arch=$(node -p process.arch); \
   find onnxruntime-node/bin -mindepth 2 -maxdepth 3 -type d \( -path '*/darwin' -o -path '*/win32' \) -prune -exec rm -rf {} +; \
@@ -41,9 +41,9 @@ RUN node scripts/fetch-models.ts
 # 4. The image that runs.
 FROM target
 ARG VERSION=dev
-LABEL org.opencontainers.image.title="Clotheshorse" \
+LABEL org.opencontainers.image.title="Dresser" \
   org.opencontainers.image.description="Self-hosted wardrobe and laundry app: what you own, what is clean, what to wear today and how to wash it" \
-  org.opencontainers.image.source="https://github.com/Wiz1991/clotheshorse" \
+  org.opencontainers.image.source="https://github.com/Wiz1991/dresser" \
   org.opencontainers.image.licenses="AGPL-3.0-only" \
   org.opencontainers.image.version=$VERSION
 WORKDIR /app

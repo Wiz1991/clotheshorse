@@ -2,8 +2,8 @@
 //   node tests/e2e/look.ts today "plan>Office day" "setup>Edit sizes"      open a screen, then press the named buttons      KEYS=1 with keys   PHONE=1 on an iPhone   OUT=1 signed out   EMPTY=1 no sample   SHOTS=dir pictures too
 import { chromium, devices } from '@playwright/test';
 import { startAll } from '../fakes/all.ts';
-import { Clotheshorse } from './horse.ts';
-process.env.FAKES_HOST = 'host.docker.internal'; const all = await startAll(); process.env.E2E_FAKES = JSON.stringify({ env: all.env, urls: Object.fromEntries(all.fakes.map(f => [f.name, f.url])) }); const r = new Clotheshorse({ keys: !!process.env.KEYS });
+import { Dresser } from './dresser.ts';
+process.env.FAKES_HOST = 'host.docker.internal'; const all = await startAll(); process.env.E2E_FAKES = JSON.stringify({ env: all.env, urls: Object.fromEntries(all.fakes.map(f => [f.name, f.url])) }); const r = new Dresser({ keys: !!process.env.KEYS });
 try {
   await r.start(); await r.setUp(); if (!process.env.EMPTY) await r.call('POST', '/api/sample'); const b = await chromium.launch();
   for (const step of process.argv.slice(2)) {
