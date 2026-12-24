@@ -1,6 +1,7 @@
 // What people say about their clothes, read without a model.
 import { describe, expect, it } from 'vitest';
-import { type Order, order, split } from '../../../shared/orders.ts';
+import { split } from '../../../shared/language/split-garments.ts';
+import { type Order, order } from '../../../shared/orders.ts';
 
 const o = (deed: Order['deed'], ...pieces: string[]) => ({ deed, pieces });
 describe('wearing', () => {
