@@ -14,7 +14,9 @@ import { hasOcr, ocrWhole } from './care-label/label-ocr.ts';
 import type { LabelRead } from './care-label/merge-readings.ts';
 import { readCode } from './codes.ts';
 import { garmentColour } from './colour.ts';
-import { cutout, EMPTY, hasModel } from './cutout.ts';
+import { EMPTY } from './cutout/find-garment.ts';
+import { hasModel } from './cutout/model.ts';
+import { cutout } from './cutout.ts';
 import {
   addLabel,
   joinLabel,

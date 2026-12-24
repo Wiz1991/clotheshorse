@@ -2,7 +2,7 @@
 
 import sharp from 'sharp';
 import { expect, test } from 'vitest';
-import type { Found } from '../../../server/modules/capture/cutout.ts';
+import type { Found } from '../../../server/modules/capture/cutout/work.ts';
 import { checkPhoto, type ShotKind } from '../../../server/modules/capture/photo-checks.ts';
 
 const W = 900;
@@ -53,8 +53,8 @@ async function scene(
   );
   const find = async (): Promise<Found> => ({
     mask,
-    w: W,
-    h: H,
+    width: W,
+    height: H,
     share: mask.reduce((a, b) => a + b, 0) / mask.length,
     confident: true,
     method: 'model',
