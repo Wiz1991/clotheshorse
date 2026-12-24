@@ -19,7 +19,7 @@ Dresser is a young project. Version 0.1.0 is the first public one. The daily par
 
 1. **The first screens** ask for photos of you, your sizes, your town and your first clothes. You can skip any of them. The weather needs the town.
 2. **Add clothes.** Press the plus at the top. You can take photos, scan a barcode, paste a link to a shop, add a receipt or read your order emails. Order emails need [Google sign-in](DEPLOY.md#google-sign-in-and-gmail) on the server. What was found waits under **To review** until you save it.
-3. **Or look around first.** The sample wardrobe has made-up clothes and an example washer-dryer. Add and remove it in Settings, Data.
+3. **Or look around first.** The sample wardrobe has made-up clothes and an example washer-dryer. Add and remove it in Settings, Data. Settings are under **You**, the person at the top right.
 4. **Install it.** Settings, Account, **Install app**. On the iPhone, open the page in Safari for that, then Share, Add to Home Screen. Open it from there and switch on alerts: Settings, Alerts, **This device**. Both need [HTTPS](DEPLOY.md#why-https).
 5. **Add your washing machine.** Laundry, **Laundry settings**, **Washing machine**. Take a photo of the plate inside the door or type the model. The tumble dryer and your wash days are in the same place.
 
@@ -42,13 +42,13 @@ Socks and underwear are not kept in Dresser. The packing list of a trip has one 
 
 ![Today on a laptop: changing a piece and coming home, beside the outfit](images/today-laptop.webp)
 
-**Coming home.** Press **Back home**. Every piece is already sorted by its kind, and you only change what is different today: **Keep** or **Laundry**. Things that hang in the wardrobe, such as coats and shoes, stand together under **Back on the hanger**. A tap on one of them puts it in the laundry too. You can also say that you were **Too cold** or **Too warm**, and Dresser dresses you a little warmer or lighter from then on. **Done** puts everything away, and your home clothes are on again.
+**Coming home.** Press **Back home**. Every piece is already sorted by its kind, and you only change what is different today: **Keep** or **Laundry**. Coats, shoes and accessories just say **Keep**. When one is dirty, open it and choose **Needs cleaning**. You can also say that you were **Too cold** or **Too warm**, and Dresser dresses you a little warmer or lighter from then on. **Done** puts everything away, and your home clothes are on again.
 
 | Kind | Goes to |
 |---|---|
 | T-shirts, shirts, polo shirts, sportswear | **Laundry** |
 | Jeans, trousers, jumpers, hoodies | **Keep**: not fresh, but fine to wear again |
-| Coats, jackets, leather, shoes, accessories | **Back on the hanger** |
+| Coats, jackets, leather, shoes, accessories | **Keep**, back in the wardrobe |
 
 You can set this for one piece on its own page, under **After wearing**. If you choose otherwise twice in a row, Dresser remembers that for the piece.
 
@@ -149,7 +149,7 @@ Dresser stops using paid services when a month reaches $20, for everybody togeth
 
 **Pictures made by AI** are always marked, and never replace your own photo unless you choose them.
 
-**Photos of you** go nowhere but your server or your bucket until you use them. A try-on sends your photo, and the one of your face if there is one, to the service for pictures, which is named when you confirm it. Once you have added photos, Dresser also does this by itself for the clothes it finds in Shop. To stop that, open Shop, the menu, **Budget and shops**, and switch off **Show finds on me**. The service that reads gets photos of you only when you press **Find for me** or switch on **Send my photos along**.
+**Photos of you** go nowhere but your server or your bucket until you use them. A try-on sends your photo, and the one of your face if there is one, to the service for pictures, which is named when you confirm it. Dresser never does this by itself. The service that reads gets photos of you only when you have your colours found in one, or switch on **Send my photos along** for advice.
 
 A try-on picture shows style, not fit. Whether something fits is calculated from measurements, and when those are missing Dresser says it does not know.
 

@@ -28,7 +28,7 @@ Browsers only allow these on an `https://` address (or on `localhost`):
 | Keeping the screen on | The tablet on the wall goes dark. You can still set the tablet itself to never sleep. |
 | Opening without a connection | Dresser does not open when the server cannot be reached. |
 | Google sign-in | Google accepts plain `http` only for `localhost`. |
-| Installing | Chrome and Edge do not offer it, and Settings, Account, Install app says "Needs https on the server". |
+| Installing | Chrome and Edge do not offer it, and You, Settings, Account, Install app says "Needs https on the server". |
 | Speaking to the assistant | There is no microphone. You type instead. |
 | Use location | You type your town instead. |
 
@@ -182,7 +182,7 @@ You do this once, for the whole server. It takes about ten minutes in the [Googl
 
 Now the first page has one button, **Continue with Google**. Dresser asks Google who you are and nothing else.
 
-**Gmail and Google Calendar** are separate permissions that everybody gives for themselves: Settings, Connections, **Connect**. Dresser may then read them, never send, change or delete anything. In Gmail it searches for the shops on its list and opens only those messages. In the calendar it reads the main one, so that plans get an outfit. Reading Gmail is something Google normally reviews an app for. Yours is for your own household and not reviewed, so Google shows a warning first: press **Advanced**, then **Go to …**. An app like that can have up to 100 users. To take a permission back, press **Disconnect** in the same place, or do it in your Google account.
+**Gmail and Google Calendar** are separate permissions that everybody gives for themselves: You, Settings, Connections, **Connect**. Dresser may then read them, never send, change or delete anything. In Gmail it searches for the shops on its list and opens only those messages. In the calendar it reads the main one, so that plans get an outfit. Reading Gmail is something Google normally reviews an app for. Yours is for your own household and not reviewed, so Google shows a warning first: press **Advanced**, then **Go to …**. An app like that can have up to 100 users. To take a permission back, press **Disconnect** in the same place, or do it in your Google account.
 
 Google accepts a domain name, not an IP address. If it does not accept yours, for example a private one, use a domain of your own.
 
@@ -316,7 +316,7 @@ Everybody has a wardrobe, photos, plans, notifications, connections and backups 
 
 **[AI services](#ai-services)** are used by everybody. Nobody sees or enters a key in the app. `DRESSER_MONTHLY_BUDGET_USD` is one limit for everybody together.
 
-**A tablet** on the wall shows Today and the laundry in large. On the tablet itself: sign in, then Settings, Tablet, **This device**. From another device: Settings, Tablet, **Another device**, and scan the code with the tablet. One tablet can show several people: hold its clock, then Add person, and enter the code from the other person's Settings.
+**A tablet** on the wall shows Today and the laundry in large. On the tablet itself: sign in, then You, Settings, Tablet, **This device**. From another device: You, Settings, Tablet, **Another device**, and scan the code with the tablet. One tablet can show several people: hold its clock, then Add person, and enter the code from the other person's Settings.
 
 **Another address for you.** Change `OWNER_EMAIL` and run `docker compose up -d`. The wardrobe belongs to the new address, and the old one is signed out.
 
@@ -334,7 +334,7 @@ Without a bucket the copy is in the volume already: write `/data/backups/dresser
 
 A bucket is not a backup of the pictures: what is deleted in Dresser is deleted there too. For a real backup use one of these:
 
-**From the app.** Settings, Data, Backup, Download. One zip with every fact, a spreadsheet and all pictures of the person who is signed in, so everybody makes their own. Sign-ins and connections are left out, so you sign in and connect Gmail and the calendar again after restoring on a new server.
+**From the app.** You, Settings, Data, Backup, Download. One zip with every fact, a spreadsheet and all pictures of the person who is signed in, so everybody makes their own. Sign-ins and connections are left out, so you sign in and connect Gmail and the calendar again after restoring on a new server.
 
 **From the server.** This takes everything of everybody, so store it somewhere safe: whoever has this file has your clothes and photos, and with `secret.key` also the permission to read the Gmail and the calendar of everybody who connected them. Set `DRESSER_SECRET` in `.env` before anybody connects them, and the file alone no longer unlocks that. Keep a copy of that value; without it everybody has to sign in and connect again. Dresser is stopped for a moment so the copy is complete:
 
@@ -415,7 +415,7 @@ The server makes these connections, and only in the cases named. This helps if y
 | `www.ecb.europa.eu` | Exchange rates, only while a garment, a find or a price alert has a price in another currency than the one chosen, about twice a day at most |
 | `oauth2.googleapis.com` `www.googleapis.com` `gmail.googleapis.com` | Google sign-in, and Gmail and Google Calendar for those who connected them |
 | The push service of a browser, for example of Apple, Google or Mozilla | Alerts, for devices that switched them on |
-| Shops and other web pages | Links you add, price alerts, finds, garments from order emails, the manual of a washing machine |
+| Shops and other web pages | Links you add or check, price alerts, finds, garments from order emails, the manual of a washing machine |
 | The address in `S3_ENDPOINT` | Pictures and other files, when a bucket is set |
 | `openrouter.ai` `api.openai.com` `api.anthropic.com` `generativelanguage.googleapis.com` `vertexaisearch.cloud.google.com` `queue.fal.run` `rest.fal.ai` `api.fashn.ai`, or the ones in `AI_BASE_URL` and `IMAGE_BASE_URL` | Only the services with a key or address in `.env`. Finished pictures are fetched from the address the service gives |
 | An ntfy server, a mail server or a calendar link | Only when one was set through the [API](ARCHITECTURE.md#api). No screen offers these yet |

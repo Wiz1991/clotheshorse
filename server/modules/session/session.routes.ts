@@ -144,8 +144,8 @@ export const auth: Module = async r => {
         body: JSON.stringify({
           provider: 'google',
           scopes: wanted(store.db, part),
-          callbackURL: '/#setup',
-          errorCallbackURL: '/#setup',
+          callbackURL: '/#you-settings',
+          errorCallbackURL: '/#you-settings',
           additionalParams: {
             access_type: 'offline',
             prompt: 'consent',
