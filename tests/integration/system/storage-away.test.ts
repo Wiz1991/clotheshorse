@@ -1,6 +1,6 @@
 // A bucket that is out of reach or refuses: a clear sentence, nothing half done, and it goes on by itself.
 import { describe, expect, it } from 'vitest';
-import { exportZip } from '../../../server/modules/system/backup.ts';
+import { exportZip } from '../../../server/modules/system/backup/export.ts';
 import { pace } from '../../../server/storage/s3-connection.ts';
 import { isAway } from '../../../server/storage/storage.ts';
 import { aPicture, startBucket, startStorage } from '../../fixtures/storage.ts';

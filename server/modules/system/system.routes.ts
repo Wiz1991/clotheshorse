@@ -13,7 +13,10 @@ import { me, OWNER } from '../../core/user.ts';
 import { room, sweep, temp } from '../../storage/temp.ts';
 import { hasGmail } from '../imports/gmail.ts';
 import { connected, hasGoogle } from '../session/google.ts';
-import { exportZip, LIMITS, nightly, restoreZip } from './backup.ts';
+import { LIMITS } from './backup/common.ts';
+import { nightly } from './backup/database-copies.ts';
+import { exportZip } from './backup/export.ts';
+import { restoreZip } from './backup/restore.ts';
 import { CONNECTION_TESTS, CONNECTIONS } from './connection-tests.ts';
 
 const HOUR = 36e5;
