@@ -1,5 +1,5 @@
-// The weather as an icon, as a strip of hours, and in full for the week. Codes are those of the World Meteorological Organization, as Open-Meteo sends them.
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+// The weather as an icon, in one line, and in full for the week. Codes are those of the World Meteorological Organization, as Open-Meteo sends them.
+import { useState } from 'react';
 import { Cloud, CloudDrizzle, CloudFog, CloudHail, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, Moon, Sun, type LucideIcon } from 'lucide-react';
 import type { Forecast, Hour, Sky as Bits } from '../../../shared/types.ts';
 import { HOUR } from '../../../shared/logic.ts';
@@ -24,30 +24,11 @@ const HourCell = ({ h, now, wet, className }: { h: Hour; now: number; wet: boole
 function ahead(f: Forecast, now: number, n: number): Hour[] { const l = f.hours.filter(h => h.at + HOUR > now).slice(0, n); return l.length && Math.abs(now - f.fetched) < 2 * HOUR && f.now ? [{ ...l[0], ...f.now, rain: l[0].rain, at: l[0].at }, ...l.slice(1)] : l; }
 const todayOf = (f: Forecast, now: number) => f.days.find(d => d.date === new Date(now).toLocaleDateString('sv')) ?? f.days[0];
 
-/** How many hours stand in a row of this width and how far they are apart: every hour where twelve fit, else every second or third, so that a phone sees about twelve hours ahead as well. */
-export function hoursFor(width: number): { n: number; step: number } {
-  if (width >= 552) return { n: Math.max(12, Math.min(16, Math.floor(width / 54))), step: 1 };
-  const n = Math.max(3, Math.min(7, Math.floor(width / 46))); return { n, step: n >= 6 ? 2 : 3 };
-}
-/** Every column speaks for the hours up to the next one: the rain between them is not left out. The first keeps its own sky, it is now. */
-const spread = (l: Hour[], step: number) => step === 1 ? l : l.filter((_, k) => k % step === 0).map((h, k) => { const wettest = l.slice(k * step, (k + 1) * step).reduce((a, b) => (b.chance ?? 0) > (a.chance ?? 0) ? b : a); return rainy(wettest) ? { ...h, chance: wettest.chance, ...(k > 0 && { code: wettest.code, night: wettest.night }) } : h; });
-/** The coming hours over the full width. It measures its own box, not the window, and never scrolls. */
-function Hours({ f, now }: { f: Forecast; now: number }) {
-  const ref = useRef<HTMLUListElement>(null), [{ n, step }, set] = useState({ n: 0, step: 1 });
-  useLayoutEffect(() => { const e = ref.current!, look = () => set(o => { const x = hoursFor(e.clientWidth); return x.n === o.n && x.step === o.step ? o : x; }), r = new ResizeObserver(look); look(); r.observe(e); return () => r.disconnect(); }, []);
-  const l = useMemo(() => spread(ahead(f, now, n * step), step), [f, now, n, step]), wet = l.some(rainy);
-  return <ul ref={ref} className="flex w-full min-w-0 flex-1 justify-between" aria-hidden="true">{l.map(h => <HourCell key={h.at} h={h} now={now} wet={wet} className="w-9" />)}</ul>;
-}
-/** Under the heading of Today: now, what is coming, and the next hours. Opens the week. Three shapes, by the width of the box it stands in: everything below each other, the facts beside the words, and all in one row. */
+/** Under the heading of Today, in one line: now, what is coming, and the range of the day. Opens the hours and the week. */
 export function WeatherNow({ f, now }: { f: Forecast; now: number }) {
-  const [open, set] = useState(false), today = todayOf(f, now), cur = ahead(f, now, 1)[0] ?? f.now, word = rainText(f, now) || skyWord(cur), facts = [`Feels like ${deg(cur.feels)}`, today && `Low ${deg(today.min)}`, today && `High ${deg(today.max)}`].filter(x => !!x) as string[];
-  return <div className="@container mb-8"><button type="button" aria-label={`Weather in ${f.place}, ${deg(cur.temp)}, ${word}`} onClick={() => set(true)} className="flex w-full flex-col gap-5 border-y py-4 text-left hover:bg-muted/50 @min-[940px]:flex-row @min-[940px]:items-center @min-[940px]:gap-12">
-      <span className="grid w-full shrink-0 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-2 @min-[340px]:gap-x-3 @min-[600px]:grid-cols-[auto_auto_minmax(0,1fr)_auto] @min-[940px]:w-auto @min-[940px]:grid-cols-[auto_auto_auto] @min-[940px]:gap-y-0">
-        <span className="[&>svg]:size-8 @min-[340px]:[&>svg]:size-9 @min-[940px]:row-span-2"><SkyIcon w={cur} size={36} /></span><span className="text-[28px] leading-none font-medium tabular-nums @min-[340px]:text-3xl @min-[340px]:leading-none @min-[940px]:row-span-2">{deg(cur.temp)}</span>
-        <span className="text-[clamp(14px,5cqw,20px)] leading-tight font-medium text-balance @min-[940px]:self-end @min-[940px]:text-base">{word}</span>
-        <span className="col-span-full flex flex-wrap gap-x-4 text-sm text-muted-foreground tabular-nums @min-[600px]:col-span-1 @min-[940px]:self-start">{facts.map(x => <span key={x} className="whitespace-nowrap">{x}</span>)}</span></span>
-      <Hours f={f} now={now} /></button>
-    {open && <Week f={f} now={now} close={() => set(false)} />}</div>;
+  const [open, set] = useState(false), today = todayOf(f, now), cur = ahead(f, now, 1)[0] ?? f.now, word = rainText(f, now) || skyWord(cur);
+  return <><button type="button" aria-haspopup="dialog" aria-label={`Weather in ${f.place}, ${deg(cur.temp)}, ${word}`} onClick={() => set(true)} className="mb-5 flex min-h-12 w-full items-center gap-2.5 border-y text-left text-sm hover:bg-muted/50"><SkyIcon w={cur} /><span className="text-base font-medium tabular-nums">{deg(cur.temp)}</span><span className="min-w-0 flex-1 truncate">{word}</span>{today && <span className="shrink-0 text-muted-foreground tabular-nums">{deg(today.min)} to {deg(today.max)}</span>}<Icon k="next" size={18} /></button>
+    {open && <Week f={f} now={now} close={() => set(false)} />}</>;
 }
 /** For the top of the tablet: the same words, large enough to read from the door. A phone has room for the number only. */
 export function WeatherGlance({ f, now }: { f: Forecast; now: number }) {

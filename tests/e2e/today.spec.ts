@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 import { after as goes, slot } from '../../shared/logic.ts';
 import type { State } from '../../shared/types.ts';
-import { another, button, card, dress, expect, menu, open, outs, piece, stage, test, toast, undo, W } from './test.ts';
+import { another, button, card, dress, expect, goHome, menu, open, outs, soil, sorted, stage, test, toast, undo, W } from './test.ts';
 
-const wear = (p: Page) => button(p, W.wearThis), back = (p: Page) => button(p, W.backHome), tap = (p: Page, name: string, to: keyof typeof W.piece) => piece(p, name).getByRole('button', { name: W.piece[to], exact: true });
+const wear = (p: Page) => button(p, W.wearThis), back = (p: Page) => button(p, W.backHome);
 const swaps = (p: Page) => stage(p).getByRole('button', { name: new RegExp(`^${W.swap} `) }), names = (p: Page) => swaps(p).evaluateAll(l => l.map(b => b.getAttribute('aria-label')!.replace(/^\S+ /, '')));
 const STYLES = Object.keys(W.style) as (keyof typeof W.style)[];
 /** What is on at home, in the state and on the screen. */
@@ -23,7 +23,7 @@ test('home comes first, and a tap on a style shows a whole outfit in the same pl
 test('get dressed, come home, the right things go in the basket, and undo', async ({ page, dresser }) => {
   await open(page, 'today'); const before = await dresser.state(), of = (id: string) => before.items.find(i => i.id === id)!; await dress(page); await expect(toast(page)).toContainText(W.wearing);
   const out = await dresser.until(s => s.wearing); expect(out.occ).toBe('casual'); expect(out.ids.length).toBeGreaterThanOrEqual(3); await expect(card(page, 'casual')).toHaveAccessibleName(/on now/); await page.reload(); await expect(page.locator('main#view')).toBeVisible();
-  await back(page).click(); const after = await dresser.until(s => !s.wearing ? s : null);
+  await goHome(page); const after = await dresser.until(s => !s.wearing ? s : null);
   for (const id of out.ids) { const was = of(id), is = after.items.find(i => i.id === id)!; expect(is.total, was.name).toBe(was.total + 1); expect(is.status, was.name).toBe(goes(was) === 'laundry' ? 'basket' : 'ready'); }
   await undo(page); const again = await dresser.until(s => s.wearing ? s : null); expect(again.wearing!.ids).toEqual(out.ids); for (const id of out.ids) expect(again.items.find(i => i.id === id)!.total, of(id).name).toBe(of(id).total);
 });
@@ -33,13 +33,21 @@ test('not wearing it after all: nothing is counted, and home is on again', async
   const s = await dresser.until(s => !s.wearing && inside(s) ? s : null); expect(outs(s)).toEqual([]); expect(total(s)).toEqual(total(was)); await shows(page, [SWEATS, TEE]);
 });
 
-test('one tap per piece: wear again, worn, laundry, washing', async ({ page, dresser }) => {
-  await open(page, 'today'); await dress(page); const out = await dresser.until(s => s.wearing), s0 = await dresser.state(), own = out.ids.map(x => s0.items.find(i => i.id === x)!).filter(i => goes(i) !== 'wardrobe'), to = ['basket', 'washing', 'worn', 'again'] as const;
-  expect(own.length).toBeGreaterThanOrEqual(3); const got = own.slice(0, 4).map((i, n) => [i, to[n]] as const);
-  for (const [i, t] of got) { await tap(page, i.name, t).click(); await expect(tap(page, i.name, t)).toHaveAttribute('aria-pressed', 'true'); }
-  await dresser.until(s => got.every(([i, t]) => { const x = s.items.find(j => j.id === i.id)!, did = outs(s)[0].did[i.id]; return did === t && x.status === (t === 'basket' || t === 'washing' ? t : 'ready') && s.again.includes(i.id) === (t === 'again'); }));
-  // a second thought: the same piece somewhere else, without wearing it twice
-  const [first] = got[0]; await tap(page, first.name, 'worn').click(); const s = await dresser.until(s => s.items.find(i => i.id === first.id)!.status === 'ready' ? s : null); expect(s.items.find(i => i.id === first.id)!.total).toBe(first.total + 1);
+test('coming home asks once: what is changed there counts, the rest is sorted by its kind, and closing changes nothing', async ({ page, dresser }) => {
+  await open(page, 'today'); await dress(page); const out = await dresser.until(s => s.wearing), s0 = await dresser.state(), own = out.ids.map(x => s0.items.find(i => i.id === x)!), by = (k: ReturnType<typeof goes>) => own.filter(i => goes(i) === k), hung = by('wardrobe'), rows = own.filter(i => !hung.includes(i));
+  expect(rows.length).toBeGreaterThanOrEqual(2); expect(hung.length).toBeGreaterThan(0); await expect(stage(page).getByRole('button', { name: W.toBasket, exact: true }), 'no buttons under the pieces outside').toHaveCount(0);
+  await back(page).click(); const d = page.getByRole('dialog', { name: W.backHome }); for (const i of rows) await expect(sorted(d, i.name, goes(i) === 'laundry' ? 'toBasket' : 'keep')).toHaveAttribute('aria-pressed', 'true'); await expect(d).toContainText(W.hanger);
+  await sorted(d, rows[0].name, goes(rows[0]) === 'laundry' ? 'keep' : 'toBasket').click(); await d.getByRole('button', { name: W.close }).click(); await expect(d).toBeHidden(); expect((await dresser.state()).wearing!.ids).toEqual(out.ids); expect(outs(await dresser.state())[0].did).toEqual({});
+  const other = goes(rows[0]) === 'laundry' ? 'keep' : 'toBasket' as const; await goHome(page, async d => { await sorted(d, rows[0].name, other).click(); await soil(d, hung[0].name).click(); await expect(sorted(d, hung[0].name, 'toBasket')).toHaveAttribute('aria-pressed', 'true'); await d.getByRole('button', { name: W.cold }).click(); });
+  const s = await dresser.until(s => !s.wearing ? s : null), did = outs(s)[0].did; expect(did[rows[0].id]).toBe(other === 'keep' ? 'worn' : 'basket'); expect(did[hung[0].id]).toBe('basket'); for (const i of [...rows.slice(1), ...hung.slice(1)]) expect(did[i.id], i.name).toBe(goes(i) === 'laundry' ? 'basket' : 'worn');
+  expect(s.settings.warm, 'warmer next time').toBeCloseTo(s0.settings.warm + .08); expect(s.log.find(l => l.id === 'w' + outs(s)[0].id)!.feel).toBe('cold');
+});
+
+test('one load and one plan below the clothes, and the rest where it belongs', async ({ page, dresser }) => {
+  const at = new Date(Date.now() + 3 * 864e5).setHours(19, 0, 0, 0); await dresser.call('POST', '/api/plans', { title: 'Concert', occ: 'smartcasual', at, ids: ['s4', 's17', 's19'] }); await dresser.call('PATCH', '/api/settings', { place: { name: 'Lisbon', lat: 38.72, lon: -9.14 } }); await dresser.until(s => s.forecast, 20_000); await open(page, 'today'); const next = page.getByRole('list', { name: 'Next' });
+  await expect(next.getByRole('button', { name: new RegExp(`^${W.startWash}, `) })).toHaveCount(1); await expect(next.getByRole('link')).toHaveCount(1); for (const h of ['Laundry', 'Worn', 'Plans', 'Earlier']) await expect(page.locator('main#view').getByRole('heading', { name: h, exact: true })).toHaveCount(0);
+  const n = (await dresser.state()).items.filter(i => i.status === 'washing').length; await next.getByRole('button', { name: new RegExp(`^${W.startWash}, `) }).click(); await dresser.until(s => s.items.filter(i => i.status === 'washing').length > n);
+  await button(page, /^Weather in/).click(); await expect(page.getByRole('dialog').getByRole('list', { name: 'Next hours' })).toBeVisible();
 });
 
 test('swap one piece of the outfit', async ({ page, dresser }) => {
@@ -65,12 +73,12 @@ test('two outfits in one day', async ({ page, dresser }) => {
   await dress(page, 'smartcasual'); const s = await dresser.until(s => outs(s).length === 2 ? s : null), [a, b] = outs(s); expect(a.ids).toEqual(one.ids); expect(b.occ).toBe('smartcasual'); expect(s.wearing!.ids).toEqual(b.ids);
   // the first one is still there to put away, piece by piece; what was put on again belongs to the second
   const rest = a.ids.filter(x => !b.ids.includes(x)), left = rest.filter(x => goes(of(s, x)) !== 'wardrobe'); expect(left.length, 'the second outfit is another one').toBeGreaterThan(0);
-  await tap(page, of(s, left[0]).name, 'basket').click(); await dresser.until(s => of(s, left[0]).status === 'basket');
-  await back(page).click(); const e = await dresser.until(s => !s.wearing ? s : null); expect(outs(e)).toHaveLength(2);
+  const more = button(page, W.putAway), d = page.getByRole('dialog'); await more.click(); const to = goes(of(s, left[0])) === 'laundry' ? 'keep' : 'toBasket'; await sorted(d, of(s, left[0]).name, to).click(); await d.getByRole('button', { name: W.done, exact: true }).click(); await expect(d).toBeHidden(); await expect(more).toHaveCount(0);
+  const p = await dresser.until(s => { const o = outs(s)[0]; return o.ids.every(x => o.did[x]) ? s : null; }); expect(outs(p)[0].did[left[0]]).toBe(to === 'keep' ? 'worn' : 'basket'); expect(p.wearing!.ids, 'the second one stays on').toEqual(b.ids);
+  await goHome(page); const e = await dresser.until(s => !s.wearing ? s : null); expect(outs(e)).toHaveLength(2);
   // worn twice on one day is still one wear
   for (const id of [...b.ids, left[0]]) expect(of(e, id).total, of(e, id).name).toBe(of(s0, id).total + 1);
-  // what nobody tapped on the first one goes with one button
-  const more = button(page, W.putAway); if (rest.length > 1) { await more.click(); await dresser.until(s => { const o = outs(s)[0]; return o.ids.every(x => o.did[x]); }); } await expect(more).toHaveCount(0); await expect(page.locator('main#view')).not.toContainText(/NaN|undefined|Invalid/);
+  await expect(page.locator('main#view')).not.toContainText(/NaN|undefined|Invalid/);
 });
 
 test.describe('on a slow connection', () => {
@@ -78,7 +86,7 @@ test.describe('on a slow connection', () => {
   for (const at of ['today', 'wall']) test(`${at}: a tap right after getting dressed or coming home is not taken back`, async ({ page }) => {
     let late = 0; await open(page, at); await expect(card(page, 'home')).toHaveAttribute('aria-pressed', 'true'); await page.route('**/api/state', async r => { late++; await new Promise(f => setTimeout(f, 700)); await r.continue(); }); await dress(page); await expect(back(page)).toBeVisible();
     await card(page, 'smart').click(); await page.waitForTimeout(3000); expect(late, 'it was slow').toBeGreaterThan(0); await expect.soft(card(page, 'smart'), 'after getting dressed').toHaveAttribute('aria-pressed', 'true');
-    await card(page, 'casual').click(); await back(page).click(); await expect(card(page, 'home')).toHaveAccessibleName(/on now/); await card(page, 'sporty').click(); await page.waitForTimeout(3000); await expect.soft(card(page, 'sporty'), 'after coming home').toHaveAttribute('aria-pressed', 'true');
+    await card(page, 'casual').click(); await goHome(page); await expect(card(page, 'home')).toHaveAccessibleName(/on now/); await card(page, 'sporty').click(); await page.waitForTimeout(3000); await expect.soft(card(page, 'sporty'), 'after coming home').toHaveAttribute('aria-pressed', 'true');
   });
 });
 
@@ -97,7 +105,7 @@ test('the clothes for at home are chosen once, and are on again after going out 
   const set = ['s16', 's8'], on = (s: State) => inside(s)?.ids.toSorted().join() === set.join(); await dresser.until(on); const s = await dresser.state(); expect(s.settings.homeSet.toSorted(), 'from now on, not only today').toEqual(set); expect(s.wearing, 'being at home is not going out').toBeNull();
   // outside one can look what waits at home
   await dress(page, 'sporty'); await dresser.until(s => s.wearing); await expect(back(page)).toBeVisible(); await card(page, 'home').click(); await shows(page, ['Washed chinos', 'Cable jumper']);
-  await back(page).click(); await expect(toast(page)).toContainText(W.atHome); await dresser.until(s => !s.wearing && on(s)); await shows(page, ['Washed chinos', 'Cable jumper']); await expect(button(page, 'Cable jumper: laundry'), 'they are on, not only named').toBeVisible(); await page.reload(); await shows(page, ['Washed chinos', 'Cable jumper']);
+  await goHome(page); await expect(toast(page)).toContainText(W.atHome); await dresser.until(s => !s.wearing && on(s)); await shows(page, ['Washed chinos', 'Cable jumper']); await expect(button(page, 'Cable jumper: laundry'), 'they are on, not only named').toBeVisible(); await page.reload(); await shows(page, ['Washed chinos', 'Cable jumper']);
 });
 
 test('what goes in the laundry at home makes room for a clean one of the same kind, and one Undo takes both back', async ({ page, dresser }) => {
@@ -108,7 +116,7 @@ test('what goes in the laundry at home makes room for a clean one of the same ki
 
 test('without a clean one it says where the piece is', async ({ page, dresser }) => {
   const tees = (await dresser.state()).items.filter(i => i.type === 'tee' && i.id !== 's24').map(i => i.id); await dresser.call('POST', '/api/laundry/basket', { ids: tees, on: true }); await open(page, 'today'); await button(page, `${TEE}: laundry`).click(); await dresser.until(s => s.items.find(i => i.id === 's24')!.status === 'basket');
-  await shows(page, [SWEATS, TEE]); await expect(button(page, `${TEE}: laundry`)).toHaveCount(0); await expect(stage(page).getByRole('article').filter({ hasText: TEE })).toContainText(W.piece.basket); await expect(button(page, `${SWEATS}: laundry`)).toBeVisible();
+  await shows(page, [SWEATS, TEE]); await expect(button(page, `${TEE}: laundry`)).toHaveCount(0); await expect(stage(page).getByRole('article').filter({ hasText: TEE })).toContainText(W.toBasket); await expect(button(page, `${SWEATS}: laundry`)).toBeVisible();
 });
 
 test.describe('nothing chosen for at home', () => {

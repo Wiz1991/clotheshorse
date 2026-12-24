@@ -1,13 +1,14 @@
-// The tablet on the wall: what is on, at home or outside, where each piece goes, and what to put on. One wet finger, no scrolling on an iPad.
+// The tablet on the wall: what is on, at home or outside, what to put on, and where each piece goes on the way home. One wet finger, no scrolling on an iPad.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Item, Outing, Slot, State } from '../../../shared/types.ts';
+import type { Item, Slot, State } from '../../../shared/types.ts';
 import { DAY, OCC, dryText, dryWhen, pieces, slot, weatherAt, where, type Outfit } from '../../../shared/logic.ts';
 import { dryOf, settingText } from '../../../shared/washing.ts';
 import { api } from '../lib/api.ts';
 import { useApp } from '../lib/store.tsx';
+import { BackHome, toPutAway } from '../ui/BackHome.tsx';
 import { date, statusText, time } from '../lib/words.ts';
 import { Icon, Pic, Sheet } from '../ui/kit.tsx';
-import { Controls, Thumbs, stateText } from '../ui/Pieces.tsx';
+import { Thumbs, stateText } from '../ui/Pieces.tsx';
 import { Deadline, LoadLines, startIcon, startWord, tight } from '../ui/PlanBits.tsx';
 import { HomePick, HomeSheet, SwapSheet } from '../ui/OutfitPanel.tsx';
 import { StyleTabs, onNow, picked, show, tabsOf } from '../ui/Stage.tsx';
@@ -57,7 +58,7 @@ function useScreen() {
 }
 
 type G = ReturnType<typeof useSuggestion>;
-type Open = { k: 'swap'; slot: Slot } | { k: 'pick'; i?: Item } | { k: 'wash' | 'earlier' | 'home' | 'bye' } | null;
+type Open = { k: 'swap'; slot: Slot } | { k: 'pick'; i?: Item } | { k: 'back'; id: string } | { k: 'wash' | 'home' | 'bye' } | null;
 const BIG = 'max-sm:px-2.5 sm:h-14 sm:px-6 sm:text-base sm:has-[>svg]:px-5 sm:pointer-fine:h-14 [&_svg]:size-5!', ICON = 'sm:size-14 sm:pointer-fine:size-14 [&_svg]:size-6!', ROW = 'min-h-12 text-base';
 
 /** Opening the wall counts as a touch, so it is not dark at once. A reload by itself at night must not light up the room. */
@@ -77,8 +78,7 @@ export function Wall(_: { id: string }) {
   useEffect(reset, [wday(s.now)]);
   const [x, y] = SHIFT[Math.floor(s.now / (3 * 6e4)) % SHIFT.length], shift = { transform: `translate(${x}px, ${y}px)` };
 
-  const on = day.findLast(o => !o.end && !o.home), past = day.filter(o => o.end && !o.home && o.ids.length), away = on ? null : awayNow(s), inside = atHome(s), l = tabsOf(s, g, on), at = picked(s, g, l, on), now = onNow(s, on);
-  const later = (o: Outing) => new Set(day.filter(x => x.at > o.at).flatMap(x => x.ids)), waiting = past.flatMap(o => { const l = later(o); return o.ids.filter(x => !o.did[x] && !l.has(x)); }).length;
+  const on = day.findLast(o => !o.end && !o.home), left = day.findLast(o => o.end && !o.home && toPutAway(o, s.day).length), away = on ? null : awayNow(s), inside = atHome(s), back = open?.k === 'back' ? day.find(o => o.id === open.id) : undefined, l = tabsOf(s, g, on), at = picked(s, g, l, on), now = onNow(s, on);
   // one of four: away, wearing something, an outfit to put on, or the clothes for at home
   const worn = !!on && at.key === now, home = !away && !worn && at.key === 'home', o = away || worn || home ? null : g.o, items = (worn ? on!.ids.map(byId) : o ? pieces(o) : home ? inside.items : []).filter((i): i is Item => !!i);
   const none = !away && !worn && !home && !o ? whyNothing(s, g, t => dryWhen(t, s.now)) : null, wash = o ? g.needs.filter(i => i.status === 'basket') : none?.start ?? [], outfit: Outfit = Object.fromEntries(items.map(i => [slot(i), i])), off = (i: Item) => !on && (!inside.on?.ids.includes(i.id) || !!inside.on.did[i.id]);
@@ -88,7 +88,7 @@ export function Wall(_: { id: string }) {
   const more = () => { const none = another(g); if (none) say(none); };
 
   if (night) return <button type="button" aria-label={`${time(s.now)}. Wake the screen`} onClick={() => { last.current = Date.now(); touch(Date.now()); }} className="fixed inset-0 z-[70] grid size-full cursor-default place-items-center bg-black text-7xl font-light text-neutral-500 tabular-nums"><span style={shift}>{time(s.now)}</span></button>;
-  const side = (worn || home) && (!fit || wide && items.length > 4), n = items.length, cols = !fit ? (side ? 1 : 2) : side ? 2 : wide ? (n > 4 ? Math.ceil(n / 2) : Math.max(n, 3)) : n > 4 ? 3 : 2;
+  const side = home && (!fit || wide && items.length > 4), n = items.length, cols = !fit ? (side ? 1 : 2) : side ? 2 : wide ? (n > 4 ? Math.ceil(n / 2) : Math.max(n, 3)) : n > 4 ? 3 : 2;
   return <div ref={root} className={fit ? 'overflow-hidden' : ''} style={fit ? { height: `calc(100dvh - ${top}px)` } : { minHeight: '100dvh' }}><div className={'flex flex-col px-4 sm:px-6 ' + (fit ? 'h-full' : 'min-h-dvh')} style={fit ? shift : undefined}>
     <header className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
       <div className="flex items-center gap-3 whitespace-nowrap sm:gap-4"><Clock at={s.now} bye={tablet ? () => setOpen({ k: 'bye' }) : undefined} /><p className="text-lg text-muted-foreground max-sm:hidden">{weekday(s.now)}</p>{s.forecast && <WeatherGlance f={s.forecast} now={s.now} />}</div>
@@ -104,17 +104,17 @@ export function Wall(_: { id: string }) {
     <div className={'flex min-h-0 flex-1 flex-col' + (late ? ' [&_img]:brightness-75 [&_.bg-tile]:bg-neutral-400 [&_article_.bg-white]:bg-neutral-400' : '')}>
       {away ? <Middle title={away.place}><p className="text-lg text-muted-foreground">Back {date(away.from + away.days * DAY)}</p></Middle>
         : n ? <div className={'grid gap-x-2 ' + (side ? 'gap-y-4' : 'gap-y-7') + (!fit ? ' pb-6' : ' min-h-0 flex-1 ' + (side ? 'auto-rows-fr gap-x-8' : 'auto-rows-[minmax(0,max-content)] content-start'))} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, ${fit && !side ? '26rem' : '1fr'}))` }}>
-          {items.map(i => home ? <Piece key={i.id} i={i} fit={fit} side={side} faded={off(i)} line={off(i) ? stateText(i, s) : i.colour} swap={() => setOpen({ k: 'pick', i })}>{!off(i) && !on && <Button variant="outline" className={BIG + ' w-full'} aria-label={`${i.name}: laundry`} onClick={() => act('POST', '/api/piece', { id: i.id, to: 'basket', outing: inside.on!.id }, 'In laundry')}><Icon k="basket" />Laundry</Button>}</Piece> : worn ? <Piece key={i.id} i={i} fit={fit} side={side} faded={!!on!.did[i.id]} line={on!.did[i.id] ? stateText(i, s) : i.colour} swap={on!.did[i.id] ? undefined : () => setOpen({ k: 'swap', slot: slot(i) })}><Controls i={i} did={on!.did[i.id]} outing={on!.id} big /></Piece>
+          {items.map(i => home ? <Piece key={i.id} i={i} fit={fit} side={side} faded={off(i)} line={off(i) ? stateText(i, s) : i.colour} swap={() => setOpen({ k: 'pick', i })}>{!off(i) && !on && <Button variant="outline" className={BIG + ' w-full'} aria-label={`${i.name}: laundry`} onClick={() => act('POST', '/api/piece', { id: i.id, to: 'basket', outing: inside.on!.id }, 'In laundry')}><Icon k="basket" />Laundry</Button>}</Piece> : worn ? <Piece key={i.id} i={i} fit={fit} side={side} faded={!!on!.did[i.id]} line={on!.did[i.id] ? stateText(i, s) : i.colour} swap={on!.did[i.id] ? undefined : () => setOpen({ k: 'swap', slot: slot(i) })} />
             : <Piece key={i.id} i={i} fit={fit} faded={g.needs.includes(i)} line={statusText(i, s.settings)} swap={() => setOpen({ k: 'swap', slot: slot(i) })} />)}</div>
         : !s.items.length ? <Middle title="No clothes yet">{!tablet && <Button asChild variant="outline" className={BIG}><a href="#add"><Icon k="plus" />Add clothes</a></Button>}</Middle> : home ? <Middle title="What do you wear at home?"><Button className={BIG} onClick={() => setOpen({ k: 'home' })}><Icon k="wardrobe" />Choose</Button></Middle> : none && <Middle title={none.title}>{none.link && !tablet && <Button asChild variant="outline" className={BIG}><a href={none.link[0]}>{none.link[1]}</a></Button>}</Middle>}
     </div>
 
     <footer className={'mt-4 flex flex-wrap items-center gap-2 border-t bg-background py-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))]' + (fit ? '' : ' sticky bottom-0')}><div className="flex flex-wrap gap-2 max-sm:[&_svg]:hidden">
       <>
-        {past.length > 0 && <Button variant="outline" className={BIG} onClick={() => setOpen({ k: 'earlier' })}>Earlier{waiting > 0 && ` ${waiting}`}</Button>}
+        {left && <Button variant="outline" className={BIG} aria-haspopup="dialog" onClick={() => setOpen({ k: 'back', id: left.id })}>Put away</Button>}
         {!wash.length && <WashButton s={s} g={g} open={() => setOpen({ k: 'wash' })} />}</>
       </div><div className="ml-auto flex gap-2 max-sm:[&_svg]:hidden">
-      {on && (worn || home) && <Button className={BIG} onClick={() => { const c = g.c; act('POST', '/api/return', {}, 'At home').then(r => { if (r) { setOpen(null); done(c); } }); }}><Icon k="house" />Back home</Button>}
+      {on && (worn || home) && <Button className={BIG} aria-haspopup="dialog" onClick={() => setOpen({ k: 'back', id: on.id })}><Icon k="house" />Back home</Button>}
       {o && <Button variant="outline" className={BIG} onClick={more}><Icon k="refresh" />Different outfit</Button>}
       {o && <Button variant={wash.length ? 'outline' : 'default'} className={BIG} onClick={wear}><Icon k="wardrobe" />Wear this</Button>}
       {wash.length > 0 && <Button className={BIG} aria-haspopup="dialog" onClick={() => setOpen({ k: 'wash' })}>Laundry</Button>}
@@ -122,7 +122,7 @@ export function Wall(_: { id: string }) {
 
     {open?.k === 'swap' && n > 0 && <SwapSheet k={open.slot} o={worn ? outfit : o!} ctx={worn ? { ...g.ctx, occ: on!.occ, at: undefined } : g.ctx} items={g.items} kept={worn ? undefined : g.kept} close={close} set={worn ? change : v => swap(g, open.slot, v)} />}
     {open?.k === 'wash' && <WashSheet s={s} g={g} close={close} />}
-    {open?.k === 'earlier' && past.length > 0 && <Sheet title="Earlier" close={close} wide>{[...past].reverse().map(o => { const l = later(o); return <section key={o.id}><h3 className="mb-3 flex items-baseline gap-2 text-base font-medium">{OCC[o.occ].label}<span className="text-sm font-normal text-muted-foreground">{time(o.at)} – {time(o.end!)}</span>{o.ids.some(x => !o.did[x] && !l.has(x)) && <Button variant="outline" className={BIG + ' ml-auto'} onClick={() => act('POST', '/api/return', { outing: o.id }, 'Put away')}><Icon k="ok" />Put away</Button>}</h3><Rows items={o.ids.filter(x => !l.has(x)).map(byId)} o={o} s={s} /></section>; })}</Sheet>}
+    {back && <BackHome key={back.id} o={back} big close={close} done={() => done(g.c)} />}
     {open?.k === 'home' && <HomeSheet close={close} />}{open?.k === 'pick' && <HomePick now={open.i} close={close} />}
     {open?.k === 'bye' && <Sheet title={s.wall ? 'Tablet' : 'Leave tablet view'} close={close}>{s.wall && <AddToWall big={BIG} />}<div className="flex justify-end gap-2"><Button variant="outline" className={BIG} onClick={close}>Cancel</Button><Button variant="destructive" className={BIG} onClick={async () => { try { await api('POST', '/api/logout'); dispatchEvent(new Event('dresser:signed-out')); } catch (e) { say((e as Error).message, { bad: true }); } }}>Disconnect</Button></div></Sheet>}
   </div></div>;
@@ -145,8 +145,6 @@ function Piece({ i, line, swap, faded, side, fit, children }: { i: Item; line: s
     <div className={side ? 'flex flex-1 flex-col justify-center' : 'shrink-0 pt-2.5'}><h2 className={'truncate ' + (fit ? 'text-lg leading-6' : 'text-sm')}>{i.name}</h2><p className={'truncate text-muted-foreground ' + (fit ? 'min-h-6 text-base leading-6' : 'min-h-5 text-[13px]')}>{line}</p>{children && <div className="mt-2">{children}</div>}</div>
   </article>;
 }
-const Rows = ({ items, o, s }: { items: (Item | undefined)[]; o: Outing; s: State }) => <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">{items.map(i => i && <Piece key={i.id} i={i} side faded={!!o.did[i.id]} line={o.did[i.id] ? stateText(i, s) : i.colour}><Controls i={i} did={o.did[i.id]} outing={o.id} big /></Piece>)}</div>;
-
 const inWash = (s: State) => { const k = (i: Item) => where(i, s.now, s.settings).k; return { basket: s.items.filter(i => k(i) === 'basket'), run: s.items.filter(i => k(i) === 'washing' || k(i) === 'drying') }; };
 function WashButton({ s, g, open }: { s: State; g: G; open: () => void }) {
   const { basket, run } = useMemo(() => inWash(s), [s]), due = useMemo(() => washJobs(s, g.up, DAY).length > 0, [s, g.up]);

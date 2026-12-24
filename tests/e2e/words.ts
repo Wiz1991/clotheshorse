@@ -4,8 +4,8 @@ export const W = {
   // Today and the wall: a row with home and every style, and below it what belongs to the one that is picked
   atHome: 'At home', home: 'Home', askHome: 'What do you wear at home?', choose: 'Choose', takeOff: 'Take off', styles: 'What to wear', style: { casual: 'Casual', street: 'Street', smartcasual: 'Smart casual', smart: 'Smart', sporty: 'Sporty' },
   outfits: 'Outfits', description: 'Description', itemStyles: 'Styles', currency: 'Currency',
-  // what one tap on one piece does; the server's word for it comes first
-  piece: { again: 'Wear again', worn: 'Worn', basket: 'Laundry', washing: 'Washing' },
+  // coming home: every piece is already sorted, and one tap changes it
+  keep: 'Keep', toBasket: 'Laundry', hanger: 'Back on the hanger', cold: 'Too cold', warm: 'Too warm',
   search: 'Search', status: 'Status', colour: 'Colour', sort: 'Sort', select: 'Select', done: 'Done', clear: 'Clear', selected: 'Selected', all: 'All', kinds: { knit: 'Knitwear', shoes: 'Shoes' }, statuses: { wash: 'Laundry', home: 'At home' }, sorts: { most: 'Most worn' },
   edit: 'Edit', duplicate: 'Duplicate', replace: 'Find a replacement', away: 'Lent or stored', back: 'Back', repair: 'In repair', delete: 'Delete', save: 'Save', remove: 'Remove', startWash: 'Start wash', clean: 'Clean',
   care: 'Materials and care', fit: 'Fit', details: 'Details', notes: 'Tags and notes', addTag: 'Add tag', notesBox: 'Notes', toLaundry: /^Laundry$/, scanLabel: 'Scan label', offline: /offline/i, update: /update ready/i,

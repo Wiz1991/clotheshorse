@@ -1,7 +1,6 @@
-import { after } from '../../shared/logic.ts';
 import { zoneAt } from './dresser.ts';
 import type { Page } from '@playwright/test';
-import { another, button, card, dress, expect, hold, open, outs, test, undo, W } from './test.ts';
+import { another, button, card, dress, expect, goHome, hold, open, outs, test, undo, W } from './test.ts';
 
 const names = (p: Page) => p.getByRole('button', { name: new RegExp(`^${W.swap} `) }).evaluateAll(l => l.map(b => b.getAttribute('aria-label')!.replace(/^\S+ /, '')));
 
@@ -14,8 +13,7 @@ test('pair the tablet on the wall, use it, and take its access away', async ({ p
   // it only ever sees the wall
   await expect(card(t, 'casual')).toBeVisible(); await t.goto('/#setup'); await expect(card(t, 'casual')).toBeVisible(); await expect(t.getByRole('navigation', { name: W.main })).toHaveCount(0); await expect(button(t, W.setup.signOut)).toHaveCount(0);
   await dress(t); const w = await dresser.until(s => s.wearing); expect(w.ids.length).toBeGreaterThan(2);
-  const s0 = await dresser.state(), one = s0.items.find(i => w.ids.includes(i.id) && after(i) !== 'wardrobe')!; await t.getByRole('group', { name: one.name, exact: true }).getByRole('button', { name: W.piece.basket, exact: true }).click(); await dresser.until(s => s.items.find(i => i.id === one.id)!.status === 'basket');
-  await button(t, W.backHome).click(); await dresser.until(s => !s.wearing); await expect(card(t, 'casual')).toBeVisible();
+  await goHome(t); await dresser.until(s => !s.wearing); await expect(card(t, 'casual')).toBeVisible();
   // what it may not do, whatever is sent from it
   const cookie = (await t.context().cookies()).find(c => c.name === 'dresser_wall')!; const as = (m: string, u: string, b?: unknown) => dresser.call(m, u, b, 'dresser_wall=' + cookie.value).then(() => 200, e => e.status);
   for (const [m, u, b] of [['DELETE', '/api/items/s1'], ['PATCH', '/api/items/s1', { name: 'x' }], ['PATCH', '/api/settings', { name: 'x' }], ['GET', '/api/export'], ['GET', '/api/secrets'], ['POST', '/api/tablets/code'], ['POST', '/api/google/mail'], ['DELETE', '/api/google/calendar'], ['DELETE', '/api/sample']] as const) expect(await as(m, u, b), `${m} ${u}`).toBe(403);
@@ -43,7 +41,7 @@ test('from the wall: a style, a different outfit, out, something else, and home 
   await expect(card(page, 'home')).toHaveAttribute('aria-pressed', 'true'); await expect.poll(all).toEqual(home); await expect(wear, 'no outfit before a tap').toHaveCount(0); await card(page, 'street').click(); await expect(h).toHaveText(W.style.street); await expect(wear).toBeVisible(); const first = await all(); expect(first.length).toBeGreaterThan(2); await button(page, W.another).click(); await expect.poll(all).not.toEqual(first);
   await card(page, 'home').click(); await expect.poll(all).toEqual(home); expect((await dresser.state()).wearing).toBeNull(); await dress(page, 'street'); const one = await dresser.until(s => s.wearing); expect(one.occ).toBe('street'); await expect(h).toHaveText(W.style.street); await expect(card(page, 'street')).toHaveAccessibleName(/on now/); await expect(wear).toHaveCount(0);
   await dress(page, 'smart'); await dresser.until(s => s.wearing?.occ === 'smart'); expect(outs(await dresser.state())).toHaveLength(2);
-  await button(page, W.backHome).click(); await dresser.until(s => !s.wearing && s.day.some(o => o.home && !o.end)); await expect(card(page, 'home')).toHaveAttribute('aria-pressed', 'true'); await expect.poll(all).toEqual(home); await expect(button(page, W.backHome)).toHaveCount(0);
+  await goHome(page); await dresser.until(s => !s.wearing && s.day.some(o => o.home && !o.end)); await expect(card(page, 'home')).toHaveAttribute('aria-pressed', 'true'); await expect.poll(all).toEqual(home); await expect(button(page, W.backHome)).toHaveCount(0);
 });
 
 test('from the wall: another piece for at home, and a clean one for what goes in the laundry', async ({ page, dresser }) => {
@@ -62,7 +60,7 @@ test('a wrong pairing code is refused', async ({ dresser }) => { await expect(dr
 test.describe('at eight in the evening', () => {
   test.use({ timezoneId: zoneAt(20), env: { TZ: zoneAt(20) } });
   test('coming home leads to the clothes for at home, and going out again is one tap away', async ({ page, dresser }) => {
-    await open(page, 'wall'); await dress(page); await dresser.until(s => s.wearing); await button(page, W.backHome).click(); await dresser.until(s => !s.wearing);
+    await open(page, 'wall'); await dress(page); await dresser.until(s => s.wearing); await goHome(page); await dresser.until(s => !s.wearing);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(W.home); await expect(page.getByRole('heading', { name: 'Loopback sweatpants' })).toBeVisible(); await expect(button(page, W.wearThis)).toHaveCount(0); await card(page, 'casual').click(); await expect(button(page, W.wearThis)).toBeVisible();
   });
 });

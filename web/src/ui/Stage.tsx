@@ -6,7 +6,7 @@ import { HOUR, OCC, OCCASIONS, dryWhen, forYou, outfitName, pieces, slot, stylin
 import { useApp } from '../lib/store.tsx';
 import { time } from '../lib/words.ts';
 import { HomePick, HomeSheet, SwapSheet } from './OutfitPanel.tsx';
-import { Box, Swap, stateText } from './Pieces.tsx';
+import { Box, Swap, ToLaundry, stateText } from './Pieces.tsx';
 import { Icon } from './kit.tsx';
 import { Button } from './shadcn/button.tsx';
 import { another, atHome, restart, swap, whyNothing, type useSuggestion } from './suggest.ts';
@@ -37,10 +37,10 @@ const Bar = ({ children }: { children: ReactNode }) => <div className="mb-4 grid
 const Say = ({ text, children }: { text: string; children?: ReactNode }) => <div className="flex min-h-20 flex-wrap items-center justify-between gap-4 border-y py-5"><p className="text-sm">{text}</p>{children}</div>;
 /** The clothes for at home. They stay on until somebody changes them; what goes in the laundry makes room for a clean one. */
 export function HomeStage({ out }: { /** somebody is outside and looks what waits at home */ out?: () => void }) {
-  const { s, act } = useApp(), { on, items } = atHome(s), [open, setOpen] = useState<Item | 'add' | 'all' | null>(null), close = () => setOpen(null);
+  const { s } = useApp(), { on, items } = atHome(s), [open, setOpen] = useState<Item | 'add' | 'all' | null>(null), close = () => setOpen(null);
   return <>{out && <Bar><Button onClick={out}><Icon k="house" />Back home</Button></Bar>}
     {items.length ? <div className={GRID}>{items.map(i => { const off = !out && (!on?.ids.includes(i.id) || !!on.did[i.id]); return <Box key={i.id} i={i} faded={off} line={off ? stateText(i, s) : i.colour} corner={<Swap i={i} open={() => setOpen(i)} />}>
-      {!off && !out && <Button variant="outline" size="sm" className="w-full gap-1.5 px-1 font-normal" aria-label={`${i.name}: laundry`} onClick={() => act('POST', '/api/piece', { id: i.id, to: 'basket', outing: on!.id }, 'In laundry')}><Icon k="basket" size={16} />Laundry</Button>}</Box>; })}
+      {!off && !out && <ToLaundry i={i} outing={on!.id} className="w-full px-1" />}</Box>; })}
       <button type="button" onClick={() => setOpen('add')} className="group self-start text-left text-sm text-muted-foreground hover:text-foreground"><span className="mb-2.5 grid aspect-[4/5] place-items-center rounded-md border border-dashed group-hover:border-foreground"><Icon k="plus" size={24} /></span>Add</button></div>
       : <Say text="What do you wear at home?"><Button size="sm" onClick={() => setOpen('all')}><Icon k="wardrobe" />Choose</Button></Say>}
     {open === 'all' ? <HomeSheet close={close} /> : open && <HomePick now={open === 'add' ? undefined : open} close={close} />}</>;

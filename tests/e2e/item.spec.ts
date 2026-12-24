@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { OCC, stylesOf } from '../../shared/logic.ts';
-import { button, dress, expect, menu, open, piece, test, toast, undo, W } from './test.ts';
+import { button, dress, expect, menu, open, soil, test, toast, undo, W } from './test.ts';
 import { file, form, garment, label } from './pictures.ts';
 
 const section = async (p: Page, name: string) => { const b = p.locator('main#view').getByRole('button', { name, exact: true }); if (await b.getAttribute('aria-expanded') !== 'true') await b.click(); return p.getByRole('region', { name, exact: true }); };
@@ -9,10 +9,10 @@ const tell = (p: Page, name: string) => p.locator('main#view').getByRole('button
 test('wear it, put it in the laundry, wash it, have it back clean', async ({ page, dresser }) => {
   const st = (want: string) => dresser.until(s => s.items.find(i => i.id === 's7')!.status === want), was = (await dresser.state()).items.find(i => i.id === 's7')!;
   // at home it joins what is on there, and stays on
-  await open(page, 'item-s7'); await tell(page, W.wear).click(); const at = await dresser.until(s => s.day.find(o => o.home && !o.end && o.ids.includes('s7'))); expect(at.ids.toSorted()).toEqual(['s23', 's24', 's7']); expect((await dresser.state()).wearing).toBeNull(); await expect(piece(page, was.name)).toBeVisible(); await expect(page.locator('main#view')).toContainText(W.wearing);
-  await piece(page, was.name).getByRole('button', { name: W.piece.basket, exact: true }).click(); await st('basket'); expect((await dresser.state()).items.find(i => i.id === 's7')!.total).toBe(was.total + 1);
+  await open(page, 'item-s7'); await tell(page, W.wear).click(); const at = await dresser.until(s => s.day.find(o => o.home && !o.end && o.ids.includes('s7'))); expect(at.ids.toSorted()).toEqual(['s23', 's24', 's7']); expect((await dresser.state()).wearing).toBeNull(); await expect(soil(page, was.name)).toBeVisible(); await expect(page.locator('main#view')).toContainText(W.wearing);
+  await soil(page, was.name).click(); await st('basket'); expect((await dresser.state()).items.find(i => i.id === 's7')!.total).toBe(was.total + 1);
   await tell(page, W.startWash).click(); await st('washing'); await tell(page, W.clean).click(); await st('ready'); expect((await dresser.state()).items.find(i => i.id === 's7')!.wears).toBe(0);
-  await tell(page, W.piece.washing).click(); await st('washing'); await undo(page); await st('ready');
+  await tell(page, W.toBasket).click(); await st('basket'); await undo(page); await st('ready');
 });
 
 test('outside it goes on over what is worn, and into its place', async ({ page, dresser }) => {

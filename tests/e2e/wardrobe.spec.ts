@@ -16,8 +16,8 @@ test('kinds, filters and sorting', async ({ page, dresser }) => {
 });
 
 test('change several at once, and undo', async ({ page, dresser }) => {
-  await open(page, 'wardrobe'); await page.getByRole('button', { name: W.select, exact: true }).click(); const bar = page.getByRole('region', { name: W.selected }); await expect(bar).toBeVisible(); await expect(bar.getByRole('button', { name: W.piece.basket })).toBeDisabled();
+  await open(page, 'wardrobe'); await page.getByRole('button', { name: W.select, exact: true }).click(); const bar = page.getByRole('region', { name: W.selected }); await expect(bar).toBeVisible(); await expect(bar.getByRole('button', { name: W.toBasket })).toBeDisabled();
   for (const n of [/^merino crew/i, /^zip-free hoodie/i]) await page.locator('main#view').getByRole('button', { name: n }).click(); await expect(bar).toContainText('2');
   const both = (st: string) => dresser.until(s => { const l = s.items.filter(i => /^(merino crew|zip-free hoodie)$/i.test(i.name)); return l.length === 2 && l.every(i => i.status === st); });
-  await bar.getByRole('button', { name: W.piece.basket }).click(); await both('basket'); await expect(bar).toBeHidden(); await undo(page); await both('ready');
+  await bar.getByRole('button', { name: W.toBasket }).click(); await both('basket'); await expect(bar).toBeHidden(); await undo(page); await both('ready');
 });
