@@ -1,6 +1,9 @@
 // Sentences about trips and events, read without a model.
 import { describe, expect, it } from 'vitest';
-import { daysOf, endOf, meant, read, spread } from '../../../shared/talk.ts';
+import { spread } from '../../../shared/language/activities.ts';
+import { daysOf, endOf } from '../../../shared/language/dates.ts';
+import { meant } from '../../../shared/language/left-out.ts';
+import { read } from '../../../shared/talk.ts';
 import type { Item } from '../../../shared/types.ts';
 
 const now = new Date(2026, 11, 22, 10).getTime();
