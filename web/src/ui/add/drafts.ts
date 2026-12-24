@@ -5,7 +5,7 @@ import { cap, dressy, hsl, shortName, similar, slot } from '../../../../shared/l
 import { api } from '../../lib/api.ts';
 import { family } from '../../lib/colour.ts';
 import { useApp } from '../../lib/store.tsx';
-import { careWords, list, money } from '../../lib/words.ts';
+import { careWords, date, list, money } from '../../lib/words.ts';
 import { forServer } from '../ItemForm.tsx';
 
 /* ---- answers typed on this screen: shown at once, sent after a pause, kept until the server has them ---- */
@@ -32,7 +32,7 @@ export function useDrafts() {
     const r = await act<Item>('POST', `/api/drafts/${d.id}/accept`, { ...(Object.keys(p).length && { item: forServer(p) }), ...(o.into && { into: o.into }) }, o.quiet ? undefined : o.into ? 'Merged' : 'Saved');
     if (r) forget(d.id); return r?.data ?? null;
   };
-  const remove = async (d: Draft, text: string | undefined = 'Discarded') => { const r = await act('DELETE', `/api/drafts/${d.id}`, undefined, text); if (r) forget(d.id); return !!r; };
+  const remove = async (d: Draft, text: string | undefined = 'Deleted') => { const r = await act('DELETE', `/api/drafts/${d.id}`, undefined, text); if (r) forget(d.id); return !!r; };
   /** One after the other; stops at the first that is refused, so nothing is skipped unseen. Gives back what is in the wardrobe now. */
   const acceptAll = async (ds: Draft[], left: (n: number) => void) => { const got: Item[] = []; for (const d of ds) { left(ds.length - got.length); const i = await accept(d, { quiet: true }); if (!i) break; got.push(i); } left(0); if (got.length === ds.length) say(`${got.length} saved`); return got; }; // otherwise the reason stays on screen
   return { s, act, say, itemOf, edit, accept, acceptAll, remove };
@@ -53,10 +53,28 @@ export function doubts(d: Draft, i: Partial<Item>): string[] {
 export const complete = (d: Draft, i: Partial<Item>) => d.state === 'ready' && !d.candidates?.length && !!i.name && !!i.type && !doubts(d, i).length;
 
 const WORDS: Record<string, string> = { comp: 'material', fit: 'measurements' };
-/** "Check size, brand" */
-export const toCheck = (u: string[]) => u.length ? `Check ${u.map(k => WORDS[k] ?? k).join(', ')}` : '';
-/** What waits for a person, oldest first: the order stays put while the list gets shorter. Orders and receipts are a list of their own. */
-export function waiting(drafts: Draft[]) { const seen = drafts.filter(d => d.state !== 'working').sort((a, b) => a.created - b.created || a.id.localeCompare(b.id)), bought = seen.filter(d => (d.from === 'mail' || d.from === 'receipt') && !d.candidates?.length); return { bought, rest: seen.filter(d => !bought.includes(d)) }; }
+/** "Check size, brand", or "Check details" when it would be a long list. */
+export const toCheck = (u: string[]) => u.length > 2 ? 'Check details' : u.length ? `Check ${u.map(k => WORDS[k] ?? k).join(', ')}` : '';
+/** What waits for a person, oldest first: the order stays put while the list gets shorter. */
+export const waiting = (drafts: Draft[]) => drafts.filter(d => d.state !== 'working').sort((a, b) => a.created - b.created || a.id.localeCompare(b.id));
+
+/* ---- saving without opening it ---- */
+/** Everything it cannot do without is known. */
+export const isSaveable = (d: Draft, i: Partial<Item>) => d.state === 'ready' && !d.candidates?.length && !!i.type;
+/** Why it should not go into the wardrobe without a look. */
+export function findReasonNotToSave(d: Draft, i: Partial<Item>, own: Item[]): string | null {
+  const notes = (d.notes ?? []).join(' '); if (/\b(return|returned|refund|refunded|sent back|cancelled)\b/i.test(notes)) return /cancel/i.test(notes) ? 'Cancelled' : 'Returned';
+  if (d.state === 'failed') return 'Failed'; if (/not (be )?(clothing|clothes|something to wear)/i.test(notes)) return 'Not clothing'; if (!i.type) return 'No type'; return twin(i, own)?.sure ? 'Duplicate' : null;
+}
+/** Goes along with "Save all". An order says little about colour or cloth, so doubt about those only stops what comes from a photo or a shop page. */
+export const isReadyToSave = (d: Draft, i: Partial<Item>, own: Item[]) => isSaveable(d, i) && !findReasonNotToSave(d, i, own) && (d.from === 'mail' || d.from === 'receipt' ? !!i.name : complete(d, i));
+
+const SOURCES: Record<Draft['from'], string> = { photos: 'Photo', code: 'Barcode', link: 'Shop link', mail: 'Order email', receipt: 'Receipt' };
+/** Where it comes from: "2 photos", "Order email, Zara, 12 Dec". */
+export function nameSource(d: Draft, i: Partial<Item>) {
+  const p = i.photos ?? {}, n = [p.front, p.back, p.texture, p.label].filter(Boolean).length; if (d.from === 'photos') return n > 1 ? `${n} photos` : 'Photo';
+  return [SOURCES[d.from], i.store ?? i.brand, d.orderedAt && date(d.orderedAt)].filter(Boolean).join(', ');
+}
 
 /* ---- already there? ---- */
 export interface Twin { item: Item; sure: boolean }

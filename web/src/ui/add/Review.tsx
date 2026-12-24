@@ -1,36 +1,34 @@
-// Checking what was found before it goes into the wardrobe: pictures left, form right, one after the other. Fields in doubt carry a small "Check".
+// Checking what was found before it goes into the wardrobe, one after the other. Fields in doubt carry a small "Check".
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Draft, Either, Item } from '../../../../shared/types.ts';
 import { api } from '../../lib/api.ts';
 import { advice, forUpload, look } from '../../lib/photo.ts';
 import { useApp } from '../../lib/store.tsx';
 import { ItemForm } from '../ItemForm.tsx';
-import { Empty, Icon, mediaUrl, Pic, Sheet, Spinner, StateIcon } from '../kit.tsx';
-import { Page } from '../Pieces.tsx';
+import { Icon, mediaUrl, Pic, Sheet, Spinner, StateIcon } from '../kit.tsx';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../shadcn/accordion.tsx';
 import { Button } from '../shadcn/button.tsx';
 import { Textarea } from '../shadcn/textarea.tsx';
 import { Choose } from './Choose.tsx';
 import { Matches } from './Code.tsx';
-import { Face, FROM_ICON } from './DraftBox.tsx';
-import { autoName, compKnown, doubts, has, settled, twin, waiting, type D } from './drafts.ts';
+import { Face, FROM_ICON } from './Face.tsx';
+import { autoName, compKnown, doubts, has, nameSource, settled, twin, waiting, type D } from './drafts.ts';
 import { short } from './Guide.tsx';
 import { unread } from './queue.ts';
 
-export const Back = ({ href = '#add', children = 'Add' }: { href?: string; children?: ReactNode }) => <a className="hit -ml-1 inline-flex h-9 items-center gap-1 text-[13px] text-muted-foreground no-underline hover:text-foreground" href={href}><Icon k="back" size={16} />{children}</a>;
 const UNREAD = /^(Retake the label|The label could not be read)/; // said next to the button that takes it again
 
-/** The cut-out next to the photo it came from, so a bad cut shows at a glance. */
-function Pictures({ d, i }: { d: Draft; i: Partial<Item> }) {
-  const p = i.photos ?? {}, [big, setBig] = useState<{ id: string; name: string } | null>(null), own = p.front ?? p.back;
-  const { act } = useApp(), byAi = p.flat, plain = p.shown === 'shop', main = ([[p.flat, 'AI image', false], [p.cut, 'Cut-out', false], [p.shop, 'Shop', true], [own, 'Photo', true]] as const).filter((x): x is readonly [string, 'Photo', true] => !!x[0]).slice(0, 2), more = ([[p.texture, 'Fabric'], [p.label, 'Label'], [p.back !== own ? p.back : undefined, 'Back']] as const).filter((x): x is readonly [string, 'Back'] => !!x[0]);
-  const open = (id: string, name: string) => setBig({ id, name });
-  return <div className="grid content-start gap-2 self-start md:sticky md:top-20">
-    {main.length ? <div className={'grid gap-2 ' + (main.length > 1 ? 'grid-cols-2' : '')}>{main.map(([id, name, fill]) => <button type="button" key={id} onClick={() => open(id, name)} aria-label={`${name}, larger`} className={'relative overflow-hidden bg-tile ' + (main.length > 1 ? 'aspect-[4/5]' : 'aspect-square md:aspect-[4/5] lg:aspect-auto lg:h-[calc(100dvh-11rem)]')}><img src={mediaUrl(id, 960)} alt="" className={'absolute inset-0 size-full ' + (byAi && (id === byAi) === plain ? 'opacity-40 ' : '') + (!fill ? 'object-contain p-[7%]' : main.length > 1 ? 'object-cover' : 'object-contain')} /><span className="absolute bottom-2 left-2 bg-white px-1.5 py-0.5 text-xs text-neutral-900">{name}</span></button>)}</div>
-      : <div className={'relative overflow-hidden bg-tile md:aspect-[4/5] lg:aspect-auto lg:h-[calc(100dvh-11rem)] ' + (i.type ? 'aspect-[3/2]' : 'max-md:hidden')}><div className="absolute inset-0"><Face i={{ ...i, photos: {} }} icon={FROM_ICON[d.from]} /></div></div>}
-    {p.worn === 'busy' && <Spinner label="Extracting the clothing" />}
-    {byAi && p.shop && <Button variant="link" size="sm" className="justify-self-start px-0" onClick={() => act('PATCH', `/api/drafts/${d.id}`, { item: { photos: { shown: plain ? 'flat' : 'shop' } } })}>{plain ? 'Use AI image' : 'Use shop photo'}</Button>}
-    {more.length > 0 && <div className="flex gap-2">{more.map(([id, name]) => <button type="button" key={id} className="h-20 w-16 overflow-hidden bg-tile" aria-label={`${name}, larger`} title={name} onClick={() => open(id, name)}><img src={mediaUrl(id, 160)} alt="" className="size-full object-cover" /></button>)}</div>}
+/** The picture it will get, and small beside it what that was made from, so a bad cut shows at a glance. All of them open larger. */
+function Pictures({ d, i, children }: { d: Draft; i: Partial<Item>; children: ReactNode }) {
+  const p = i.photos ?? {}, [big, setBig] = useState<{ id: string; name: string } | null>(null), own = p.front ?? p.back, { act } = useApp(), plain = p.shown === 'shop';
+  const all = ([[plain ? p.shop : p.flat, plain ? 'Shop' : 'AI image'], [p.cut, 'Cut-out'], [p.shop, 'Shop'], [p.flat, 'AI image'], [own, 'Photo'], [p.texture, 'Fabric'], [p.label, 'Label'], [p.back, 'Back']] as [string | undefined, string][]).filter((x, k, xs): x is [string, string] => !!x[0] && xs.findIndex(y => y[0] === x[0]) === k), [main, ...more] = all, fits = (id: string) => id === p.cut || id === p.flat;
+  return <div className="flex gap-4">
+    {main ? <button type="button" className="relative h-36 w-30 shrink-0 overflow-hidden bg-tile" aria-label={`${main[1]}, larger`} onClick={() => setBig({ id: main[0], name: main[1] })}><img src={mediaUrl(main[0], 480)} alt="" className={'size-full ' + (fits(main[0]) ? 'object-contain p-[7%]' : 'object-cover')} /><span className="absolute bottom-1.5 left-1.5 bg-white px-1.5 py-0.5 text-xs text-neutral-900">{main[1]}</span></button>
+      : <div className="h-36 w-30 shrink-0 overflow-hidden bg-tile"><Face i={{ ...i, photos: {} }} icon={FROM_ICON[d.from]} /></div>}
+    <div className="grid min-w-0 flex-1 content-start gap-2">{children}
+      {more.length > 0 && <div className="flex flex-wrap gap-1">{more.map(([id, name]) => <button type="button" key={id} className="h-14 w-11 overflow-hidden bg-tile" aria-label={`${name}, larger`} title={name} onClick={() => setBig({ id, name })}><img src={mediaUrl(id, 160)} alt="" className={'size-full ' + (fits(id) ? 'object-contain p-0.5' : 'object-cover')} /></button>)}</div>}
+      {p.worn === 'busy' && <Spinner label="Extracting the clothing" />}
+      {p.flat && p.shop && <Button type="button" variant="link" size="sm" className="justify-self-start px-0" onClick={() => act('PATCH', `/api/drafts/${d.id}`, { item: { photos: { shown: plain ? 'flat' : 'shop' } } })}>{plain ? 'Use AI image' : 'Use shop photo'}</Button>}</div>
     {big && <Sheet wide title={big.name} close={() => setBig(null)}><img className="max-h-[75dvh] w-full bg-tile object-contain" src={mediaUrl(big.id, 1600)} alt={big.name} /></Sheet>}
   </div>;
 }
@@ -66,20 +64,22 @@ function Which({ e, i, pick }: { e: Either; i: Partial<Item>; pick: (p: Partial<
     <div className="flex flex-wrap gap-2">{e.options.map(o => { const on = done && reading(e.k, o.item) === reading(e.k, i); return <Button type="button" key={o.text} size="sm" variant={on ? 'default' : 'outline'} aria-pressed={on} className="h-auto min-h-11 max-w-full shrink py-1.5 text-left font-normal whitespace-normal pointer-fine:min-h-9" onClick={() => pick({ ...o.item, src: { [e.k]: 'you' } })}>{o.text}</Button>; })}</div></div>;
 }
 
-export function Review({ id, x }: { id: string; x: D }) {
+/** Which one is open, and what comes after it. */
+export function useReview(id: string, x: D) {
   const drafts = x.s.drafts, found = drafts.find(z => z.id === id), kept = useRef(found), [leaving, leave] = useState(false); if (found) kept.current = found;
-  const { bought, rest } = waiting(drafts), list = bought.some(z => z.id === id) ? bought : rest, k = list.findIndex(z => z.id === id), d = found ?? (leaving ? kept.current : undefined);
+  const list = waiting(drafts), k = list.findIndex(z => z.id === id), d = found ?? (leaving && kept.current?.id === id ? kept.current : undefined);
   const to = (z?: Draft) => location.replace(z ? '#add-review-' + encodeURIComponent(z.id) : '#add'), step = (by: number) => to(list[(k + by + list.length) % list.length]);
   /** Saves or throws away, then goes on with the next one; after the last one the new item opens. Where that is has to be known before this one is gone. */
-  const away = async (f: () => Promise<Item | boolean | null>) => { const next = list[k + 1] ?? list[k - 1]; leave(true); const r = await f(); if (!r) leave(false); else if (next || r === true) to(next); else location.replace('#item-' + encodeURIComponent(r.id)); };
-  if (!d) return <Page><Back /><Empty title="Item not found"><Button asChild variant="outline"><a href="#add">Add</a></Button></Empty></Page>;
-  return <Page>
-    <div className="mb-3 flex min-h-9 items-center justify-between gap-4"><Back />{list.length > 1 && k >= 0 && <div className="flex items-center gap-1 text-[13px] text-muted-foreground"><span className="mr-1" aria-live="polite">{k + 1} of {list.length}</span><Button type="button" variant="ghost" size="icon" aria-label="Previous" title="Previous" onClick={() => step(-1)}><Icon k="back" size={18} /></Button><Button type="button" variant="ghost" size="icon" className="-mr-2.5" aria-label="Next" title="Next" onClick={() => step(1)}><Icon k="next" size={18} /></Button></div>}</div>
-    {d.state === 'ready' && d.candidates?.length ? <Matches d={d} x={x} none={() => d.from === 'photos' ? x.act('PATCH', `/api/drafts/${d.id}`, { candidates: null }) : away(() => x.remove(d))} /> : <One key={d.id} d={d} x={x} away={away} />}
-  </Page>;
+  const away = async (f: () => Promise<Item | boolean | null>) => { const next = list[k + 1] ?? list[k - 1]; leave(true); const r = await f(); leave(false); if (!r) return; if (next || r === true) to(next); else location.replace('#item-' + encodeURIComponent(r.id)); };
+  return { d, k, count: list.length, step, away };
+}
+/** The form for one of them. `inPanel`: beside the list, where the page has its title already. */
+export function Review({ d, x, away, inPanel }: { d: Draft; x: D; away: ReturnType<typeof useReview>['away']; inPanel?: boolean }) {
+  const heading = inPanel ? 'h2' : 'h1';
+  return d.state === 'ready' && d.candidates?.length ? <Matches d={d} x={x} heading={heading} none={() => d.from === 'photos' ? x.act('PATCH', `/api/drafts/${d.id}`, { candidates: null }) : away(() => x.remove(d))} /> : <One key={d.id} d={d} x={x} away={away} heading={heading} />;
 }
 
-function One({ d, x, away }: { d: Draft; x: D; away: (f: () => Promise<Item | boolean | null>) => Promise<void> }) {
+function One({ d, x, away, heading: H }: { d: Draft; x: D; away: (f: () => Promise<Item | boolean | null>) => Promise<void>; heading: 'h1' | 'h2' }) {
   const i = x.itemOf(d), now = doubts(d, i), [missing, setMissing] = useState<string[]>([]), [busy, setBusy] = useState(false), form = useRef<HTMLFormElement>(null), t = useMemo(() => twin(i, x.s.items), [i, x.s.items]), name = i.name || autoName(i), facts = settled(i, now), working = d.state === 'working';
   useEffect(() => { if (missing.length) form.current?.querySelector<HTMLElement>('[aria-invalid=true]')?.focus(); }, [missing]);
   // a name nobody typed follows the type and the colour
@@ -96,10 +96,8 @@ function One({ d, x, away }: { d: Draft; x: D; away: (f: () => Promise<Item | bo
     else { const r = await x.act<Draft>('POST', '/api/drafts', { photos: Object.fromEntries(shots.map(k => [k, p[k]])) }); if (r?.data) { await x.remove(d, ''); location.replace('#add-review-' + encodeURIComponent(r.data.id)); } } setBusy(false);
   };
   const notes = (d.notes ?? []).filter(m => !(t && /^You may already have this/.test(m)) && !UNREAD.test(m));
-  return <div className="grid gap-x-12 gap-y-5 md:grid-cols-[minmax(0,1.25fr)_minmax(300px,1fr)]">
-    <Pictures d={d} i={i} />
-    <form ref={form} noValidate className="grid content-start gap-5 md:max-w-md" onSubmit={e => { e.preventDefault(); if (!busy && !working) save(); }}>
-      <header><h1 className="text-xl font-medium">{name || (working ? 'Reading' : 'New item')}</h1>{[i.brand, i.colour, i.size].some(Boolean) && <p className="text-sm text-muted-foreground">{[i.brand, i.colour, i.size].filter(Boolean).join(' · ')}</p>}</header>
+  return <form ref={form} noValidate className="grid max-w-xl content-start gap-5" onSubmit={e => { e.preventDefault(); if (!busy && !working) save(); }}>
+      <Pictures d={d} i={i}><header><H className="text-base font-medium [overflow-wrap:anywhere]">{name || (working ? 'Reading' : 'New item')}</H><p className="text-sm text-muted-foreground">{nameSource(d, i)}</p></header></Pictures>
       {working ? <Spinner label={d.step ?? 'Reading'} /> : <>
         {d.state === 'failed' && <Failed d={d} i={i} x={x} again={again} busy={busy} />}
         {t && <div className="flex items-center gap-3 rounded-md border p-3"><a href={'#item-' + encodeURIComponent(t.item.id)} className="h-14 w-11 shrink-0 bg-tile" aria-label={`Open ${t.item.name}`}><Pic item={t.item} w={160} alt="" className="size-full object-contain p-0.5" /></a><div className="flex-1 text-sm"><p>{t.sure ? 'Duplicate' : 'Similar item'}</p><p className="truncate text-[13px] text-muted-foreground">{[t.item.name, t.item.size].filter(Boolean).join(' · ')}</p></div><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => save(t.item.id)}>Merge</Button></div>}
@@ -107,8 +105,7 @@ function One({ d, x, away }: { d: Draft; x: D; away: (f: () => Promise<Item | bo
         {d.either?.map(e => <Which key={e.k} e={e} i={i} pick={p => x.edit(d.id, p)} />)}
         <div><ItemForm value={compKnown(i) ? i : { ...i, comp: [] }} onChange={put} unsure={now} missing={missing} sizes={d.sizes} extra={!compKnown(i) || d.step ? <ScanLabel d={d} i={i} /> : undefined} />
           {facts.length > 0 && <Accordion type="single" collapsible><AccordionItem value="from" className="border-b!"><AccordionTrigger className="items-center py-4 font-normal hover:no-underline">Sources</AccordionTrigger><AccordionContent className="pb-6"><dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-y-2 text-sm [&_dt]:text-muted-foreground">{facts.map(f => <div key={f.from} className="contents"><dt>{SOURCE(f.from)}</dt><dd>{f.what}</dd></div>)}</dl></AccordionContent></AccordionItem></Accordion>}</div></>}
-      <footer className={(working ? '' : '-mt-[21px] ') + "sticky bottom-[calc(3.4rem+env(safe-area-inset-bottom,0px))] z-10 -mx-4 flex gap-2 border-t bg-background px-4 py-3 md:mx-0 md:px-0 lg:bottom-0"}>{!working && <Button disabled={busy}>Save</Button>}<Button type="button" variant="outline" disabled={busy} onClick={() => away(() => x.remove(d))}>Discard</Button></footer>
-    </form>
-  </div>;
+      <footer className={(working ? '' : '-mt-[21px] ') + "sticky bottom-[calc(3.4rem+env(safe-area-inset-bottom,0px))] z-10 -mx-4 flex gap-2 border-t bg-background px-4 py-3 md:mx-0 md:px-0 lg:bottom-0"}>{!working && <Button className="flex-1" disabled={busy}><Icon k="ok" size={18} />Save</Button>}<Button type="button" variant="outline" disabled={busy} onClick={() => away(() => x.remove(d))}><Icon k="trash" size={18} />Delete</Button></footer>
+    </form>;
 }
 const SOURCE = (t: string) => { const s = t.replace(/^(From the |From |A )/, ''); return s[0].toUpperCase() + s.slice(1); };
