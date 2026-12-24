@@ -193,7 +193,7 @@ function mergeCare(result: Merging, printed: LabelFacts | null, answer: LabelAns
 
 /* ---------- words and numbers ---------- */
 const flat = (text: string) => text.toUpperCase().replace(/[^A-Z0-9]/g, '');
-/** One is part of the other: "112373175" and "Style 112373175". */
+/** One is part of the other: "1023456" and "Style 1023456". */
 const agree = (a: string, b: string) => flat(a).includes(flat(b)) || flat(b).includes(flat(a));
 
 function mergeWord(
