@@ -22,6 +22,13 @@
       "when": 1797957028761,
       "tag": "0002_look_and_styles",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798129038839,
+      "tag": "0003_saved_outfits",
+      "breakpoints": true
     }
   ]
 }

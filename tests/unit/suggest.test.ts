@@ -30,6 +30,7 @@ function state(p: Partial<State> = {}, now = at(8)): State {
     items: x.items,
     plans: x.plans,
     trips: x.trips,
+    outfits: x.outfits,
     day: [],
     again: [],
     wearing: null,
