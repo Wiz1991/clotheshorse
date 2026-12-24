@@ -37,7 +37,7 @@ interface BackupData {
   version: number;
   settings: Record<string, unknown>;
   dryer?: unknown;
-  docs: { item: Record<string, unknown>[]; outfit?: unknown[] };
+  docs: { item: Record<string, unknown>[]; outfit?: unknown[]; trip?: unknown[] };
   skips?: unknown;
   memories?: unknown;
   media: { bytes: number }[];
