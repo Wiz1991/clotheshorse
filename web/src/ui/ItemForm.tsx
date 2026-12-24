@@ -119,6 +119,7 @@ export function ItemForm({ value, onChange, unsure = [], missing = [], sizes, ex
         <F label="Code" check={doubt('code')}>{t => <Text {...t} value={i.code ?? ''} set={v => put({ code: v })} maxLength={60} autoCapitalize="characters" />}</F>
         <F label="Link">{t => <Text {...t} type="url" inputMode="url" value={i.url ?? ''} set={v => { const t = v.trim(), x = !t || /^https?:\/\//i.test(t) ? t : 'https://' + t; if (!x || /^https?:\/\/[^\s.]+\.[^\s.]\S+$/i.test(x)) put({ url: x }); }} placeholder="https://" />}</F>
         <F label="Description" wide>{t => <Text {...t} area value={i.look ?? ''} set={v => put({ look: v })} maxLength={300} placeholder={lookOf({ ...i, look: undefined })} />}</F>
+        <F label="You call it" wide>{t => <Text {...t} value={(i.calls ?? []).join(', ')} set={v => put({ calls: [...new Set(v.split(',').map(x => x.trim().slice(0, 60)).filter(Boolean))].slice(0, 12) })} autoCapitalize="none" placeholder="my Berlin shirt" />}</F>
         {!owned && <><F label="Tags" wide>{t => <Text {...t} value={i.tags.join(', ')} set={v => put({ tags: [...new Set(v.split(',').map(x => x.trim().slice(0, 40)).filter(Boolean))].slice(0, 30) })} autoCapitalize="none" placeholder="work, summer" />}</F>
         <F label="Notes" wide>{t => <Text {...t} area value={i.notes ?? ''} set={v => put({ notes: v })} maxLength={2000} />}</F></>}
       </div>

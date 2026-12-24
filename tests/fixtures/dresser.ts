@@ -100,7 +100,7 @@ export async function startDresser(options: StartOptions = {}) {
     close: async () => {
       await server.app.close();
       if (!options.dir) {
-        rmSync(dir, { recursive: true, force: true });
+        rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
       }
     },
   };

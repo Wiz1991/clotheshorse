@@ -11,6 +11,7 @@ What changed in each version, for people who use Dresser or run it. The format f
 - **Today** is one screen: what you wear or could wear, the weather in one line, the next wash and the next plan. On a laptop the clothes are on the left and everything else is on the right.
 - **Back home** asks once, with every piece already sorted into **Keep** or **Laundry**. Coats, shoes and accessories stay in the wardrobe without a question. The four buttons under each piece are gone.
 - A tap on a piece changes it.
+- With an OpenRouter key and no `IMAGE_MODEL`, shop finds are tried on with Muse Image 2, at about a cent a picture instead of six.
 - **Care labels** are read whole: both sides or several pages, the rules in words such as "wash inside out", and where it was made. The laundry follows these rules: what has to be washed separately gets a load of its own, and what has to dry flat stays out of the dryer.
 - Reading labels, searching for products and describing clothes use smaller, cheaper models. `AI_MODEL` still sets one model for everything.
 - **Flat lays** keep the garment's colour, cloth and details much better. On OpenRouter they use Seedream 5.0 Flash when `IMAGE_MODEL` is empty, so remove that line from your `.env`. A picture that got something wrong is made once more with the mistake named.
@@ -34,7 +35,8 @@ What changed in each version, for people who use Dresser or run it. The format f
 
 - **The assistant** knows more: the laundry and its deadlines, every programme of your machine, its manual page by page, what you wore, your sizes, and what a garment cost. It also knows which page you are on.
 - Garments are found by what stands on them, such as "the Google shirt".
-- The assistant can remember a short sentence about you when you tell it. Every one can be undone, and they are listed in **You > Settings**.
+- Tell the assistant what you call a garment, "I call the black tee my concert shirt", and it is found by that name. The names are under **Edit**.
+- The assistant can remember a short sentence about you when you tell it. Every one can be undone, and they are listed in **You > Settings** and part of the backup.
 - Its answers can have buttons to tap, and show how to wash something on your machine as a card.
 - A series such as "PerfectCare 600" is not one washing machine. Dresser now shows its models and asks which one is yours.
 - **Saved outfits**, a tab of the wardrobe. **Save outfit** on Today, or from what a piece goes with. Each one says whether everything in it is clean. They are in the backup too.
@@ -43,6 +45,7 @@ What changed in each version, for people who use Dresser or run it. The format f
 - **The product behind a label.** With a model that searches the web, a photo of the care label or its QR code is enough to find the garment in a shop, with its name, price and picture. It is only taken as found when the shop's page shows the number on the label. Otherwise you choose.
 - Every garment gets short labels, such as the lettering on it, so that you can talk about "the shirt that says Google".
 - The filter **Does not fit** in the wardrobe.
+- A try-on says when a garment came out in another colour. **Try again** then goes to another picture model.
 - The tablet says when the machine is done, what goes in the dryer and what to hang. **Emptied** tells Dresser that somebody took it out.
 
 ### Fixed

@@ -17,20 +17,6 @@ const of =
   (...s: Slot[]) =>
   (t: GarmentType) =>
     s.includes(slot({ type: t }));
-/** What the pictures say about a piece, and what the person calls it. The format is agreed with adding clothes; both are missing on older pieces. */
-export interface Described {
-  labels?: {
-    says?: { text: string; where?: string }[];
-    logos?: string[];
-    shows?: string[];
-    shade?: string[];
-    surface?: string[];
-    wear?: string[];
-    details?: string[];
-    kinds?: string[];
-  };
-  calls?: string[];
-}
 type Is = GarmentType[] | ((t: GarmentType) => boolean);
 /** How people call things: what it says, and what they often mean by it as well. Longer names first. */
 const KINDS: [RegExp, Is, GarmentType[]?][] = [
@@ -189,7 +175,7 @@ function near(a: string, b: string) {
 const stem = (w: string) => w.replace(/s$/, '');
 const parts = new WeakMap<Item, { t: string; v: number }[]>();
 /** Words from the labels with their weight: what is printed on a piece says more than how worn it looks. */
-const labelTexts = (item: Item & Described): [string, number][] => {
+const labelTexts = (item: Item): [string, number][] => {
   const labels = item.labels ?? {};
   const join = (words: string[] = []) => words.join(' ');
   return [
@@ -205,7 +191,7 @@ const labelTexts = (item: Item & Described): [string, number][] => {
   ];
 };
 /** They used the name they gave it: "my concert shirt". A name that is only a kind, "my shirt", points at nothing. */
-const isCalled = (item: Item & Described, said: string[]) =>
+const isCalled = (item: Item, said: string[]) =>
   (item.calls ?? []).some(call => {
     const words = plainly(call);
     return words.some(word => !namesKind(word)) && words.every(word => said.includes(word));

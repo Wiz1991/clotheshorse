@@ -29,7 +29,7 @@ Words: Wear, Keep (worn, but fine to wear again, and all coats and shoes), Laund
 6. Colour only for meaning: red for delete and overdue, green tick for fits. Always with a word or icon.
 7. Icons: lucide, 1.5 stroke, 18 to 20 px. An icon alone needs an `aria-label` and a tooltip title, and only for things everyone knows (close, search, settings, more).
 8. Content starts at the top. No heroes. Rare actions go in a "…" menu.
-9. Use `ui/shadcn/*` and Tailwind classes. No new CSS files.
+9. Use `components/ui/*` and Tailwind classes. No new CSS files.
 
 ## Talking
 - Answers are one to three short sentences of plain text; everything that can be seen is on the card under them, and a card stands only once, under the last answer about it. While it works it says with what ("Checking the weather in Lisbon"). No name, no face, no greeting.
@@ -40,18 +40,18 @@ Words: Wear, Keep (worn, but fine to wear again, and all coats and shoes), Laund
 
 ## Build it like this
 Finished examples to copy from: `screens/Home.tsx`, `screens/Wardrobe.tsx`, `screens/Item.tsx`. Look at them running before starting.
-- Page frame: `<Page>` from `ui/Pieces.tsx`, then `h1` `text-2xl font-medium` with the one screen action to its right. Sections: `<Head title note>buttons</Head>`, 48 px apart (`grid gap-12`).
-- Clothes: `<Boxes>` + `<Box>` (big), `<Thumbs>` (small, in rows), `<Tile>` in `<Fit>` for an outfit on Today: a tap changes the piece, and the note below only says what matters (`wornNote`), never "Clean". Coming home is asked once, in `<BackHome>`, not with buttons under each piece. In Wardrobe a tap opens `<PiecePanel>`, an outfit opens `<LookPanel>`. Do not make another card for a garment. Plan opens `<DayPanel>`, one tab for each outfit of the day.
-- List and detail: `COLUMNS` and `SIDE` from `ui/Panel.tsx` put a second column of 380 px beside a list from 1024 px, and `<Panel>` in it is a sheet on a phone. What a screen has at the top goes in `<TopBar>` (`ui/Bar.tsx`), which is the bar of the app itself on a phone.
+- Page frame: `<Page>` from `components/Page.tsx`, then `h1` `text-2xl font-medium` with the one screen action to its right. Sections: `<SectionHeading title note>buttons</SectionHeading>`, 48 px apart (`grid gap-12`).
+- Clothes: `<GarmentGrid>` + `<GarmentCard>` (big), `<GarmentThumbnails>` (small, in rows), `<Tile>` in `<Fit>` for an outfit on Today: a tap changes the piece, and the note below only says what matters (`wornNote`), never "Clean". Coming home is asked once, in `<BackHome>`, not with buttons under each piece. In Wardrobe a tap opens `<PiecePanel>`, an outfit opens `<LookPanel>`. Do not make another card for a garment. Plan opens `<DayPanel>`, one tab for each outfit of the day.
+- List and detail: `TWO_COLUMNS` and `SIDE_COLUMN` from `components/SidePanel.tsx` put a second column of 380 px beside a list from 1024 px, and `<SidePanel>` in it is a sheet on a phone. What a screen has at the top goes in `<TopBar>` (`components/TopBar.tsx`), which is the bar of the app itself on a phone.
 - Lists: `ul` `divide-y border-y`, rows `flex items-center gap-4 py-3`, text `text-sm`, second line `text-[13px] text-muted-foreground`, action on the right as `<Button variant="outline" size="sm">`.
-- Choices: more than three options → `Select`. Two or three → `Seg` from `ui/kit.tsx`. What to wear → `<StyleTabs>`, one row of icons, with one place below it that shows what belongs to the icon (`ui/Stage.tsx`), on Today and on the tablet. Filters → an outline button that shows a row of `Chip`s in place. Rare actions → `…` menu. Details → open sections with a heading; an `Accordion` only for what few people want.
-- Dialogs: `Sheet` from `ui/kit.tsx` (centred, bottom sheet on phones). Inside `<InPlace value={true}>` the same sheet is drawn in the page instead: the right column of Today on a laptop. Forms inside: `Field` + shadcn `Input`/`Select`/`Textarea`, buttons right aligned at the bottom.
+- Choices: more than three options → `Select`. Two or three → `SegmentedControl` from `components/ui`. What to wear → `<StyleTabs>`, one row of icons, with one place below it that shows what belongs to the icon (`ui/Stage.tsx`), on Today and on the tablet. Filters → an outline button that shows a row of `Chip`s in place. Rare actions → `…` menu. Details → open sections with a heading; an `Accordion` only for what few people want.
+- Dialogs: `Sheet` from `components/ui/Sheet.tsx` (centred, bottom sheet on phones). Inside `<SheetInPlace value={true}>` the same sheet is drawn in the page instead: the right column of Today on a laptop. Forms inside: `Field` + shadcn `Input`/`Select`/`Textarea`, buttons right aligned at the bottom.
 - A load that waits is `<LoadBody>`, one that runs or dries `<RunBody>` (`ui/LoadPanel.tsx`): one button, what to set as a list, then the pieces. On Today it is `<LoadLines>`, a link to `#laundry-<load>`. The tablet has them in large, `<WallLoad>` (`ui/WallLoad.tsx`). What to set on the machine is the largest text: programme, temperature, spin, time.
-- Empty: `<Empty title="No plans"><Button>…</Button></Empty>`. Waiting: `<Spinner label="Reading label" />`.
+- Empty: `<EmptyState title="No plans"><Button>…</Button></EmptyState>`. Waiting: `<Spinner label="Reading label" />`.
 - Dates and states come from `lib/words.ts`: `date`, `time`, `soon`, `statusText`, `n`. No full weekday sentences. Prices of things people own or could buy go through `usePrice()` from `lib/price.ts`, which shows them in the chosen currency.
 - The wall is read from across the room and tapped in passing: main buttons 80 px, at the bottom, nothing to tap at the top but Close. What opens there stands in the place of the outfit, not in a dialog.
 - Weather: `<WeatherNow>`, one line, on Today, `glance()` for the words on the wall, `<SkyIcon>` next to a temperature anywhere else (`ui/WeatherBits.tsx`).
 - Toasts: one to three words ("Saved", "Planned", "Deleted"); Undo is added for you.
-- Icons through `Icon` names in `ui/kit.tsx`; add a lucide icon there when one is missing.
+- Icons through `Icon` names in `components/ui/Icon.tsx`; add a lucide icon there when one is missing.
 - The only stylesheet is `web/src/theme.css` (tokens and a few base rules).
 - The camera screen is always black, in both themes, with one instruction of up to three words that can be read from the other side of the room. Outlines of people come from `ui/PoseOutline.tsx`: `PoseGuide` over the live picture, `PosePicture` in an empty box.
