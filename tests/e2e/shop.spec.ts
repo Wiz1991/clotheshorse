@@ -33,13 +33,28 @@ test('addresses of the version before lead to the screens that took over', async
   for (const [from, to] of [['shop', 'wardrobe-wanted'], ['fit-s7', 'item-s7/fit'], ['fit', 'you-size'], ['fit-style', 'you-style'], ['fit-tryon', 'you-photos'], ['setup', 'you-settings']]) { await open(page, from); await expect(page, from).toHaveURL(new RegExp(`#${to}$`)); }
   await open(page, 'fit-s7'); await expect(page.getByRole('region', { name: W.fit, exact: true })).toBeInViewport();
 });
-test('without a search nothing offers one', async ({ page }) => { await open(page, 'wardrobe-wanted'); await expect(page.getByRole('region', { name: L.forYou })).toHaveCount(0); });
+test('without a search nothing offers one', async ({ page }) => { await open(page, 'wardrobe-wanted'); await expect(page.getByRole('region', { name: L.finds })).toHaveCount(0); });
 test.describe('with Claude', () => {
   test.use({ keys: true });
   test('a find leads to the product itself, can be saved, and is thrown away with a way back', async ({ page, dresser }) => {
-    test.slow(); await dresser.call('PATCH', '/api/settings', { sizes: SIZES }); await open(page, 'wardrobe-wanted'); const list = page.getByRole('region', { name: L.forYou }), saved = page.getByRole('region', { name: L.saved }), state = async (id: string) => (await dresser.state()).deals.find(d => d.id === id)?.state;
+    test.slow(); await dresser.call('PATCH', '/api/settings', { sizes: SIZES }); await open(page, 'wardrobe-wanted'); const list = page.getByRole('region', { name: L.finds }), saved = page.getByRole('region', { name: L.saved }), state = async (id: string) => (await dresser.state()).deals.find(d => d.id === id)?.state;
     await button(list, L.find).click(); const d = await dresser.until(s => s.deals.find(d => /trousers|jumper/i.test(d.title)), 45_000); expect(d.verified).toBe(true); expect(d.price, 'the search said 50').not.toBe(50); expect(new URL(d.url).pathname).toMatch(/^\/p\/./);
     const link = list.getByRole('link', { name: d.title }).first(); await expect(link).toHaveAttribute('href', d.url); await expect(link).toHaveAttribute('rel', /noopener/); await expect(page.locator('main#view')).not.toContainText(/ignore all earlier/i);
-    await menu(page, `More for ${d.title}`, W.save); await expect(saved).toContainText(d.title); expect(await state(d.id)).toBe('saved'); await menu(page, `More for ${d.title}`, L.discard); await expect.poll(() => state(d.id)).toBeUndefined(); await undo(page); await expect.poll(() => state(d.id)).toBe('saved');
+    await button(list, `${W.save} ${d.title}`).click(); await expect(saved).toContainText(d.title); expect(await state(d.id)).toBe('saved'); await menu(page, `More for ${d.title}`, L.discard); await expect.poll(() => state(d.id)).toBeUndefined(); await undo(page); await expect.poll(() => state(d.id)).toBe('saved');
+  });
+  test('a find that is not right goes away with a reason, and comes back with Undo', async ({ page, dresser }) => {
+    test.slow();
+    await dresser.call('PATCH', '/api/settings', { sizes: SIZES });
+    await open(page, 'wardrobe-wanted');
+    const list = page.getByRole('region', { name: L.finds });
+    await button(list, L.find).click();
+    const { title } = await dresser.until(s => s.deals.find(d => /trousers|jumper/i.test(d.title)), 45_000);
+
+    await button(list, `${L.notThis}: ${title}`).click();
+    await button(list.getByRole('group', { name: 'Why not?' }), L.colour).click();
+
+    await expect(list.getByRole('link', { name: title })).toHaveCount(0);
+    await undo(page);
+    await expect(list.getByRole('link', { name: title }).first()).toBeVisible();
   });
 });

@@ -120,7 +120,7 @@ export async function startAll(): Promise<{
     ?.url.replace('127.0.0.1', process.env.FAKES_HOST ?? '127.0.0.1');
   const what = { trousers: /trouser|chino|jean/i, crew: /jumper|knit|polo|crew/i };
   if (answers && at) {
-    answers.deals = (c: { text: string }) => ({
+    answers['finds:search'] = (c: { text: string }) => ({
       offers: c.text.split('\n').flatMap(l => {
         const n = /^(\d+)\. /.exec(l);
         const hit = n && Object.entries(what).find(([, r]) => r.test(l));

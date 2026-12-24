@@ -12,7 +12,7 @@ import { type FakePictures, startFakePictures } from '../../fakes/pictures.ts';
 import { startFakePrices } from '../../fakes/prices.ts';
 import { signIn } from '../../fixtures/session.ts';
 
-const { runDeals } = await import('../../../server/modules/shop/deals.ts');
+const { findClothes } = await import('../../../server/modules/shop/finds/finds.agent.ts');
 let r: Dresser;
 let dir: string;
 let cookie = '';
@@ -92,7 +92,7 @@ beforeEach(async () => {
   await call('POST', '/api/sample');
   process.env.ANTHROPIC_API_KEY = 'fake';
   shop.goods.trousers.sizes = { 32: true };
-  claude.answers.deals = (c: { text: string }) => ({
+  claude.answers['finds:search'] = (c: { text: string }) => ({
     offers: [
       ['trousers', 'trousers'],
       ['blocked', 'dark jeans'],
@@ -141,7 +141,7 @@ const photos = async (skip: string[] = []) => {
   });
 };
 const search = async () => {
-  await runDeals(r, { manual: true });
+  await findClothes(r);
   await r.jobs.idle();
   return (await state()).deals;
 };
@@ -218,8 +218,8 @@ test('a new find is shown on the person with their own clothes around it, and pa
 test('a drawing cannot be worn: with one piece missing a photo the find is shown alone', async () => {
   await me();
   await photos();
-  const own = (await import('../../../server/modules/shop/deals.ts'))
-    .wants(r.store.all('item'), r.store.settings())
+  const own = (await import('../../../server/modules/shop/finds/what-to-look-for.ts'))
+    .whatToLookFor(r.store.all('item'), r.store.settings())
     .find(w => /trousers/i.test(w.item.name))!.with;
   r.store.change(() => r.store.put('item', { ...r.store.need('item', own[0]), photos: {} }));
   const [d] = await find();
@@ -345,7 +345,7 @@ test('a discarded find keeps its record and shop picture, its try-on goes once u
 test('a find discarded before its turn came costs nothing', async () => {
   await me();
   await r.jobs.stop();
-  await runDeals(r, { manual: true });
+  await findClothes(r);
   const id = r.store.all('deal').find(x => x.image)!.id;
   await call('POST', `/api/deals/${id}/tryon`);
   const d = r.store.need('deal', id);

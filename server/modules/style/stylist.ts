@@ -255,7 +255,6 @@ export function profileText(r: Dresser): string {
   );
   return out.join('\n');
 }
-const FRESH = 14 * DAY;
 const HEX = /^#[0-9a-f]{6}$/i;
 /** Ask for advice and keep it. The rules have the last word on every idea. `photos` only when the person asked for that. */
 export async function advise(r: Dresser, o: { photos?: boolean } = {}): Promise<Advice> {
@@ -333,16 +332,4 @@ export async function advise(r: Dresser, o: { photos?: boolean } = {}): Promise<
   };
   store.change(() => store.setKv('advice', advice));
   return advice;
-}
-/** Before a search: ask again once the last answer is two weeks old. Without a profile the answer would be general, so then not. Never throws. */
-export async function freshAdvice(r: Dresser): Promise<Advice | undefined> {
-  const a = r.store.kv<Advice>('advice') ?? undefined;
-  if (!a || Date.now() - a.at < FRESH) {
-    return a;
-  }
-  try {
-    return await advise(r);
-  } catch {
-    return a;
-  }
 }

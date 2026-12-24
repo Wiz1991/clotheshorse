@@ -14,7 +14,7 @@ import { Field, Icon, Pic, Seg, Sheet, Spinner } from '../ui/kit.tsx';
 import { Head, href } from '../ui/Pieces.tsx';
 import { NumberInput } from '../ui/ItemForm.tsx';
 import { copyText } from '../ui/PlanBits.tsx';
-import { SearchPrefs } from '../ui/SearchPrefs.tsx';
+import { Finds } from '../ui/Finds.tsx';
 import { SizePick, Verdict, useUnit } from '../ui/FitReport.tsx';
 import { Fold, Report, Tile } from '../ui/FitCheck.tsx';
 import { BOX, PickItem, ShopPic, TALL, shopLink } from '../ui/ShopBits.tsx';
@@ -29,7 +29,13 @@ import { Textarea } from '../ui/shadcn/textarea.tsx';
 const MARK = /^(replace|replace soon|buy again|buy another|wanted|look for)$/i;
 const marked = (i: Item) => i.tags.find(t => MARK.test(t)), unmark = (i: Item) => i.tags.filter(t => !MARK.test(t));
 
-export function Wanted() { return <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16"><Check /><div className="grid gap-10"><Found /><Watches /><Saved /><Again /></div></div>; }
+export function Wanted() {
+  return <div className="grid gap-12">
+    <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16"><Check /><div className="grid gap-10"><Watches /><Again /></div></div>
+    <Finds />
+    <Saved />
+  </div>;
+}
 
 /* ---------- something from a shop ---------- */
 type Mode = 'link' | 'chart' | 'type';
@@ -128,14 +134,7 @@ function WatchForm({ w, s, close }: { w?: Watch; s: State; close: () => void }) 
     <div className="flex justify-end gap-2"><Button type="button" variant="outline" size="sm" onClick={close}>Cancel</Button><Button size="sm" disabled={busy}>{busy ? <Spinner label="Saving" /> : 'Save'}</Button></div></form></Sheet>;
 }
 
-/* ---------- finds ---------- */
-/** What the search came back with: things that go with what is owned. */
-function Found() {
-  const { s, act } = useApp(), [asked, ask] = useState(false), [prefs, setPrefs] = useState(false), busy = asked || s.notices.some(x => x.key === 'deals:running'), all = s.deals.filter(d => d.state === 'new').sort((a, b) => (b.found ?? b.checked) - (a.found ?? a.checked)); if (!able(s, 'search') && !all.length) return null;
-  const find = async () => { ask(true); await act('POST', '/api/deals/run'); ask(false); };
-  return <section aria-label="For you"><Head title="For you"><Button variant="ghost" size="icon" aria-label="Budget and shops" title="Budget and shops" onClick={() => setPrefs(true)}><Icon k="sliders" size={18} /></Button>{able(s, 'search') && <Button variant="outline" size="sm" disabled={busy} onClick={find}>{busy ? <Spinner label="Finding" /> : 'Find'}</Button>}</Head>
-    {all.length > 0 && <ul className="divide-y border-y">{all.map(d => <Find key={d.id} d={d} />)}</ul>}{prefs && <SearchPrefs s={s} close={() => setPrefs(false)} />}</section>;
-}
+/* ---------- saved ---------- */
 function Saved() {
   const { s } = useApp(), all = s.deals.filter(d => d.state === 'saved' && !s.watches.some(w => w.id === d.watchId)).sort((a, b) => (b.found ?? b.checked) - (a.found ?? a.checked)); if (!all.length) return null;
   return <section aria-label="Saved"><Head title="Saved" /><ul className="divide-y border-y">{all.map(d => <Find key={d.id} d={d} />)}</ul></section>;

@@ -24,6 +24,9 @@ describe('the model for a kind of work', () => {
       'google/gemini-3.5-flash-lite',
     ]);
   });
+  it.each(['finds:style', 'finds:search', 'finds:compare'])('is small for %s', what => {
+    expect(chosenFor(what)?.model).toBe('google/gemini-3.5-flash-lite');
+  });
   it('is the usual one for everything else', () => {
     expect(chosenFor('chat')).toEqual(chosen());
   });

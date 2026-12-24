@@ -29,6 +29,8 @@ import {
   MOST_MEMORIES,
   restoreMemories,
 } from '../assistant/memory.ts';
+import { FORGOTTEN } from '../shop/finds/lessons.ts';
+import { STYLE } from '../shop/finds/style-from-pictures.ts';
 
 const DAY = 864e5;
 const MB = 2 ** 20;
@@ -124,6 +126,8 @@ export async function exportZip(r: Dresser) {
     homeAt: store.kv('homeAt'),
     machine: store.kv('machine'),
     dryer: store.kv('dryer'),
+    findsStyle: store.kv(STYLE),
+    forgotten: store.kv(FORGOTTEN),
     memories: listMemories(r),
     docs: Object.fromEntries(
       KINDS.map(k => [
@@ -324,6 +328,8 @@ const DOCS = {
     with: keys.optional(),
     tryon: key.optional(),
     discarded: at.optional(),
+    refused: z.enum(['style', 'colour', 'fit', 'price', 'have']).optional(),
+    priceConfirmed: z.boolean().optional(),
   }),
   watch: z.looseObject({ id: key, url: web, title: text, state: z.enum(['on', 'off', 'broken']) }),
   bodyphoto: z.looseObject({
@@ -412,6 +418,17 @@ const SCHEMA = z.object({
   homeAt: at.nullish(),
   machine: MACHINE.nullish(),
   dryer: MACHINE.nullish(),
+  findsStyle: z
+    .object({
+      at,
+      summary: text,
+      likes: z.array(text).max(20),
+      avoids: z.array(text).max(20),
+      pieces: keys,
+      corrected: text.optional(),
+    })
+    .nullish(),
+  forgotten: z.record(z.string().max(80), at).nullish(),
   memories: z
     .array(z.object({ id: key, text: z.string().max(LONGEST_MEMORY), at }))
     .max(MOST_MEMORIES)
@@ -670,6 +687,12 @@ export async function restoreZip(r: Dresser, file: string): Promise<Restored> {
         store.setKv('skips', b.skips ?? null);
         store.setKv('homeAt', b.homeAt ?? null);
         // a backup from before they were in it says nothing about them
+        if (b.findsStyle !== undefined) {
+          store.setKv(STYLE, b.findsStyle);
+        }
+        if (b.forgotten !== undefined) {
+          store.setKv(FORGOTTEN, b.forgotten);
+        }
         if (b.memories) {
           restoreMemories(r, b.memories);
         }
