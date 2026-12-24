@@ -30,14 +30,14 @@ function lazyScreen<Name extends string>(load: () => Promise<Record<Name, Screen
 }
 
 const SCREENS: Record<string, Screen> = {
-  today: lazyScreen(() => import('./screens/Home.tsx'), 'Home'),
-  wall: lazyScreen(() => import('./screens/Wall.tsx'), 'Wall'),
-  wardrobe: lazyScreen(() => import('./screens/Wardrobe.tsx'), 'Wardrobe'),
-  item: lazyScreen(() => import('./screens/Item.tsx'), 'ItemScreen'),
-  add: lazyScreen(() => import('./screens/Add.tsx'), 'Add'),
-  laundry: lazyScreen(() => import('./screens/Laundry.tsx'), 'Laundry'),
-  plan: lazyScreen(() => import('./screens/Plan.tsx'), 'PlanScreen'),
-  trip: lazyScreen(() => import('./screens/Trip.tsx'), 'TripScreen'),
+  today: lazyScreen(() => import('./features/today/TodayScreen.tsx'), 'TodayScreen'),
+  wall: lazyScreen(() => import('./features/wall/WallScreen.tsx'), 'WallScreen'),
+  wardrobe: lazyScreen(() => import('./features/wardrobe/WardrobeScreen.tsx'), 'WardrobeScreen'),
+  item: lazyScreen(() => import('./features/garment/GarmentScreen.tsx'), 'GarmentScreen'),
+  add: lazyScreen(() => import('./features/add/AddScreen.tsx'), 'AddScreen'),
+  laundry: lazyScreen(() => import('./features/laundry/LaundryScreen.tsx'), 'LaundryScreen'),
+  plan: lazyScreen(() => import('./features/planning/PlanScreen.tsx'), 'PlanScreen'),
+  trip: lazyScreen(() => import('./features/planning/TripScreen.tsx'), 'TripScreen'),
   tryon: lazyScreen(() => import('./features/try-on/TryOnScreen.tsx'), 'TryOnScreen'),
   you: lazyScreen(() => import('./features/you/YouScreen.tsx'), 'YouScreen'),
   welcome: lazyScreen(() => import('./features/welcome/WelcomeScreen.tsx'), 'WelcomeScreen'),
