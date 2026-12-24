@@ -36,7 +36,6 @@ import {
   plainText,
   priceOf,
   refuse,
-  tryFinds,
   tryPrompt,
 } from './try-on.ts';
 
@@ -414,10 +413,7 @@ export const images: Module = r => {
       }
       return store.put('bodyphoto', { id: m.id, kind, at: Date.now() } satisfies BodyPhoto);
     }, 'Photo added');
-    if (kind !== 'face') {
-      await tryFinds(r).catch(e => r.log.error(e));
-    }
-    return { ...saved, notes: bad }; // finds from before this photo get their picture now
+    return { ...saved, notes: bad };
   });
   app.delete<{ Params: { id: string } }>('/api/body/photos/:id', async req => {
     store.need('bodyphoto', req.params.id);
@@ -659,7 +655,4 @@ export const images: Module = r => {
   }
   jobs.every(5 * MINUTE, () => tidy(), 20_000);
   (r as Dresser & { tidyPictures?: typeof tidy }).tidyPictures = tidy; // by hand in tests
-  r.people.forAll(() => {
-    void tryFinds(r).catch(e => log.error(e));
-  }); // finds from before there was a service for pictures get theirs now
 };

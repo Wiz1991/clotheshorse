@@ -97,7 +97,7 @@ Install it on the home screen. Or give an old tablet a job: it shows what to wea
 
 - **Adding clothes** from a photo, the care label, a barcode, a shop link, a receipt or your order emails. The background is removed on your server.
 - **Fit**: your measurements against the garment's, in centimetres, and which colours and shapes suit you.
-- **Shop**: price alerts, and finds that go with what you own.
+- **Wanted**: paste a shop link to see whether a piece fits and what you own that goes with it, watch its price, and find clothes that go with what you own.
 - **Calendar**: an outfit for the things in it that need one.
 - **Several people**: a wardrobe each, nobody sees another's. You decide on the server who may sign in.
 - **Reminders** on your devices for washes, plans and packing.

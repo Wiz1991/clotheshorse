@@ -32,7 +32,6 @@ import {
   tidyUrl,
 } from '../imports/product.ts';
 import { notify, unnotify } from '../notifications/notifications.ts';
-import { tryFinds } from '../pictures/try-on.ts';
 import { dayKey } from '../planning/calendar.ts';
 import { called } from '../planning/reminders.ts';
 import { freshAdvice } from '../style/stylist.ts';
@@ -412,7 +411,7 @@ export async function runDeals(r: Dresser, o: { manual?: boolean; only?: string 
     kind: 'job',
     title: 'Looking through the shops',
     body: 'This takes a few minutes.',
-    link: '#shop',
+    link: '#wardrobe-wanted',
   });
   try {
     const advice = await freshAdvice(r);
@@ -436,7 +435,7 @@ export async function runDeals(r: Dresser, o: { manual?: boolean; only?: string 
           kind: 'deal',
           title: 'Nothing to look for yet',
           body: 'Add a few tops, bottoms and shoes first, so Dresser can see what is missing.',
-          link: '#shop',
+          link: '#wardrobe-wanted',
         });
       }
       return 0;
@@ -649,7 +648,6 @@ export async function runDeals(r: Dresser, o: { manual?: boolean; only?: string 
       ); // newest first is how they are listed, so the surest come out on top
     }
     store.setKv('deals:turn', turn + 1);
-    await tryFinds(r);
     if (out.length) {
       const sure = first.length;
       await notify(
@@ -659,7 +657,7 @@ export async function runDeals(r: Dresser, o: { manual?: boolean; only?: string 
           kind: 'deal',
           title: out.length === 1 ? 'One new find' : `${out.length} new finds`,
           body: list(out.slice(0, 3).map(d => `${d.title}, ${money(d.price, d.currency)}`)) + '.',
-          link: '#shop',
+          link: '#wardrobe-wanted',
           due: now + 7 * DAY,
         },
         { push: sure > 0 },
@@ -671,7 +669,7 @@ export async function runDeals(r: Dresser, o: { manual?: boolean; only?: string 
         kind: 'deal',
         title: 'Nothing worth showing this time',
         body: 'Dresser looked and found nothing in your size that suits you and that it could confirm.',
-        link: '#shop',
+        link: '#wardrobe-wanted',
       });
     }
     return out.length;
@@ -732,18 +730,6 @@ export async function recheckDeals(r: Dresser) {
   }
 }
 
-/** The next run: at night, at no fixed minute, so shops are not all asked at once. */
-export const nextRun = (every: 'daily' | 'weekly', last: number | null, now = Date.now()) => {
-  const d = new Date(
-    last ? Math.max(now, last + (every === 'daily' ? 1 : 7) * DAY - 12 * HOUR) : now,
-  );
-  if (d.getHours() >= 2) {
-    d.setDate(d.getDate() + 1);
-  }
-  d.setHours(2, Math.floor(Math.random() * 210), 0, 0);
-  return d.getTime();
-};
-
 /* ---------- price watch ---------- */
 const TRIES = 5;
 const soon = (now: number) => now + (20 + Math.random() * 8) * HOUR;
@@ -793,7 +779,7 @@ export async function checkWatch(r: Dresser, i: string) {
         kind: 'deal',
         title: 'A price can no longer be followed',
         body: `${n.title}: ${(e as Error).message.replace(/\.$/, '')}. Dresser tried ${TRIES} times.`,
-        link: '#shop',
+        link: '#wardrobe-wanted',
       });
     }
     return;
@@ -872,7 +858,7 @@ export async function checkWatch(r: Dresser, i: string) {
         kind: 'deal',
         title: say.title,
         body: say.body,
-        link: '#shop',
+        link: '#wardrobe-wanted',
         due: now + 14 * DAY,
       },
       { push: true },

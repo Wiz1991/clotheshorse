@@ -614,20 +614,13 @@ export const dressed = (r: Dresser, t: Pick<TryOn, 'ids' | 'deal'>): Item[] =>
       : t.ids.map(i => r.store.need('item', i)),
   );
 /** Order the picture of the person wearing a shop find, with their own pieces around it when all of those have a real picture and the model takes that many. One at a time for each find. */
-export async function tryFind(
-  r: Dresser,
-  key: string,
-  o: {
-    /** nobody asked for it, so it waits its turn and gives up quietly */ auto?: boolean /** money already set aside for others */;
-    plus?: number;
-  } = {},
-): Promise<{ t: TryOn; usd: number }> {
+export async function tryFind(r: Dresser, key: string): Promise<TryOn> {
   const { store } = r;
   const d = store.need('deal', key);
   const now = () => store.all('tryon').find(t => t.deal === key && t.state === 'working');
   const busy = now();
   if (busy) {
-    return { t: busy, usd: 0 };
+    return busy;
   }
   if (d.state === 'hidden') {
     throw new Fail(409, 'discarded', 'You discarded this one.');
@@ -660,8 +653,7 @@ export async function tryFind(
   if (!model) {
     throw NOT_YET.key();
   }
-  const usd = priceOf(model, items);
-  await afford(r, usd + (o.plus ?? 0));
+  await afford(r, priceOf(model, items));
   let made = false;
   const t = store.change(() => {
     const other = now();
@@ -688,47 +680,7 @@ export async function tryFind(
     return store.put('tryon', n);
   }).data!;
   if (made) {
-    r.jobs.add(
-      'tryon',
-      { id: t.id, ...(o.auto && { auto: true }) },
-      { key: 'tryon:' + t.id, ...(!o.auto && { at: 1 }) },
-    );
+    r.jobs.add('tryon', { id: t.id }, { key: 'tryon:' + t.id, at: 1 });
   }
-  return { t, usd: made ? usd : 0 }; // at 1: somebody is looking at the screen, so it goes first
-}
-/** A picture for every find that never had one, newest first: after a search, and once a photo of the person or a working key is added. Whatever is missing is no error, the shop's picture is shown then. One that failed is not ordered again unasked, and neither is one whose find came back by undo from before it was ordered. */
-export async function tryFinds(r: Dresser): Promise<number> {
-  const { store } = r;
-  const bare = (d?: Deal) =>
-    !!d &&
-    !d.tryon &&
-    !!d.image &&
-    (d.state === 'new' || d.state === 'saved') &&
-    !store.all('tryon').some(t => t.deal === d.id);
-  const when = (d: Deal) => d.found ?? d.checked;
-  let n = 0;
-  let plus = 0;
-  if (!store.settings().fitAuto) {
-    return n;
-  }
-  for (const { id: k } of store
-    .all('deal')
-    .filter(bare)
-    .sort((a, b) => when(b) - when(a))) {
-    if (!bare(store.get('deal', k))) {
-      continue;
-    }
-    try {
-      plus += (await tryFind(r, k, { auto: true, plus })).usd;
-      n++;
-    } catch (e) {
-      if (!(e instanceof Fail)) {
-        throw e;
-      }
-      if (['confirm_adult', 'no_images', 'no_photo', 'budget'].includes(e.code)) {
-        break;
-      }
-    }
-  }
-  return n;
+  return t; // at 1: somebody is looking at the screen, so it goes first
 }

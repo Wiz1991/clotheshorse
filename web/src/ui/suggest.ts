@@ -109,7 +109,7 @@ export function whyNothing(s: State, g: Pick<Suggestion, 'items' | 'ctx' | 'a' |
   const bare = a.missing.filter(k => !items.some(i => slot(i) === k && !i.home)), names = (l: Slot[]) => l.map(k => NEED[k]!).join(' or ');
   if (bare.length) return { title: `No ${names(bare)} yet`, link: ['#add', 'Add clothes'] };
   if (g.locks.length) return { title: 'No match' };
-  if (a.missing.length) return { title: `No ${names(a.missing)} for ${OCC[ctx.occ].label.toLowerCase()}`, link: ['#shop', 'Shop'] };
+  if (a.missing.length) return { title: `No ${names(a.missing)} for ${OCC[ctx.occ].label.toLowerCase()}`, link: ['#add', 'Add clothes'] };
   const av = new Map(items.map(i => [i.id, availability(i, at, s.now, s.settings)])), soon = outfits(items, ctx, { n: 1, usable: i => av.get(i.id)!.k !== 'no' || !!av.get(i.id)!.from })[0];
   if (!soon) return { title: 'Nothing clean', link: trip ?? ['#wardrobe', 'Wardrobe'] };
   const wait = pieces(soon.o).filter(i => av.get(i.id)!.k !== 'yes'), start = wait.filter(i => i.status === 'basket');

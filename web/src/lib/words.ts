@@ -30,6 +30,5 @@ export const wornNote = (i: Item, s: Pick<State, 'now' | 'settings'>) => isWorn(
 /** Price divided by times worn. Undefined while the price is unknown. */
 export const costPerWear = (i: Item) => i.price === undefined ? undefined : i.price / Math.max(1, i.total);
 export { cap };
-/** What this server can do with AI. A control for something it cannot do is left out; where that would puzzle somebody, NOT_HERE says it. */
+/** What this server can do with AI. A control for something it cannot do is left out. */
 export const able = (s: State, k: keyof NonNullable<State['can']>) => !!s.can?.[k];
-export const NOT_HERE = 'Not set up on this server';

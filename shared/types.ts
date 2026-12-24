@@ -554,6 +554,14 @@ export interface Deal {
   tryon?: string;
   discarded?: number;
 } // found: when it turned up; image: a media id
+/** What the page of a shop says about one product, before it is owned. */
+export interface ShopPage {
+  shop: string /** a small copy of its picture */;
+  image?: string;
+  price?: number;
+  currency?: string;
+  item: Partial<Item>;
+}
 export interface Watch {
   id: string;
   url: string;
