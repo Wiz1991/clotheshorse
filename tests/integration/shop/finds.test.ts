@@ -3,6 +3,7 @@ import { recheckFinds } from '../../../server/modules/shop/recheck-finds.ts';
 import type { Good } from '../../fakes/prices.ts';
 import { withEnv } from '../../fixtures/environment.ts';
 import { type ShopSearch, startShopSearch } from '../../fixtures/shop-search.ts';
+import { NOW } from '../../fixtures/wardrobe.ts';
 
 const TROUSERS = '(?:trousers|chinos|jeans)';
 let search: ShopSearch;
@@ -119,13 +120,12 @@ describe('a search for clothes', () => {
 
     expect(await search.finds()).toHaveLength(1);
   });
-  it('says what it cost and when it was', async () => {
+  it('says when it was, and not what it cost', async () => {
     await oneFind();
 
     const { last } = (await search.dresser.get('/api/finds')).body.data;
 
-    expect(last.found).toBe(1);
-    expect(last.usd).toBeGreaterThan(0);
+    expect(last).toEqual({ at: NOW, found: 1 });
   });
   it('runs once at a time', async () => {
     await search.dresser.post('/api/deals/run');
@@ -146,6 +146,28 @@ describe('a search for clothes', () => {
     expect(await search.finds()).toEqual([]);
     expect(await search.notices()).toEqual([]);
     expect(shop.hits).toEqual([]);
+  });
+  it('stays stopped when the service fails after Stop', async () => {
+    const { ai, dresser } = search;
+    ai.answers['finds:search'] = async () => {
+      await dresser.post('/api/deals/stop');
+      ai.odd.push({ status: 500 }, { status: 500 }, { status: 500 });
+      return { nonsense: true };
+    };
+
+    await search.find();
+
+    expect(dresser.server.jobs.open('deals.run')).toEqual([]);
+    expect(await search.notices()).toEqual([]);
+  });
+  it('does not start again after a restart when Stop was pressed before it', async () => {
+    const { dresser, ai } = search;
+    await dresser.post('/api/deals/stop');
+    dresser.server.jobs.add('deals.run', { manual: true, askedAt: NOW - 1 }, { key: 'deals.run' });
+
+    await dresser.jobsDone();
+
+    expect(ai.calls).toEqual([]);
   });
   it('explains itself when the answer makes no sense', async () => {
     search.ai.answers['finds:search'] = { nonsense: true };
@@ -211,6 +233,14 @@ describe('the pictures of the clothes', () => {
 
     expect(search.questions('finds:compare')[0].images).toBe(2);
     expect(find.reasons![0]).toBe('Shares the thick wool of your jumpers');
+  });
+  it('are not compared when that fails, and the finds are kept', async () => {
+    search.ai.answers['finds:compare'] = { nonsense: true };
+
+    const find = await oneFind();
+
+    expect(find.title).toBe('Tapered wool trousers');
+    expect(search.questions('finds:search')).toHaveLength(1);
   });
   it('keep out what looks foreign, and its picture is thrown away', async () => {
     looks('no');

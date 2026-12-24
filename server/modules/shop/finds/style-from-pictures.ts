@@ -9,7 +9,7 @@ import { contactSheet } from './contact-sheet.ts';
 import { DESCRIBE_STYLE } from './finds.prompt.ts';
 import { StyleReply } from './finds.schema.ts';
 
-const KEY = 'finds:style';
+export const STYLE = 'finds:style';
 const MOST_PIECES = 40;
 /** With fewer pictures than this there is no style to see. */
 export const FEWEST_PIECES = 5;
@@ -72,7 +72,7 @@ export async function numberedSheet(
 export const wardrobeSheet = async (dresser: Dresser, pieces: Item[]) =>
   (await numberedSheet(dresser, pieces))?.sheet ?? null;
 
-export const savedStyle = (dresser: Dresser) => dresser.store.kv<SeenStyle>(KEY);
+export const savedStyle = (dresser: Dresser) => dresser.store.kv<SeenStyle>(STYLE);
 
 export function needsAnotherLook(style: SeenStyle, pieces: Item[]): boolean {
   const known = new Set(style.pieces);
@@ -108,7 +108,7 @@ export async function readStyle(
       avoids: reply.avoids.slice(0, 7),
       pieces: pieces.map(piece => piece.id),
     };
-    dresser.store.setKv(KEY, style);
+    dresser.store.setKv(STYLE, style);
     return style;
   } catch (error) {
     if (error instanceof Fail && error.code === 'ai_cannot') {
@@ -130,6 +130,9 @@ export function correctStyle(dresser: Dresser, words: string | null) {
       pieces: [],
     };
     const { corrected: _, ...seen } = style;
-    store.setKv(KEY, words ? { ...seen, at: Date.now(), corrected: words } : seen.at ? seen : null);
+    store.setKv(
+      STYLE,
+      words ? { ...seen, at: Date.now(), corrected: words } : seen.at ? seen : null,
+    );
   }, 'Changed');
 }

@@ -23,6 +23,8 @@ import { as, me, OWNER } from '../../core/user.ts';
 import { isCopy } from '../../storage/moving.ts';
 import { each, home } from '../../storage/storage.ts';
 import { room, temp } from '../../storage/temp.ts';
+import { FORGOTTEN } from '../shop/finds/lessons.ts';
+import { STYLE } from '../shop/finds/style-from-pictures.ts';
 
 const DAY = 864e5;
 const MB = 2 ** 20;
@@ -37,6 +39,7 @@ export const LIMITS = {
 const KINDS = [
   'item',
   'plan',
+  'outfit',
   'trip',
   'draft',
   'flatlay',
@@ -113,9 +116,12 @@ export async function exportZip(r: Dresser) {
     settings,
     day: store.kv('day'),
     again: store.kv('again'),
+    skips: store.kv('skips'),
     homeAt: store.kv('homeAt'),
     machine: store.kv('machine'),
     dryer: store.kv('dryer'),
+    findsStyle: store.kv(STYLE),
+    forgotten: store.kv(FORGOTTEN),
     docs: Object.fromEntries(
       KINDS.map(k => [
         k,
@@ -265,6 +271,7 @@ const DOCS = {
     ids: keys.optional(),
     source: z.enum(['you', 'calendar']),
   }),
+  outfit: z.looseObject({ id: key, name: text, ids: keys, created: at }),
   trip: z.looseObject({
     id: key,
     place: text,
@@ -400,12 +407,25 @@ const SCHEMA = z.object({
     .max(50)
     .nullish(),
   again: keys.nullish(),
+  skips: z.record(z.string().max(200), z.array(at).max(2)).nullish(),
   homeAt: at.nullish(),
   machine: MACHINE.nullish(),
   dryer: MACHINE.nullish(),
+  findsStyle: z
+    .object({
+      at,
+      summary: text,
+      likes: z.array(text).max(20),
+      avoids: z.array(text).max(20),
+      pieces: keys,
+      corrected: text.optional(),
+    })
+    .nullish(),
+  forgotten: z.record(z.string().max(80), at).nullish(),
   docs: z.object({
     item: list(DOCS.item),
     plan: list(DOCS.plan),
+    outfit: list(DOCS.outfit),
     trip: list(DOCS.trip),
     draft: list(DOCS.draft),
     flatlay: list(DOCS.flatlay),
@@ -434,6 +454,7 @@ const bad = (m: string, code = 'bad_backup') => new Fail(400, code, m + ' Nothin
 const WHAT: Record<string, string> = {
   item: 'clothes',
   plan: 'plans',
+  outfit: 'outfits',
   trip: 'trips',
   log: 'wear history',
   media: 'pictures',
@@ -652,7 +673,10 @@ export async function restoreZip(r: Dresser, file: string): Promise<Restored> {
         });
         store.setKv('day', b.day ?? null);
         store.setKv('again', b.again ?? null);
+        store.setKv('skips', b.skips ?? null);
         store.setKv('homeAt', b.homeAt ?? null);
+        store.setKv(STYLE, b.findsStyle ?? null);
+        store.setKv(FORGOTTEN, b.forgotten ?? null);
         for (const k of ['machine', 'dryer'] as const) {
           const m = b[k];
           store.setKv(

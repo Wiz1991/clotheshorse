@@ -11,16 +11,21 @@ What changed in each version, for people who use Dresser or run it. The format f
 - **Today** is one screen: what you wear or could wear, the weather in one line, the next wash and the next plan. On a laptop the clothes are on the left and everything else is on the right.
 - **Back home** asks once, with every piece already sorted into **Keep** or **Laundry**. Coats, shoes and accessories stay in the wardrobe without a question. The four buttons under each piece are gone.
 - A tap on a piece changes it.
+- **Wardrobe** shows a piece beside the list on a laptop and in a sheet on a phone, with **Wear today**, **Laundry** and what it goes with. **Details** has the rest: materials and care first, then fit, price and notes. Filters are buttons, and colours are picked by eye.
+- **Edit** is a page of its own.
+- An outfit that you skipped with **Different outfit** on two days is not offered again for a month.
 - Outfits look at colours together: strong colours that fight are kept apart, hats, scarves and second colours count, and a big print stays out of smart outfits.
 - **The tablet** has a new layout, wide and upright. The clock, the weather and one wash are always in sight, and the buttons are larger.
 
 ### Added
 
-- **Finds** looks at the pictures of the clothes you wear most, searches shops for similar ones in your size, and compares the pictures before it shows you anything. It says what the last search cost, and you can stop it. **Not this** asks why, and after two answers with the same reason it looks less for such things.
+- **Finds** looks at the pictures of the clothes you wear most, searches shops for similar ones in your size, and compares the pictures before it shows you anything. You can stop it. **Not this** asks why, and after two answers with the same reason it looks less for such things.
 - **Your style**, at the top of You > Style, says how Dresser would describe what you wear. **Correct** replaces it with your own words.
 - **Advice** looks at your clothes too, and says which of them work on you and which work less. With your photos it also fills in your build and colouring, where you have not set them. Finds are compared with all of that in mind.
 - **Looks you like**, under You > Style: add pictures, and Dresser says what they have in common and how to wear that. The pictures are read once and not kept.
 - The first start has a step for what you like to wear. You can skip it, like the others.
+- **Saved outfits**, a tab of the wardrobe. **Save outfit** on Today, or from what a piece goes with. Each one says whether everything in it is clean. They are in the backup too.
+- What a piece goes with opens as an outfit to wear, save or try on. What you really wore comes first.
 - **Try on** starts from an outfit on Today and from a single piece as well.
 - The filter **Does not fit** in the wardrobe.
 - The tablet says when the machine is done, what goes in the dryer and what to hang. **Emptied** tells Dresser that somebody took it out.

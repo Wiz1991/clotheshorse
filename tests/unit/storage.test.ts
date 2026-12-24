@@ -302,6 +302,14 @@ describe.each(['disk', 'bucket'])('files in the %s', kind => {
     ]);
     expect(await as(OWNER, () => x.media.exists(a.id))).toBe(true);
   });
+  const STYLE = {
+    at: 1,
+    summary: '',
+    likes: [],
+    avoids: [],
+    pieces: [],
+    corrected: 'Navy and plain',
+  };
   test('a backup goes out and comes back, a few pictures in memory at a time', async () => {
     const x = await some(await env());
     const ids: string[] = [];
@@ -322,6 +330,8 @@ describe.each(['disk', 'bucket'])('files in the %s', kind => {
       }
       x.store.firstTime('mail:1');
       x.store.spend('label', 0.5);
+      x.store.setKv('finds:style', STYLE);
+      x.store.setKv('finds:forgotten', { 'colour:burgundy': 5 });
     });
     await as(ANN, async () => {
       await x.media.save(await picture(), 'front');
@@ -357,6 +367,8 @@ describe.each(['disk', 'bucket'])('files in the %s', kind => {
         true,
       );
       expect(y.store.firstTime('mail:1')).toBe(false);
+      expect(y.store.kv('finds:style')).toEqual(STYLE);
+      expect(y.store.kv('finds:forgotten')).toEqual({ 'colour:burgundy': 5 });
       expect(y.store.spent(0)).toBe(0.5);
       await restoreZip(y.r, file);
       expect(y.store.spent(0)).toBe(0.5);

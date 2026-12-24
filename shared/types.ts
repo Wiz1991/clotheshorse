@@ -253,6 +253,13 @@ export interface Plan {
   uid?: string;
   hidden?: boolean;
 }
+/** Clothes somebody wants to find again as one outfit. */
+export interface SavedOutfit {
+  id: string;
+  name: string;
+  ids: string[];
+  created: number;
+}
 export interface Trip {
   id: string;
   place: string;
@@ -580,7 +587,7 @@ export interface Deal {
 export interface FindsInfo {
   style?: { words: string; at: number; pieces: number; isCorrected: boolean };
   lessons: { key: string; words: string }[];
-  last?: { at: number; usd: number; found?: number }; // found: missing when it was stopped or failed
+  last?: { at: number; found?: number }; // found: missing when it was stopped or failed
 }
 /** What the page of a shop says about one product, before it is owned. */
 export interface ShopPage {
@@ -680,6 +687,8 @@ export interface State {
   homeAt: number | null;
   log: WearLog[];
   rates?: Rates; // day: today's outfits; again: to wear again next; wearing: what is on now, out of `day`; log: last 60 days
+  outfits: SavedOutfit[] /** when an outfit was passed over, by `look()` */;
+  skips?: Record<string, number[]>;
   settings: Settings;
   forecast: Forecast | null;
   drafts: Draft[];

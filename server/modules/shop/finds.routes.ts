@@ -6,8 +6,8 @@ import { hasSearch, NOT_HERE, needBudget } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { tryFind } from '../pictures/try-on.ts';
-import { FORGOTTEN, lastRun, stopFinding } from './finds/finds.agent.ts';
-import { type Forgotten, lessonsFrom } from './finds/lessons.ts';
+import { lastRun, stopFinding } from './finds/finds.agent.ts';
+import { FORGOTTEN, type Forgotten, lessonsFrom } from './finds/lessons.ts';
 import { correctStyle, savedStyle } from './finds/style-from-pictures.ts';
 
 const STATES = ['new', 'saved', 'hidden', 'bought'] as const;
@@ -53,7 +53,8 @@ export function findsRoutes(dresser: Dresser) {
     if (jobs.open('deals.run').length) {
       throw new Fail(409, 'busy', 'Dresser is already looking.');
     }
-    jobs.add('deals.run', { manual: true, ...(only && { only }) }, { key: 'deals.run' });
+    const search = { manual: true, askedAt: Date.now(), ...(only && { only }) };
+    jobs.add('deals.run', search, { key: 'deals.run' });
     return done();
   });
   app.post('/api/deals/stop', async () => {

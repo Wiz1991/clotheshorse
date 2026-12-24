@@ -11,7 +11,7 @@ export interface Comparison {
   reason: string;
 }
 
-/** One answer for each picture, in the same order. Undefined where the model gave none, and everywhere when it cannot see. */
+/** One answer for each picture, in the same order. Undefined where the model gave none, and everywhere when it did not answer: the search is paid for, so its finds are shown without a comparison. */
 export async function comparePictures(
   dresser: Dresser,
   wardrobe: Buffer,
@@ -37,7 +37,8 @@ export async function comparePictures(
       return answer && { verdict: answer.verdict, reason: answer.reason.trim().slice(0, 120) };
     });
   } catch (error) {
-    if (error instanceof Fail && error.code === 'ai_cannot') {
+    if (error instanceof Fail) {
+      dresser.log.warn({ code: error.code }, 'finds are not compared with the wardrobe');
       return found.map(() => undefined);
     }
     throw error;
