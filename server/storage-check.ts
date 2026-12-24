@@ -3,7 +3,21 @@
 import { DATA } from './db.ts';
 import { openFiles } from './lib/moving.ts';
 import type { Away } from './lib/storage.ts';
+
 try {
-  const f = await openFiles(DATA), t = Date.now(), at = 'b' in f.to ? `${f.name}, bucket ${f.to.b.bucket} at ${new URL(f.to.b.endpoint).host}${f.to.b.prefix ? `, folder ${f.to.b.prefix}` : ''}` : `${f.name}, folder ${DATA}. No bucket is set`; console.log(at);
-  await f.check(); console.log(`Works, ${Date.now() - t} ms${f.left ? `. ${f.left} files still have to move there` : ''}`);
-} catch (e) { const why = (e as Away).why; console.error(`${(e as Error).message}${why ? ` (${why})` : ''}`); process.exit(1); }
+  const f = await openFiles(DATA);
+  const t = Date.now();
+  const at =
+    'b' in f.to
+      ? `${f.name}, bucket ${f.to.b.bucket} at ${new URL(f.to.b.endpoint).host}${f.to.b.prefix ? `, folder ${f.to.b.prefix}` : ''}`
+      : `${f.name}, folder ${DATA}. No bucket is set`;
+  console.log(at);
+  await f.check();
+  console.log(
+    `Works, ${Date.now() - t} ms${f.left ? `. ${f.left} files still have to move there` : ''}`,
+  );
+} catch (e) {
+  const why = (e as Away).why;
+  console.error(`${(e as Error).message}${why ? ` (${why})` : ''}`);
+  process.exit(1);
+}

@@ -51,6 +51,8 @@ The data is in `data/`, which git ignores. To start afresh, delete `data/dresser
 
 ```sh
 npm run types        # the compiler
+npm run format       # layout and imports, done for you
+npm run lint         # the same, only checked
 npm test             # unit tests, against the stand-ins
 npx vitest run tests/unit/day.test.ts     # one file
 scripts/e2e.sh       # builds the image, then runs every scenario on a laptop, a phone and a tablet
@@ -71,7 +73,7 @@ No test calls a real service. Whatever talks to the outside has its address in t
 - **No new dependency** unless there is no reasonable way without it. Say why in the pull request.
 - **It works without an AI service,** or is simply not shown there.
 - **The documents still fit.** What people see is in [GUIDE.md](docs/GUIDE.md), what operators set is in [DEPLOY.md](docs/DEPLOY.md) and `.env.example`. A line in [CHANGELOG.md](CHANGELOG.md) says what changed for them. It goes under a heading "Unreleased" at the top; add the heading when it is not there.
-- **`npm run types` and `npm test` pass.**
+- **`npm run lint`, `npm run types` and `npm test` pass.**
 
 Changed a table? Run `npm run db:generate -- --name <what>` and add what it writes to `server/migrations/`.
 

@@ -1,12 +1,13 @@
 // The assistant: one conversation for the whole wardrobe. What it can do comes in kits of tools, one for each part of the app; add a kit to KITS and it is there. Without a model the rules of each part take their turn.
 // Everything goes through the store for me(). Ids are looked up there, so what somebody else owns simply does not exist here.
 import type { ModelMessage } from 'ai';
-import type { ChatMessage, Trip } from '../../shared/types.ts';
 import { DAY } from '../../shared/logic.ts';
+import type { ChatMessage, Trip } from '../../shared/types.ts';
 import { quoted, talk } from './ai.ts';
 import { clothesKit, clothesRules } from './chat-clothes.ts';
-import { planKit, planRules, type Pending } from './chat-plans.ts';
-import { clock, long, short, state, wordsOf, type Kit, type Turn } from './turn.ts';
+import { type Pending, planKit, planRules } from './chat-plans.ts';
+import { clock, type Kit, long, short, state, type Turn, wordsOf } from './turn.ts';
+
 export type { Pending } from './chat-plans.ts';
 
 const KITS: Kit[] = [planKit, clothesKit];
@@ -38,16 +39,81 @@ How to write
 - Only facts and numbers that a tool returned. When changed_by_the_rules is not empty, your answer has to agree with it. When something is unknown, say so.`;
 const RECENT = 20;
 /** Only the words go back to the model, not the tools of earlier turns: those are looked up again, so they are never out of date. */
-export const history = (m: ChatMessage[], context = ''): ModelMessage[] => { const l = m.slice(-RECENT).flatMap((x): ModelMessage[] => { const t = wordsOf(x); return t ? [{ role: x.role, content: t.slice(0, 4000) }] : []; }), last = l.at(-1); return context && last?.role === 'user' ? [...l.slice(0, -1), { role: 'user', content: [{ type: 'text', text: quoted('context', context) }, { type: 'text', text: last.content as string }] }] : l; };
+export const history = (m: ChatMessage[], context = ''): ModelMessage[] => {
+  const l = m.slice(-RECENT).flatMap((x): ModelMessage[] => {
+    const t = wordsOf(x);
+    return t ? [{ role: x.role, content: t.slice(0, 4000) }] : [];
+  });
+  const last = l.at(-1);
+  return context && last?.role === 'user'
+    ? [
+        ...l.slice(0, -1),
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: quoted('context', context) },
+            { type: 'text', text: last.content as string },
+          ],
+        },
+      ]
+    : l;
+};
 /** What was done lately, so that "and the other one too" can be understood. */
-const lately = (t: Turn, m: ChatMessage[]) => m.slice(-8).flatMap(x => x.parts.flatMap(p => p.type === 'data-done' && !p.data.undone && (p.data.ids ?? p.data.was) ? [`${p.data.text}: ${(p.data.was ?? (p.data.ids ?? []).flatMap(i => t.r.store.get('item', i) ?? [])).map(i => `${JSON.stringify(i.name.slice(0, 60))} (${i.id})`).join(', ')}`] : p.type === 'data-ask' && p.data.state === 'open' ? [`Still waiting for a tap on a picture for: ${p.data.groups.filter(g => !g.chosen).map(g => JSON.stringify(g.words.slice(0, 60))).join(', ')}`] : [])).slice(-6);
+const lately = (t: Turn, m: ChatMessage[]) =>
+  m
+    .slice(-8)
+    .flatMap(x =>
+      x.parts.flatMap(p =>
+        p.type === 'data-done' && !p.data.undone && (p.data.ids ?? p.data.was)
+          ? [
+              `${p.data.text}: ${(p.data.was ?? (p.data.ids ?? []).flatMap(i => t.r.store.get('item', i) ?? [])).map(i => `${JSON.stringify(i.name.slice(0, 60))} (${i.id})`).join(', ')}`,
+            ]
+          : p.type === 'data-ask' && p.data.state === 'open'
+            ? [
+                `Still waiting for a tap on a picture for: ${p.data.groups
+                  .filter(g => !g.chosen)
+                  .map(g => JSON.stringify(g.words.slice(0, 60)))
+                  .join(', ')}`,
+              ]
+            : [],
+      ),
+    )
+    .slice(-6);
 const ends = (t: Trip) => t.from + (t.days - 1) * DAY;
 export async function* modelTurn(t: Turn, messages: ChatMessage[], signal: AbortSignal) {
-  const s = state(t), trip = s.trips.find(x => x.id === t.about), plan = s.plans.find(x => x.id === t.about), item = s.items.find(x => x.id === t.about), done = lately(t, messages), say = (x: string) => JSON.stringify(x.slice(0, 80));
-  const about = trip ? `the trip ${trip.id}: ${say(trip.place)}, ${short(trip.from)} to ${short(ends(trip))}` : plan ? `the event ${plan.id}: ${say(plan.title)}, ${short(plan.at)} ${clock(plan.at)}` : item ? `the garment ${item.id}: ${say(item.name)}` : '';
+  const s = state(t);
+  const trip = s.trips.find(x => x.id === t.about);
+  const plan = s.plans.find(x => x.id === t.about);
+  const item = s.items.find(x => x.id === t.about);
+  const done = lately(t, messages);
+  const say = (x: string) => JSON.stringify(x.slice(0, 80));
+  const about = trip
+    ? `the trip ${trip.id}: ${say(trip.place)}, ${short(trip.from)} to ${short(ends(trip))}`
+    : plan
+      ? `the event ${plan.id}: ${say(plan.title)}, ${short(plan.at)} ${clock(plan.at)}`
+      : item
+        ? `the garment ${item.id}: ${say(item.name)}`
+        : '';
   // names can come from a shop, an email or a calendar, so they stand with the message as data and never among the instructions
-  const context = [about && `Unless they say otherwise they mean ${about}.`, done.length && `Lately in this conversation:\n${done.join('\n')}`].filter(Boolean).join('\n');
-  yield* talk(t.r, { what: 'chat', messages: history(messages, context), tools: tools(t), signal, system: `${MANNER}\n\nNow it is ${long(s.now)}, ${clock(s.now)}.${s.settings.place ? ` They live in ${s.settings.place.name.slice(0, 80)}.` : ''}${s.trips.some(x => x.state === 'away') ? ' They are away on a trip now: only what is in the suitcase can be worn there, and what they say they wear is not at_home unless they say they are at home.' : ''}` });
+  const context = [
+    about && `Unless they say otherwise they mean ${about}.`,
+    done.length && `Lately in this conversation:\n${done.join('\n')}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  yield* talk(t.r, {
+    what: 'chat',
+    messages: history(messages, context),
+    tools: tools(t),
+    signal,
+    system: `${MANNER}\n\nNow it is ${long(s.now)}, ${clock(s.now)}.${s.settings.place ? ` They live in ${s.settings.place.name.slice(0, 80)}.` : ''}${s.trips.some(x => x.state === 'away') ? ' They are away on a trip now: only what is in the suitcase can be worn there, and what they say they wear is not at_home unless they say they are at home.' : ''}`,
+  });
 }
 /** One turn by rules alone: first what is said about clothes, then trips and events. */
-export async function ruleTurn(t: Turn, message: string, pending?: Pending): Promise<{ text: string; pending?: Pending }> { return (pending ? null : clothesRules(t, message)) ?? planRules(t, message, pending); }
+export async function ruleTurn(
+  t: Turn,
+  message: string,
+  pending?: Pending,
+): Promise<{ text: string; pending?: Pending }> {
+  return (pending ? null : clothesRules(t, message)) ?? planRules(t, message, pending);
+}
