@@ -35,6 +35,8 @@
     "models": "node scripts/fetch-models.ts",
     "db:generate": "drizzle-kit generate",
     "types": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
     "test": "vitest run",
     "e2e": "playwright test"
   },
@@ -87,6 +89,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "2.6.12",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/archiver": "^8.0.0",
