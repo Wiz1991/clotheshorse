@@ -36,7 +36,7 @@ export function FindsSection() {
             <Icon name="sliders" size={18} />
           </Button>
         )}
-        <SearchButton search={search} canSearch={canSearch} hasSearched={!!info?.last} />
+        <SearchButtons search={search} canSearch={canSearch} hasSearched={!!info?.last} />
       </div>
       {search.isSearching && (
         <div className="mb-5 bg-card p-4">
@@ -86,31 +86,29 @@ const FindsTitle = ({ last }: { last: FindsInfo['last'] }) => (
   </div>
 );
 
-interface SearchButtonProps {
+interface SearchButtonsProps {
   search: ReturnType<typeof useShopSearch>;
   canSearch: boolean;
   hasSearched: boolean;
 }
 
-/** Starts the search, or stops the one that runs. */
-function SearchButton({ search, canSearch, hasSearched }: SearchButtonProps) {
-  if (search.isSearching) {
-    return (
-      <Button variant="outline" size="sm" disabled={search.isStopping} onClick={search.stop}>
-        <Icon name="close" size={16} />
-        Stop
-      </Button>
-    );
-  }
-  return (
-    canSearch && (
+/** Starts the search, or stops the one that runs. Two buttons, so that a second tap on the first does not stop it. */
+const SearchButtons = ({ search, canSearch, hasSearched }: SearchButtonsProps) => (
+  <>
+    {canSearch && !search.isSearching && (
       <Button variant="outline" size="sm" onClick={search.start}>
         <Icon name="search" size={16} />
         {hasSearched ? 'Find more' : 'Find clothes'}
       </Button>
-    )
-  );
-}
+    )}
+    {search.isSearching && (
+      <Button variant="outline" size="sm" disabled={search.isStopping} onClick={search.stop}>
+        <Icon name="close" size={16} />
+        Stop
+      </Button>
+    )}
+  </>
+);
 
 function describeEmpty(info: FindsInfo | null) {
   if (info?.last?.found === 0) {
