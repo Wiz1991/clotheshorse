@@ -3,13 +3,11 @@ import { useEffect, useState } from 'react';
 
 import { go } from '../../lib/route.ts';
 import { Icon, Sheet, Spinner, StateIcon } from '../kit.tsx';
-import { Page } from '../Pieces.tsx';
 import { Button } from '../shadcn/button.tsx';
 import { Choose, FileInput, usePhone } from './Choose.tsx';
-import { DeletePhoto } from './DraftBox.tsx';
+import { DeletePhoto } from './Face.tsx';
 import { Guide, SHOT, verdict } from './Guide.tsx';
 import { addMany, addShot, allow, current, finish, MAX, noLabel, removeShot, SHOTS, sofar, useQueue, type Garment, type Pic, type ShotKind } from './queue.ts';
-import { Back } from './Review.tsx';
 
 type Say = (t: string, o?: { bad?: boolean }) => void; type Take = (f: File[], k?: ShotKind) => void;
 /** Files that arrive several at a time: into the garment being photographed, or one garment each. */
@@ -31,17 +29,17 @@ function Verdict({ p }: { p: Pic }) {
   if (p.state === 'checking') return <Spinner label="Checking" />; const t = verdict(p), bad = p.state === 'failed' || p.state === 'ask';
   return <p className="flex items-center gap-2 text-sm" role={bad ? 'alert' : 'status'}><StateIcon k={!t ? 'ok' : bad ? 'bad' : 'warn'} />{t || 'Looks good'}</p>;
 }
-export function Shots({ say }: { say: Say }) {
+/** `inPanel`: it stands beside the list, so there is a title to write and less room. */
+export function Shots({ say, inPanel }: { say: Say; inPanel?: boolean }) {
   const q = useQueue(), g = current(q), phone = usePhone(), { take, sheet } = useArrivals(say), no = sofar() + 1, any = !!g && Object.keys(g.shots).length > 0;
   const done = () => { if (g) finish(g.id); go('add'); };
-  return <Page>
-    <div className="mb-3 flex min-h-9 items-center"><Back /></div>
-    <header className="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-3"><h1 className="flex items-baseline gap-2 text-2xl font-medium">Photo{no > 1 && <span className="text-sm font-normal text-muted-foreground">Item {no}</span>}</h1>
+  return <>
+    <header className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-3"><h2 className={'flex items-baseline gap-2 text-lg font-medium' + (inPanel || no > 1 ? '' : ' sr-only')}>{no > 1 ? `Item ${no}` : 'Photos'}</h2>
       <div className="flex gap-2">{!phone && !any && <Choose many variant="outline" on={take}>Several items</Choose>}{(any || no > 1) && <Button type="button" variant="outline" onClick={done}>Done</Button>}{!phone && any && <Button type="button" onClick={() => { finish(g!.id); scrollTo({ top: 0 }); }}>Next item</Button>}</div></header>
     {g?.error && <p className="mb-3 flex items-center gap-2 text-sm text-muted-foreground" role="status"><Icon k="warn" size={16} />{g.error}</p>}
-    {phone ? <OneByOne g={g} take={take} /> : <AllFour g={g} take={take} />}
+    {phone ? <OneByOne g={g} take={take} /> : <AllFour g={g} take={take} inPanel={inPanel} />}
     {sheet}
-  </Page>;
+  </>;
 }
 const bad = (p?: Pic) => !!p && (p.state === 'ask' || p.state === 'failed');
 
@@ -65,9 +63,9 @@ function OneByOne({ g, take }: { g?: Garment; take: Take }) {
       <span className="relative mb-1 grid h-20 place-items-center overflow-hidden bg-tile group-aria-pressed:outline group-aria-pressed:outline-foreground">{y?.url ? <img src={y.url} alt="" className="size-full object-cover" /> : <Guide k={x} className={'size-12' + (x === 'label' && g?.noLabel ? ' opacity-30' : '')} />}{y && y.state !== 'checking' && <span className={'absolute right-1 bottom-1 grid size-5 place-items-center rounded-full bg-white ' + (bad(y) ? 'text-amber-700' : 'text-green-700')}><Icon k={bad(y) ? 'warn' : 'ok'} size={13} /></span>}</span>{SHOT[x].name}</button>; })}</div>
   </div>;
 }
-function AllFour({ g, take }: { g?: Garment; take: Take }) {
+function AllFour({ g, take, inPanel }: { g?: Garment; take: Take; inPanel?: boolean }) {
   const s = g?.shots ?? {}, any = Object.keys(s).length > 0, [over, setOver] = useState<ShotKind | null>(null);
-  return <div className="grid grid-cols-2 gap-x-2 gap-y-7 md:grid-cols-4">{SHOTS.map(k => { const p = s[k], name = SHOT[k].name; return <section key={k} aria-label={name} onDragOver={e => { e.preventDefault(); setOver(k); }} onDragLeave={() => setOver(null)} onDrop={e => { e.preventDefault(); e.stopPropagation(); setOver(null); take([...e.dataTransfer.files], k); }}>
+  return <div className={'grid grid-cols-2 gap-x-2 gap-y-7' + (inPanel ? '' : ' md:grid-cols-4')}>{SHOTS.map(k => { const p = s[k], name = SHOT[k].name; return <section key={k} aria-label={name} onDragOver={e => { e.preventDefault(); setOver(k); }} onDragLeave={() => setOver(null)} onDrop={e => { e.preventDefault(); e.stopPropagation(); setOver(null); take([...e.dataTransfer.files], k); }}>
     <div className="relative mb-2.5"><label className={'relative block aspect-[4/5] cursor-pointer overflow-hidden bg-tile has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring' + (over === k ? ' outline-2 outline-foreground' : '')}>{p?.url ? <img src={p.url} alt="" className="absolute inset-0 size-full object-contain" /> : <span className="absolute inset-0 grid place-items-center"><Guide k={k} className="size-32" /></span>}{!p && <span className="absolute bottom-2 left-2 flex items-center gap-1 bg-white px-2 py-1 text-xs font-normal text-neutral-900"><Icon k="plus" size={14} />Add</span>}<FileInput many={k === 'front' && !any} on={f => take(f, k)} label={`${p ? 'Replace' : 'Add'} ${name.toLowerCase()} photo`} /></label>
       {p && <DeletePhoto label={`Delete ${name.toLowerCase()} photo`} on={() => removeShot(g!.id, k)} />}</div>
     <h2 className="text-sm font-normal">{name}</h2>{p ? <div className="mt-1 grid justify-items-start gap-2"><Verdict p={p} />{p.state === 'ask' && <Button type="button" variant="outline" size="sm" onClick={() => allow(g!.id, k)}>Use anyway</Button>}</div> : <p className="text-[13px] text-muted-foreground">{SHOT[k].tip}</p>}

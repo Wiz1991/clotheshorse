@@ -18,7 +18,7 @@ Dresser is a young project. Version 0.1.0 is the first public one. The daily par
 ## First steps
 
 1. **The first screens** ask for photos of you, your sizes, your town and your first clothes. You can skip any of them. The weather needs the town.
-2. **Add clothes.** Press the plus at the top. You can take photos, scan a barcode or the QR code on a care label, paste a link to a shop, add a receipt or read your order emails. Order emails need [Google sign-in](DEPLOY.md#google-sign-in-and-gmail) on the server. What was found waits under **To review** until you save it.
+2. **Add clothes.** Press the plus at the top. You can take photos, scan a barcode or the QR code on a care label, paste a link to a shop, add a receipt or read your order emails. Order emails need [Google sign-in](DEPLOY.md#google-sign-in-and-gmail) on the server. On a laptop you can also drop photos, receipts and saved emails on the page. What was found waits under **To review**: **Save** takes a piece as it is, a tap on it opens it to check first, and **Save all** takes everything that is clear.
 3. **Or look around first.** The sample wardrobe has made-up clothes and an example washer-dryer. Add and remove it under **You**, the person at the top right, in **Data**.
 4. **Install it.** You, Account, **Install app**. On the iPhone, open the page in Safari for that, then Share, Add to Home Screen. Open it from there and switch on alerts: You, Alerts, **This device**. Both need [HTTPS](DEPLOY.md#why-https).
 5. **Add your washing machine.** Laundry, **Machine**. Take a photo of the plate inside the door or type the model. The tumble dryer and your wash days are in the same place.

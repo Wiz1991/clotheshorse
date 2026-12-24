@@ -5,11 +5,12 @@ import { Icon, Spinner } from '../kit.tsx';
 import { Head } from '../Pieces.tsx';
 import { Button } from '../shadcn/button.tsx';
 import { Choose } from './Choose.tsx';
-import { DeletePhoto, Face, FROM_ICON, Tile } from './DraftBox.tsx';
+import { Face, FROM_ICON } from './Face.tsx';
 import { SHOT, verdict } from './Guide.tsx';
 import { addShot, allow, discard, retry, SHOTS, useQueue, type Garment, type ShotKind } from './queue.ts';
 
 const odd = (g: Garment) => SHOTS.find(k => g.shots[k] && ['ask', 'failed'].includes(g.shots[k]!.state)), face = (g: Garment) => SHOTS.map(k => g.shots[k]?.url).find(Boolean);
+export type Progress = ReturnType<typeof useProgress>;
 export function useProgress(drafts: Draft[]) {
   const q = useQueue(), closed = q.filter(g => g.closed && !g.draft), held = closed.filter(g => g.stuck || odd(g)), going = closed.filter(g => !held.includes(g)), work = drafts.filter(d => d.state === 'working'), just = q.filter(g => g.draft && !drafts.some(d => d.id === g.draft));
   return { held, going, work, just, open: q.find(g => !g.closed && Object.keys(g.shots).length) };
@@ -25,14 +26,17 @@ export function InProgress({ drafts }: { drafts: Draft[] }) {
       <div className="flex flex-wrap gap-1">{[...going, ...just].map(g => face(g) && <span key={g.id} className={box}><img src={face(g)} alt="" className="size-full object-cover opacity-60" /></span>)}{work.map(d => <a key={d.id} href={'#add-review-' + encodeURIComponent(d.id)} className={box} title={d.step} aria-label={d.step ?? 'Reading'}><Face i={d.item} icon={FROM_ICON[d.from]} w={160} small /></a>)}</div></div>
   </section>;
 }
+/** A row of the list that waits, and the picture in it. */
+export const ROW = 'flex items-center gap-3.5 py-2 pr-2', ROW_PICTURE = 'grid h-17 w-14 shrink-0 place-items-center overflow-hidden bg-tile text-neutral-400';
 /** A photo that did not pass its check, or could not be sent. Nothing happens to it until someone says so. */
-export function HeldBox({ g }: { g: Garment }) {
-  const k = odd(g) ?? 'front', p = g.shots[k]!, broken = p.state === 'failed' || !!g.stuck, sm = 'px-3 grow';
-  return <Tile picture={p.url ? <img src={p.url} alt="" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-neutral-400"><Icon k="camera" size={28} /></span>} name={SHOT[k].name + ' photo'}
-    corner={<DeletePhoto label="Delete photo" on={() => discard(g.id)} />}>
-    <p className={'-mt-2 mb-2 text-[13px] ' + (broken ? 'text-destructive' : 'text-warn')}>{broken ? p.error ?? g.error ?? 'Not sent' : verdict(p) || 'Check the photo'}</p>
-    <div className="flex flex-wrap gap-2">{broken ? p.check && <Button type="button" variant="outline" size="sm" className={sm} onClick={() => retry(g.id)}><Icon k="refresh" />Try again</Button> : <Button type="button" variant="outline" size="sm" className={sm} onClick={() => allow(g.id, k as ShotKind)}>Use anyway</Button>}<Choose variant="outline" size="sm" className={sm} on={([f]) => addShot(k, f, g.id)}>Replace</Choose></div></Tile>;
+export function HeldRow({ g }: { g: Garment }) {
+  const k = odd(g) ?? 'front', p = g.shots[k]!, broken = p.state === 'failed' || !!g.stuck;
+  return <li className={ROW + ' max-sm:flex-wrap'}><span className={ROW_PICTURE + ' lg:ml-2'}>{p.url ? <img src={p.url} alt="" className="size-full object-cover" /> : <Icon k="camera" />}</span>
+    <span className="min-w-0 flex-1 text-[15px] leading-snug">{SHOT[k].name} photo<span className={'block text-sm ' + (broken ? 'text-destructive' : 'text-warn')}>{broken ? p.error ?? g.error ?? 'Not sent' : verdict(p) || 'Check the photo'}</span></span>
+    <span className="flex items-center gap-2 max-sm:order-last max-sm:w-full">{broken ? p.check && <Button type="button" variant="outline" className="max-sm:flex-1" onClick={() => retry(g.id)}><Icon k="refresh" size={18} />Try again</Button> : <Button type="button" variant="outline" className="max-sm:flex-1" onClick={() => allow(g.id, k as ShotKind)}>Use anyway</Button>}<Choose variant="outline" className="max-sm:flex-1" on={([f]) => addShot(k, f, g.id)}>Replace</Choose></span>
+    <Button type="button" variant="ghost" size="icon" aria-label="Delete photo" title="Delete photo" onClick={() => discard(g.id)}><Icon k="close" size={18} /></Button></li>;
 }
-export const OpenBox = ({ g }: { g: Garment }) => { const n = Object.keys(g.shots).length; return <Tile href="#add-photos" picture={<img src={face(g)} alt="" className="size-full object-cover" />} name="Unfinished item" status={`${n} ${n === 1 ? 'photo' : 'photos'}`} />; };
+/** The one that is being photographed. */
+export const OpenRow = ({ g }: { g: Garment }) => { const n = Object.keys(g.shots).length; return <li className={ROW}><span className={ROW_PICTURE + ' lg:ml-2'}><img src={face(g)} alt="" className="size-full object-cover" /></span><span className="min-w-0 flex-1 text-[15px] leading-snug">Unfinished item<span className="block text-sm text-muted-foreground">{n} {n === 1 ? 'photo' : 'photos'}</span></span><Button asChild variant="outline"><a href="#add-photos">Continue</a></Button></li>; };
 export const canAllow = (held: Garment[]) => held.filter(g => !g.stuck && g.shots[odd(g)!]?.state === 'ask');
 export const allowAll = (held: Garment[]) => canAllow(held).forEach(g => allow(g.id, odd(g)!));

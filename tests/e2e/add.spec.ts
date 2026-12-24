@@ -35,7 +35,7 @@ test.describe('starting from nothing', () => {
   test('three garments at once from one pile of pictures', async ({ page, dresser }) => {
     test.setTimeout(180_000); await open(page, 'add-photos'); const three = await Promise.all(['#2f5a86', '#7a2f3a', '#c9b28a'].map((c, n) => file('g' + n, garment(c))));
     await view(page).locator('input[type=file][multiple]').first().setInputFiles(three); await button(page, L.each).click(); await dresser.until(s => s.drafts.filter(d => d.state === 'ready').length === 3, 150_000);
-    await open(page, 'add'); await expect(view(page).getByRole('article')).toHaveCount(3); await view(page).locator('a[href^="#add-review-"]').first().click(); await accept(page, 'T-shirt'); await dresser.until(s => s.items.length === 1 && s.drafts.length === 2); await expect(page, 'goes on with the next one').toHaveURL(/#add-review-/); await button(page, L.discard).click(); await dresser.until(s => s.drafts.length === 1);
+    await open(page, 'add'); await expect(page.getByRole('region', { name: L.review }).getByRole('listitem')).toHaveCount(3); await view(page).locator('a[href^="#add-review-"]').first().click(); await accept(page, 'T-shirt'); await dresser.until(s => s.items.length === 1 && s.drafts.length === 2); await expect(page, 'goes on with the next one').toHaveURL(/#add-review-/); await button(page, L.discard).click(); await dresser.until(s => s.drafts.length === 1);
   });
 });
 
@@ -44,7 +44,7 @@ test.describe('from a shop', () => {
   test('a shop link fills in name, price, colour and cloth', async ({ page, dresser }) => {
     test.slow();
     await open(page, 'add-link'); await page.getByRole('textbox', { name: L.link }).fill(inside(fakes().urls.shop) + '/en_gb/productpage.1023456002.html'); await page.getByRole('button', { name: L.find, exact: true }).click(); await dresser.until(s => s.drafts.find(d => d.state === 'ready'), 60_000);
-    if (!/add-review/.test(page.url())) { await open(page, 'add'); await view(page).locator('a[href^="#add-review-"]').first().click(); } await expect(page.getByRole('heading', { level: 1 })).toContainText('Regular Fit Oxford shirt'); await accept(page);
+    if (!/add-review/.test(page.url())) { await open(page, 'add'); await view(page).locator('a[href^="#add-review-"]').first().click(); } await expect(page.getByRole('heading', { name: 'Regular Fit Oxford shirt' })).toBeVisible(); await accept(page);
     const i = await dresser.until(s => s.items.find(i => i.name === 'Regular Fit Oxford shirt')); expect(i).toMatchObject({ type: 'shirt', brand: 'H&M', colour: 'Light blue', price: 19.99, currency: 'GBP', comp: [{ fibre: expect.stringMatching(/^cotton$/i), pct: 100 }] }); expect(i.photos.shop).toBeTruthy(); expect(i.src.comp).toBe('shop');
   });
 });
@@ -58,16 +58,16 @@ test.describe('from the mailbox', () => {
   test.use({ heavy: true });
   test('order emails: connect the mailbox, tick, add, and never act on what a letter says', async ({ page, dresser }) => {
     test.slow(); const box = new URL(fakes().urls.imap); await dresser.near(box.port); await dresser.call('PUT', '/api/mail', { host: '127.0.0.1', port: +box.port, user: 'me@example.com', pass: 'app-password', tls: false }); await dresser.until(s => s.integrations.find(i => i.id === 'mail' && i.state === 'on'), 20_000);
-    await open(page, 'add-email'); const orders = page.getByRole('region', { name: L.orders }); if (!(await dresser.state()).drafts.length) await button(page, L.scan).click(); await dresser.until(s => s.drafts.some(d => d.from === 'mail' && d.state === 'ready') && !s.drafts.some(d => d.state === 'working'), 60_000); await expect(orders).toContainText(/oxford shirt/i);
-    // nothing is in the wardrobe before it is approved, and the letter that gave orders has added nothing
+    await open(page, 'add-email'); const found = page.getByRole('region', { name: L.review }); if (!(await dresser.state()).drafts.length) await button(page, L.scan).click(); await dresser.until(s => s.drafts.some(d => d.from === 'mail' && d.state === 'ready') && !s.drafts.some(d => d.state === 'working'), 60_000); await expect(found).toContainText(/oxford shirt/i);
+    // nothing is in the wardrobe before it is approved, and the letter that gave found has added nothing
     let s = await dresser.state(); expect(s.items.filter(i => !i.sample)).toHaveLength(0); expect(JSON.stringify([s.drafts, s.items])).not.toMatch(/gold watch|scented candle|paper bag/i);
-    await orders.getByRole('button', { name: new RegExp(`^${W.save}`) }).click(); s = await dresser.until(s => s.items.some(i => !i.sample && /merino/i.test(i.name)) ? s : null, 30_000); await expect.poll(async () => (await dresser.state()).items.find(i => !i.sample && /oxford/i.test(i.name))?.price).toBe(29.99); expect((await dresser.state()).items.find(i => !i.sample && /oxford/i.test(i.name))!.size).toBe('M');
+    await found.getByRole('button', { name: new RegExp(`^${W.save}`) }).first().click(); s = await dresser.until(s => s.items.some(i => !i.sample && /merino/i.test(i.name)) ? s : null, 30_000); await expect.poll(async () => (await dresser.state()).items.find(i => !i.sample && /oxford/i.test(i.name))?.price).toBe(29.99); expect((await dresser.state()).items.find(i => !i.sample && /oxford/i.test(i.name))!.size).toBe('M');
     expect(JSON.stringify(await dresser.call('GET', '/api/state'))).not.toContain('app-password');
   });
 });
 
 test('a receipt as text and as a photo, read without any key', async ({ page, dresser }) => {
-  test.slow(); await open(page, 'add-receipt'); const orders = page.getByRole('region', { name: L.orders }), read = page.getByRole('button', { name: L.read, exact: true }); await page.getByRole('textbox', { name: L.text }).fill('UNIQLO\n12/12/2026\nMerino crew neck jumper, navy, M   39.90\nCarrier bag   0.20\nTOTAL   40.10'); await read.click();
-  await dresser.until(s => s.drafts.some(d => d.from === 'receipt' && d.state === 'ready'), 30_000); await orders.getByRole('button', { name: new RegExp(`^${W.save}`) }).click(); const i = await dresser.until(s => s.items.find(i => !i.sample)); expect(i.name).toMatch(/merino/i); expect(i.price).toBe(39.9);
-  await view(page).locator('input[type=file]').first().setInputFiles(await file('receipt', receipt())); await read.click(); const got = await dresser.until(s => s.drafts.find(d => d.from === 'receipt' && d.state === 'ready' && /oxford/i.test(d.item.name ?? '')), 60_000); expect(got.item.price).toBe(34.9); await expect(orders).toContainText(/oxford/i);
+  test.slow(); await open(page, 'add-receipt'); const found = page.getByRole('region', { name: L.review }), read = page.getByRole('button', { name: L.read, exact: true }); await page.getByRole('textbox', { name: L.text }).fill('UNIQLO\n12/12/2026\nMerino crew neck jumper, navy, M   39.90\nCarrier bag   0.20\nTOTAL   40.10'); await read.click();
+  await dresser.until(s => s.drafts.some(d => d.from === 'receipt' && d.state === 'ready'), 30_000); await found.getByRole('button', { name: new RegExp(`^${W.save}`) }).first().click(); const i = await dresser.until(s => s.items.find(i => !i.sample)); expect(i.name).toMatch(/merino/i); expect(i.price).toBe(39.9);
+  await view(page).locator('input[type=file]').first().setInputFiles(await file('receipt', receipt())); await read.click(); const got = await dresser.until(s => s.drafts.find(d => d.from === 'receipt' && d.state === 'ready' && /oxford/i.test(d.item.name ?? '')), 60_000); expect(got.item.price).toBe(34.9); await expect(found).toContainText(/oxford/i);
 });
