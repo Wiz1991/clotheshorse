@@ -1,12 +1,7 @@
 import sharp from 'sharp';
 import { expect, test } from 'vitest';
-import {
-  alike,
-  compare,
-  de2000,
-  matchColour,
-  plainCut,
-} from '../../server/modules/pictures/fidelity.ts';
+import { matchColour } from '../../server/modules/pictures/cloth-colour.ts';
+import { alike, compare, de2000, plainCut } from '../../server/modules/pictures/fidelity.ts';
 import { reader } from '../../server/modules/pictures/pictures.routes.ts';
 import { drift, framePhoto, hemAt, photoProblems } from '../../server/modules/pictures/try-on.ts';
 import { figure, type Look, shirt } from '../fakes/drawn.ts';
