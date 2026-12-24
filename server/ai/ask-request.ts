@@ -110,7 +110,7 @@ function formatFor({ model, schema }: Request<unknown>): JsonSchema | undefined 
   if (!isPossible) {
     return undefined;
   }
-  const needsEveryField = model.from !== 'anthropic' || claudeVersion(model.model) > 5.5;
+  const needsEveryField = model.from !== 'anthropic' || claudeVersion(model.model) >= 5.5;
   return needsEveryField ? strictSchema(schema) : schema;
 }
 export function firstMessages(request: Request<unknown>, format?: JsonSchema): ModelMessage[] {

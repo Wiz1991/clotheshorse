@@ -4,12 +4,8 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import {
-  linkIn,
-  receiptLines,
-  sameGarment,
-  shade,
-} from '../../../server/modules/imports/intake.ts';
+import { shade } from '../../../server/modules/capture/shade.ts';
+import { linkIn, receiptLines, sameGarment } from '../../../server/modules/imports/intake.ts';
 import { eml, LETTERS } from '../../fakes/imap.ts';
 import { pdf, type Rig, rig } from '../../fakes/rig.ts';
 

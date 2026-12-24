@@ -18,10 +18,10 @@ Dresser is a young project. Version 0.1.0 is the first public one. The daily par
 ## First steps
 
 1. **The first screens** ask for photos of you, your sizes, your town and your first clothes. You can skip any of them. The weather needs the town.
-2. **Add clothes.** Press the plus at the top. You can take photos, scan a barcode, paste a link to a shop, add a receipt or read your order emails. Order emails need [Google sign-in](DEPLOY.md#google-sign-in-and-gmail) on the server. What was found waits under **To review** until you save it.
+2. **Add clothes.** Press the plus at the top. You can take photos, scan a barcode or the QR code on a care label, paste a link to a shop, add a receipt or read your order emails. Order emails need [Google sign-in](DEPLOY.md#google-sign-in-and-gmail) on the server. What was found waits under **To review** until you save it.
 3. **Or look around first.** The sample wardrobe has made-up clothes and an example washer-dryer. Add and remove it in Settings, Data. Settings are under **You**, the person at the top right.
 4. **Install it.** Settings, Account, **Install app**. On the iPhone, open the page in Safari for that, then Share, Add to Home Screen. Open it from there and switch on alerts: Settings, Alerts, **This device**. Both need [HTTPS](DEPLOY.md#why-https).
-5. **Add your washing machine.** Laundry, **Laundry settings**, **Washing machine**. Take a photo of the plate inside the door or type the model. The tumble dryer and your wash days are in the same place.
+5. **Add your washing machine.** Laundry, **Machine**. Take a photo of the plate inside the door or type the model. The tumble dryer and your wash days are in the same place.
 
 Somebody else at home can have a wardrobe of their own on the same server. [Several people](DEPLOY.md#several-people) says how to let them in.
 
@@ -66,17 +66,19 @@ You can set this for one piece on its own page, under **After wearing**. If you 
 
 ## Washing
 
-Dresser sorts the laundry into loads by care label, material and colour, and keeps apart what could run, felt or tear. With your washing machine on file, each load says exactly what to select, in the order you do it: the programme by the name on your machine, temperature, spin and time, then how to dry. For example "Cottons · 30° · 1200 rpm · 2 h 20", "Then Cupboard Dry · 1 h 50", "Hang 2". Without a machine it says the same in general terms, from the labels.
+Dresser sorts the laundry into loads by care label, material and colour, and keeps apart what could run, felt or tear. The one that is needed first is open: beside the list on a laptop, in it on a phone. With your washing machine on file it says exactly what to set, in the order you do it: the programme by the name on your machine, temperature, spin and time, then the dryer and the detergent. Without a machine it says the same in general terms, from the labels.
 
-Open a load for every step: what goes in, what to turn inside out or put in a mesh bag, detergent and drawer, drying piece by piece, and what to iron how hot.
+Below that is each piece, with what to turn inside out or put in a mesh bag, whether it goes in the dryer, hangs or dries flat, and how hot to iron it. The cross leaves a piece for another wash.
+
+**Start wash** when the machine runs, and Dresser says when it is ready. The other loads then say when the machine is free. Press **Emptied** when you take the wash out, and you see what to hang. **Put away** makes everything clean. If you forget, the clock does it.
 
 **Dryer.** A washer-dryer and a dryer of its own both work. Only what its label allows goes in the dryer, on low heat unless the label has two dots. When the dryer holds less than the drum, Dresser splits the load.
 
-**Wash days.** Choose one or more in the laundry settings, and Dresser suggests the last one before you need something. When none is early enough, it says to wash today.
+**Wash days.** Choose one or more under **Machine**, and Dresser suggests the last one before you need something. When none is early enough, it says to wash today.
 
-**The manual.** The programmes come from the manual of your machine. Dresser looks for it on the web by the model number, or you give it a link, the PDF, or photos of the pages. This needs an AI service. It reads the manual twice, Dresser compares both readings with each other and with the page, and marks whatever it is not sure of with **Check**. You can open the page and correct any figure. Without an AI service you type the programmes in.
+**The manual.** The programmes come from the manual of your machine. Dresser looks for it on the web by the model number, or you give it a link, the PDF, or photos of the pages. This needs an AI service. It reads the manual twice, Dresser compares both readings with each other and with the page, and asks about whatever it is not sure of: **Right** or **Change**. You can open the page and correct any figure. Without an AI service you type the programmes in.
 
-**The care label has the last word,** so photograph the labels of anything you care about. Where labels give no number, such as for the spin speed, Dresser stays on the careful side. When nothing on the machine is safe for a piece, it says so instead of guessing.
+**The care label has the last word,** so photograph the labels of anything you care about, every page that has something printed on it. Rules in words count too: "wash separately" gives a piece its own load, and "dry flat" keeps it out of the dryer. Where labels give no number, such as for the spin speed, Dresser stays on the careful side. When nothing on the machine is safe for a piece, it says so instead of guessing.
 
 ## Plans and trips
 
@@ -149,9 +151,9 @@ Dresser stops using paid services when a month reaches $20, for everybody togeth
 
 **Descriptions.** A few seconds after a garment is added, its picture goes to the service that reads, if its model can see pictures. It writes one sentence on what the garment looks like, so that the assistant finds it, and says which of the five styles it belongs to. Garments you already have get theirs too. Sportswear and things only for at home get the sentence alone. You can change both under **Edit**, **More**, and styles you chose yourself stay as they are.
 
-**Flat lays** are pictures of a garment as a shop would lay it out, drawn by AI from your photo. They are the last resort: a shop picture of just the garment comes first and is never redrawn, then your own photo without its background, which is free. **Make flat lay** on a garment makes one. Settings, General, **Flat lays** makes them by itself for new clothes without a shop picture, and is off at the start.
+**Flat lays** are pictures of a garment as a shop would lay it out, drawn by AI from your photo. They are the last resort: a shop picture of just the garment comes first and is never redrawn, then your own photo without its background, which is free. **Make flat lay** on a garment makes one. Settings, General, **Flat lays** makes them by itself for new clothes that have no shop picture and no good cut-out, and is off at the start.
 
-**Clothes from a shop** are shown on their own. Dresser goes through all pictures of the product and takes the one of just the garment, which needs no AI. When the shop only shows it on a model, Dresser cuts the photo to the garment and has a picture made of the garment alone from all the views the shop has. It compares the result with the shop's photos and keeps the shop photo when it does not match. For clothes from order emails this happens once you keep them.
+**Clothes from a shop** are shown on their own. Dresser goes through all pictures of the product and takes the one of just the garment, which needs no AI. When the shop only shows it on a model, Dresser looks for the same product at other shops, if a model that searches the web is there. Only when none of them has a picture of the garment alone, and you took no photo of your own, Dresser cuts the photo to the garment and has a picture made of the garment alone from all the views the shop has. It compares the result with the shop's photos and keeps the shop photo when it does not match. For clothes from order emails this happens once you keep them.
 
 **Pictures made by AI** are always marked, and never replace your own photo unless you choose them.
 

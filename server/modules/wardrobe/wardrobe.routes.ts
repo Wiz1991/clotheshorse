@@ -1,6 +1,7 @@
 // The daily loop: items, wearing, coming home, laundry, plans, trips, settings.
 import type { ServerResponse } from 'node:http';
 import { z } from 'zod';
+import { CARE_RULE_NAMES } from '../../../shared/care-rules.ts';
 import {
   after,
   asStyle,
@@ -105,6 +106,8 @@ export const itemPatch = z
         bleach: z.boolean(),
       })
       .nullable(),
+    careRules: z.array(z.enum(CARE_RULE_NAMES)).max(CARE_RULE_NAMES.length).nullable(),
+    origin: str(60).nullable(),
     fit: fitSchema.nullable(),
     code: str(60),
     price: num.min(0).max(1e6).nullable(),
@@ -120,6 +123,7 @@ export const itemPatch = z
     sport: z.boolean(),
     tags: z.array(str(40).min(1)).max(30),
     look: str(300).nullable(),
+    calls: z.array(str(60).min(1)).max(12).nullable(),
     styles: z.array(occ).max(5).nullable(),
     notes: str(2000),
     status: z.enum(['ready', 'basket', 'away', 'repair']),
@@ -130,6 +134,7 @@ export const itemPatch = z
         back: mid,
         texture: mid,
         label: mid,
+        labelMore: z.array(mid).max(3),
         more: z.array(mid).max(12),
         cut: mid,
         flat: mid.nullable(),
@@ -145,6 +150,8 @@ export const itemPatch = z
         'colour',
         'comp',
         'care',
+        'careRules',
+        'origin',
         'size',
         'price',
         'fit',
@@ -299,6 +306,9 @@ export const core: Module = r => {
         (['front', 'shop'] as const).some(k => b.photos?.[k] && b.photos[k] !== i.photos[k])
       ) {
         delete n.look; /* another picture, another description */
+      }
+      if ((['front', 'shop'] as const).some(k => b.photos?.[k] && b.photos[k] !== i.photos[k])) {
+        delete n.labels;
       }
       if (
         n.src.styles !== 'you' &&
@@ -559,16 +569,21 @@ export const core: Module = r => {
       return { n: set.length };
     }, 'Wash started');
   });
-  /** Taken out of the machine. The clock says when a wash is over, but not whether somebody was there. `load` is the id of the run. */
+  /** Taken out of the machine. The clock says when a wash is over, but not whether somebody was there. Taken out early, it dries from now on. `load` is the id of the run. */
   app.post('/api/laundry/empty', T, async req => {
     const b = z.object({ load: z.string().max(40) }).parse(req.body);
     return store.change(() => {
-      if (
-        !store
-          .all('item')
-          .some(i => i.status === 'washing' && (i.load ?? String(i.washAt)) === b.load)
-      ) {
+      const taken = store
+        .all('item')
+        .filter(i => i.status === 'washing' && (i.load ?? String(i.washAt)) === b.load);
+      if (!taken.length) {
         throw new Fail(409, 'empty', 'There is nothing in that load.');
+      }
+      const now = Date.now();
+      for (const i of taken) {
+        if (where(i, now, store.settings()).k === 'washing') {
+          save({ ...i, washMin: Math.floor((now - i.washAt!) / 6e4) });
+        }
       }
       store.setKv(
         'emptied',

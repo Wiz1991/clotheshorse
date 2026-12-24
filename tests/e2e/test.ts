@@ -36,6 +36,10 @@ export async function another(browser: Browser, dresser: Dresser, o: { cookie?: 
 export async function open(page: Page, screen: string) { await page.goto('/#' + screen); await expect(page.locator('main#view')).toBeVisible(); await expect(page.locator('main#view .spinrow, .fullmsg')).toHaveCount(0); await expect(page.locator('main#view').getByRole('heading').first()).toBeVisible(); }
 /** A plan in its week, with the panel or the sheet of that day open. */
 export async function openPlan(page: Page, id: string) { await open(page, 'today'); await page.goto('/#plan-' + id); await expect(page.getByRole('group', { name: 'Outfits', exact: true })).toBeVisible(); }
+/** Opens a load on Laundry, unless it is open: the first one is from the start. */
+export async function openLoad(page: Page, name: string) { const row = page.getByRole('list', { name: W.laundry.loads }).getByRole('button', { name: new RegExp('^' + name) }).first(); await expect(row).toBeVisible(); if (await row.getAttribute('aria-pressed') !== 'true' && await row.getAttribute('aria-expanded') !== 'true') await row.click(); }
+/** The way back on the page of the machine. */
+export const toLaundry = (page: Page) => page.getByTitle('Laundry', { exact: true }).click();
 /** Closes a sheet if one is open. On a laptop the same thing stands beside the page. */
 export async function shut(page: Page) { if (await page.getByRole('dialog').isVisible()) await page.keyboard.press('Escape'); await expect(page.getByRole('dialog')).toHaveCount(0); }
 /** The first of several candidates that is on screen: lets a test survive a change of wording. */

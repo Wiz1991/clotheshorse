@@ -115,6 +115,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 
 - `item.look` is one plain sentence, so that a garment is found by talking about it (`shared/find.ts`). `server/modules/wardrobe/describe.routes.ts` has it written from the picture a few seconds after a change (job `item.look`, six garments at a time), together with `item.styles`. An empty `look` means it was tried.
 - It never replaces styles that are set, and gives none to sportswear, pyjamas, swimwear and home clothes. A new front or shop picture clears a sentence the person did not write.
+- `item.labels` are short words from the same look at the picture: lettering, logos, prints, details, other names for it. `item.calls` is what the person calls it. Both are for finding a garment by talking about it.
 - Without a model, without one that sees pictures, or at the monthly limit it stays away, and `lookOf()` puts a sentence together from what is known.
 
 ### A day and its outfits
@@ -142,13 +143,15 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 ### Washing
 
 - `shared/washing.ts` decides what goes together and how. `washes(items, state.machine, settings)` returns the loads; `selectOf` (programme, temperature, spin, time) and `dryOf` (drying programme, hang, lay flat) put them into words, in the order one does it. Without a machine on file they say the same in general, from the labels. Laundry, Today, Trip and the wall all use it through `loadsOf` and `dues` in `ui/suggest.ts`, and a wash is always started by the ids of a load, with the minutes of its programme.
+- `item.careRules` are the rules a label prints in words (`shared/care-rules.ts`). Sorting, tips and drying follow them.
+- A label is read in `modules/capture/care-label/`, by the built-in reader and a model, and `merge-readings.ts` makes one answer of both. Its numbers are searched for by `modules/imports/product-finder/`. A page is the product only when it shows one of these numbers; this server opens every page itself.
 - The care label is a maximum: cooler, gentler and emptier is always allowed. `care.wash` is the symbol, `care.mild` one bar under the tub (not set: nobody looked, so the cloth decides, on the careful side), two bars are `wash: 'wool'`. Wool and silk only go on a programme whose manual names them. Without a safe programme the load says so and is washed by hand. Things labelled "hand wash" stay out of the drum; a programme the manual allows for them is only mentioned.
 - Drums: two thirds full at most on a gentle programme, one third on a very gentle one, or less when the manual says less (GINETEX care symbols, ISO 3758). Spin speeds in `SPIN` are careful limits of our own, because labels give none.
 - `State.machine` is what is on file: programmes by the name on the panel, with temperatures, spin, load, minutes and the page of the manual. `server/modules/laundry/machine.ts` finds the manual (only addresses the search returned, and only a PDF that names the model), picks the pages with the tables, has them read twice on their own and compares both readings with each other and with the words on the page. Where they differ the gentler figure is kept and the field is listed in `unsure`, which the screens show as "Check". The PDF is kept as `media.file('manual.pdf')`; it is not part of a backup.
 - A machine can dry as well (`use: 'dry'`, and `'washdry'` for both in one go, which is only ever mentioned). A dryer beside it is `State.dryer`, of the same shape. For drying, `action` is the heat: `normal` needs two dots on the label, `mild` and `verymild` are low heat. `kg` is the most it dries, `level` how dry it leaves things. A programme that only one reading says dries is never used, and never taken for a plain wash.
 - `settings.dries` holds the drying programmes of both, put there by `store.settings()` and never stored, so `where`, `dryHours` and `washes` know them wherever settings are passed. `settings.dryer` is the switch: without a word from the person it is on when something on file dries.
 - `care.tumble` has the last word: `false` never, `true` with `heat` 1 or 2 for the dots, low when none were counted. Not set: only plain cotton, on low heat. Wool and silk need a programme that names them. `drying()` makes as few turns as are safe and splits when the dryer holds less than the drum. A single piece knows the time of its programme, not that it waits for a second turn.
-- The clock says when a run is over, not whether somebody emptied the machine. `POST /api/laundry/empty { load }` notes that, `State.emptied` holds the last ones, and a run is `full` in `runsOf()` until then.
+- The clock says when a run is over, not whether somebody emptied the machine. `POST /api/laundry/empty { load }` notes that, `State.emptied` holds the last ones; taken out earlier, the wash dries from that moment. A run is `full` in `runsOf()` until then.
 - `settings.washDays` (0 is Sunday, empty is any day). `washOn(by, now, days)` is the last wash day that is early enough, or now when there is none; the screens and the reminders use it.
 - `POST /api/sample` adds what is missing and changes nothing that is there. The example washer-dryer (`MACHINE` in `shared/sample.ts`, `sample: true`) is only put in when there is no machine, loses its mark with the first change, and goes with `DELETE /api/sample` while it has it.
 
@@ -175,6 +178,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 ### Pictures from shops
 
 - `server/modules/imports/gallery.ts` finds every picture of a product on its page and picks the garment alone: first by image maths, and by asking a model only when that is not certain (never for order emails, `free`). A picture that the shop does not give for this colour must share its colour with the first one.
+- Which picture a garment gets, first to last: a shop's picture of it alone, also from another shop with the same product number and colour (`other-shops.ts`), the cut-out of the person's own photo, a made one (`needsDrawing()` in `capture.routes.ts`, job `draft.lift`).
 - When there is only somebody wearing it: `photos.shop` is cut to the garment, `photos.more` has the shop's other pictures, `photos.worn` says how far it is, and `server/modules/pictures/lift.ts` has the garment drawn alone (job `draft.lift`), two tries at most, checked for the colour measured on the shop's photo, for traces of the person and part by part. It becomes `photos.flat`, marked as made by AI. A person is never cut out as if they were a garment.
 
 ### The assistant
@@ -235,7 +239,7 @@ JSON unless noted. A change answers `Changed`: `{ok, rev, undo?, data?}`. `POST 
 
 ### Jobs
 
-`draft.photos` `draft.identify` `draft.label` `item.label` `item.cutout` `media.drop` (capture) · `mail.gmail` `mail.scan` `draft.link` `draft.shop` `draft.cut` `draft.lift` `draft.receipt` (imports) · `flatlay` `{itemId}` `tryon` `{id}` (images; capture queues `flatlay` after accepting when `settings.flatAuto` and pictures are on) · `deals.run` `deals.check` `watch.check` (deals) · `machine.read` `dryer.read` (machine) · `style.advice` (style) · `item.look` (describe) · `weather` `weather.trips` `rates` `calendar` `reminders` (planner).
+`draft.photos` `draft.identify` `draft.label` `draft.product` `item.label` `item.cutout` `media.drop` (capture) · `mail.gmail` `mail.scan` `draft.link` `draft.shop` `draft.cut` `draft.lift` `draft.receipt` (imports) · `flatlay` `{itemId}` `tryon` `{id}` (images; capture queues `flatlay` after accepting when `settings.flatAuto` and pictures are on) · `deals.run` `deals.check` `watch.check` (deals) · `machine.read` `dryer.read` (machine) · `style.advice` (style) · `item.look` (describe) · `weather` `weather.trips` `rates` `calendar` `reminders` (planner).
 
 ### Environment
 
