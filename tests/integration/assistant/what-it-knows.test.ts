@@ -5,7 +5,7 @@ import { manualFile } from '../../../server/modules/laundry/machine.ts';
 import type { Item, Machine, Plan, Trip } from '../../../shared/types.ts';
 import { type Call, type FakeAI, type Say, startFakeAI } from '../../fakes/ai.ts';
 import { MACHINE, manualPdf } from '../../fakes/machine.ts';
-import { say } from '../../fixtures/conversation.ts';
+import { messagesOf, say } from '../../fixtures/conversation.ts';
 import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';
 import { withEnv } from '../../fixtures/environment.ts';
 import { aCareLabel, anItem, aPlan, aTrip, NOW } from '../../fixtures/wardrobe.ts';
@@ -187,5 +187,44 @@ describe('The manual of the machine', () => {
     const answer = await lookUp('machine_manual', { question: 'drain filter' });
 
     expect(answer.error).toMatch(/no manual on file/);
+  });
+});
+
+describe('Cards under an answer', () => {
+  const cardOf = async (name: string, input: object) => {
+    await lookUp(name, input);
+    const messages = await messagesOf(dresser);
+    const part = messages.at(-1)!.parts.find(one => one.type === 'data-card');
+    return part?.type === 'data-card' ? part.data : undefined;
+  };
+
+  it('offers buttons, and leaves out a garment that does not exist', async () => {
+    keep({ items: [anItem({ id: 'oxford' })] });
+
+    const card = await cardOf('offer_choices', {
+      questions: [
+        {
+          question: 'Which one?',
+          choices: [
+            { label: 'Oxford shirt', garment: 'oxford' },
+            { label: 'Band tee', garment: 'made-up' },
+          ],
+        },
+      ],
+    });
+
+    expect(card).toMatchObject({
+      kind: 'choices',
+      questions: [{ choices: [{ label: 'Oxford shirt', item: 'oxford' }, { label: 'Band tee' }] }],
+    });
+  });
+
+  it('shows how to wash garments without putting them in the wash', async () => {
+    keep({ items: [anItem({ id: 'navy', care: aCareLabel() })], machine: MACHINE });
+
+    const card = await cardOf('show_wash', { garments: ['navy'] });
+
+    expect(card).toMatchObject({ kind: 'wash', ids: ['navy'] });
+    expect((await dresser.item('navy')).status).toBe('ready');
   });
 });
