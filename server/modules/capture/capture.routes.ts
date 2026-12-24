@@ -9,7 +9,7 @@ import { Retry } from '../../core/jobs.ts';
 import { Fail, id } from '../../core/store.ts';
 import { isAway } from '../../storage/storage.ts';
 import { canSearchBy, type LabelClues } from '../imports/product-finder/product-finder.agent.ts';
-import { blank } from '../wardrobe/wardrobe.routes.ts';
+import { blank } from '../wardrobe/garment-fields.ts';
 import { hasOcr, ocrWhole } from './care-label/label-ocr.ts';
 import type { LabelRead } from './care-label/merge-readings.ts';
 import { readCode } from './codes.ts';

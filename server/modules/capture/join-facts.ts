@@ -1,7 +1,7 @@
 // Facts about one garment from several sources: which one is believed, and what the person typed.
 import { z } from 'zod';
 import type { Item, ItemPhotos, Source } from '../../../shared/types.ts';
-import { itemPatch } from '../wardrobe/wardrobe.routes.ts';
+import { itemPatch } from '../wardrobe/garment-fields.ts';
 
 export const SHOTS = ['front', 'back', 'texture', 'label'] as const;
 /** Who is believed over whom. A better source is never overwritten by a worse one. */
