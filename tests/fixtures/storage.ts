@@ -31,7 +31,7 @@ afterEach(async () => {
     await stop();
   }
   for (const folder of folders.splice(0)) {
-    // a small size may still be on its way to the disk
+    // a small size may still be on its way to the disk. rmSync would block that write, and fail
     await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 });
   }
 });
