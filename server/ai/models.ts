@@ -53,19 +53,25 @@ export function chosen(need: Partial<Can> = {}): Chosen | null {
   );
 }
 
-/** Questions that a small model of the same service answers as well as the big one, by their `what`. Each was compared on a real garment on 24 Dec 2026; the cheapest one without a mistake was taken. */
+/** Questions that a small model of the same service answers as well as the big one, by their `what`. Each was compared on a real garment on 24 Dec 2026; the cheapest one without a mistake was taken. For finds the search and the comparison were tried with a small wardrobe, and finds:style follows them untested. */
 const SMALLER: Partial<Record<TextProvider, Record<string, string>>> = {
   openrouter: {
     label: 'anthropic/claude-haiku-5.5',
     look: 'google/gemini-3.5-flash-lite',
     find: 'google/gemini-3.5-flash-lite',
     'link:search': 'google/gemini-3.5-flash-lite',
+    'finds:style': 'google/gemini-3.5-flash-lite',
+    'finds:search': 'google/gemini-3.5-flash-lite',
+    'finds:compare': 'google/gemini-3.5-flash-lite',
   },
   anthropic: { label: 'claude-haiku-5-5' },
   gemini: {
     look: 'gemini-3.5-flash-lite',
     find: 'gemini-3.5-flash-lite',
     'link:search': 'gemini-3.5-flash-lite',
+    'finds:style': 'gemini-3.5-flash-lite',
+    'finds:search': 'gemini-3.5-flash-lite',
+    'finds:compare': 'gemini-3.5-flash-lite',
   },
 };
 /** The model for one question. A model that is named in AI_MODEL answers everything. */

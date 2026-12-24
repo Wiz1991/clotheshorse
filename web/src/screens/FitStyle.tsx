@@ -13,6 +13,7 @@ import { NumberInput } from '../ui/ItemForm.tsx';
 import { BOX } from '../ui/ShopBits.tsx';
 import { BodyCamera } from '../ui/BodyCamera.tsx';
 import { useConfirm } from '../ui/Confirm.tsx';
+import { YourStyle } from '../ui/YourStyle.tsx';
 import { PosePicture } from '../ui/PoseOutline.tsx';
 import { Button } from '../ui/shadcn/button.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/shadcn/dropdown-menu.tsx';
@@ -29,6 +30,7 @@ export function Style({ measure }: { measure: () => void }) {
   const auto = BUILDS.find(b => b[0] === shape.build)?.[1];
   return <div className="grid items-start gap-12 lg:grid-cols-2 lg:gap-16">
     <div className="grid gap-12">
+      <YourStyle />
       <section><Head title="Colouring">{face && <Button variant="outline" size="sm" onClick={() => set('points')}>From photo</Button>}</Head>
         <div className="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-5 sm:grid-cols-[132px_minmax(0,1fr)]"><Face />
           <div className="grid gap-4">

@@ -28,6 +28,15 @@ import {
 
 const DAY = 864e5;
 const PICTURES = 9;
+/** A style the person described themselves. */
+const OWN_WORDS = {
+  at: 1,
+  summary: '',
+  likes: [],
+  avoids: [],
+  pieces: [],
+  corrected: 'Navy and plain',
+};
 
 /** Noise does not compress, so a few of these are more than the export holds in memory. */
 const aLargePicture = () =>
@@ -52,6 +61,8 @@ describe.each(['disk', 'bucket'])('with files in the %s', kind => {
       }
       store.firstTime('mail:1');
       store.spend('label', 0.5);
+      store.setKv('finds:style', OWN_WORDS);
+      store.setKv('finds:forgotten', { 'colour:burgundy': 5 });
       await as(ANN, async () => media.save(await aPicture(), 'front'));
       return { ...started, ids };
     }
@@ -96,6 +107,8 @@ describe.each(['disk', 'bucket'])('with files in the %s', kind => {
         expect((await to.media.read(from.ids[0])).equals(original)).toBe(true);
         expect(to.store.firstTime('mail:1')).toBe(false);
         expect(to.store.spent(0)).toBe(0.5);
+        expect(to.store.kv('finds:style')).toEqual(OWN_WORDS);
+        expect(to.store.kv('finds:forgotten')).toEqual({ 'colour:burgundy': 5 });
       });
       expect(await as(OWNER, () => to.media.exists(ofOwner.id))).toBe(true);
     });

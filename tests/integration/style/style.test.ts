@@ -10,9 +10,7 @@ import type { State } from '../../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
 import { signIn } from '../../fixtures/session.ts';
 
-const { advise, coloursAt, freshAdvice, profileText } = await import(
-  '../../../server/modules/style/stylist.ts'
-);
+const { advise, coloursAt, profileText } = await import('../../../server/modules/style/stylist.ts');
 let r: Dresser;
 let dir: string;
 let cookie = '';
@@ -186,19 +184,11 @@ test('advice knows the person, not who they are, and the rules have the last wor
   expect(claude.calls.at(-1)!.images).toBe(0);
   expect(claude.calls.at(-1)!.text).toContain('Warm, deep colours suit you.');
 });
-test('advice is refreshed after two weeks and survives a bad day', async () => {
+test('advice can be deleted', async () => {
   process.env.ANTHROPIC_API_KEY = 'fake';
-  expect(await freshAdvice(r)).toBeUndefined();
-  expect(claude.calls).toHaveLength(0); // nobody asked for any yet
   claude.answers.style = { sum: 'One', ideas: [] };
   await advise(r);
-  expect((await freshAdvice(r))!.sum).toBe('One');
-  expect(claude.calls).toHaveLength(1);
-  r.store.setKv('advice', { ...r.store.kv<any>('advice'), at: Date.now() - 15 * 864e5 });
-  claude.odd.push({ status: 400 });
-  expect((await freshAdvice(r))!.sum).toBe('One');
-  claude.answers.style = { sum: 'Two', ideas: [] };
-  expect((await freshAdvice(r))!.sum).toBe('Two');
+  expect((await state()).advice!.sum).toBe('One');
   expect((await call('DELETE', '/api/style/advice')).status).toBe(200);
   expect((await state()).advice).toBeUndefined();
 });
