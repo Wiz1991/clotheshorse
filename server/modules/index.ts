@@ -13,6 +13,7 @@ import { deals } from './shop/shop.routes.ts';
 import { style } from './style/style.routes.ts';
 import { system } from './system/system.routes.ts';
 import { describe } from './wardrobe/describe.routes.ts';
+import { outfits } from './wardrobe/outfits.routes.ts';
 import { core } from './wardrobe/wardrobe.routes.ts';
 
 export const MODULES = {
@@ -26,6 +27,7 @@ export const MODULES = {
   imports,
   machine,
   memory,
+  outfits,
   planner,
   style,
   system,

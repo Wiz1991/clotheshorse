@@ -10,9 +10,9 @@ test('say who and where you are, and the weather follows', async ({ page, dresse
 });
 
 test('prices are shown in the currency that is chosen, with what was paid beside it', async ({ page, dresser }) => {
-  const it = (await dresser.state()).items.find(i => i.id === 's7')!, price = page.locator('main#view dt').filter({ hasText: /^Price$/ }).locator('xpath=following-sibling::dd[1]'), details = async () => { await open(page, 'item-s7'); await button(page, W.details).click(); }, pick = async (name: string, code: string) => { await open(page, 'you-settings'); await choose(page, W.currency, name); await dresser.until(s => s.settings.currency === code); await details(); }; expect([it.price, it.currency]).toEqual([39.9, 'GBP']);
+  const it = (await dresser.state()).items.find(i => i.id === 's7')!, price = page.locator('main#view dt').filter({ hasText: /^Price$/ }).locator('xpath=following-sibling::dd[1]'), details = () => open(page, 'item-s7'), pick = async (name: string, code: string) => { await open(page, 'you-settings'); await choose(page, W.currency, name); await dresser.until(s => s.settings.currency === code); await details(); }; expect([it.price, it.currency]).toEqual([39.9, 'GBP']);
   await details(); await expect(price).toContainText('£39.90'); await expect(price).not.toContainText('paid');
-  await pick('Euro', 'EUR'); await expect(price).toContainText(`€${(39.9 / RATES.GBP).toFixed(2)}`); await expect(price).toContainText('£39.90 paid'); await expect(price).toContainText(/€\d+\.\d\d per wear/);
+  await pick('Euro', 'EUR'); await expect(price).toContainText(`€${(39.9 / RATES.GBP).toFixed(2)}`); await expect(price).toContainText('£39.90 paid'); await expect(page.locator('main#view dt').filter({ hasText: /^Per wear$/ }).locator('xpath=following-sibling::dd[1]')).toContainText(/€\d+\.\d\d/);
   await pick('US Dollar', 'USD'); await expect(price).toContainText(`US$${(39.9 / RATES.GBP * RATES.USD).toFixed(2)}`);
   // what was paid is not touched, and going back shows it as before
   expect((await dresser.state()).items.find(i => i.id === 's7')).toMatchObject({ price: 39.9, currency: 'GBP' }); await pick('British Pound', 'GBP'); await expect(price).toContainText('£39.90'); await expect(price).not.toContainText('paid');

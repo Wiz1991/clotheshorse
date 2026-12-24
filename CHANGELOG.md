@@ -11,6 +11,9 @@ What changed in each version, for people who use Dresser or run it. The format f
 - **Today** is one screen: what you wear or could wear, the weather in one line, the next wash and the next plan. On a laptop the clothes are on the left and everything else is on the right.
 - **Back home** asks once, with every piece already sorted into **Keep** or **Laundry**. Coats, shoes and accessories stay in the wardrobe without a question. The four buttons under each piece are gone.
 - A tap on a piece changes it.
+- **Wardrobe** shows a piece beside the list on a laptop and in a sheet on a phone, with **Wear today**, **Laundry** and what it goes with. **Details** has the rest: materials and care first, then fit, price and notes. Filters are buttons, and colours are picked by eye.
+- **Edit** is a page of its own.
+- An outfit that you skipped with **Different outfit** on two days is not offered again for a month.
 - Outfits look at colours together: strong colours that fight are kept apart, hats, scarves and second colours count, and a big print stays out of smart outfits.
 - **The tablet** has a new layout, wide and upright. The clock, the weather and one wash are always in sight, and the buttons are larger.
 
@@ -21,6 +24,8 @@ What changed in each version, for people who use Dresser or run it. The format f
 - The assistant can remember a short sentence about you when you tell it. Every one can be undone, and they are listed in **You > Settings**.
 - Its answers can have buttons to tap, and show how to wash something on your machine as a card.
 - A series such as "PerfectCare 600" is not one washing machine. Dresser now shows its models and asks which one is yours.
+- **Saved outfits**, a tab of the wardrobe. **Save outfit** on Today, or from what a piece goes with. Each one says whether everything in it is clean. They are in the backup too.
+- What a piece goes with opens as an outfit to wear, save or try on. What you really wore comes first.
 - **Try on** starts from an outfit on Today and from a single piece as well.
 - The filter **Does not fit** in the wardrobe.
 - The tablet says when the machine is done, what goes in the dryer and what to hang. **Emptied** tells Dresser that somebody took it out.

@@ -2,10 +2,10 @@
 // so Today and the wall agree and nothing is lost by visiting another screen. A new day starts clean.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { Item, Occasion, Plan, Slot, State, Trip } from '../../../shared/types.ts';
-import { DAY, HOUR, OCC, OCCASIONS, SLOTS, after, answer, availability, ctxOf, isWorn, loadOf, outfits, pieces, slot, upcoming, upper, washTasks, wday, weatherAt, where, type Answer, type Ctx, type LoadKey, type Outfit, type Planned, type Scored, washOn } from '../../../shared/logic.ts';
+import { DAY, HOUR, OCC, OCCASIONS, SLOTS, after, answer, availability, ctxOf, isWorn, loadOf, look, outfits, pieces, resting, slot, upcoming, upper, washTasks, wday, weatherAt, where, type Answer, type Ctx, type LoadKey, type Outfit, type Planned, type Scored, washOn } from '../../../shared/logic.ts';
 import { drying, washes, type Wash } from '../../../shared/washing.ts';
 
-export { wday };
+export { look, wday };
 
 type Ids = Partial<Record<Slot, string | null>>;
 export interface Session {
@@ -37,7 +37,6 @@ export const awayNow = (s: State): Trip | null => s.trips.find(t => t.state === 
 /** On a trip only the suitcase counts. */
 const suitcase = (items: Item[], t: Trip) => items.map((i): Item => !t.packed.includes(i.id) ? { ...i, status: 'away' } : i.status === 'packed' ? { ...i, status: 'ready' } : i);
 const idsOf = (o: Outfit): Ids => Object.fromEntries(SLOTS.filter(k => o[k]).map(k => [k, o[k]!.id]));
-export const look = (o: Outfit) => [upper(o)?.id, o.bottom?.id].join();
 /** Pieces promised to a plan soon, which one more wear would use up. */
 export function keptBack(s: State, up: Planned[], until: number, except?: string) {
   const m = new Map<string, Plan>();
@@ -73,6 +72,8 @@ export function suggest(s: State, up: Planned[], c: Session): Suggestion {
     if (!a.ready.length && kept.size) a = answer(free(items, spent), ctx, opts); // better a piece kept for a plan than nothing
     if (!a.ready.length && spent.size) a = answer(items, ctx, opts);
   }
+  // passed over before, unless nothing else is left
+  const refused = resting(s), rest = a.ready.filter(r => !refused(r.o)); if (rest.length && rest.length < a.ready.length && !hand) a = { ...a, ready: rest };
   // going out again: not the outfit that is on already
   const on = s.wearing ? look(Object.fromEntries(s.wearing.ids.map(x => byId.get(x)).filter((i): i is Item => !!i).map(i => [slot(i), i]))) : '', seen = on ? [...c.seen, on] : c.seen;
   // keep what is on screen unless a piece went into the wash or the weather really changed

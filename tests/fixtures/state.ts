@@ -35,6 +35,7 @@ export const aState = (details: Partial<State> = {}): State => ({
   items: [],
   plans: [],
   trips: [],
+  outfits: [],
   day: [],
   again: [],
   wearing: null,

@@ -63,6 +63,7 @@ describe('every route, called with everything that belongs to somebody else', ()
       'POST /api/wear',
       'PATCH /api/plans/:id',
       'PATCH /api/trips/:id',
+      'PATCH /api/outfits/:id',
       'PATCH /api/tryon/:id',
       'PATCH /api/deals/:id',
       'PATCH /api/watches/:id',
@@ -277,6 +278,7 @@ function saveOneOfEach(
     shoes: `${prefix}-shoes`,
     plan: `${prefix}-plan`,
     trip: `${prefix}-trip`,
+    outfit: `${prefix}-outfit`,
     draft: `${prefix}-draft`,
     flat: `${prefix}-flat`,
     tryon: `${prefix}-try`,
@@ -301,6 +303,12 @@ function saveOneOfEach(
       occ: 'smartcasual',
       at: now + 36e5,
       source: 'you',
+    });
+    store.put('outfit', {
+      id: ids.outfit,
+      name: word,
+      ids: [ids.item, ids.shoes],
+      created: now,
     });
     store.put('trip', {
       id: ids.trip,
@@ -460,6 +468,7 @@ function inUrl(url: string, things: Things): string[] {
   }
   const idsByPart: [part: string, ids: string[]][] = [
     ['/items/', [things.item]],
+    ['/outfits/', [things.outfit]],
     ['/plans/', [things.plan]],
     ['/trips/', [things.trip]],
     ['/drafts/', [things.draft]],
@@ -488,6 +497,8 @@ function inBody(route: string, things: Things): unknown {
     'POST /api/piece': { id: item, to: 'basket' },
     'POST /api/return': { to: { [item]: 'basket' } },
     'POST /api/home': { on: true },
+    'POST /api/outfits': { name: 'Mine', ids: [item, things.shoes] },
+    'PATCH /api/outfits/:id': { name: 'taken' },
     'POST /api/feedback': { ids: [item], like: 1 },
     'POST /api/laundry/basket': { ids: [item], on: true },
     'POST /api/laundry/start': { ids: [item] },
