@@ -1,8 +1,10 @@
 // Draws a clean product picture from a photo of the garment, puts its colour right and keeps only what is still the same garment.
 
-import type { FlatLay, Item } from '../../../shared/types.ts';
+import type { CheckedVersion, FlatLay, Item } from '../../../shared/types.ts';
 import { type Book, Gone, type Model, make } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
+import { Retry } from '../../core/jobs.ts';
+import { isAway } from '../../storage/storage.ts';
 import { matchColour } from './cloth-colour.ts';
 import type { Known } from './fidelity.ts';
 import { tile } from './lift.ts';
@@ -29,21 +31,23 @@ export interface ProductPictureOrder {
   book: Book;
   tell: (step: string) => void;
 }
-interface Checked extends Candidate {
-  mistakes: string[];
-}
 
 async function checkVersion(
   dresser: Dresser,
   { real, known, model }: ProductPictureOrder,
   made: Buffer,
-): Promise<Checked> {
+): Promise<CheckedVersion> {
   const cut = await tile(made);
   const matched = await matchColour(real, cut);
   const image = matched?.image ?? cut;
   const { score, checks, mistakes } = await judgeSameGarment(dresser, real, image, known);
   dresser.log.info(
-    { model: model.id, score, colourMoved: matched && +matched.moved.toFixed(1), mistakes },
+    {
+      model: model.id,
+      score,
+      colourMoved: matched && +matched.moved.toFixed(1),
+      mistakes: mistakes.length,
+    },
     'product picture checked',
   );
   const isSame = score >= SAME_ENOUGH;
@@ -58,12 +62,18 @@ async function checkVersion(
   };
 }
 
-async function drawRound(
+interface Round {
+  key: string;
+  count: number;
+  mistakes?: string[];
+}
+
+async function orderRound(
   dresser: Dresser,
   order: ProductPictureOrder,
-  round: { key: string; count: number; mistakes?: string[] },
-): Promise<Checked[]> {
-  const { item, closeup, back, model, book, tell } = order;
+  round: Round,
+): Promise<string[]> {
+  const { item, closeup, back, model, book } = order;
   const images = [await onGround(order.real, item.hex)];
   const references: References = { mistakes: round.mistakes };
   if (closeup) {
@@ -72,7 +82,7 @@ async function drawRound(
   if (back) {
     references.back = images.push(back);
   }
-  const made = await make(
+  return make(
     dresser,
     model,
     {
@@ -85,16 +95,65 @@ async function drawRound(
     book,
     round.key,
   );
+}
+
+/** Checks a picture, or takes what an earlier run of this job found: looking costs money too. */
+async function checkOnce(
+  dresser: Dresser,
+  order: ProductPictureOrder,
+  key: string,
+  id: string,
+): Promise<CheckedVersion | null> {
+  const callOf = () => order.book.calls().find(call => call.key === key && call.state === 'done');
+  const known = callOf()?.checked?.[id];
+  if (known !== undefined) {
+    return known;
+  }
+  let version: CheckedVersion | null = null;
+  try {
+    version = await checkVersion(dresser, order, await dresser.media.read(id));
+  } catch (error) {
+    if (error instanceof Retry || isAway(error)) {
+      throw error;
+    }
+    dresser.log.warn({ err: String((error as Error)?.message) }, 'a picture was not checked');
+  }
+  dresser.store.change(() => {
+    const call = callOf();
+    if (call) {
+      order.book.save({ ...call, checked: { ...call.checked, [id]: version } });
+    }
+  });
+  return version;
+}
+
+async function drawRound(
+  dresser: Dresser,
+  order: ProductPictureOrder,
+  round: Round,
+): Promise<CheckedVersion[]> {
+  const { book, tell } = order;
+  const done = () =>
+    book.calls().filter(call => call.state === 'done' && call.key.startsWith(round.key));
+  if (!done().some(call => call.closed)) {
+    await orderRound(dresser, order, round);
+    dresser.store.change(() => {
+      for (const call of done()) {
+        book.save({ ...call, closed: true });
+      }
+    });
+  }
   tell('Comparing with your photo');
-  const checked: Checked[] = [];
-  for (const id of made) {
-    try {
-      checked.push(await checkVersion(dresser, order, await dresser.media.read(id)));
-    } catch (error) {
-      dresser.log.warn({ err: String((error as Error)?.message) }, 'a picture was not checked');
+  const versions: CheckedVersion[] = [];
+  for (const call of done()) {
+    for (const id of call.media ?? []) {
+      const version = await checkOnce(dresser, order, call.key, id);
+      if (version) {
+        versions.push(version);
+      }
     }
   }
-  return checked;
+  return versions;
 }
 
 /** One more, told what was wrong. When it is refused or there is no money left, the first ones still count. */
@@ -112,7 +171,7 @@ async function drawBetterOne(dresser: Dresser, order: ProductPictureOrder, mista
   }
 }
 
-const bestFirst = (versions: Checked[]) => [...versions].sort((a, b) => b.score - a.score);
+const bestFirst = (versions: CheckedVersion[]) => [...versions].sort((a, b) => b.score - a.score);
 
 /** The versions worth offering, best first. When there is none, `problem` says what was wrong with them. */
 export async function drawProductPicture(

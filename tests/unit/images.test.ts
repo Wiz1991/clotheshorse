@@ -237,6 +237,91 @@ test('a picture that lost a pocket is drawn once more, with the mistake named', 
   expect(flatLay.candidates).toHaveLength(1);
   expect(flatLay.candidates[0]).toMatchObject({ score: 1 });
 });
+test('when the better one has to wait, the first pictures are not judged or ordered again', async () => {
+  let looks = 0;
+  claude = await startFakeAI({
+    judge: () => {
+      looks++;
+      return looks <= 2 ? NO_POCKET : SAME;
+    },
+  });
+  process.env.ANTHROPIC_BASE_URL = claude.url;
+  process.env.ANTHROPIC_API_KEY = 'fake';
+  const drawShirt = f.draw;
+  f.draw = async (...order) => {
+    if (f.orders.length === 1 && !f.odd.length) {
+      f.odd.push({ status: 503 }); // the service is busy when the better one is ordered
+    }
+    return drawShirt(...order);
+  };
+  const tee = await add('tee');
+
+  await call('POST', `/api/items/${tee.id}/flatlay`);
+  await expect.poll(() => r.store.all('flatlay')[0].step, { timeout: 30000 }).toMatch(/^Busy/);
+  queued();
+  await r.jobs.idle();
+
+  const [flatLay] = r.store.all('flatlay');
+  expect(flatLay).toMatchObject({ state: 'ready', candidates: [{ score: 1 }] });
+  expect(looks).toBe(3);
+  expect(f.orders).toHaveLength(2);
+}, 40000);
+test('a picture that was paid for and lost is not ordered again when the job runs again', async () => {
+  keys('GEMINI_API_KEY'); // makes one picture per order
+  await judgedAs(NO_POCKET, SAME);
+  const drawShirt = f.draw;
+  f.draw = async (...order) => {
+    f.odd.push('cut', { status: 503 }); // the second is lost, the better one has to wait
+    return drawShirt(...order);
+  };
+  const tee = await add('tee');
+
+  await call('POST', `/api/items/${tee.id}/flatlay`);
+  await expect.poll(() => r.store.all('flatlay')[0].step, { timeout: 30000 }).toMatch(/^Busy/);
+  f.draw = drawShirt;
+  queued();
+  await r.jobs.idle();
+
+  expect(r.store.all('flatlay')[0].state).toBe('ready');
+  expect(f.orders).toHaveLength(3);
+}, 40000);
+test('a better one that was ordered before a restart is collected, not judged away', async () => {
+  let looks = 0;
+  claude = await startFakeAI({ judge: () => (looks++ < 2 ? NO_POCKET : SAME) });
+  process.env.ANTHROPIC_BASE_URL = claude.url;
+  process.env.ANTHROPIC_API_KEY = 'fake';
+  const drawShirt = f.draw;
+  f.draw = async (...order) => {
+    f.polls = 1e9; // the next order stays waiting
+    return drawShirt(...order);
+  };
+  const tee = await add('tee');
+  await call('POST', `/api/items/${tee.id}/flatlay`);
+  await expect
+    .poll(() => r.store.all('flatlay')[0].calls?.find(c => c.key === 'again0')?.state, {
+      timeout: 30000,
+    })
+    .toBe('sent');
+
+  r.store.db.$client.prepare("update jobs set state='running'").run();
+  await r.app.close();
+  const old = r;
+  f.polls = 0;
+  f.draw = drawShirt;
+  for (const order of f.orders) {
+    order.polls = 0;
+  }
+  await start(join(dir, 'dresser.db'));
+  r.jobs.start();
+  await r.jobs.idle();
+  await old.jobs.stop();
+
+  const [flatLay] = r.store.all('flatlay');
+  expect(flatLay).toMatchObject({ state: 'ready', candidates: [{ score: 1 }] });
+  expect(looks).toBe(3);
+  expect(f.orders).toHaveLength(2);
+  expect(flatLay.cost).toBeCloseTo(0.081); // three pictures, each paid once
+}, 60000);
 test('a garment with a shop picture is never redrawn', async () => {
   const tee = await add('tee');
   const shop = tee.photos.front;
