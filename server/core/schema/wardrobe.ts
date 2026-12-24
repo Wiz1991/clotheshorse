@@ -1,0 +1,136 @@
+// Clothes and when they are worn.
+import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import type {
+  Art,
+  Care,
+  CareRule,
+  Fibre,
+  GarmentFit,
+  GarmentLabels,
+  Item,
+  ItemPhotos,
+  Plan,
+  Trip,
+  WearLog,
+} from '../../../shared/types.ts';
+import { flag, json, time, word } from './columns.ts';
+import { ownedColumns, ownedKey } from './owned.ts';
+
+export const items = sqliteTable(
+  'items',
+  {
+    ...ownedColumns(),
+    type: word<Item['type']>('type').notNull(),
+    name: text('name').notNull(),
+    brand: text('brand').notNull(),
+    colour: text('colour').notNull(),
+    hex: text('hex').notNull(),
+    pattern: word<Item['pattern']>('pattern').notNull(),
+    texture: word<Item['texture']>('texture').notNull(),
+    size: text('size').notNull(),
+    comp: json<Fibre[]>('comp').notNull(),
+    care: json<Care>('care'),
+    careRules: json<CareRule[]>('care_rules'),
+    origin: text('origin'),
+    fit: json<GarmentFit>('fit'),
+    code: text('code'),
+    price: real('price'),
+    currency: text('currency'),
+    store: text('store'),
+    url: text('url'),
+    bought: time('bought'),
+    f: real('f'),
+    warm: real('warm'),
+    after: word<NonNullable<Item['after']>>('after'),
+    swing: integer('swing'),
+    rain: flag('rain'),
+    home: flag('home'),
+    sport: flag('sport'),
+    tags: json<string[]>('tags').notNull(),
+    look: text('look'),
+    labels: json<GarmentLabels>('labels'),
+    calls: json<string[]>('calls'),
+    styles: json<NonNullable<Item['styles']>>('styles'),
+    notes: text('notes'),
+    status: word<Item['status']>('status').notNull(),
+    washAt: time('wash_at'),
+    load: text('load'),
+    washMin: integer('wash_min'),
+    wears: integer('wears').notNull(),
+    total: integer('total').notNull(),
+    last: time('last'),
+    photos: json<ItemPhotos>('photos').notNull(),
+    art: json<Art>('art'),
+    src: json<Item['src']>('src').notNull(),
+    sample: flag('sample'),
+    created: time('created').notNull(),
+    updated: time('updated').notNull(),
+  },
+  ownedKey,
+);
+
+export const outfits = sqliteTable(
+  'outfits',
+  {
+    ...ownedColumns(),
+    name: text('name').notNull(),
+    ids: json<string[]>('ids').notNull(),
+    created: time('created').notNull(),
+  },
+  ownedKey,
+);
+
+export const plans = sqliteTable(
+  'plans',
+  {
+    ...ownedColumns(),
+    title: text('title').notNull(),
+    occ: word<Plan['occ']>('occ').notNull(),
+    at: time('at').notNull(),
+    place: text('place'),
+    temp: real('temp'),
+    rain: flag('rain'),
+    ids: json<string[]>('ids'),
+    skip: integer('skip'),
+    source: word<Plan['source']>('source').notNull(),
+    uid: text('uid'),
+    hidden: flag('hidden'),
+  },
+  ownedKey,
+);
+
+export const trips = sqliteTable(
+  'trips',
+  {
+    ...ownedColumns(),
+    place: text('place').notNull(),
+    lat: real('lat'),
+    lon: real('lon'),
+    from: time('from').notNull(),
+    days: integer('days').notNull(),
+    temp: real('temp'),
+    rain: flag('rain'),
+    acts: json<Trip['acts']>('acts').notNull(),
+    packed: json<string[]>('packed').notNull(),
+    swaps: json<NonNullable<Trip['swaps']>>('swaps'),
+    laundry: flag('laundry'),
+    state: word<NonNullable<Trip['state']>>('state'),
+    weather: json<NonNullable<Trip['weather']>>('weather'),
+    how: json<NonNullable<Trip['how']>>('how'),
+  },
+  ownedKey,
+);
+
+export const wearLog = sqliteTable(
+  'wear_log',
+  {
+    ...ownedColumns(),
+    at: time('at').notNull(),
+    ids: json<string[]>('ids').notNull(),
+    occ: word<WearLog['occ']>('occ').notNull(),
+    photo: text('photo'),
+    feel: word<NonNullable<WearLog['feel']>>('feel'),
+    like: integer('like').$type<1 | -1>(),
+  },
+  table => [...ownedKey(table), index('wear_log_at').on(table.userId, table.at)],
+);
