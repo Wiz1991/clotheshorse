@@ -224,6 +224,11 @@ function addTabletRoutes(dresser: Dresser) {
     pairTablet(dresser, request, reply, codes.claim(code), name);
     return { ok: true };
   });
+  app.patch<{ Params: { id: string } }>('/api/tablets/:id', async request => {
+    const { name } = z.object({ name: z.string().trim().min(1).max(40) }).parse(request.body);
+    const tablet = store.need('tablet', request.params.id);
+    return store.change(() => store.put('tablet', { ...tablet, name }));
+  });
   app.delete<{ Params: { id: string } }>('/api/tablets/:id', async request => {
     const hashes = tablets.hashesOf(me(), request.params.id);
     for (const hash of hashes) {
