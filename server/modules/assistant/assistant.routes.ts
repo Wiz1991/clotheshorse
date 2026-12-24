@@ -7,10 +7,11 @@ import type { ChatAsk, ChatDone, ChatMessage, ChatPart } from '../../../shared/t
 import type { Module } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
 import { Each } from '../../core/user.ts';
-import { modelTurn, type Pending, ruleTurn } from './assistant.ts';
+import { modelTurn, ruleTurn } from './assistant.ts';
 import { PAGE } from './context.ts';
 import { fulfil } from './deeds.ts';
-import { remarks } from './plan-tools.ts';
+import type { Pending } from './plan-rules.ts';
+import { remarks } from './plans/remarks.ts';
 import type { Turn } from './turn.ts';
 
 interface Kept {
