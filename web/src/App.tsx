@@ -19,7 +19,7 @@ import { AssistantButton, AssistantHost, AssistantTab } from './ui/chat/index.ts
 const L = (f: () => Promise<{ [k: string]: ComponentType<any> }>, k: string) => lazy(async () => { const m = await f(); return m ? { default: m[k] } : new Promise<never>(() => {}); /* files gone: pwa.tsx reloads the page */ });
 const SCREENS: Record<string, ComponentType<{ id: string; part: string }>> = {
   today: L(() => import('./screens/Home.tsx'), 'Home'), wall: L(() => import('./screens/Wall.tsx'), 'Wall'), wardrobe: L(() => import('./screens/Wardrobe.tsx'), 'Wardrobe'), item: L(() => import('./screens/Item.tsx'), 'ItemScreen'), add: L(() => import('./screens/Add.tsx'), 'Add'),
-  laundry: L(() => import('./screens/Laundry.tsx'), 'Laundry'), plan: L(() => import('./screens/Plan.tsx'), 'PlanScreen'), trip: L(() => import('./screens/Trip.tsx'), 'TripScreen'), tryon: L(() => import('./screens/TryOn.tsx'), 'TryOnScreen'), you: L(() => import('./screens/You.tsx'), 'You'), welcome: L(() => import('./screens/Welcome.tsx'), 'Welcome'),
+  laundry: L(() => import('./screens/Laundry.tsx'), 'Laundry'), plan: L(() => import('./screens/Plan.tsx'), 'PlanScreen'), trip: L(() => import('./screens/Trip.tsx'), 'TripScreen'), tryon: L(() => import('./features/try-on/TryOnScreen.tsx'), 'TryOnScreen'), you: L(() => import('./screens/You.tsx'), 'You'), welcome: L(() => import('./screens/Welcome.tsx'), 'Welcome'),
 };
 const TABS: [string, string, IconName][] = [['today', 'Today', 'today'], ['wardrobe', 'Wardrobe', 'wardrobe'], ['laundry', 'Laundry', 'laundry'], ['plan', 'Plan', 'plan']];
 const PARENT: Record<string, string> = { item: 'wardrobe', add: 'wardrobe', trip: 'plan' };

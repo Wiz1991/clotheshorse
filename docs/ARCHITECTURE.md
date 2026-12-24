@@ -110,7 +110,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 - `Occasion` in `shared/types.ts` is a style: `casual`, `street`, `smartcasual`, `smart`, `sporty`. The field for it is called `occ`. `OCC` in `shared/logic.ts` has the label, how dressy it is and the words that ask for it, `OCCASIONS` the order.
 - `forOcc(item, occ)` says whether a piece can be part of a style: `item.styles` when it is set, else what its kind allows. `stylesOf(item)` lists them. A piece marked `home` belongs to none.
 - People say what they are going to do, not a style. `styleIn(text)` turns "dinner on Friday" into a style.
-- `web/src/ui/Stage.tsx` is Today and the tablet: `tabsOf()` makes the row of icons (home, up to two plans of today, the styles), `<StyleTabs>` shows it, and `picked()` says what belongs in the place below it. `screens/Home.tsx` and `screens/Wall.tsx` draw that place, each for its own size. `useSuggestion()` in `ui/suggest.ts` finds the outfit and remembers what was swapped.
+- `web/src/components/stage` is Today and the tablet: `listStyleTabs()` makes the row of icons (home, up to two plans of today, the styles), `<StyleTabs>` shows it, and `findChosenTab()` says what belongs in the place below it. `screens/Home.tsx` and `screens/Wall.tsx` draw that place, each for its own size. `useSuggestion()` in `ui/suggest.ts` finds the outfit and remembers what was swapped.
 
 ### What a garment looks like
 
