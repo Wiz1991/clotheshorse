@@ -38,6 +38,7 @@ interface BackupData {
   dryer?: unknown;
   docs: { item: Record<string, unknown>[]; outfit?: unknown[] };
   skips?: unknown;
+  memories?: unknown;
   media: { bytes: number }[];
 }
 
@@ -271,6 +272,7 @@ describe('a backup of an earlier version', () => {
     const oldBackup = await withData(backup, data => {
       delete data.docs.outfit;
       delete data.skips;
+      delete data.memories;
       delete data.settings.washDays;
       data.settings.washDay = 6;
       data.dryer = DRYER;
@@ -294,6 +296,12 @@ describe('a backup of an earlier version', () => {
 
   it('comes back without outfits, which it did not have yet', () => {
     expect(restored.outfits).toEqual([]);
+  });
+
+  it('leaves what the assistant remembers as it is', () => {
+    const memories = as('owner', () => listMemories(dresser.server));
+
+    expect(memories.map(memory => memory.text)).toEqual(['Hates ironing']);
   });
 
   it('brings back both machines', () => {

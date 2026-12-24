@@ -669,7 +669,10 @@ export async function restoreZip(r: Dresser, file: string): Promise<Restored> {
         store.setKv('again', b.again ?? null);
         store.setKv('skips', b.skips ?? null);
         store.setKv('homeAt', b.homeAt ?? null);
-        restoreMemories(r, b.memories ?? []);
+        // a backup from before they were in it says nothing about them
+        if (b.memories) {
+          restoreMemories(r, b.memories);
+        }
         for (const k of ['machine', 'dryer'] as const) {
           const m = b[k];
           store.setKv(
