@@ -362,12 +362,12 @@ docker compose up -d
 
 Your data stays in the volume, and the database is brought up to date at the start. Going back to an older version afterwards is not supported. [CHANGELOG.md](../CHANGELOG.md) says what is new, and whether `compose.yaml` has to be fetched again.
 
-To stay on one version, name it in `.env`, for example `DRESSER_IMAGE=ghcr.io/wiz1991/dresser:0.1.1`.
+To stay on one version, name it in `.env`, for example `DRESSER_IMAGE=ghcr.io/wiz1991/dresser:0.2.0`.
 
 The images are built by GitHub from this repository. With the GitHub command line you can check that:
 
 ```sh
-gh attestation verify oci://ghcr.io/wiz1991/dresser:0.1.1 --repo Wiz1991/dresser
+gh attestation verify oci://ghcr.io/wiz1991/dresser:0.2.0 --repo Wiz1991/dresser
 ```
 
 ## Building it yourself

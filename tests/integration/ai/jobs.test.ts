@@ -78,10 +78,10 @@ describe('the model for a job', () => {
 
   it('is the usual one for a question without a job', async () => {
     await start('anthropic');
-    service.fake.answers.label = { name: 'Shirt' };
+    service.fake.answers.mail = { name: 'Shirt' };
 
     await ask(dresser.server, {
-      what: 'label',
+      what: 'mail',
       text: 'Hello',
       schema: z.object({ name: z.string() }),
     });
