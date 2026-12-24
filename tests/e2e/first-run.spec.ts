@@ -24,14 +24,14 @@ test.describe('a new server', () => {
     });
     test('Connect Gmail is one press', async ({ page, dresser }) => {
       let to = ''; await dresser.setUp(); await dresser.call('PATCH', '/api/settings', { onboarded: true }); await page.goto(await dresser.link()); await expect(page.locator('main#view')).toBeVisible(); await page.route('https://accounts.google.com/**', r => { to = r.request().url(); return r.fulfill({ contentType: 'text/html', body: '<h1>Google</h1>' }); });
-      await open(page, 'you-settings'); await button(page, W.mail.gmail).click(); await expect(page.getByRole('heading', { name: 'Google', exact: true }), 'not the row for Google Calendar').toBeVisible(); expect(new URL(to).searchParams.get('scope')).toContain('gmail.readonly'); expect(new URL(to).searchParams.get('access_type')).toBe('offline');
+      await open(page, 'you-connections'); await button(page, W.mail.gmail).click(); await expect(page.getByRole('heading', { name: 'Google', exact: true }), 'not the row for Google Calendar').toBeVisible(); expect(new URL(to).searchParams.get('scope')).toContain('gmail.readonly'); expect(new URL(to).searchParams.get('access_type')).toBe('offline');
     });
   });
 });
 
 test('signing out ends the session on the server', async ({ page, dresser, problems }) => {
   problems.allow(/\b401\b/); // a request that was on its way is refused
-  await open(page, 'today'); await open(page, 'you-settings'); await button(page, W.setup.signOut).click(); await sure(page, /sign out/i);
+  await open(page, 'today'); await open(page, 'you-account'); await button(page, W.setup.signOut).click(); await sure(page, /sign out/i);
   await expect(page.getByText(L.none)).toBeVisible(); await page.goBack().catch(() => null); await expect(page.locator('main#view')).toHaveCount(0); await expect(dresser.state()).rejects.toMatchObject({ status: 401 });
 });
 

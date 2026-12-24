@@ -190,8 +190,8 @@ function addGoogleRoutes({ app, auth, store }: Dresser) {
     const body = JSON.stringify({
       provider: 'google',
       scopes: scopesToAskFor(store.db, part),
-      callbackURL: '/#you-settings',
-      errorCallbackURL: '/#you-settings',
+      callbackURL: '/#you-connections',
+      errorCallbackURL: '/#you-connections',
       additionalParams: {
         access_type: 'offline',
         prompt: 'consent',

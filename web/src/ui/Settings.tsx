@@ -1,6 +1,6 @@
-// The last part of You. Only what belongs to the person or this device: connections, alerts, tablets, backup. The washing machine is in Laundry, and everything about the server in its .env.
-// Every choice is saved as it is made. #you-weather and friends open one sheet straight away.
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+// The settings under You, a page for each section. Only what belongs to the person or this device: connections, alerts, tablets, backup. The washing machine is in Laundry, and everything about the server in its .env.
+// Every choice is saved as it is made. #you-weather opens that sheet straight away.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { renderSVG } from 'uqr';
 import type { Integration, Settings as Prefs } from '../../../shared/types.ts';
 import { api, whose } from '../lib/api.ts';
@@ -14,7 +14,6 @@ import { able, cap, date, n, time } from '../lib/words.ts';
 import { countries, currencies, currencyOf } from '../lib/world.ts';
 import { CalendarMark, Connect, GmailMark } from '../ui/Google.tsx';
 import { Field, Icon, Seg, Sheet, Spinner } from '../ui/kit.tsx';
-import { Head } from '../ui/Pieces.tsx';
 import { PlaceSearch, type Place } from '../ui/PlaceSearch.tsx';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/shadcn/accordion.tsx';
 import { Remembered } from './Remembered.tsx';
@@ -26,8 +25,7 @@ import { Switch } from '../ui/shadcn/switch.tsx';
 
 interface Secrets { mail: { set: boolean; user?: string }; google: { /** set up on this server */ ready: boolean; mail: boolean; calendar: boolean; user?: string }; calendar: { set: boolean; hosts: string[] }; ntfy: { set: boolean; host?: string } }
 interface System { version: string; url: string | null; pictures: { n: number; bytes: number } }
-const SHEETS = ['mail', 'weather', 'here', 'tablet', 'restore'] as const;
-type Open = (typeof SHEETS)[number] | null;
+export type SheetName = 'mail' | 'weather' | 'here' | 'tablet' | 'restore';
 /** Small facts that are not part of the shared state. Read again when `when` changes. */
 function useGet<T>(url: string, when: unknown): T | null { const [d, set] = useState<T | null>(null); useEffect(() => { let on = true; api<{ data: T }>('GET', url).then(r => on && set(r.data), () => {}); return () => { on = false; }; }, [url, when]); return d; }
 const size = (b: number) => b < 1e6 ? `${Math.max(1, Math.round(b / 1e3))} KB` : b < 1e9 ? `${Math.round(b / 1e6)} MB` : `${(b / 1e9).toFixed(1)} GB`;
@@ -60,60 +58,55 @@ function Theme() {
   return <Row title="Theme"><Seg label="Theme" value={v} set={pick} options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} /></Row>;
 }
 
-/** The list on the left of a laptop. It follows the scrolling, and a press moves there. */
-function Nav({ names, ids }: { names: string[]; ids: string }) {
-  const [at, setAt] = useState(0), hold = useRef(0);
-  useEffect(() => { const look = () => { if (Date.now() < hold.current) return; const all = names.map((_, i) => document.getElementById(ids + i)?.getBoundingClientRect().top ?? 1e6), end = scrollY + innerHeight >= document.documentElement.scrollHeight - 4; setAt(end && scrollY > 0 ? names.length - 1 : Math.max(0, all.filter(y => y < 140).length - 1)); }; addEventListener('scroll', look, { passive: true }); return () => removeEventListener('scroll', look); }, [names, ids]);
-  const to = (i: number) => { hold.current = Date.now() + 900; setAt(i); const e = document.getElementById(ids + i); e?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); e?.focus({ preventScroll: true }); };
-  return <nav aria-label="Settings" className="sticky top-24 hidden self-start pt-1 lg:block"><ul className="grid">{names.map((t, i) => <li key={t}><button type="button" aria-current={i === at ? 'true' : undefined} onClick={() => to(i)} className="flex min-h-11 w-full pointer-fine:min-h-9 items-center py-1.5 text-left text-sm text-muted-foreground hover:text-foreground aria-[current]:font-medium aria-[current]:text-foreground">{t}</button></li>)}</ul></nav>;
-}
-const NAMES = ['General', 'Connections', 'Alerts', 'Tablet', 'Data', 'Account'];
-export function Settings({ id }: { id: string }) {
-  const { s, act, say } = useApp(), t = s.settings, asked = id === 'place' ? 'weather' : id, [open, setOpen] = useState<Open>(SHEETS.find(k => k === asked) ?? null), ids = useId();
+export const SETTINGS = ['general', 'connections', 'alerts', 'tablet', 'data', 'account'] as const;
+export type SettingsSection = (typeof SETTINGS)[number];
+/** One section of the settings. `sheet` is open straight away. */
+export function Settings({ section, sheet }: { section: SettingsSection; sheet?: SheetName }) {
+  const { s, act, say } = useApp(), t = s.settings, [open, setOpen] = useState<SheetName | null>(sheet ?? null);
   const secrets = useGet<Secrets>('/api/secrets', s.rev), google = secrets?.google, sys = useGet<System>('/api/system', s.rev), close = () => setOpen(null), mail = stateOf(s.integrations, 'mail'), cal = stateOf(s.integrations, 'calendar');
   const save = (p: { [K in keyof Prefs]?: Prefs[K] | null }, text = 'Saved') => act('PATCH', '/api/settings', p, text), samples = s.items.filter(i => i.sample).length, url = sys?.url ?? null, short = (i?: Integration) => i?.state === 'error' ? <span className="text-destructive">{i.detail?.split(/(?<=\.) /)[0].replace(/\.$/, '') ?? 'Not working'}</span> : undefined;
   const none = google && !google.ready ? 'Not set up on this server' : null;
   const out = async () => { const stay = leaving(); try { await disablePush().catch(() => {}); await api('POST', '/api/logout'); location.hash = '#today'; dispatchEvent(new Event('dresser:signed-out')); /* App reloads and clears this browser */ } catch (e) { stay(); await forget(); say((e as Error).message, { bad: true }); } };
-  const body: ReactNode[] = [
-    <Rows>
+  const body: Record<SettingsSection, ReactNode> = {
+    general: <Rows>
       <Row title="Name"><Saved label="Name" value={t.name ?? ''} save={v => save({ name: v || null })} autoComplete="given-name" maxLength={60} /></Row>
       <Theme />
       <Row title="Country"><Choose label="Country" value={t.country} set={v => save({ country: v, currency: currencyOf(v) ?? t.currency })} options={countries(t.country)} /></Row>
       <Row title="Currency"><Choose label="Currency" value={t.currency} set={v => save({ currency: v })} options={currencies(t.currency)} /></Row>
       {able(s, 'pictures') && <Row title="Flat lays" note="Redraws new clothes when there is no shop picture"><Flip label="Flat lays" on={t.flatAuto} set={v => save({ flatAuto: v })} /></Row>}
     </Rows>,
-    <Rows>
+    connections: <Rows>
       <Row icon={<GmailMark />} title="Gmail" note={google?.mail ? short(mail) ?? google.user ?? 'Connected' : none ?? 'Finds clothes you bought online'}>{!google?.mail ? <Connect part="mail" ready={!!google?.ready} /> : mail?.state === 'error' ? <Connect part="mail" again /> : <Small name="Gmail options" onClick={() => setOpen('mail')}>Options</Small>}</Row>
       {secrets?.mail.set && <Row icon={<Icon k="mail" />} title={secrets.mail.user ?? 'Mailbox'} note={short(google?.mail ? undefined : mail) ?? 'Connected'}><Small name="Remove mailbox" onClick={() => act('DELETE', '/api/mail', undefined, 'Mailbox removed')}>Remove</Small></Row>}
       <Row icon={<CalendarMark />} title="Google Calendar" note={google?.calendar ? short(cal) ?? 'Connected' : none ?? 'Outfits for your plans'}>{!google?.calendar ? <Connect part="calendar" ready={!!google?.ready} /> : cal?.state === 'error' ? <Connect part="calendar" again /> : <Small name="Disconnect Google Calendar" onClick={() => act('DELETE', '/api/google/calendar', undefined, 'Calendar disconnected')}>Disconnect</Small>}</Row>
       {t.calendars.map((u, k) => <Row key={u} icon={<Icon k="plan" />} title={hostOf(u)} note="Calendar link"><Small name={`Remove calendar ${k + 1}`} onClick={() => act('PATCH', '/api/settings', { calendars: t.calendars.filter((_, j) => j !== k) }, 'Calendar removed')}>Remove</Small></Row>)}
       <Row icon={<Icon k="sun" />} title="Weather" note={short(stateOf(s.integrations, 'weather')) ?? t.place?.name ?? 'Choose your town'}><Small name={t.place ? 'Change town' : 'Choose town'} variant={t.place ? 'outline' : 'default'} onClick={() => setOpen('weather')}>{t.place ? 'Change' : 'Choose'}</Small></Row>
     </Rows>,
-    <Rows>
+    alerts: <Rows>
       <ThisDevice url={url} />
       {t.ntfy && <Row title="ntfy" note={short(stateOf(s.integrations, 'ntfy')) ?? hostOf(t.ntfy)}><Small name="Remove ntfy" onClick={() => act('PATCH', '/api/settings', { ntfy: null }, 'Removed')}>Remove</Small></Row>}
       <Row title="Reminders" note="Washes and plans"><Choose label="Reminder time" value={String(t.notifyAt)} set={v => save({ notifyAt: +v })} options={HOURS.map((h): [string, string] => [String(h), `${String(h).padStart(2, '0')}:00`])} /></Row>
       <Row title="Morning outfit"><Flip label="Morning outfit" on={t.morning} set={v => save({ morning: v })} /></Row>
     </Rows>,
-    <Rows>
+    tablet: <Rows>
       <Row title="Tablet view" note="Today and laundry in large"><Button asChild variant="outline" size="sm"><a href="#wall" aria-label="Preview the tablet view">Preview</a></Button></Row>
       <Row title="This device" note="Turns it into the tablet"><Small name="Use this device as the tablet" onClick={() => setOpen('here')}>Use</Small></Row>
       <Row title="Another device" note="Scan a code with it"><Small name="Connect another device" onClick={() => setOpen('tablet')}>Connect</Small></Row>
       {s.tablets.map(x => <Row key={x.id} title={x.name} note={x.seen ? s.now - x.seen < 15 * 6e4 ? 'Online' : `Last seen ${date(x.seen)} ${time(x.seen)}` : 'Never used'}><Small name={`Remove ${x.name}`} onClick={() => act('DELETE', '/api/tablets/' + x.id, undefined, 'Tablet removed')}>Remove</Small></Row>)}
     </Rows>,
-    <Rows>
+    data: <Rows>
       <Row title="Backup" note={`${n(s.items.length, 'item')}${sys?.pictures.n ? `, ${n(sys.pictures.n, 'picture')}, ${size(sys.pictures.bytes)}` : ''}`}><Button asChild variant="outline" size="sm"><a href="/api/export" download aria-label="Download backup"><Icon k="download" />Download</a></Button></Row>
       <Row title="Restore" note="Replaces everything here"><Small name="Restore backup" onClick={() => setOpen('restore')}><Icon k="upload" />Restore</Small></Row>
       <Row title="Sample wardrobe" note={samples ? n(samples, 'item') : undefined}>{samples ? <Small name="Remove sample wardrobe" onClick={() => act('DELETE', '/api/sample', undefined, 'Sample removed')}>Remove</Small> : <Small name="Add sample wardrobe" onClick={() => act('POST', '/api/sample', undefined, 'Sample added')}>Add</Small>}</Row>
     </Rows>,
-    <Rows>
+    account: <Rows>
       <Row title={s.me?.email ?? 'Signed in'} note={sys?.version && `Version ${sys.version}`}><Small onClick={out}><Icon k="out" />Sign out</Small></Row>
       <InstallApp />
     </Rows>,
-  ];
+  };
   return <>
-    <div className="lg:grid lg:grid-cols-[180px_minmax(0,640px)] lg:gap-16"><Nav names={NAMES} ids={ids} />
-      <div className="grid gap-10">{NAMES.map((name, i) => <section key={name} id={ids + i} tabIndex={-1} aria-label={name} className="scroll-mt-16 outline-none lg:scroll-mt-20"><Head title={name} />{body[i]}</section>)}<Remembered /></div></div>
+    {body[section]}
+    {section === 'data' && <Remembered />}
     {open === 'weather' && <Weather i={stateOf(s.integrations, 'weather')} close={close} />}
     {open === 'mail' && google?.mail && <Mail close={close} />}
     {open === 'here' && <Here close={close} />}

@@ -15,7 +15,7 @@ test('somebody on the list of the server gets a wardrobe of their own, and is ou
 
 test('one browser, two people: nothing of the one before is left', async ({ page, dresser, problems }) => {
   problems.allow(/\b401\b/); await join(dresser); await open(page, 'wardrobe'); await page.evaluate(() => { localStorage.setItem('dresser.draft-edits', '{"d1":{"name":"annsecret"}}'); sessionStorage.setItem('dresser.receipt', 'annsecret'); localStorage.setItem('dresser.theme', 'dark'); });
-  await open(page, 'setup'); await button(page, W.setup.signOut).click(); await expect(page.getByText(W.login.none)).toBeVisible();
+  await open(page, 'you-account'); await button(page, W.setup.signOut).click(); await expect(page.getByText(W.login.none)).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])), 'cleared as soon as they are out').not.toContain('annsecret');
   await page.goto(await dresser.link(BEN)); await open(page, 'wardrobe'); await expect(page.getByText(TEE.name).first()).toBeVisible();
   const kept = await page.evaluate(async () => { const out: string[] = [...Object.entries(localStorage), ...Object.entries(sessionStorage)].flat(); for (const k of 'caches' in window ? await caches.keys() : []) if (/^dresser-(data|media)/.test(k)) for (const q of await (await caches.open(k)).keys()) out.push(await (await (await caches.open(k)).match(q))!.text()); return out.join('\n'); });
