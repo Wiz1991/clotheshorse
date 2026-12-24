@@ -9,10 +9,9 @@ import { clothesKit } from './clothes-tools.ts';
 import { describeNow } from './context.ts';
 import { knowledgeKit } from './knowledge-tools.ts';
 import { memoryKit } from './memory-tools.ts';
-import { type Pending, planKit, planRules } from './plan-tools.ts';
+import { type Pending, planRules } from './plan-rules.ts';
+import { planKit } from './plan-tools.ts';
 import { type Kit, state, type Turn, wordsOf } from './turn.ts';
-
-export type { Pending } from './plan-tools.ts';
 
 const KITS: Kit[] = [planKit, clothesKit, knowledgeKit, cardKit, memoryKit];
 export const tools: Kit = t => Object.assign({}, ...KITS.map(k => k(t)));

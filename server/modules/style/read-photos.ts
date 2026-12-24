@@ -6,7 +6,7 @@ import { ask } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { readPicture } from '../shop/finds/style-from-pictures.ts';
-import { coloursAt, findSpots } from './stylist.ts';
+import { coloursAt, findSpots } from './colours-in-photo.ts';
 
 const BUILDS = ['slim', 'average', 'athletic', 'broad', 'full'] as const;
 const BuildReply = z.object({ build: z.enum(BUILDS).optional() });
