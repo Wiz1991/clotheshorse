@@ -189,7 +189,8 @@ export function shapeOf(s: Pick<Settings, 'body' | 'look' | 'dept'>): Shape {
             ? 'hips'
             : 'straight';
   }
-  if (s.look?.build) {
+  // measurements say more than a photo, and the person more than both
+  if (s.look?.build && !(out.build && s.look.src?.build === 'photo')) {
     out.build = s.look.build;
   }
   return out;

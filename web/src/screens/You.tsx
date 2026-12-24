@@ -1,7 +1,6 @@
 // #you. Everything about the person: sizes, style, photos of them with what they tried on, and the settings. A laptop has the list beside the page; on a phone #you is the list and each line opens a page.
 import type { ReactNode } from 'react';
 import type { State } from '../../../shared/types.ts';
-import { go } from '../lib/route.ts';
 import { useApp } from '../lib/store.tsx';
 import { useWide } from '../lib/wide.ts';
 import { able, n } from '../lib/words.ts';
@@ -39,7 +38,7 @@ export function You({ id }: { id: string }) {
 }
 function Body({ section, sheet }: { section: Section; sheet?: SheetName }) {
   if (section === 'size') return <Size />;
-  if (section === 'style') return <Style measure={() => go('you-size')} />;
+  if (section === 'style') return <Style />;
   if (section === 'photos') return <Photos />;
   return <Settings section={section} sheet={sheet} />;
 }

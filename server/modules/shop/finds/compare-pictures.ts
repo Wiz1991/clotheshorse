@@ -1,5 +1,5 @@
 // Does a piece from a shop look as if it belongs to this wardrobe? A model with eyes decides, from two sheets of pictures.
-import { ask } from '../../../ai/language.ts';
+import { ask, quoted } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { Fail } from '../../../core/store.ts';
 import { contactSheet } from './contact-sheet.ts';
@@ -17,6 +17,8 @@ export async function comparePictures(
   wardrobe: Buffer,
   found: Buffer[],
   styleWords = '',
+  /** Who it is for. The answer stays on this server, so this may say more than a search does. */
+  profile = '',
 ): Promise<(Comparison | undefined)[]> {
   if (!found.length) {
     return [];
@@ -26,7 +28,7 @@ export async function comparePictures(
       what: 'finds:compare',
       system: COMPARE_PICTURES,
       images: [wardrobe, await contactSheet(found)],
-      text: `First picture: what the person owns. Second picture: ${found.length} pieces from shops, numbered from 1.${styleWords && ` Their style: ${styleWords}`}\nJudge every shop piece.`,
+      text: `First picture: what the person owns. Second picture: ${found.length} pieces from shops, numbered from 1.${styleWords && ` Their style: ${styleWords}`}${profile && `\n${quoted('person', profile)}`}\nJudge every shop piece.`,
       schema: CompareReply,
       maxTokens: 6000,
     });

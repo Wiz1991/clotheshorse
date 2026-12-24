@@ -21,6 +21,7 @@ belongs: looks as if it already hangs in this wardrobe.
 possible: it could be worn with several of their pieces, but it is a step away from their style.
 no: the colour, print, shine, cut or lettering is foreign to this wardrobe, or it is made for somebody else, such as a cropped cut among straight ones.
 Judge what you see. Be strict: most shop pieces are not right.
+When something is said about the person, it counts too: a piece that belongs but works against their build or colouring, or that they never wear, is at most possible. What they say they like comes before what a stylist would advise.
 reason is at most 12 words, written to the person, and names something visible that it shares with their clothes, or what is foreign.`;
 
 /** Words of a person or a model, made safe to put into a search. */
