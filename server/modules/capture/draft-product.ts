@@ -65,19 +65,33 @@ export function addProduct(
     item.code = number;
     item.src = { ...item.src, code: 'label' };
   }
-  const doubts = new Set([...draft.unsure.filter(fact => fact === 'comp'), ...unsure]);
-  let { notes } = draft;
-
-  if (doubts.has('comp') && isSame(product.comp, draft.item.comp)) {
-    doubts.delete('comp');
-    notes = notes?.filter(note => note !== 'Check the fibres');
-  }
   if (item.colour && item.hex) {
     item.hex = shade(item.colour, { hex: item.hex, name: '' }).hex;
   }
   const more = [...(draft.item.photos?.more ?? []), ...(photos.more ?? [])];
   item.photos = { ...draft.item.photos, ...photos, ...(more.length && { more }) };
-  return { item, unsure: [...doubts], notes, ...(product.sizes.length > 1 && sizesOf(product)) };
+  return {
+    item,
+    ...labelDoubts(draft, item, product, unsure),
+    ...(product.sizes.length > 1 && sizesOf(product)),
+  };
+}
+
+/** What was hard to read on the label stays in doubt while the label is where it comes from, unless the shop says the same. `unsure`: what the shop leaves open. */
+export function labelDoubts(
+  draft: Draft,
+  item: Partial<Item>,
+  product: Product,
+  unsure: string[],
+): Pick<Draft, 'unsure' | 'notes'> {
+  const isFromLabel = (fact: string) => item.src?.[fact as 'comp'] === 'label';
+  const doubts = new Set([...draft.unsure.filter(isFromLabel), ...unsure]);
+  let { notes } = draft;
+  if (doubts.has('comp') && isSame(product.comp, draft.item.comp)) {
+    doubts.delete('comp');
+    notes = notes?.filter(note => note !== 'Check the fibres');
+  }
+  return { unsure: [...doubts], notes };
 }
 
 const sizesOf = (product: Product) => ({

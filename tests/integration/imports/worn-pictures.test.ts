@@ -4,8 +4,10 @@ import sharp from 'sharp';
 import { afterEach, beforeEach, expect, describe as group, test } from 'vitest';
 import { as, OWNER } from '../../../server/core/user.ts';
 import { inColour, look, pick, siblings } from '../../../server/modules/imports/gallery.ts';
+import { runLift } from '../../../server/modules/imports/intake.ts';
 import { garmentPicture } from '../../../server/modules/imports/product.ts';
 import { liftPrompt } from '../../../server/modules/pictures/lift.ts';
+import { Away } from '../../../server/storage/storage.ts';
 import { figure, shirt } from '../../fakes/drawn.ts';
 import { startFakePictures } from '../../fakes/pictures.ts';
 import { type Rig, rig } from '../../fakes/rig.ts';
@@ -345,6 +347,42 @@ group('adding it from the shop', () => {
     expect(photos!.flat).toBeUndefined();
     expect(photos!.cut, 'without its background').toBeTruthy();
     expect(pics.orders).toHaveLength(0);
+  });
+  test('while the bucket is away the search is paid for once', async () => {
+    paint();
+    await otherShop('Green');
+    const { media } = x.r;
+    const save = media.save.bind(media);
+    let failures = 0;
+    media.save = (async (...args: Parameters<typeof save>) => {
+      const isOther = x.claude.calls.some(call => call.what === 'find');
+      if (isOther && failures < 2) {
+        failures++;
+        throw new Away('test');
+      }
+      return save(...args);
+    }) as typeof media.save;
+    const item = { name: 'Waffle tee', type: 'tee', colour: 'Green', code: '7654321' } as const;
+    const shop = (await as(OWNER, async () => save(await worn(), 'shop'))).id;
+    as(OWNER, () =>
+      x.r.store.change(() =>
+        x.r.store.put('draft', {
+          id: 'd1',
+          from: 'link',
+          state: 'ready',
+          unsure: [],
+          created: Date.now(),
+          item: { ...item, photos: { shop, worn: 'busy' } },
+        }),
+      ),
+    );
+    const lift = () => as(OWNER, () => runLift(x.r, { shop }, () => false));
+    await expect(lift()).rejects.toBeInstanceOf(Away);
+    await expect(lift()).rejects.toBeInstanceOf(Away);
+    await lift();
+    expect(x.claude.calls.filter(call => call.what === 'find')).toHaveLength(1);
+    expect(as(OWNER, () => x.r.store.get('draft', 'd1'))!.item.photos!.shop).not.toBe(shop);
+    expect(as(OWNER, () => x.r.store.kv('elsewhere:' + shop))).toBeNull();
   });
   test('another shop that has it in another colour does not count', async () => {
     paint();

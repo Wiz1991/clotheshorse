@@ -11,6 +11,7 @@ import { apart } from '../../core/isolate.ts';
 import { webUrl } from '../../core/safe-fetch.ts';
 import { Fail, id } from '../../core/store.ts';
 import { isAway } from '../../storage/storage.ts';
+import { labelDoubts } from '../capture/draft-product.ts';
 import { identify } from '../capture/identify.ts';
 import { canRead, readPrint } from '../capture/ocr.ts';
 import { type ProductLink, productLinkIn } from '../capture/product-link.ts';
@@ -30,7 +31,7 @@ import {
   orderId,
   understand,
 } from './orders.ts';
-import { aloneElsewhere, searchAloneElsewhere } from './other-shops.ts';
+import { aloneElsewhere, findElsewhere } from './other-shops.ts';
 import {
   codeIn,
   cutShop,
@@ -147,6 +148,11 @@ async function applyProduct(r: Dresser, i: string, p: Product, html?: string, ot
     return void fail(r, i, NOT_KEPT);
   }
   const { item, unsure } = toItem(p, d.item);
+  const doubts = labelDoubts(d, item, p, unsure);
+  const notes = [...(doubts.notes ?? [])];
+  if (p.how === 'search') {
+    notes.push(`${p.shop} does not let this server in, so these facts come from a web search.`);
+  }
   const chart =
     html && item.type && item.size
       ? await apart('chart', html, item.type, item.size, true).catch(() => null)
@@ -157,14 +163,11 @@ async function applyProduct(r: Dresser, i: string, p: Product, html?: string, ot
   }
   patch(r, i, {
     item,
-    unsure,
+    unsure: doubts.unsure,
     candidates: undefined,
     step: 'Getting the picture',
     ...(p.sizes.length > 1 && { sizes: [...new Set(p.sizes.map(s => s.size))] }),
-    notes:
-      p.how === 'search'
-        ? [`${p.shop} does not let this server in, so these facts come from a web search.`]
-        : undefined,
+    notes: notes.length ? notes : undefined,
   });
   const about = {
     name: item.name,
@@ -456,7 +459,10 @@ export async function runLift(
   const h = holder(r, shop);
   const key = 'lift:' + shop;
   if (!h) {
-    return void r.store.change(() => r.store.setKv(key, null));
+    return void r.store.change(() => {
+      r.store.setKv(key, null);
+      r.store.setKv(foundFor(shop), null);
+    });
   }
   const type = h.item.type;
   if (!type) {
@@ -492,18 +498,29 @@ export async function runLift(
     now?.set({ worn: 'done', ...(got && { flat: got.media }) }, got ? undefined : [NOT_ALONE]);
   });
 }
+const foundFor = (shop: string) => 'elsewhere:' + shop;
+/** What the search found is written down, so that a picture that can't be stored yet does not pay for it again. */
+async function otherPicture(r: Dresser, shop: string, item: Partial<Item>) {
+  let found = r.store.kv<Product[]>(foundFor(shop));
+  if (!found) {
+    found = await findElsewhere(r, item);
+    r.store.setKv(foundFor(shop), found);
+  }
+  return aloneElsewhere(r, found, item);
+}
 /** Puts the picture of another shop in the place of the one with somebody in it. */
 async function useOtherShop(r: Dresser, shop: string, item: Partial<Item>): Promise<boolean> {
   if (!hasSearch()) {
     return false;
   }
-  const alone = await searchAloneElsewhere(r, item).catch(e => {
+  const alone = await otherPicture(r, shop, item).catch(e => {
     if (isAway(e)) {
       throw e;
     }
     r.log.info({ code: e?.code }, 'other shops not looked at');
     return null;
   });
+  r.store.setKv(foundFor(shop), null);
   const now = alone && holder(r, shop);
   if (!now) {
     return false;
@@ -517,6 +534,7 @@ export const NOT_ALONE =
   'No good picture of the clothing alone could be made, so this is the shop photo.';
 export const liftDead = (r: Dresser, { shop }: LiftJob) => {
   r.store.setKv('lift:' + shop, null);
+  r.store.setKv(foundFor(shop), null);
   holder(r, shop)?.set({ worn: 'done' }, [NOT_ALONE]);
 };
 /** Job draft.cut: the garment without its background. The draft may have become an item in the meantime. */

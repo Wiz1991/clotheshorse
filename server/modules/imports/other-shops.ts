@@ -26,13 +26,10 @@ export async function aloneElsewhere(
   return null;
 }
 
-/** Searches the web for the same product at other shops. Null without a product number, because a name alone fits other garments too. */
-export async function searchAloneElsewhere(
-  dresser: Dresser,
-  item: Partial<Item>,
-): Promise<string | null> {
+/** Searches the web for the same product at other shops, which costs money. None without a product number, because a name alone fits other garments too. */
+export async function findElsewhere(dresser: Dresser, item: Partial<Item>): Promise<Product[]> {
   if (!item.code || !item.colour) {
-    return null;
+    return [];
   }
   const { exact, others } = await findByLabel(dresser, {
     style: item.code,
@@ -41,7 +38,6 @@ export async function searchAloneElsewhere(
     ...(item.name && { product: item.name }),
   });
   const known = hostOf(item.url);
-  const products = [exact, ...others].filter(p => !!p && hostOf(p.url) !== known) as Product[];
-  return aloneElsewhere(dresser, products, item);
+  return [exact, ...others].filter(p => !!p && hostOf(p.url) !== known) as Product[];
 }
 const hostOf = (url?: string) => (url && URL.canParse(url) ? new URL(url).host : undefined);

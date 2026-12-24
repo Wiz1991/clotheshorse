@@ -106,6 +106,30 @@ describe('a label with a style number', () => {
     expect(draft.item.price).toBeUndefined();
     expect(draft.candidates).toHaveLength(1);
   });
+  it('only offers a page that could not be read, even with the number in its address', async () => {
+    shop.pages['/closed/1023456002'] = [403, 'text/html', 'Access denied'];
+    ai.answers.find = { matches: [aMatch('/closed/1023456002')] };
+    const draft = await photographed();
+    expect(draft.item.price).toBeUndefined();
+    expect(draft.item.url).toBeUndefined();
+    expect(draft.candidates).toHaveLength(1);
+  });
+  it('keeps its doubts when one of the offered products is chosen', async () => {
+    ai.answers.label = {
+      ...label,
+      parts: [{ part: 'shell', fibres: [{ fibre: 'cotton', pct: 98 }] }],
+    };
+    ai.answers.find = { matches: [aMatch('/boots')] };
+    const offered = await photographed();
+    expect(offered.unsure).toContain('comp');
+    expect(offered.notes?.length).toBeGreaterThan(0);
+    await dresser.post('/api/lookup', { text: shop.url + '/boots', draft: offered.id });
+    await dresser.jobsDone();
+    const chosen = read(offered.id);
+    expect(chosen.item.price).toBeTruthy();
+    expect(chosen.unsure).toContain('comp');
+    expect(chosen.notes).toEqual(expect.arrayContaining(offered.notes!));
+  });
   it('drops a page that does not exist', async () => {
     ai.answers.find = { matches: [aMatch('/made-up')] };
     expect((await photographed()).candidates).toBeUndefined();
@@ -168,6 +192,22 @@ describe('a label of several pages', () => {
     await dresser.jobsDone();
     expect(questions('label').at(-1)?.images).toBe(2);
     expect(read(first.id).item.comp).toEqual([{ fibre: 'cotton', pct: 100 }]);
+  });
+});
+
+describe('a second label page of a garment in the wardrobe', () => {
+  it('is kept beside the first while the fibres are missing', async () => {
+    ai.answers.label = { ...label, parts: [] };
+    const draft = await photographed();
+    const { body } = await dresser.post(`/api/drafts/${draft.id}/accept`, {
+      item: { name: 'Oxford shirt', type: 'shirt' },
+    });
+    ai.answers.label = label;
+    const second = await save(await labelWithQr('second page'));
+    await dresser.post(`/api/items/${body.data.id}/label`, { media: second });
+    const { photos, comp } = dresser.server.store.need('item', body.data.id);
+    expect(photos).toMatchObject({ label: second, labelMore: [draft.item.photos!.label] });
+    expect(comp).toEqual([{ fibre: 'cotton', pct: 100 }]);
   });
 });
 

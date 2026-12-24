@@ -88,11 +88,9 @@ export async function findByLabel(dresser: Dresser, clues: LabelClues): Promise<
     text: labelQuestion(clues, settings),
   });
   const opened = await openAll(dresser, answer.matches);
-  const exact = opened.filter(one => numberOn(one, clues));
-  // the shop's own page knows more than what a search result says about it
-  const best = exact.find(one => one.product) ?? exact[0];
+  const [best, ...rest] = opened.filter(one => numberOn(one, clues));
   if (best) {
-    const others = exact.filter(one => one !== best).map(productOf);
+    const others = rest.map(productOf);
     return { exact: productOf(best), others, number: numberOn(best, clues), maybe: [] };
   }
   return {
@@ -142,10 +140,12 @@ const sitesIn = (text: string) => {
 
 /* ---------- is it the one ---------- */
 const flat = (text: string) => text.toUpperCase().replace(/[^A-Z0-9]/g, '');
-/** The style number or the barcode number stands in the address, in the product code or on the page. What the model says about the page does not count. */
-function numberOn({ url, product, text }: OpenedMatch, clues: LabelClues): string | undefined {
-  const page = [url, product?.code, product?.name].map(part => flat(part ?? ''));
-  page.push(flat(text));
+/** The number on the label that the opened page shows too. What the model says does not count, and neither does its address: a page that could not be read may not exist. */
+function numberOn({ product, text }: OpenedMatch, clues: LabelClues): string | undefined {
+  if (!product) {
+    return;
+  }
+  const page = [product.url, product.code, product.name, text].map(part => flat(part ?? ''));
   return [clues.style, ...(clues.numbers ?? []), clues.ean].find(
     number => number && isTelling(number) && page.some(part => part.includes(flat(number))),
   );
