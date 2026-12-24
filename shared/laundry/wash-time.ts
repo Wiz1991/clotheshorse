@@ -3,8 +3,8 @@ import { isSynth, wipes } from '../clothes/cloth.ts';
 import { info } from '../clothes/kinds.ts';
 import { DAY, daysBetween, HOUR } from '../time.ts';
 import type { Item, Settings } from '../types.ts';
-import { heatOf, tumbles } from '../washing.ts';
 import { dryClean } from './care.ts';
+import { heatOf, tumbles } from './dryer.ts';
 
 /** Whether there is a dryer to use, and its programmes when they are on file. */
 export type Dry = Pick<Settings, 'dryer' | 'dries'>;

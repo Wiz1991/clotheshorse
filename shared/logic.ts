@@ -40,7 +40,6 @@ export { styleOf } from './clothes/wardrobe-style.ts';
 export { parseAsk } from './language/ask.ts';
 export { care, dryClean } from './laundry/care.ts';
 export {
-  KG,
   LOADS,
   type LoadKey,
   type LoadPlan,
@@ -56,6 +55,7 @@ export {
   washEnd,
   washOn,
 } from './laundry/wash-time.ts';
+export { KG } from './laundry/weight.ts';
 export {
   type Avail,
   availability,
