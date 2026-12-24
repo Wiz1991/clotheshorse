@@ -22,7 +22,7 @@ import { ask, quoted } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { mostWorn, numberedSheet, readPicture } from '../shop/finds/style-from-pictures.ts';
-import { isRead, readPhotos } from './read-photos.ts';
+import { readNewPhotos } from './read-photos.ts';
 
 /* ---------- colours from a photo ---------- */
 export type Spot = [x: number, y: number]; // shares of width and height
@@ -298,11 +298,8 @@ function aboutPieces(
 }
 /** Advice goes on without it when it does not work. */
 async function readWhatIsMissing(r: Dresser): Promise<void> {
-  if (isRead(r.store.settings().look)) {
-    return;
-  }
   try {
-    await readPhotos(r);
+    await readNewPhotos(r);
   } catch (error) {
     r.log.warn({ err: error }, 'the photos of the person were not read');
   }

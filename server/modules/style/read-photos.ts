@@ -77,17 +77,37 @@ function withReading(look: Look, colouring: Colouring | undefined, build?: Build
   return next;
 }
 
-export const isRead = ({ skin, eyes, hair, bald, build }: Look) =>
+const isComplete = ({ skin, eyes, hair, bald, build }: Look) =>
   !!(skin && eyes && (hair || bald) && build);
+
+/** The photos that were read already, also when something could not be seen in them. */
+const READ_PHOTOS = 'photos:read';
+const CANNOT_BE_SEEN = ['no_face', 'no_build'];
+
+/** Before advice: reads only photos that were never read, and only while something is missing. Asking about the same photo again costs money and finds nothing new. */
+export async function readNewPhotos(dresser: Dresser): Promise<void> {
+  const { store } = dresser;
+  const isNew = (photo?: BodyPhoto) =>
+    photo && !store.kv<string[]>(READ_PHOTOS)?.includes(photo.id) ? photo : undefined;
+  const selfie = isNew(photoOf(dresser, 'face'));
+  const front = isNew(photoOf(dresser, 'front'));
+  if ((selfie || front) && !isComplete(store.settings().look)) {
+    await readThese(dresser, selfie, front);
+  }
+}
 
 /** Reads both photos at once and saves what was found. `problem` says what one of them did not show; when nothing was found at all, it fails. */
 export async function readPhotos(dresser: Dresser) {
-  const { store } = dresser;
   const selfie = photoOf(dresser, 'face');
   const front = photoOf(dresser, 'front');
   if (!selfie && !front) {
     throw new Fail(409, 'no_photo', 'Take a selfie and a photo of your front first.');
   }
+  return readThese(dresser, selfie, front);
+}
+
+async function readThese(dresser: Dresser, selfie?: BodyPhoto, front?: BodyPhoto) {
+  const { store } = dresser;
   const [colouring, build] = await Promise.allSettled([
     selfie && readColouring(dresser, selfie),
     front && readBuild(dresser, front),
@@ -96,6 +116,18 @@ export async function readPhotos(dresser: Dresser) {
     colouring: colouring.status === 'fulfilled' ? colouring.value : undefined,
     build: build.status === 'fulfilled' ? build.value : undefined,
   };
+  const isAnswered = (result: PromiseSettledResult<unknown>) =>
+    result.status === 'fulfilled' ||
+    (result.reason instanceof Fail && CANNOT_BE_SEEN.includes(result.reason.code));
+  const answered = [
+    selfie && isAnswered(colouring) && selfie.id,
+    front && isAnswered(build) && front.id,
+  ].filter(id => !!id);
+  const others = store
+    .all('bodyphoto')
+    .map(({ id }) => id)
+    .filter(id => store.kv<string[]>(READ_PHOTOS)?.includes(id) && !answered.includes(id));
+  store.setKv(READ_PHOTOS, [...others, ...answered]);
   const errors = [colouring, build].flatMap(result =>
     result.status === 'rejected' ? [result.reason] : [],
   );

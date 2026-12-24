@@ -170,6 +170,26 @@ describe('reading the photos of the person', () => {
 
     expect(await look()).toMatchObject({ skin: '#604134', build: 'broad' });
   });
+  it('does not ask about the same photo again for advice when the build cannot be seen in it', async () => {
+    await addPhoto('front');
+    ai.answers['style:build'] = { build: null };
+    await getAdvice(true);
+
+    await getAdvice(true);
+
+    expect(questions('style:build')).toHaveLength(1);
+  });
+  it('reads only the new photo for advice when one was read before', async () => {
+    await addPhoto('front');
+    await read();
+    await addPhoto('face');
+
+    await getAdvice(true);
+
+    expect(questions('style:build')).toHaveLength(1);
+    expect(questions('style:spots')).toHaveLength(1);
+    expect((await look()).skin).toBeDefined();
+  });
   it('asks for a photo when there is none', async () => {
     expect((await read()).body.code).toBe('no_photo');
     expect(ai.calls).toEqual([]);
