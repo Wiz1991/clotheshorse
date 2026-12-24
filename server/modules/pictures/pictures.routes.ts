@@ -1,6 +1,7 @@
 // Recreated flat lays, body photos and try-on. Pictures are proposals: the real photo is never replaced or removed by any of this.
 import sharp from 'sharp';
 import { z } from 'zod';
+import { kindOf } from '../../../shared/logic.ts';
 import type { BodyPhoto, FlatLay, Item, PictureCall, TryOn } from '../../../shared/types.ts';
 import { plainFlat, plainTry } from '../../ai/abilities.ts';
 import {
@@ -23,7 +24,6 @@ import { drawProductPicture } from './product-picture.ts';
 import {
   bestPhoto,
   board,
-  category,
   dressed,
   drift,
   framePhoto,
@@ -32,12 +32,12 @@ import {
   onGround,
   photoFaults,
   photoProblems,
-  pickModel,
   plainText,
-  priceOf,
   refuse,
   tryPrompt,
 } from './try-on.ts';
+import { category, pickModel, priceOf } from './try-on-model.ts';
+import { checkWornColours, inPlainSight } from './worn-colour.ts';
 
 const MINUTE = 6e4;
 /** Words on a garment, when the language files are there. Cloth easily looks like letters, so the inside of the body is read at two sizes: `sure` keeps only what both agree on. */
@@ -448,7 +448,7 @@ export const images: Module = r => {
     if (!store.get('bodyphoto', t.photo)) {
       throw new Fail(409, 'no_photo', 'The photo of you is gone. Add one, then try again.');
     }
-    const model = waitingAt(t.calls) ?? pickModel(r, items);
+    const model = waitingAt(t.calls) ?? pickModel(r, items, t);
     if (!model) {
       throw new Fail(409, 'no_images', NO_KEY);
     }
@@ -497,10 +497,19 @@ export const images: Module = r => {
       'try',
     );
     step('tryon', key, 'Checking that only the clothes changed');
-    const checks = await drift(person, await media.read(m), {
-      hat: items.some(i => i.type === 'cap' || i.type === 'beanie'),
-      kind: mine.kind,
-    }).catch(() => []);
+    const result = await media.read(m);
+    const visible = inPlainSight(items);
+    const garments = got
+      .filter(g => g.plain && visible.includes(g.item))
+      .map(g => ({ name: kindOf(g.item), picture: g.buf }));
+    const [colour, kept] = await Promise.all([
+      checkWornColours(person, result, garments).catch(() => null),
+      drift(person, result, {
+        hat: items.some(i => i.type === 'cap' || i.type === 'beanie'),
+        kind: mine.kind,
+      }).catch(() => []),
+    ]);
+    const checks = colour ? [colour, ...kept] : kept;
     store.change(() => {
       if (!store.get('tryon', key)) {
         return;
@@ -561,7 +570,7 @@ export const images: Module = r => {
     if (!photo || photo.kind === 'face') {
       throw NOT_YET.photo();
     }
-    const model = pickModel(r, items);
+    const model = pickModel(r, items, { photo: photo.id });
     if (!model) {
       throw NOT_YET.key();
     }
