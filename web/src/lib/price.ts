@@ -26,6 +26,3 @@ export function usePrice() {
   const { s: state } = useApp();
   return (price: number, currency?: string) => formatPrice(state, price, currency);
 }
-
-// The old names, for the files that still import them.
-export { formatPaidPrice as paidIn, formatPrice as priceIn };

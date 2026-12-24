@@ -11,7 +11,8 @@ import { calm, fromText } from './order-text.ts';
 import { type OrderShop, squash, wearable } from './order-tidy.ts';
 import type { Line, Message, Order, OrderKind } from './order-types.ts';
 import { isAdvert, kindOf } from './order-words.ts';
-import { codeIn, shopNamed, shopOf } from './product.ts';
+import { codeIn } from './product/product-address.ts';
+import { shopNamed, shopOf } from './product/shops.ts';
 
 export { readLines } from './order-line.ts';
 export {
@@ -79,7 +80,7 @@ function shopFrom(message: Message, host: string, start: string): OrderShop {
   const byHost = shopOf(host);
   const named = shopNamed(`${message.subject}\n${start}`);
   if (named && !byHost.known) {
-    return { name: named[0], own: named[2] };
+    return { name: named.name, own: named.own };
   }
   // "Hollin Knit Orders" from hollinknit.com writes its name better than its address does
   const sender = message.name

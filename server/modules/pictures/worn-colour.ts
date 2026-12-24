@@ -3,7 +3,8 @@ import sharp from 'sharp';
 import { slot } from '../../../shared/logic.ts';
 import type { Item } from '../../../shared/types.ts';
 import { type Lab, palette, toLab } from '../capture/colour.ts';
-import { type Check, maskOf } from './fidelity.ts';
+import { maskOf } from './fidelity/plain-ground.ts';
+import type { Check } from './fidelity.ts';
 
 interface Pixels {
   data: Buffer;

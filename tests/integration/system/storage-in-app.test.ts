@@ -1,7 +1,7 @@
 // The whole app with its files in a bucket: what comes out, for whom, and what a browser never learns.
 import { describe, expect, it } from 'vitest';
 import { OWNER } from '../../../server/core/user.ts';
-import { nightly } from '../../../server/modules/system/backup.ts';
+import { nightly } from '../../../server/modules/system/backup/database-copies.ts';
 import { startDresser } from '../../fixtures/dresser.ts';
 import { withEnv } from '../../fixtures/environment.ts';
 import { signIn } from '../../fixtures/session.ts';

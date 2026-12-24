@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Dresser } from '../../../server/core/context.ts';
+import { tidyPictures } from '../../../server/modules/pictures/tidy-pictures.ts';
 import type { FlatLay, Item, State, TryOn } from '../../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
 import { figure, type Look, posed, shirt } from '../../fakes/drawn.ts';
@@ -655,7 +656,7 @@ test('pictures of the person are private and really go after deletion', async ()
   expect((await call('GET', '/media/' + photo, undefined, tablet)).status).toBe(403);
   expect((await call('GET', '/media/' + photo, undefined, '')).status).toBe(401);
   await call('DELETE', '/api/body/photos/' + photo);
-  const tidy = (r as any).tidyPictures;
+  const tidy = (now?: number) => tidyPictures(r, now);
   await tidy();
   expect(await r.media.exists(photo)).toBe(true);
   await tidy(Date.now() + 25 * 6e4);

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Logo } from '../../components/Logo.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { api } from '../../lib/api.ts';
-import { CodePad } from '../../ui/CodePad.tsx';
+import { CodePad } from '../wall/CodePad.tsx';
 import { GoogleMark } from './GoogleMark.tsx';
 
 /** Why Google sent somebody back without letting them in. */
@@ -90,7 +90,7 @@ export function SignInScreen({ hasGoogle, hasOwner, onSignedIn }: SignInScreenPr
     return (
       <main className="grid min-h-dvh place-items-center px-4 py-8">
         <h1 className="sr-only">Dresser</h1>
-        <CodePad start={scannedCode} send={pairTablet}>
+        <CodePad start={scannedCode} onSubmit={pairTablet}>
           {switchButton}
         </CodePad>
       </main>

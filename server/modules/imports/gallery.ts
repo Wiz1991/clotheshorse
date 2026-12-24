@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { GarmentType } from '../../../shared/types.ts';
 import { ask, hasAI, quoted } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
-import { lab } from '../pictures/fidelity.ts';
+import { lab } from '../pictures/fidelity/colour.ts';
 import { type Lab, type Look, look, medianColour } from './gallery-look.ts';
 
 export { inColour, siblings } from './gallery-addresses.ts';

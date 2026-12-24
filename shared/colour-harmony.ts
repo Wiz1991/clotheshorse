@@ -1,5 +1,5 @@
 // Which colours fight when they are worn together. Pure functions, no I/O.
-import { hsl, isNeutral } from './logic.ts';
+import { hsl, isNeutral } from './clothes/colour.ts';
 import type { Item } from './types.ts';
 
 /** From here on a colour shouts: a red beanie does, a burgundy jumper does not. */

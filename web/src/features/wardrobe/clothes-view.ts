@@ -12,7 +12,7 @@ import {
 import type { Item, Slot, State } from '../../../../shared/types.ts';
 import { type Family, family } from '../../lib/colour.ts';
 import { canCheckFit, findReference, judgeFit } from '../../lib/fitcheck/index.ts';
-import { priceIn } from '../../lib/price.ts';
+import { formatPrice } from '../../lib/price.ts';
 import { cap, costPerWear, day, statusText, wornNote } from '../../lib/words.ts';
 import { KIND_ORDER } from './kinds.ts';
 import { isInLaundry } from './looks.ts';
@@ -161,7 +161,7 @@ export function describeInList(item: Item, order: SortOrder, state: State): stri
     const cost = costPerWear(item);
     return cost === undefined
       ? ''
-      : `${priceIn(state, roundToCents(cost), item.currency)} per wear`;
+      : `${formatPrice(state, roundToCents(cost), item.currency)} per wear`;
   }
   if (order === 'new') {
     return cap(day(item.created));

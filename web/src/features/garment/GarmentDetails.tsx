@@ -1,7 +1,7 @@
 // The page of a garment without the frame around it: what stands where on a laptop and on a phone.
 import type { Item } from '../../../../shared/types.ts';
-import { GoesWith } from '../../ui/PiecePanel.tsx';
-import { OwnWash } from '../../ui/WashBits.tsx';
+import { GarmentWash } from '../laundry/GarmentWash.tsx';
+import { GoesWith } from '../wardrobe/GoesWith.tsx';
 import type { Look } from '../wardrobe/looks.ts';
 import { PieceActions } from '../wardrobe/PieceActions.tsx';
 import { PieceFacts } from '../wardrobe/PieceFacts.tsx';
@@ -37,7 +37,7 @@ function Facts({ item, isFitAsked, onMeasure }: Omit<GarmentDetailsProps, 'pictu
     <>
       <CareLabel item={item}>
         <ScanLabelButton item={item} />
-        <OwnWash i={item} />
+        <GarmentWash item={item} />
         <AfterWearing item={item} />
       </CareLabel>
       {canMeasure(item) && (isMeasured || isFitAsked) && (
@@ -92,7 +92,7 @@ export const PhoneDetails = ({ pictures, onOpenLook, ...facts }: PhoneDetailsPro
       <PieceActions item={facts.item} />
     </div>
     <Facts {...facts} />
-    <GoesWith item={facts.item} open={onOpenLook} />
+    <GoesWith item={facts.item} onOpen={onOpenLook} />
     <OwnRecords item={facts.item} />
     <FlatLays item={facts.item} phonePlace="end" />
   </div>

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
-import { BodyCamera } from '../../ui/BodyCamera.tsx';
+import { BodyCamera } from '../body/camera/BodyCamera.tsx';
 import { StyleStep } from '../fit-style/StyleStep.tsx';
 import { ClothesStep } from './ClothesStep.tsx';
 import { FitStep } from './FitStep.tsx';
@@ -69,7 +69,11 @@ export function WelcomeScreen() {
       </div>
       <StepButtons welcome={welcome} isDone={isDone} />
       {camera && (
-        <BodyCamera files={camera === 'files'} close={() => setCamera(null)} done={finishPhotos} />
+        <BodyCamera
+          startsWithFiles={camera === 'files'}
+          close={() => setCamera(null)}
+          onSaved={finishPhotos}
+        />
       )}
     </div>
   );

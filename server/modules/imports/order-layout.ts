@@ -5,7 +5,8 @@ import { readLines } from './order-line.ts';
 import { isEnough } from './order-text.ts';
 import type { Line } from './order-types.ts';
 import { ALSO, LABEL } from './order-words.ts';
-import { codeIn, looksLikePicture } from './product.ts';
+import { codeIn } from './product/product-address.ts';
+import { looksLikePicture } from './product/shop-pictures.ts';
 
 const allPictures = ($: CheerioAPI) => $('img').toArray();
 type Element = ReturnType<typeof allPictures>[number];

@@ -12,8 +12,8 @@ import { Button } from '../../components/ui/button.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { cn } from '../../lib/cn.ts';
 import { useApp } from '../../lib/store.tsx';
-import { Strip } from '../../ui/PlanBits.tsx';
 import { SHEET_FOOTER } from '../planning/control-classes.ts';
+import { GarmentStrip } from '../planning/GarmentStrip.tsx';
 import { describeAvailability } from '../planning/plan-words.ts';
 import { createSearch } from './garment-search.ts';
 import { KIND_ORDER } from './kinds.ts';
@@ -120,7 +120,7 @@ export function PiecePicker({
       </PickGrid>
       <div className={cn(SHEET_FOOTER, 'flex-wrap')}>
         <OutfitNote outfit={outfit} obstacle={findObstacle(chosen, checkAvailability)} />
-        <Strip items={chosen} row className="mr-auto min-w-0 flex-1" />
+        <GarmentStrip items={chosen} isRow className="mr-auto min-w-0 flex-1" />
         <Button variant="outline" className="order-2 max-sm:hidden" onClick={close}>
           Cancel
         </Button>

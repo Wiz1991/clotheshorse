@@ -40,19 +40,6 @@ export function makeAuth({ db, secret, people, warn, onGranted }: AuthOptions) {
       onGranted?.(account.userId, part);
     }
   };
-  const refuseUnlisted = async (session: { userId: string }) => {
-    const user = db
-      .select({ email: users.email })
-      .from(users)
-      .where(eq(users.id, session.userId))
-      .get();
-    if (!user || !isAllowed(user.email)) {
-      throw new APIError('FORBIDDEN', {
-        message: 'This address is not on the list.',
-        code: 'not_allowed',
-      });
-    }
-  };
 
   return betterAuth({
     appName: 'Dresser',
@@ -72,16 +59,7 @@ export function makeAuth({ db, secret, people, warn, onGranted }: AuthOptions) {
       provider: 'sqlite',
       schema: { user: users, session: sessions, account: accounts, verification: verifications },
     }),
-    socialProviders: hasGoogle()
-      ? {
-          google: {
-            clientId: process.env.GOOGLE_CLIENT_ID!,
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-            prompt: 'select_account',
-            mapProfileToUser: profile => ({ email: asListed(profile.email) }),
-          },
-        }
-      : {},
+    socialProviders: hasGoogle() ? { google: googleProvider() } : {},
     user: {
       validateUserInfo: ({ user, source }) => {
         // a second mailbox: it is only read, nobody signs in with it
@@ -93,30 +71,13 @@ export function makeAuth({ db, secret, people, warn, onGranted }: AuthOptions) {
       },
     },
     session: { expiresIn: 365 * DAY_SECONDS, updateAge: DAY_SECONDS },
-    account: {
-      encryptOAuthTokens: true,
-      // a plain sign-in must not replace the tokens that may read mail
-      updateAccountOnSignIn: false,
-      accountLinking: {
-        enabled: true,
-        // the shop emails may go to another Gmail address
-        allowDifferentEmails: true,
-      },
-    },
+    account: ACCOUNT_OPTIONS,
     databaseHooks: {
       account: { create: { after: reportGranted }, update: { after: reportGranted } },
       user: { create: { after: async user => people.welcome(user.id) } },
-      session: { create: { before: refuseUnlisted } },
+      session: { create: { before: async session => refuseUnlisted(db, session.userId) } },
     },
-    // a link for one sign-in, made on the server itself (sign-in.ts): for the first look, or when Google is not set up. Nobody can ask for one from outside
-    plugins: [
-      magicLink({
-        expiresIn: LINK_SECONDS,
-        disableSignUp: false,
-        storeToken: { type: 'custom-hasher', hash: async token => sha256(token) },
-        sendMagicLink: async () => {},
-      }),
-    ],
+    plugins: [linkFromTheServer()],
     disabledPaths: ['/sign-in/magic-link'],
     // app.ts counts
     rateLimit: { enabled: false },
@@ -130,6 +91,44 @@ export function makeAuth({ db, secret, people, warn, onGranted }: AuthOptions) {
   });
 }
 export type Auth = ReturnType<typeof makeAuth>;
+
+const ACCOUNT_OPTIONS = {
+  encryptOAuthTokens: true,
+  // a plain sign-in must not replace the tokens that may read mail
+  updateAccountOnSignIn: false,
+  accountLinking: {
+    enabled: true,
+    // the shop emails may go to another Gmail address
+    allowDifferentEmails: true,
+  },
+};
+
+const googleProvider = () => ({
+  clientId: process.env.GOOGLE_CLIENT_ID!,
+  clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+  prompt: 'select_account' as const,
+  mapProfileToUser: (profile: { email: string }) => ({ email: asListed(profile.email) }),
+});
+
+/** A link for one sign-in, made on the server itself (sign-in.ts): for the first look, or when Google is not set up. Nobody can ask for one from outside. */
+const linkFromTheServer = () =>
+  magicLink({
+    expiresIn: LINK_SECONDS,
+    disableSignUp: false,
+    storeToken: { type: 'custom-hasher', hash: async token => sha256(token) },
+    sendMagicLink: async () => {},
+  });
+
+/** Nobody gets a session whose address was taken off the list. */
+function refuseUnlisted(db: Db, userId: string) {
+  const user = db.select({ email: users.email }).from(users).where(eq(users.id, userId)).get();
+  if (!user || !isAllowed(user.email)) {
+    throw new APIError('FORBIDDEN', {
+      message: 'This address is not on the list.',
+      code: 'not_allowed',
+    });
+  }
+}
 
 /** For sign-in.ts and the tests: the token of a link that signs this address in once. */
 export async function oneTime(auth: Auth, email: string) {

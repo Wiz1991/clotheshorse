@@ -8,8 +8,9 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
 import { wornNote } from '../../lib/words.ts';
-import { LookBody, LookPieces } from '../../ui/LookPanel.tsx';
-import { PiecePicker } from '../../ui/PiecePicker.tsx';
+import { LookBody } from '../wardrobe/LookPanel.tsx';
+import { LookPieces } from '../wardrobe/LookPieces.tsx';
+import { PiecePicker } from '../wardrobe/PiecePicker.tsx';
 import { HiddenPlans } from './HiddenPlans.tsx';
 import { NewOutfit } from './NewOutfit.tsx';
 import { OutfitTabs } from './OutfitTabs.tsx';
@@ -29,7 +30,7 @@ function OutfitElsewhere({ outfit }: { outfit: DayOutfit }) {
           {isTrip ? 'Trip' : 'Today'}
         </a>
       </Button>
-      <LookPieces items={outfit.items} note={item => wornNote(item, state)} />
+      <LookPieces items={outfit.items} describe={item => wornNote(item, state)} />
     </>
   );
 }
@@ -76,11 +77,11 @@ function PlanPicker({ outfit, plan, item, close }: PlanPickerProps) {
     <PiecePicker
       title={outfit.title}
       start={outfitOf(outfit.items)}
-      first={item && slot(item)}
-      ctx={ctxOf(state, plan.occ, Math.max(plan.at, state.now), plan)}
-      avail={availFor(state, plan.at, plan.id)}
+      firstKind={item && slot(item)}
+      context={ctxOf(state, plan.occ, Math.max(plan.at, state.now), plan)}
+      checkAvailability={availFor(state, plan.at, plan.id)}
       close={close}
-      save={ids => act('PATCH', url, { ids }, 'Saved')}
+      onSave={ids => act('PATCH', url, { ids }, 'Saved')}
     />
   );
 }

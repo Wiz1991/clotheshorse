@@ -3,7 +3,8 @@ import type { Item } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { isSameColour } from '../capture/shade.ts';
 import { type About, findAlone } from './gallery.ts';
-import { type Product, picturesFor } from './product.ts';
+import { picturesFor } from './product/garment-pictures.ts';
+import type { Product } from './product/product-types.ts';
 import { findByLabel } from './product-finder/product-finder.agent.ts';
 
 /** The first picture of only the garment, in its colour, stored here. Costs nothing: no model is asked. */

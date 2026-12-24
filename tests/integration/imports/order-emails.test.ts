@@ -1,6 +1,7 @@
 // What the rules read from invented order emails, without any model.
 import { describe, expect, it } from 'vitest';
-import { parseMail, receiptLines, toMessage } from '../../../server/modules/imports/intake.ts';
+import { parseMail, toMessage } from '../../../server/modules/imports/intake/mail-message.ts';
+import { receiptLines } from '../../../server/modules/imports/intake/receipt-lines.ts';
 import {
   believe,
   dateIn,

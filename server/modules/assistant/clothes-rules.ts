@@ -1,11 +1,13 @@
 // What is said about clothes, understood by rules alone, for a server without a model.
-import { namesUnkept } from '../../../shared/find.ts';
-import { kindOf, NOT_KEPT, styleIn } from '../../../shared/logic.ts';
+import { namesUnkept } from '../../../shared/language/garment-words.ts';
+import { kindOf, NOT_KEPT, shortName, styleIn } from '../../../shared/logic.ts';
 import { type Deed, order, POINTS } from '../../../shared/orders.ts';
 import { id } from '../../core/store.ts';
-import { linkIn } from '../imports/intake.ts';
-import { addNew, WHICH } from './clothes-tools.ts';
-import { names, propose, wash } from './deeds.ts';
+import { linkIn } from '../imports/intake/shared-link.ts';
+import { addNew } from './clothes/add-new.ts';
+import { whichOne } from './clothes/said-pieces.ts';
+import { startWash } from './deeds/start-wash.ts';
+import { propose } from './deeds.ts';
 import { weatherToday, wornNow } from './garment-facts.ts';
 import { list, quote, state, type Turn } from './turn.ts';
 
@@ -56,18 +58,20 @@ export function clothesRules(t: Turn, message: string): { text: string } | null 
           : 'missing' in x
             ? quote(x.missing, 'Not found')
             : 'asked' in x
-              ? WHICH(x.asked)
+              ? whichOne(x.asked)
               : x.looks!.length
-                ? `With the ${names(x.items)[0]}:`
+                ? `With the ${shortName(x.items[0])}:`
                 : `No outfit with the ${kindOf(x.items[0])} right now.`,
     };
   }
   if (o.load) {
     t.step('Checking the laundry');
-    const x = wash(t, o.load);
+    const x = startWash(t, o.load);
     return {
       text:
-        'which' in x ? `Which load? In the laundry: ${list(x.which)}.` : `${x.w.name}: ${x.how}.`,
+        'which' in x
+          ? `Which load? In the laundry: ${list(x.which)}.`
+          : `${x.wash.name}: ${x.how}.`,
     };
   }
   // "remove the boots" about a trip leaves them at home, and "delete it" means whatever is being talked about
@@ -94,7 +98,7 @@ export function clothesRules(t: Turn, message: string): { text: string } | null 
       'did' in x
         ? (WORDS[o.deed.do] ?? 'Done.')
         : 'asked' in x
-          ? WHICH(x.asked)
+          ? whichOne(x.asked)
           : 'unkept' in x
             ? NOT_KEPT
             : quote(x.missing, 'Not found'),

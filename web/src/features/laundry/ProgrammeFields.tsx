@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../components/ui/select.tsx';
-import { NumberInput } from '../../ui/ItemForm.tsx';
+import { NumberInput } from '../garment/form/NumberInput.tsx';
 import { FIELD_HEIGHT } from './machine-styles.ts';
 import { DRYNESS_NAMES } from './machine-text.ts';
 import { canWash, listSpins, listTemperatures, toggleIn } from './programme-draft.ts';
@@ -201,7 +201,11 @@ export const SpinField = ({ draft, change, machine }: FieldProps & { machine: Ma
 
 export const LoadField = ({ draft, change }: FieldProps) => (
   <Field label="Load, kg" isUnsure={draft.unsure.includes('kg')}>
-    <NumberInput value={draft.kg} set={kg => change({ kg: kg || undefined })} placeholder="4" />
+    <NumberInput
+      value={draft.kg}
+      onChange={kg => change({ kg: kg || undefined })}
+      placeholder="4"
+    />
   </Field>
 );
 
@@ -209,7 +213,7 @@ export const MinutesField = ({ draft, change }: FieldProps) => (
   <Field label="Minutes">
     <NumberInput
       value={draft.minutes}
-      set={minutes => change({ minutes: minutes || undefined })}
+      onChange={minutes => change({ minutes: minutes || undefined })}
       placeholder="60"
     />
   </Field>

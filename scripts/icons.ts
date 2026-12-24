@@ -1,4 +1,4 @@
-// Draws every app icon from one file, web/src/ui/logo.svg (square viewBox, currentColor). Run: node scripts/icons.ts
+// Draws every app icon from one file, web/src/components/logo.svg (square viewBox, currentColor). Run: node scripts/icons.ts
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { House, type LucideIcon, Plus, Sofa } from 'lucide-react';
@@ -8,7 +8,7 @@ import sharp from 'sharp';
 
 const web = join(import.meta.dirname, '..', 'web');
 const out = join(web, 'public');
-const logo = readFileSync(join(web, 'src/ui/logo.svg'), 'utf8')
+const logo = readFileSync(join(web, 'src/components/logo.svg'), 'utf8')
   .trim()
   .replace(/<\?xml.*?\?>|<!--.*?-->/gs, '')
   .trim();

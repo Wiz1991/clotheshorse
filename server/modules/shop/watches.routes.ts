@@ -3,7 +3,8 @@ import { z } from 'zod';
 import type { Watch } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
-import { shopOf, tidyUrl } from '../imports/product.ts';
+import { tidyUrl } from '../imports/product/product-address.ts';
+import { shopOf } from '../imports/product/shops.ts';
 import { hushWatch } from './price-watch.ts';
 
 const MOST_WATCHES = 100;

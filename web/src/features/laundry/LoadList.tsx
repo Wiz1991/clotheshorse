@@ -4,7 +4,7 @@ import { GarmentPicture } from '../../components/GarmentPicture.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { cn } from '../../lib/cn.ts';
-import { Deadline } from '../../ui/PlanBits.tsx';
+import { LoadDeadline } from '../planning/LoadDeadline.tsx';
 import type { LaundryEntry } from './laundry-entries.ts';
 import { describeRun } from './run-text.ts';
 import { describeSetting } from './wash-text.ts';
@@ -56,7 +56,7 @@ function EntryStatus({ entry, state }: { entry: LaundryEntry; state: State }) {
   if (entry.run) {
     return <span className="text-[13px]">{describeRun(entry.run, state)}</span>;
   }
-  return <Deadline w={entry.wash} by={entry.load.due?.by} />;
+  return <LoadDeadline load={entry.wash} by={entry.load.due?.by} />;
 }
 
 const Pictures = ({ items, max, className }: { items: Item[]; max: number; className: string }) => (

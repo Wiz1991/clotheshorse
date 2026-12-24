@@ -4,7 +4,7 @@ import type { Outing } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
-import { useSorting } from '../../ui/BackHome.tsx';
+import { useSorting } from '../today/use-sorting.ts';
 import { WallPanel } from './WallPanel.tsx';
 import { GarmentTile, getTileSpan, WallTiles } from './WallTiles.tsx';
 import { MUTED, SINGLE_BUTTON } from './wall-classes.ts';
@@ -18,10 +18,13 @@ interface ComingHomeProps {
 
 /** Coming home: every piece is one target that changes between Keep and Laundry. Coats and shoes go back on the hanger. */
 export function ComingHome({ outing, isFit, close, onSaved }: ComingHomeProps) {
-  const { items, to, choose, feel, setFeel, save, busy } = useSorting(outing, () => {
-    close();
-    onSaved();
-  });
+  const { items, getDestination, choose, feeling, toggleFeeling, save, isBusy } = useSorting(
+    outing,
+    () => {
+      close();
+      onSaved();
+    },
+  );
   return (
     <WallPanel
       title={outing.end ? OCC[outing.occ].label : 'Back home'}
@@ -29,8 +32,8 @@ export function ComingHome({ outing, isFit, close, onSaved }: ComingHomeProps) {
         <SegmentedControl
           size="big"
           label="Weather"
-          value={feel}
-          onChange={setFeel}
+          value={feeling}
+          onChange={toggleFeeling}
           options={[
             ['cold', 'Too cold'],
             ['warm', 'Too warm'],
@@ -41,7 +44,7 @@ export function ComingHome({ outing, isFit, close, onSaved }: ComingHomeProps) {
     >
       <WallTiles isFit={isFit}>
         {items.map((item, index) => {
-          const isWashed = to(item) === 'basket';
+          const isWashed = getDestination(item) === 'basket';
           const isFixed = after(item) === 'wardrobe';
           return (
             <GarmentTile
@@ -57,7 +60,7 @@ export function ComingHome({ outing, isFit, close, onSaved }: ComingHomeProps) {
           );
         })}
       </WallTiles>
-      <Button disabled={busy} className={`${SINGLE_BUTTON} shrink-0`} onClick={save}>
+      <Button disabled={isBusy} className={`${SINGLE_BUTTON} shrink-0`} onClick={save}>
         <Icon name="ok" />
         Done
       </Button>

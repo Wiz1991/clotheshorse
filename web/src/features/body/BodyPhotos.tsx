@@ -13,7 +13,7 @@ import { cn } from '../../lib/cn.ts';
 import { getMediaUrl } from '../../lib/garment.ts';
 import type { Kind } from '../../lib/pose/index.ts';
 import { useApp } from '../../lib/store.tsx';
-import { useConfirm } from '../../ui/Confirm.tsx';
+import { usePhotoConsent } from '../you/use-photo-consent.tsx';
 import { findLatestPhoto, PHOTO_KINDS, PHOTO_NAMES } from './body-photos.ts';
 import { BodyCamera } from './camera/BodyCamera.tsx';
 import { PhotoBusy } from './PhotoBusy.tsx';
@@ -29,7 +29,7 @@ export function BodyPhotos({
   kinds = PHOTO_KINDS,
   className = 'grid-cols-3 sm:grid-cols-5',
 }: BodyPhotosProps) {
-  const { first: confirmFirst, sheet: confirmSheet } = useConfirm();
+  const { askFirst, sheet: consentSheet } = usePhotoConsent();
   const { sending, doubt, dropDoubt, add } = useAddPhoto();
   const [cameraKind, setCameraKind] = useState<Kind | null>(null);
   return (
@@ -41,12 +41,12 @@ export function BodyPhotos({
             kind={kind}
             isBusy={sending === kind}
             isLocked={!!sending}
-            onAdd={file => confirmFirst(() => add(kind, file), file)}
+            onAdd={file => askFirst(() => add(kind, file), file)}
             onOpenCamera={() => setCameraKind(kind)}
           />
         ))}
       </ul>
-      {confirmSheet}
+      {consentSheet}
       {cameraKind && <BodyCamera kinds={[cameraKind]} close={() => setCameraKind(null)} />}
       {doubt && (
         <DoubtSheet

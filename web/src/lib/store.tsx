@@ -11,7 +11,7 @@ import {
   useState,
 } from 'react';
 import type { Changed, Item, State } from '../../../shared/types.ts';
-import { Down } from '../ui/Down.tsx';
+import { ServerDown } from '../components/ServerDown.tsx';
 import { type ApiFail, api, whose } from './api.ts';
 
 const MINUTE = 60_000;
@@ -235,7 +235,7 @@ export function AppProvider({ children, loading }: AppProviderProps) {
 
   const itemsById = useMemo(() => new Map(state?.items.map(item => [item.id, item])), [state]);
   if (!state) {
-    return <>{problem ? <Down retry={refresh} /> : loading}</>;
+    return <>{problem ? <ServerDown onRetry={refresh} /> : loading}</>;
   }
   const dresser: Dresser = {
     s: state,

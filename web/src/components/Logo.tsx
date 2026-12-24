@@ -1,6 +1,6 @@
-// The mark, in the colour of the text around it. ui/logo.svg is the only source: after changing it run `node scripts/icons.ts` for the app icons.
+// The mark, in the colour of the text around it. logo.svg is the only source: after changing it run `node scripts/icons.ts` for the app icons.
 import { cn } from '../lib/cn.ts';
-import source from '../ui/logo.svg?raw';
+import source from './logo.svg?raw';
 
 const rootAttributes = /<svg([^>]*)>/.exec(source)![1];
 const getRootAttribute = (name: string) =>

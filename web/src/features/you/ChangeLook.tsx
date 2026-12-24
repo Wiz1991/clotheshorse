@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '../../components/ui/select.tsx';
 import { useApp } from '../../lib/store.tsx';
-import { ColourPoints } from '../../ui/ColourPoints.tsx';
+import { ColourPoints } from '../fit-style/ColourPoints.tsx';
 import { BUILDS, EYE_COLOURS, HAIR_COLOURS, SKIN_COLOURS } from '../fit-style/look-colours.ts';
 import { useLook } from '../fit-style/use-look.ts';
 import { ColourSwatches } from './ColourSwatches.tsx';
@@ -24,7 +24,7 @@ export function ChangeLook({ close }: { close: () => void }) {
   const face = state.bodyPhotos.find(photo => photo.kind === 'face');
   const markOwn = (part: 'skin' | 'hair' | 'eyes') => ({ ...look.src, [part]: 'you' as const });
   if (isTapping && face) {
-    return <ColourPoints photo={face.id} close={() => setIsTapping(false)} />;
+    return <ColourPoints photoId={face.id} close={() => setIsTapping(false)} />;
   }
   return (
     <Sheet title="How you look" close={close}>

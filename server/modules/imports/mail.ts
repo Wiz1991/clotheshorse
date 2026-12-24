@@ -7,7 +7,8 @@ import { Fail } from '../../core/store.ts';
 import { notify } from '../notifications/notifications.ts';
 import { dayKey } from '../planning/calendar.ts';
 import { hasGmail } from './gmail.ts';
-import { addLines, inside, lineKey, orderIn, parseMail } from './intake.ts';
+import { orderIn, parseMail, picturesInside } from './intake/mail-message.ts';
+import { addLines, lineKey } from './intake/order-drafts.ts';
 import type { MailLogin } from './mailbox.ts';
 import { type FoundMessage, readNewGmail, readNewImap } from './new-mail.ts';
 import type { Order } from './orders.ts';
@@ -130,7 +131,7 @@ async function addOrder(dresser: Dresser, mail: ParsedMail, order: Order, scan: 
   const stillBack = [...(back?.lines ?? [])];
   const drafts = addLines(dresser, order, {
     from: 'mail',
-    pics: await inside(dresser, mail, order.lines),
+    pics: await picturesInside(dresser, mail, order.lines),
     skip: line => {
       const i = stillBack.indexOf(lineKey(line));
       return i >= 0 && !!stillBack.splice(i, 1);

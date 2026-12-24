@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { slot } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
+import { GarmentPicture } from '../../components/GarmentPicture.tsx';
 import { PickGarmentSheet } from '../../components/PickGarmentSheet.tsx';
 import { SectionHeading } from '../../components/SectionHeading.tsx';
 import { Button } from '../../components/ui/button.tsx';
@@ -8,7 +9,6 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
 import { linkToGarment } from '../../lib/garment.ts';
 import { useApp } from '../../lib/store.tsx';
-import { Tile } from '../../ui/FitCheck.tsx';
 
 /** Tags that say a piece should be bought again. */
 const REPLACE_TAG = /^(replace|replace soon|buy again|buy another|wanted|look for)$/i;
@@ -52,7 +52,9 @@ function ReplacementRow({ item }: { item: Item }) {
     act('PATCH', `/api/items/${item.id}`, { tags: listOtherTags(item) }, 'Removed');
   return (
     <li className="flex min-h-20 items-center gap-3 py-3">
-      <Tile i={item} />
+      <span className="block h-14 w-11 shrink-0 bg-tile">
+        <GarmentPicture item={item} width={160} alt="" className="size-full object-contain p-0.5" />
+      </span>
       <p className="flex-1 text-sm">
         <a href={linkToGarment(item)} className="-my-3 block py-3 no-underline hover:underline">
           {item.name}

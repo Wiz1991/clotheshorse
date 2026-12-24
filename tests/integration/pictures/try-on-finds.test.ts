@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
 import type { Dresser } from '../../../server/core/context.ts';
+import { tidyPictures } from '../../../server/modules/pictures/tidy-pictures.ts';
 import type { Deal, Item, State, TryOn } from '../../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
 import { figure, shirt } from '../../fakes/drawn.ts';
@@ -316,7 +317,7 @@ test('a new picture takes the place of the last one, and a failed one does not',
   const two = await ask();
   expect(tries().map(t => t.id)).toEqual([two]);
   expect(r.store.get('deal', d.id)!.tryon).toBe(two);
-  await (r as any).tidyPictures(Date.now() + 25 * MIN);
+  await tidyPictures(r, Date.now() + 25 * MIN);
   expect(await r.media.exists(one.media!)).toBe(false);
   expect(await r.media.exists(r.store.get('tryon', two)!.media!)).toBe(true);
 });
@@ -324,7 +325,7 @@ test('a discarded find keeps its record and shop picture, its try-on goes once u
   await me();
   const [d] = await find();
   const t = shown(d);
-  const tidy = (r as any).tidyPictures;
+  const tidy = (now?: number) => tidyPictures(r, now);
   const x = await call('PATCH', '/api/deals/' + d.id, { state: 'hidden' });
   await tidy();
   expect(await r.media.exists(t.media!)).toBe(true);

@@ -7,7 +7,7 @@ import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { time } from '../../lib/words.ts';
-import { Deadline } from '../../ui/PlanBits.tsx';
+import { LoadDeadline } from '../planning/LoadDeadline.tsx';
 import { getStartIcon, getStartWord } from '../planning/load-words.ts';
 import { type Due, startLoad } from './loads.ts';
 import { PieceButton, PieceLine } from './PieceLine.tsx';
@@ -81,7 +81,7 @@ export function LoadDetails({ load, due, worn, machineFreeAt, onDone }: LoadDeta
     <div className="grid gap-4">
       {due && (
         <p className="-mt-4 lg:mt-0">
-          <Deadline w={load} by={due.by} why={due.for} />
+          <LoadDeadline load={load} by={due.by} reason={due.for} />
         </p>
       )}
       <StartButton

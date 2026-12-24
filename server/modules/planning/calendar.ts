@@ -72,6 +72,11 @@ export async function syncCalendar(dresser: Dresser, now = Date.now()) {
 
   const count = Object.keys(plans).length;
   const error = fetched.find(one => one.error)?.error;
+  markCalendar(dresser, hasCalendar, count, error);
+  return { plans: count, error };
+}
+/** What Settings says about the calendars. */
+function markCalendar(dresser: Dresser, hasCalendar: boolean, count: number, error?: string) {
   if (!hasCalendar) {
     mark(dresser, 'calendar', 'off');
   } else if (error) {
@@ -80,7 +85,6 @@ export async function syncCalendar(dresser: Dresser, now = Date.now()) {
     const noun = count === 1 ? 'plan' : 'plans';
     mark(dresser, 'calendar', 'on', `${count} ${noun} in the next three weeks`);
   }
-  return { plans: count, error };
 }
 
 function mergeCalendars(fetched: FetchedCalendar[]): SharedEvent[] {
@@ -167,13 +171,14 @@ interface LastSync {
   /** The calendars that did not answer this time. */
   failed: Set<string>;
 }
+interface PlanSync extends LastSync {
+  now: number;
+  today: number;
+  hasCalendar: boolean;
+}
 /** Brings the plans in line with the calendars. Gives what to keep for the next time. */
-function updatePlans(
-  { store }: Dresser,
-  wanted: WantedPlan[],
-  sync: LastSync & { now: number; today: number; hasCalendar: boolean },
-): Kept['plans'] {
-  const { kept, failed, now, today, hasCalendar } = sync;
+function updatePlans({ store }: Dresser, wanted: WantedPlan[], sync: PlanSync): Kept['plans'] {
+  const { kept } = sync;
   const existing = new Map<string, Plan>();
   for (const plan of store.all('plan')) {
     if (plan.source === 'calendar' && plan.uid) {
@@ -186,12 +191,10 @@ function updatePlans(
   for (const { event, given } of wanted) {
     const plan = existing.get(event.uid);
     next[event.uid] = { given, from: event.from };
-    if (!plan) {
-      changed.push({ id: id('p'), source: 'calendar', uid: event.uid, ...given });
-      continue;
-    }
-    const updated = applyCalendar(plan, given, kept.plans[event.uid]?.given);
-    if (JSON.stringify(updated) !== JSON.stringify(plan)) {
+    const updated: Plan = plan
+      ? applyCalendar(plan, given, kept.plans[event.uid]?.given)
+      : { id: id('p'), source: 'calendar', uid: event.uid, ...given };
+    if (!plan || JSON.stringify(updated) !== JSON.stringify(plan)) {
       changed.push(updated);
     }
   }
@@ -200,12 +203,7 @@ function updatePlans(
       continue;
     }
     const last = kept.plans[uid];
-    const isRecent = plan.at > now - HISTORY;
-    // that calendar did not answer, so we do not know
-    const isUnknown = isRecent && last?.from.some(key => failed.has(key));
-    // just past, still useful as history
-    const isHistory = isRecent && plan.at < today && hasCalendar;
-    if (!isUnknown && !isHistory) {
+    if (!staysWithoutEvent(plan, last, sync)) {
       gone.push(plan.id);
     } else if (last) {
       next[uid] = last;
@@ -218,6 +216,21 @@ function updatePlans(
     });
   }
   return next;
+}
+/** Whether a plan stays although no calendar has its event any more. */
+function staysWithoutEvent(
+  plan: Plan,
+  last: Kept['plans'][string] | undefined,
+  { failed, now, today, hasCalendar }: PlanSync,
+): boolean {
+  if (plan.at <= now - HISTORY) {
+    return false;
+  }
+  // that calendar did not answer, so we do not know
+  const isUnknown = !!last?.from.some(key => failed.has(key));
+  // just past, still useful as history
+  const isHistory = plan.at < today && hasCalendar;
+  return isUnknown || isHistory;
 }
 /** Whatever differs from what the calendar said last time was changed by the person and stays; a changed hour moves along with the event. */
 function applyCalendar(plan: Plan, given: Given, last: Given | undefined): Plan {

@@ -2,19 +2,13 @@
 import type { Settings, ShopMatch } from '../../../../shared/types.ts';
 import { defineAgent } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
-import {
-  codeIn,
-  compIn,
-  http,
-  type Product,
-  readProduct,
-  shopNamed,
-  shopOf,
-  shopPicture,
-  tidyColour,
-  tidyName,
-  tidyUrl,
-} from '../product.ts';
+import { tidyColour, tidyName } from '../product/names.ts';
+import { fibresInText } from '../product/page-text.ts';
+import { codeIn, isWebAddress, tidyUrl } from '../product/product-address.ts';
+import type { Product } from '../product/product-types.ts';
+import { readProduct } from '../product/read-product.ts';
+import { shopPicture } from '../product/shop-pictures.ts';
+import { shopNamed, shopOf } from '../product/shops.ts';
 import type { Code } from '../product-code.ts';
 import { findPrompt, findQuestion, labelPrompt, labelQuestion } from './product-finder.prompt.ts';
 import { type FoundMatch, matches } from './product-finder.schema.ts';
@@ -152,7 +146,7 @@ const tidied = (url: string) => {
 };
 const sitesIn = (text: string) => {
   const shop = shopNamed(text);
-  const word = shop?.[1].split('|')[0];
+  const word = shop?.hosts.split('|')[0];
   return word ? [`${word}.com`] : undefined;
 };
 
@@ -184,8 +178,8 @@ function fromSearch({ match, url }: OpenedMatch): Product {
     ...(match.price && { price: match.price }),
     ...(match.currency && { currency: match.currency }),
     sizes: [],
-    comp: compIn(match.composition ?? ''),
-    images: match.image && http(match.image) ? [match.image] : [],
+    comp: fibresInText(match.composition ?? ''),
+    images: match.image && isWebAddress(match.image) ? [match.image] : [],
     ...(code && { code }),
     url,
     shop: shop.name,
@@ -196,7 +190,10 @@ function fromSearch({ match, url }: OpenedMatch): Product {
 async function toShopMatch(dresser: Dresser, opened: OpenedMatch): Promise<ShopMatch> {
   const { match, url } = opened;
   const product = productOf(opened);
-  const pictures = [...product.images, ...(match.image && http(match.image) ? [match.image] : [])];
+  const pictures = [
+    ...product.images,
+    ...(match.image && isWebAddress(match.image) ? [match.image] : []),
+  ];
   const image = await shopPicture(dresser, pictures.slice(0, 3), { max: 800 }).catch(() => null);
   const brand = product.brand ?? match.brand;
   const price = product.price ?? match.price;

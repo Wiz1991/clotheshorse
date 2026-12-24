@@ -6,8 +6,8 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { tryOn } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able, wornNote } from '../../lib/words.ts';
-import { LookPieces } from '../../ui/LookPanel.tsx';
 import { openAssistant } from '../assistant/assistant-store.ts';
+import { LookPieces } from '../wardrobe/LookPieces.tsx';
 import { PackedForTrip } from './PackedForTrip.tsx';
 import { PlanNeeds, UrgentText } from './PlanNeeds.tsx';
 import { PlanTime } from './PlanTime.tsx';
@@ -120,9 +120,9 @@ export function PlannedOutfit({ outfit, planned, onSwap, onLeave }: PlannedOutfi
       {items.length ? (
         <LookPieces
           items={items}
-          note={item => describePiece(item, planState, clash, state)}
-          faded={item => gone.has(item.id)}
-          open={away ? undefined : onSwap}
+          describe={item => describePiece(item, planState, clash, state)}
+          isFaded={item => gone.has(item.id)}
+          onSwap={away ? undefined : onSwap}
         />
       ) : (
         <Button variant="outline" onClick={() => onSwap()}>

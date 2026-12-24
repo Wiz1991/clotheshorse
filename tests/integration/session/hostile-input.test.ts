@@ -10,10 +10,14 @@ import {
 import { ZipArchive } from 'archiver';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { apart } from '../../../server/core/isolate.ts';
-import { publicLookup, safeFetch } from '../../../server/core/safe-fetch.ts';
-import { addLines, linkIn, receiptLines } from '../../../server/modules/imports/intake.ts';
+import { publicLookup } from '../../../server/core/network-address.ts';
+import { safeFetch } from '../../../server/core/safe-fetch.ts';
+import { addLines } from '../../../server/modules/imports/intake/order-drafts.ts';
+import { receiptLines } from '../../../server/modules/imports/intake/receipt-lines.ts';
+import { linkIn } from '../../../server/modules/imports/intake/shared-link.ts';
 import { orderId, readOrder } from '../../../server/modules/imports/orders.ts';
-import { parseProduct, shopOf } from '../../../server/modules/imports/product.ts';
+import { parseProduct } from '../../../server/modules/imports/product/parse-product.ts';
+import { shopOf } from '../../../server/modules/imports/product/shops.ts';
 import { readChart } from '../../../server/modules/imports/size-chart.ts';
 import { readCalendar } from '../../../server/modules/planning/calendar.ts';
 import { type FakeImap, LETTERS, startFakeImap } from '../../fakes/imap.ts';
@@ -132,7 +136,10 @@ describe('a page made to hang the reader', () => {
     withEnv({ DRESSER_READ_LIMIT: undefined });
     const product =
       '<script type="application/ld+json">{"@type":"Product","name":"Oxford shirt","offers":{"price":10,"priceCurrency":"GBP"}}</script>';
-    expect((await readPage(product)).p?.product).toMatchObject({ name: 'Oxford shirt', price: 10 });
+    expect((await readPage(product)).parsed?.product).toMatchObject({
+      name: 'Oxford shirt',
+      price: 10,
+    });
   });
 
   /** Gives, when stopped, the longest time in which nothing else could run. */
