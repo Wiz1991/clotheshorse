@@ -38,6 +38,10 @@ describe('what happened to it', () => {
       o({ do: 'set', home: true }, 'green shirt'),
     ],
     ['the green shirt is ruined', o({ do: 'set', home: true }, 'green shirt')],
+    [
+      'I call the black band tee my concert shirt',
+      o({ do: 'set', call: 'my concert shirt' }, 'black band tee'),
+    ],
     ['the white tee has a hole', o({ do: 'set', home: true }, 'white tee')],
     ['the old hoodie is only for home', o({ do: 'set', home: true }, 'old hoodie')],
     ['I threw away the brown boots', o({ do: 'delete' }, 'brown boots')],

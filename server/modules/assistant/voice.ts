@@ -2,8 +2,6 @@
 import { createGoogle } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { transcribe } from 'ai';
-import type { Described } from '../../../shared/find.ts';
-import type { Item } from '../../../shared/types.ts';
 import { budget, hold, NOT_HERE, noMoney, only, refusal } from '../../ai/language.ts';
 import { BASE, keyOf, termsFor, type Voice, voice } from '../../ai/models.ts';
 import type { Dresser } from '../../core/context.ts';
@@ -36,7 +34,7 @@ export function hints(r: Dresser): string[] {
       n.set(x, (n.get(x) ?? 0) + 1);
     }
   };
-  for (const item of r.store.all('item') as (Item & Described)[]) {
+  for (const item of r.store.all('item')) {
     add(item.brand);
     add(item.name);
     item.calls?.forEach(add);

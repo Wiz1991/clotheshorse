@@ -23,6 +23,12 @@ import { as, me, OWNER } from '../../core/user.ts';
 import { isCopy } from '../../storage/moving.ts';
 import { each, home } from '../../storage/storage.ts';
 import { room, temp } from '../../storage/temp.ts';
+import {
+  LONGEST_MEMORY,
+  listMemories,
+  MOST_MEMORIES,
+  restoreMemories,
+} from '../assistant/memory.ts';
 import { FORGOTTEN } from '../shop/finds/lessons.ts';
 import { STYLE } from '../shop/finds/style-from-pictures.ts';
 
@@ -122,6 +128,7 @@ export async function exportZip(r: Dresser) {
     dryer: store.kv('dryer'),
     findsStyle: store.kv(STYLE),
     forgotten: store.kv(FORGOTTEN),
+    memories: listMemories(r),
     docs: Object.fromEntries(
       KINDS.map(k => [
         k,
@@ -422,6 +429,10 @@ const SCHEMA = z.object({
     })
     .nullish(),
   forgotten: z.record(z.string().max(80), at).nullish(),
+  memories: z
+    .array(z.object({ id: key, text: z.string().max(LONGEST_MEMORY), at }))
+    .max(MOST_MEMORIES)
+    .nullish(),
   docs: z.object({
     item: list(DOCS.item),
     plan: list(DOCS.plan),
@@ -675,8 +686,16 @@ export async function restoreZip(r: Dresser, file: string): Promise<Restored> {
         store.setKv('again', b.again ?? null);
         store.setKv('skips', b.skips ?? null);
         store.setKv('homeAt', b.homeAt ?? null);
-        store.setKv(STYLE, b.findsStyle ?? null);
-        store.setKv(FORGOTTEN, b.forgotten ?? null);
+        // a backup from before they were in it says nothing about them
+        if (b.findsStyle !== undefined) {
+          store.setKv(STYLE, b.findsStyle);
+        }
+        if (b.forgotten !== undefined) {
+          store.setKv(FORGOTTEN, b.forgotten);
+        }
+        if (b.memories) {
+          restoreMemories(r, b.memories);
+        }
         for (const k of ['machine', 'dryer'] as const) {
           const m = b[k];
           store.setKv(

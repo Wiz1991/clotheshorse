@@ -29,6 +29,7 @@ import { Fail, id } from '../../core/store.ts';
 import { linkIn, newDraft } from '../imports/intake.ts';
 import { looksWith, names, type Outcome, type Piece, propose, wash } from './deeds.ts';
 import { describeItem, placeOf, weatherToday, wornNow } from './garment-facts.ts';
+import { comesFrom } from './memory-tools.ts';
 import {
   at,
   type Kit,
@@ -320,8 +321,18 @@ export const clothesKit: Kit = t => {
           'One plain sentence on what it looks like, only when the person describes it',
         ),
         style: nil(style).describe('Only when the person says what style it belongs to'),
+        they_call_it: nil(text(60)).describe(
+          'Their own name for this one garment, in their words: "my Berlin shirt". Only when they say in their last message that they call it so',
+        ),
+        no_longer_called: nil(text(60)),
       }),
       i => {
+        if (i.they_call_it && i.pieces.length > 1) {
+          throw new Fail(400, 'invalid', 'A name of their own belongs to one garment.');
+        }
+        if (i.they_call_it && !comesFrom(t.message, i.they_call_it)) {
+          throw new Fail(400, 'not_said', 'The person did not call it that in their last message.');
+        }
         const deed = {
           do: 'set' as const,
           ...(i.only_at_home != null && { home: i.only_at_home }),
@@ -333,6 +344,8 @@ export const clothesKit: Kit = t => {
           ...(i.remove_tag && { untag: i.remove_tag }),
           ...(i.look && { look: i.look }),
           ...(i.style && { style: OCC[i.style].label }),
+          ...(i.they_call_it && { call: i.they_call_it }),
+          ...(i.no_longer_called && { uncall: i.no_longer_called }),
         };
         if (Object.keys(deed).length < 2) {
           throw new Fail(400, 'invalid', 'Nothing to change was given.');

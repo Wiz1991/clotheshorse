@@ -22,6 +22,9 @@ export type Deed =
       note?: string;
       tag?: string;
       untag?: string;
+      /** what the person calls it, and a name they no longer use */
+      call?: string;
+      uncall?: string;
       look?: string /** the style it belongs to, in their words */;
       style?: string;
     };
@@ -187,6 +190,10 @@ export function order(text: string): Order | null {
     ))
   ) {
     return of({ do: 'set', style: x[2] }, x[1]);
+  }
+  /* what they call it */
+  if ((x = named(m(/^i call (.+?),? ((?:my|the) .+)$/i)))) {
+    return of({ do: 'set', call: x[2] }, x[1]);
   }
   /* laundry */
   if (
