@@ -2,13 +2,13 @@
 import { z } from 'zod';
 import { namesUnkept } from '../../../shared/find.ts';
 import { NOT_KEPT, TYPES } from '../../../shared/logic.ts';
-import type { GarmentFit, GarmentType } from '../../../shared/types.ts';
+import type { GarmentFit, GarmentType, ShopPage } from '../../../shared/types.ts';
 import type { Module } from '../../core/context.ts';
 import { mark } from '../../core/integrations.ts';
 import { webUrl } from '../../core/safe-fetch.ts';
 import { Fail } from '../../core/store.ts';
 import { Each } from '../../core/user.ts';
-import { typeOf } from '../wardrobe/garment-words.ts';
+import { describe, typeOf } from '../wardrobe/garment-words.ts';
 import { gmailAddress, hasGmail, leaveGmail } from './gmail.ts';
 import {
   fail,
@@ -28,7 +28,7 @@ import {
   type Upload,
 } from './intake.ts';
 import { hasMail, hostFor, type MailLogin, mailDue, runScan, testMail } from './mail.ts';
-import { codeOf, type Found, readProduct } from './product.ts';
+import { codeOf, type Found, type Product, readProduct, shopPicture } from './product.ts';
 import { sizeChart } from './size-chart.ts';
 
 const looked = z.object({
@@ -342,6 +342,21 @@ export const imports: Module = r => {
     }
     return f;
   };
+  const about = async (p: Product): Promise<ShopPage> => {
+    const image = await shopPicture(r, p.images, { max: 1000 }).catch(() => null);
+    return {
+      shop: p.shop,
+      price: p.price,
+      currency: p.currency,
+      ...(image && { image }),
+      item: {
+        ...describe(p.name, p.colour),
+        name: p.name,
+        ...(p.brand && { brand: p.brand }),
+        comp: p.comp,
+      },
+    };
+  };
   app.post('/api/fit/sizechart', slow, async req => {
     const { text, url, type, size } = chart.parse(req.body);
     const done = (data: {
@@ -350,6 +365,7 @@ export const imports: Module = r => {
       type?: GarmentType;
       name?: string;
       sizes?: string[];
+      about?: ShopPage;
     }) => ({ ok: true, rev: store.rev(), data });
     if (!text?.trim() && !url) {
       throw new Fail(400, 'empty', 'Paste the size chart, or a link to the product.');
@@ -378,6 +394,7 @@ export const imports: Module = r => {
               type: typeOf(f.product.name) ?? slug(u),
               name: f.product.name,
               sizes: [...new Set(f.product.sizes.map(s => s.size))],
+              about: await about(f.product),
             }
           : { type: slug(u) }),
       }); // first of all: what is it?

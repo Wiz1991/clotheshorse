@@ -4,7 +4,7 @@ import type { Body } from '../../../shared/types.ts';
 import { BODY_PARTS, bodyGuide, type BodyKey } from '../lib/figure.ts';
 import { useApp } from '../lib/store.tsx';
 import { NumberInput } from './ItemForm.tsx';
-import { BOX } from './DealCard.tsx';
+import { BOX } from './ShopBits.tsx';
 import { useUnit } from './FitReport.tsx';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './shadcn/accordion.tsx';
 import { Button } from './shadcn/button.tsx';

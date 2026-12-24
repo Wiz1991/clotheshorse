@@ -1,9 +1,9 @@
 // Every screen, on every size, in light and dark: nothing sticks out, nothing too small to tap, nothing a screen reader trips over, no errors.
 import { mkdirSync } from 'node:fs';
 import { another, button, card, expect, goHome, open, sound, test, W } from './test.ts';
-const SCREENS = ['today', 'wardrobe', 'item-s1', 'item-s4', 'add', 'laundry', 'plan', 'trip-sample-t1', 'shop', 'fit', 'fit-style', 'setup', 'wall'];
+const SCREENS = ['today', 'wardrobe', 'item-s1', 'item-s4', 'add', 'laundry', 'plan', 'trip-sample-t1', 'wardrobe-wanted', 'you', 'you-style', 'you-photos', 'you-settings', 'wall'];
 const shots = 'test-results/screens'; mkdirSync(shots, { recursive: true });
-for (const scheme of ['light', 'dark'] as const) for (const [n, group] of [SCREENS.slice(0, 6), SCREENS.slice(6)].entries()) test(`${scheme} ${n + 1}: ${group.join(', ')}`, async ({ page }, info) => {
+for (const scheme of ['light', 'dark'] as const) for (const [n, group] of [SCREENS.slice(0, 7), SCREENS.slice(7)].entries()) test(`${scheme} ${n + 1}: ${group.join(', ')}`, async ({ page }, info) => {
   test.slow(); await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' }); const bad: string[] = [];
   for (const s of group) { await open(page, s); await page.waitForTimeout(350); await page.screenshot({ path: `${shots}/${info.project.name}-${s}-${scheme}.png`, fullPage: true }); bad.push(...await sound(page, s)); }
   expect(bad).toEqual([]);
@@ -22,5 +22,5 @@ test('the sign-in and first screens', async ({ page, browser, dresser }, info) =
 });
 test.describe('an empty wardrobe', () => {
   test.use({ begin: 'empty' });
-  test('welcome and empty screens', async ({ page }, info) => { test.slow(); const bad: string[] = []; await page.emulateMedia({ reducedMotion: 'reduce' }); for (const s of ['today', 'wardrobe', 'laundry', 'plan', 'shop', 'fit']) { await open(page, s); await page.waitForTimeout(250); await page.screenshot({ path: `${shots}/${info.project.name}-${s}-empty.png`, fullPage: true }); bad.push(...await sound(page, s + ' (empty)')); } expect(bad).toEqual([]); });
+  test('welcome and empty screens', async ({ page }, info) => { test.slow(); const bad: string[] = []; await page.emulateMedia({ reducedMotion: 'reduce' }); for (const s of ['today', 'wardrobe', 'laundry', 'plan', 'wardrobe-wanted', 'you', 'you-photos']) { await open(page, s); await page.waitForTimeout(250); await page.screenshot({ path: `${shots}/${info.project.name}-${s}-empty.png`, fullPage: true }); bad.push(...await sound(page, s + ' (empty)')); } expect(bad).toEqual([]); });
 });
