@@ -3,7 +3,7 @@ import { button, expect, open, sound, test, W } from './test.ts';
 
 test('one button on every page opens the sidebar, and it never listens by itself', async ({ page }) => {
   test.slow(); const wide = (page.viewportSize()?.width ?? 0) >= 1024; await page.emulateMedia({ reducedMotion: 'reduce' }); await open(page, 'today'); await expect(page.locator('main#view').getByRole('textbox'), 'no box on the page').toHaveCount(0);
-  for (const s of ['today', 'wardrobe', 'item-s7', 'laundry', 'plan', 'shop']) {
+  for (const s of ['today', 'wardrobe', 'item-s7', 'laundry', 'plan', 'wardrobe-wanted', 'you']) {
     await open(page, s); await expect(opener(page), s).toHaveAttribute('aria-expanded', 'false'); await expect(talk(page)).toHaveCount(0); await opener(page).click(); await expect(talk(page)).toBeVisible(); await expect(talk(page).getByRole('textbox', { name: W.plan.message })).toBeFocused(); await expect(button(talk(page), 'Stop listening')).toHaveCount(0);
     // beside the page a second press closes it, over the page "Back" does
     if (wide) { await expect(opener(page)).toHaveAttribute('aria-expanded', 'true'); await opener(page).click(); await expect(talk(page)).toHaveCount(0); } else await leave(page); await expect(opener(page)).toHaveAttribute('aria-expanded', 'false');

@@ -9,7 +9,7 @@ import { Fail, id } from '../../core/store.ts';
 import { shopOf, tidyUrl } from '../imports/product.ts';
 import { notify, unnotify } from '../notifications/notifications.ts';
 import { tryFind } from '../pictures/try-on.ts';
-import { checkWatch, nextRun, recheckDeals, runDeals } from './deals.ts';
+import { checkWatch, recheckDeals, runDeals } from './deals.ts';
 
 export const deals: Module = r => {
   const { app, store, jobs } = r;
@@ -20,6 +20,9 @@ export const deals: Module = r => {
   jobs.on(
     'deals.run',
     async (p: { manual?: boolean; only?: string }) => {
+      if (!p.manual) {
+        return; /* queued by a version that searched by itself */
+      }
       try {
         await runDeals(r, p);
       } catch (e) {
@@ -37,7 +40,7 @@ export const deals: Module = r => {
             kind: 'deal',
             title: 'The search did not finish',
             body: why,
-            link: '#shop',
+            link: '#wardrobe-wanted',
           }).catch(() => {});
         }
       },
@@ -57,31 +60,10 @@ export const deals: Module = r => {
     },
     { tries: 1, lane: 'net' },
   );
-  const plan = () => {
-    const every = store.settings().dealsEvery;
-    const was = store.kv<{ every: string; at: number }>('deals:next');
-    if (every === 'never') {
-      if (was) {
-        store.setKv('deals:next', null);
-      }
-      return;
-    }
-    if (was?.every !== every) {
-      store.setKv('deals:next', { every, at: nextRun(every, store.kv<number>('deals:last')) });
-    }
-  };
   jobs.every(
     HOUR,
     () => {
-      const now = Date.now();
-      plan();
-      const every = store.settings().dealsEvery;
-      const next = store.kv<{ at: number }>('deals:next');
-      if (every !== 'never' && next && next.at <= now && hasSearch()) {
-        store.setKv('deals:last', now);
-        store.setKv('deals:next', { every, at: nextRun(every, now) });
-        jobs.add('deals.run', {}, { key: 'deals.run' });
-      }
+      const now = Date.now(); // a search costs money, so nothing here starts one
       if (now - (store.kv<number>('deals:checked') ?? 0) > 22 * HOUR && store.all('deal').length) {
         store.setKv('deals:checked', now);
         jobs.add('deals.check', {}, { key: 'deals.check' });
@@ -98,11 +80,6 @@ export const deals: Module = r => {
     },
     15_000,
   );
-  app.server.on('dresser:settings', (b: Record<string, unknown>) => {
-    if ('dealsEvery' in b) {
-      plan();
-    }
-  });
 
   app.post(
     '/api/deals/run',
@@ -116,7 +93,6 @@ export const deals: Module = r => {
       if (jobs.open('deals.run').length) {
         throw new Fail(409, 'busy', 'Dresser is already looking.');
       }
-      store.setKv('deals:last', Date.now());
       jobs.add('deals.run', { manual: true, ...(only && { only }) }, { key: 'deals.run' });
       return ok();
     },
@@ -139,7 +115,7 @@ export const deals: Module = r => {
   app.post<{ Params: { id: string } }>(
     '/api/deals/:id/tryon',
     { config: { rateLimit: { max: 30, timeWindow: '10 minutes' } } },
-    async req => ({ data: plainTry((await tryFind(r, req.params.id)).t) }),
+    async req => ({ data: plainTry(await tryFind(r, req.params.id)) }),
   );
 
   const size = z.string().trim().max(40);

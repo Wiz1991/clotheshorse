@@ -1,8 +1,8 @@
-// #setup. Only what belongs to the person or this device: connections, alerts, tablets, backup. Sizes are in Fit, the washing machine in Laundry, and everything about the server in its .env.
-// Every choice is saved as it is made. #setup-weather and friends open one sheet straight away.
+// The last part of You. Only what belongs to the person or this device: connections, alerts, tablets, backup. The washing machine is in Laundry, and everything about the server in its .env.
+// Every choice is saved as it is made. #you-weather and friends open one sheet straight away.
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { renderSVG } from 'uqr';
-import type { Integration, Settings } from '../../../shared/types.ts';
+import type { Integration, Settings as Prefs } from '../../../shared/types.ts';
 import { api, whose } from '../lib/api.ts';
 import { disablePush, enablePush, pushState, type PushState } from '../lib/push.ts';
 import { useInstallButton } from '../lib/install.tsx';
@@ -11,10 +11,10 @@ import { leaving } from '../lib/who.ts';
 import { useApp } from '../lib/store.tsx';
 import { useList } from '../lib/list.ts';
 import { able, cap, date, n, time } from '../lib/words.ts';
-import { currencies, currencyOf } from '../lib/world.ts';
+import { countries, currencies, currencyOf } from '../lib/world.ts';
 import { CalendarMark, Connect, GmailMark } from '../ui/Google.tsx';
 import { Field, Icon, Seg, Sheet, Spinner } from '../ui/kit.tsx';
-import { Head, Page } from '../ui/Pieces.tsx';
+import { Head } from '../ui/Pieces.tsx';
 import { PlaceSearch, type Place } from '../ui/PlaceSearch.tsx';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/shadcn/accordion.tsx';
 import { Button } from '../ui/shadcn/button.tsx';
@@ -67,16 +67,17 @@ function Nav({ names, ids }: { names: string[]; ids: string }) {
   return <nav aria-label="Settings" className="sticky top-24 hidden self-start pt-1 lg:block"><ul className="grid">{names.map((t, i) => <li key={t}><button type="button" aria-current={i === at ? 'true' : undefined} onClick={() => to(i)} className="flex min-h-11 w-full pointer-fine:min-h-9 items-center py-1.5 text-left text-sm text-muted-foreground hover:text-foreground aria-[current]:font-medium aria-[current]:text-foreground">{t}</button></li>)}</ul></nav>;
 }
 const NAMES = ['General', 'Connections', 'Alerts', 'Tablet', 'Data', 'Account'];
-export function SettingsScreen({ id }: { id: string }) {
+export function Settings({ id }: { id: string }) {
   const { s, act, say } = useApp(), t = s.settings, asked = id === 'place' ? 'weather' : id, [open, setOpen] = useState<Open>(SHEETS.find(k => k === asked) ?? null), ids = useId();
   const secrets = useGet<Secrets>('/api/secrets', s.rev), google = secrets?.google, sys = useGet<System>('/api/system', s.rev), close = () => setOpen(null), mail = stateOf(s.integrations, 'mail'), cal = stateOf(s.integrations, 'calendar');
-  const save = (p: { [K in keyof Settings]?: Settings[K] | null }, text = 'Saved') => act('PATCH', '/api/settings', p, text), samples = s.items.filter(i => i.sample).length, url = sys?.url ?? null, short = (i?: Integration) => i?.state === 'error' ? <span className="text-destructive">{i.detail?.split(/(?<=\.) /)[0].replace(/\.$/, '') ?? 'Not working'}</span> : undefined;
+  const save = (p: { [K in keyof Prefs]?: Prefs[K] | null }, text = 'Saved') => act('PATCH', '/api/settings', p, text), samples = s.items.filter(i => i.sample).length, url = sys?.url ?? null, short = (i?: Integration) => i?.state === 'error' ? <span className="text-destructive">{i.detail?.split(/(?<=\.) /)[0].replace(/\.$/, '') ?? 'Not working'}</span> : undefined;
   const none = google && !google.ready ? 'Not set up on this server' : null;
   const out = async () => { const stay = leaving(); try { await disablePush().catch(() => {}); await api('POST', '/api/logout'); location.hash = '#today'; dispatchEvent(new Event('dresser:signed-out')); /* App reloads and clears this browser */ } catch (e) { stay(); await forget(); say((e as Error).message, { bad: true }); } };
   const body: ReactNode[] = [
     <Rows>
       <Row title="Name"><Saved label="Name" value={t.name ?? ''} save={v => save({ name: v || null })} autoComplete="given-name" maxLength={60} /></Row>
       <Theme />
+      <Row title="Country"><Choose label="Country" value={t.country} set={v => save({ country: v, currency: currencyOf(v) ?? t.currency })} options={countries(t.country)} /></Row>
       <Row title="Currency"><Choose label="Currency" value={t.currency} set={v => save({ currency: v })} options={currencies(t.currency)} /></Row>
       {able(s, 'pictures') && <Row title="Flat lays" note="Redraws your photos of new clothes"><Flip label="Flat lays" on={t.flatAuto} set={v => save({ flatAuto: v })} /></Row>}
     </Rows>,
@@ -109,8 +110,7 @@ export function SettingsScreen({ id }: { id: string }) {
       <InstallApp />
     </Rows>,
   ];
-  return <Page>
-    <div className="mb-2 flex min-h-11 items-center lg:mb-4"><h1 className="text-2xl font-medium">Settings</h1></div>
+  return <>
     <div className="lg:grid lg:grid-cols-[180px_minmax(0,640px)] lg:gap-16"><Nav names={NAMES} ids={ids} />
       <div className="grid gap-10">{NAMES.map((name, i) => <section key={name} id={ids + i} tabIndex={-1} aria-label={name} className="scroll-mt-16 outline-none lg:scroll-mt-20"><Head title={name} />{body[i]}</section>)}</div></div>
     {open === 'weather' && <Weather i={stateOf(s.integrations, 'weather')} close={close} />}
@@ -118,7 +118,7 @@ export function SettingsScreen({ id }: { id: string }) {
     {open === 'here' && <Here close={close} />}
     {open === 'tablet' && <NewTablet url={url} close={close} />}
     {open === 'restore' && <Restore close={close} now={{ clothes: s.items.length, pictures: sys?.pictures.n ?? 0 }} />}
-  </Page>;
+  </>;
 }
 
 type Box = { i?: Integration; close: () => void };

@@ -18,7 +18,7 @@ Sources: Uniqlo, Everlane and Arket product pages; Apple HIG (Writing, Buttons);
 11. Errors say what to do: "Add a sharper photo".
 12. Detail that some people want (why this outfit, where a fact came from) goes in a closed accordion or an info popover, never in the way.
 
-Words: Wear, Keep (worn, but fine to wear again), Laundry (goes in the basket), Back on the hanger (coats, shoes), Start wash, Emptied (the machine), Clean, Home (the clothes for at home), Wear this, Different outfit, Back home, Take off, Put away, Change (one piece of what is on or shown), Swap (the same in a plan), Shuffle (the outfit of a plan), Plan something, Add, Edit, Change (a plan, by talking), Delete, Save, Cancel, Done, Undo.
+Words: Wear, Keep (worn, but fine to wear again, and all coats and shoes), Laundry (goes in the basket), Start wash, Emptied (the machine), Clean, Home (the clothes for at home), Wear this, Different outfit, Back home, Take off, Put away, Change (one piece of what is on or shown), Swap (the same in a plan), Shuffle (the outfit of a plan), Try on, Wanted, Price alert, Replace, Bought it, Plan something, Add, Edit, Change (a plan, by talking), Delete, Save, Cancel, Done, Undo.
 
 ## Layout
 1. One primary (black) button per view, normal size. Everything else is outline, ghost or an icon. Never full width on a laptop.
@@ -35,7 +35,7 @@ Words: Wear, Keep (worn, but fine to wear again), Laundry (goes in the basket), 
 - Answers are one to three short sentences of plain text; everything that can be seen is on the card under them, and a card stands only once, under the last answer about it. While it works it says with what ("Checking the weather in Lisbon"). No name, no face, no greeting.
 - What was done is a row with the pictures, one or two words ("At home", "Deleted") and Undo. When it is not certain which garment is meant: "Which one?" ("This one?" for a single picture) and pictures to tap.
 - `ui/chat/Elements.tsx` has the parts, `ui/chat/Cards.tsx` the cards.
-- `<AssistantButton>` in the bar at the top is the way in, on every page. It opens one sidebar: beside the page on a laptop, which makes room for it from 1280 px on, and over the whole screen on a phone. No page has a box or a conversation of its own.
+- `<AssistantButton>` in the bar at the top is the way in, on every page; on a phone it is `<AssistantTab>`, in the middle of the bar at the bottom. It opens one sidebar: beside the page on a laptop, which makes room for it from 1280 px on, and over the whole screen on a phone. No page has a box or a conversation of its own.
 - `openAssistant({ about })` opens the same sidebar for a trip, an event or a garment. That is what "Change" and "Plan something" do.
 
 ## Build it like this
