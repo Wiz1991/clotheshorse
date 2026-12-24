@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS } from '../../../server/core/store.ts';
+import { DEFAULT_SETTINGS } from '../../../server/core/store.ts';
 import { sizeFor, whatToLookFor } from '../../../server/modules/shop/finds/what-to-look-for.ts';
 import { similar } from '../../../shared/logic.ts';
 import { sample } from '../../../shared/sample.ts';
 import { anItem, NOW } from '../../fixtures/wardrobe.ts';
 
-const settings = DEFAULTS;
+const settings = DEFAULT_SETTINGS;
 const wardrobe = () => sample(NOW).items;
 
 describe('the size to ask for', () => {
