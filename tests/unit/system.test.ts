@@ -331,6 +331,7 @@ test('one limit for everybody stops paid calls, in words without money', async (
 });
 test('a backup holds everything but the secrets, and comes back whole on another server', async () => {
   const m = await furnish();
+  r.store.change(() => r.store.setKv('skips', { 's6,s16': [1, 2] }));
   const before = await state();
   const x = await call('GET', '/api/export');
   expect(x.status).toBe(200);
@@ -360,6 +361,9 @@ test('a backup holds everything but the secrets, and comes back whole on another
   const plain = (z: State) => Object.fromEntries(z.items.map(i => [i.id, i]));
   expect(plain(s)).toEqual(plain(before));
   expect(s.log).toEqual(before.log);
+  expect(s.outfits.length).toBeGreaterThan(0);
+  expect(s.outfits).toEqual(before.outfits);
+  expect(s.skips).toEqual({ 's6,s16': [1, 2] });
   expect(s.settings).toMatchObject({
     name: 'Sam',
     ntfy: 'https://ntfy.sh/kept-here',
@@ -376,7 +380,7 @@ test('a backup holds everything but the secrets, and comes back whole on another
     [],
   );
 });
-test('the one wash day of an earlier backup is taken over, and both machines come back', async () => {
+test('a backup of version 0.1.1 comes back: one wash day, no outfits yet, and both machines', async () => {
   await furnish();
   const machine = {
     brand: 'Norda',
@@ -407,6 +411,8 @@ test('the one wash day of an earlier backup is taken over, and both machines com
   const [picName, pic] = [...files].find(f => f[0].startsWith('pictures/'))!;
   delete d.settings.washDays;
   d.settings.washDay = 6;
+  delete d.docs.outfit;
+  delete d.skips;
   d.dryer = machine;
   const all = d.docs.item.length;
   d.docs.item.push({ ...d.docs.item[0], id: 'sock1', type: 'socks', photos: {} });
@@ -423,6 +429,7 @@ test('the one wash day of an earlier backup is taken over, and both machines com
   const s = await state();
   expect(s.settings.washDays).toEqual([6]);
   expect(s.items, 'socks are not kept').toHaveLength(all);
+  expect(s.outfits).toEqual([]);
   expect(s.dryer).toMatchObject({ model: 'T 1' });
   expect(s.settings.dries!.some(p => p.name === 'Cupboard Dry' && p.kg === 7)).toBe(true);
   expect(s.machine!.sample).toBe(true);

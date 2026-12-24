@@ -12,6 +12,7 @@ import { Icon, InPlace } from '../ui/kit.tsx';
 import { NoWeather, WeatherNow } from '../ui/WeatherBits.tsx';
 import { Page, Thumbs, stateText } from '../ui/Pieces.tsx';
 import { HomePick, HomeSheet, SwapSheet } from '../ui/OutfitPanel.tsx';
+import { SaveOutfit } from '../ui/LookPanel.tsx';
 import { DOTS, Deadline, LoadLines, startIcon, startWord } from '../ui/PlanBits.tsx';
 import { Fit, More, Say, StyleTabs, Tile, onNow, picked, show, tabsOf } from '../ui/Stage.tsx';
 import { LoadSheet } from '../ui/WashBits.tsx';
@@ -40,8 +41,8 @@ export function Home({ id }: { id: string }) {
       : <Say text="What do you wear at home?"><Button size="sm" onClick={() => setOpen({ k: 'home' })}><Icon k="wardrobe" />Choose</Button></Say>
     : o ? <div role="region" aria-label={outfitName(o)}><Fit>{pieces(o).map((i, k, l) => <Tile key={i.id} i={i} n={l.length} k={k} faded={g.needs.includes(i)} note={g.needs.includes(i) ? statusText(i, s.settings) : wornNote(i, s)} on={swapping(i)} open={toSwap(i)} />)}</Fit><Tips l={[forYou(o, g.ctx), styling(o, g.ctx)[0]]} /></div> : <None g={g} />;
   const buttons = on && (worn || home) ? <><Button className="flex-1" onClick={() => setOpen({ k: 'back', id: on.id })}><Icon k="house" />Back home</Button>{worn && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className={DOTS} aria-label="More" title="More"><Icon k="more" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => { close(); act('POST', '/api/wear/cancel', undefined, 'Cancelled'); }}>Not wearing this</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}</>
-    : o ? <><Button variant="outline" className="flex-1" onClick={() => { close(); const none = another(g); if (none) say(none); }}><Icon k="refresh" />Different outfit</Button><Button className="flex-1" onClick={wear}><Icon k="ok" />Wear this</Button></> : null;
-  const shown = worn ? out : o ? pieces(o) : [], trying = able(s, 'tryon') && shown.length > 0 && <Button asChild variant="outline" className="justify-self-start"><a href={tryOn(shown)}><Icon k="person" size={18} />Try on</a></Button>;
+    : o ? <><Button variant="outline" className="flex-1" onClick={() => { close(); act('POST', '/api/skip', { ids: pieces(o).map(i => i.id) }); const none = another(g); if (none) say(none); }}><Icon k="refresh" />Different outfit</Button><Button className="flex-1" onClick={wear}><Icon k="ok" />Wear this</Button></> : null;
+  const shown = worn ? out : o ? pieces(o) : [], trying = shown.length > 0 && <div className="flex gap-2 *:flex-1">{able(s, 'tryon') && <Button asChild variant="outline"><a href={tryOn(shown)}><Icon k="person" size={18} />Try on</a></Button>}<SaveOutfit key={shown.map(i => i.id).join()} items={shown} /></div>;
   const panel = sheet ? <BackHome key={sheet.id} o={sheet} close={close} done={() => done(g.c)} />
     : open?.k === 'swap' && (worn || o) ? <SwapSheet key={open.slot} k={open.slot} o={worn ? fit : o!} ctx={worn ? { ...g.ctx, occ: on!.occ, at: undefined } : g.ctx} items={g.items} kept={worn ? undefined : g.kept} close={close} set={worn ? change : x => swap(g, open.slot, x)} />
     : open?.k === 'pick' && home ? <HomePick key={open.i?.id} now={open.i} close={close} /> : null;
