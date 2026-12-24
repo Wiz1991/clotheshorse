@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Body, Settings } from '../../../shared/types.ts';
 import { BODY_PARTS, type BodyKey } from '../lib/figure.ts';
-import { MAIN, POSES } from '../lib/pose.ts';
+import { MAIN } from '../lib/pose.ts';
 import { Logo } from '../ui/Logo.tsx';
 import { useApp } from '../lib/store.tsx';
 import { go } from '../lib/route.ts';
@@ -12,17 +12,19 @@ import { RANGE } from '../ui/BodyForm.tsx';
 import { BOX, TALL } from '../ui/ShopBits.tsx';
 import { UnitSwitch, useUnit } from '../ui/FitReport.tsx';
 import { NumberInput } from '../ui/ItemForm.tsx';
-import { Field, Icon, Seg, mediaUrl, type IconName } from '../ui/kit.tsx';
+import { Field, Icon, Seg, type IconName } from '../ui/kit.tsx';
 import { PlaceSearch, type Place } from '../ui/PlaceSearch.tsx';
 import { able } from '../lib/words.ts';
 import { LookReading } from '../ui/YourLook.tsx';
-import { PosePicture } from '../ui/PoseOutline.tsx';
+import { BodyPhotos } from '../ui/BodyPhotos.tsx';
 import { StyleStep } from '../ui/StyleStep.tsx';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/shadcn/accordion.tsx';
 import { Button } from '../ui/shadcn/button.tsx';
 import { Input } from '../ui/shadcn/input.tsx';
-const WAYS: ['mail' | 'photo' | 'sample', IconName, string, string][] = [['mail', 'mail', 'Order emails', 'Finds clothes bought online'], ['photo', 'camera', 'Photos', 'One per item'], ['sample', 'wardrobe', 'Sample wardrobe', 'A made-up wardrobe, removable']];
+const WAYS: ['mail' | 'photo' | 'sample', IconName, string, string][] = [['photo', 'plus', 'Your own clothes', 'Photos, barcode, shop link or receipt'], ['mail', 'mail', 'Order emails', 'Finds clothes bought online'], ['sample', 'wardrobe', 'Sample wardrobe', 'A made-up wardrobe, removable']];
 const STEPS = 5;
+/** What a step is good for, under its title. */
+const WHY: Record<number, string> = { 1: 'For trying clothes on. They stay on your server until you use them.', 2: 'To tell what will fit you.', 3: 'For outfits and what to buy.', 4: 'For the weather.' };
 /** What was typed and not saved yet. The step and this stay in the tab, so a look at something else or a reload loses nothing. */
 interface Typed { dept?: Settings['dept']; born?: number | null; body: Partial<Record<BodyKey, number | null>>; sizes: Record<string, string> }
 interface Kept { who: string; step: number; fit?: Typed }
@@ -39,7 +41,7 @@ export function Welcome(_: { id: string }) {
   const start = async (to: 'mail' | 'photo' | 'sample' | 'none') => { setBusy(to); const r = to === 'sample' ? await act('POST', '/api/sample', undefined, 'Sample added') : await act('PATCH', '/api/settings', { onboarded: true }); setBusy(''); if (r) { keep(null); go(to === 'mail' ? 'add-email' : to === 'photo' ? 'add' : 'today'); } };
   const have = MAIN.filter(k => s.bodyPhotos.some(p => p.kind === k)).length, done = step === 1 ? have > 0 : step === 4 && !!s.settings.place;
   const body: Record<number, [string, ReactNode]> = {
-    1: ['Photos', <><ul className="mb-3 grid grid-cols-3 gap-2">{MAIN.map(k => { const p = s.bodyPhotos.find(p => p.kind === k); return <li key={k} className="text-sm"><span className="relative mb-1.5 block aspect-[2/3] overflow-hidden bg-tile">{p ? <img src={mediaUrl(p.id, 480)} alt="" className="absolute inset-0 size-full object-cover" /> : <PosePicture k={k} />}</span>{POSES[k].name}</li>; })}</ul>
+    1: ['Photos of you', <><BodyPhotos kinds={MAIN} className="grid-cols-3" />
       <div className="flex flex-wrap gap-2"><Button type="button" variant={have ? 'outline' : 'default'} onClick={() => setCam('camera')}>{have ? 'Retake' : 'Take photos'}</Button><Button type="button" variant="outline" onClick={() => setCam('files')}>Choose photos</Button></div>{have > 0 && <div className="mt-3"><LookReading /></div>}</>],
     2: ['Fit', <Fit typed={at.fit} type={fit => set({ fit })} next={() => set({ step: 3, fit: undefined })} />],
     3: ['Style', <StyleStep />],
@@ -47,12 +49,12 @@ export function Welcome(_: { id: string }) {
     5: ['Add clothes', <ul className="divide-y border-y">{WAYS.map(([k, icon, title, note]) => <li key={k}><button type="button" disabled={!!busy} onClick={() => start(k)} className="flex w-full items-center gap-4 py-3 text-left underline-offset-4 disabled:opacity-50 [&:hover_.t]:underline"><Icon k={icon} /><span className="flex-1"><span className="t block text-sm">{title}</span><span className="block text-[13px] text-muted-foreground">{note}</span></span><Icon k="next" size={18} stroke="var(--muted-foreground)" /></button></li>)}</ul>],
   };
   return <div className="relative mx-auto w-full max-w-md px-4 pt-5 pb-16 lg:pt-[12vh]">
-    <p className="mb-10"><Logo size={36} title="Dresser" /></p>
+    <div className="mb-8 flex min-h-11 items-center justify-between gap-4"><Logo size={32} title="Dresser" /><span className={'text-sm text-muted-foreground' + (s.settings.onboarded ? ' mr-9' : '')}>{step} of {STEPS}</span></div>
     {s.settings.onboarded && <Button asChild variant="ghost" size="icon" title="Close" className="absolute top-3 right-2 lg:top-[calc(12vh-.5rem)]"><a href="#you-settings" aria-label="Close"><Icon k="close" /></a></Button>}
-    <div className="mb-5 flex items-baseline justify-between gap-4"><h1 ref={head} tabIndex={-1} className="text-2xl font-medium outline-none">{body[step][0]}</h1><span className="text-[13px] text-muted-foreground">{step} of {STEPS}</span></div>
+    <div className="mb-5 grid gap-1"><h1 ref={head} tabIndex={-1} className="text-2xl font-medium outline-none">{body[step][0]}</h1>{WHY[step] && <p className="text-[15px] text-muted-foreground">{WHY[step]}</p>}</div>
     <div className="grid gap-3">{body[step][1]}</div>
     <div className="mt-8 flex items-center justify-between">{step > 1 ? <Button type="button" variant="ghost" className="-ml-4 px-4" disabled={!!busy} onClick={() => set({ step: step - 1 })}>Back</Button> : <span />}
-      <div className="flex gap-2">{!done && <Button type="button" variant="ghost" className={'px-4' + (step === 2 || step === 3 ? '' : ' -mr-4')} disabled={!!busy} onClick={next}>Skip</Button>}{done && <Button type="button" onClick={next}>Next</Button>}{step === 2 && <Button form="fit-step">Next</Button>}{step === 3 && <Button type="button" onClick={next}>Next</Button>}</div></div>
+      <div className="flex gap-2">{!done && <Button type="button" variant="ghost" className={'px-4' + (step === 2 || step === 3 ? '' : ' -mr-4')} disabled={!!busy} onClick={next}>Skip</Button>}{done && <Button type="button" onClick={next}><Icon k="next" size={18} />Next</Button>}{step === 2 && <Button form="fit-step"><Icon k="next" size={18} />Next</Button>}{step === 3 && <Button type="button" onClick={next}><Icon k="next" size={18} />Next</Button>}</div></div>
     {cam && <BodyCamera files={cam === 'files'} close={() => setCam(null)} done={() => { setCam(null); if (!able(s, 'read')) set({ step: 2 }); /* otherwise the photos can be read first */ }} />}
   </div>;
 }

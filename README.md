@@ -85,11 +85,11 @@ Install it on the home screen. Or give an old tablet a job: it shows what to wea
 
 | Wardrobe | A garment and what goes with it |
 |---|---|
-| <img alt="The wardrobe as a grid with filters" src="docs/images/wardrobe-light.webp"> | <img alt="A jumper with outfits for each style" src="docs/images/outfits-light.webp"> |
+| <img alt="The wardrobe as a grid with filters" src="docs/images/wardrobe-light.webp"> | <img alt="A jumper with its care, its fit and outfits for each style" src="docs/images/outfits-light.webp"> |
 
 | Plans | The tablet |
 |---|---|
-| <img alt="Plans with an outfit for each" src="docs/images/plan-light.webp"> | <img alt="The tablet view with an outfit" src="docs/images/tablet-light.webp"> |
+| <img alt="A week with an outfit for each plan" src="docs/images/plan-light.webp"> | <img alt="The tablet view with an outfit" src="docs/images/tablet-light.webp"> |
 
 </details>
 
