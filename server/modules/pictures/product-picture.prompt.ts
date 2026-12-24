@@ -2,7 +2,8 @@
 // Colour is not described: a named colour pulls the picture towards that name. It is measured and put right afterwards (cloth-colour.ts).
 import { kindOf, slot } from '../../../shared/logic.ts';
 import type { Item } from '../../../shared/types.ts';
-import { ground, plainText } from './try-on.ts';
+import { ground } from './ground.ts';
+import { plainText } from './plain-text.ts';
 
 const PATTERN: Record<Item['pattern'], string> = {
   plain: '',

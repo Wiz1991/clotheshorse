@@ -7,10 +7,10 @@ import { Retry } from '../../core/jobs.ts';
 import { isAway } from '../../storage/storage.ts';
 import { matchColour } from './cloth-colour.ts';
 import type { Known } from './fidelity.ts';
-import { tile } from './lift.ts';
+import { onGround } from './ground.ts';
+import { tile } from './lift/tile.ts';
 import { productPicturePrompt, type References } from './product-picture.prompt.ts';
 import { judgeSameGarment } from './same-garment.ts';
-import { onGround } from './try-on.ts';
 
 type Candidate = FlatLay['candidates'][number];
 

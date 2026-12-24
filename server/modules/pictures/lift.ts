@@ -1,291 +1,262 @@
 // Taking a garment off the person who wears it in a shop's picture: a new picture of only that garment, drawn from all the views the shop has, then compared with them.
 // It is only made when the shop has no picture of the garment alone (gallery.ts), it is always marked as made by AI, and the shop's pictures stay.
 import sharp from 'sharp';
-import { z } from 'zod';
-import { kindOf, slot } from '../../../shared/logic.ts';
+import type { z } from 'zod';
+import { kindOf } from '../../../shared/logic.ts';
 import type { FlatLay, Item } from '../../../shared/types.ts';
 import { ask, hasAI } from '../../ai/language.ts';
 import { type Book, choose, make } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
-import { de2000, lab, rgb } from './fidelity/colour.ts';
-import { plainCut } from './fidelity/plain-ground.ts';
+import { de2000, type Lab } from './fidelity/colour.ts';
 import type { Check, Verdict } from './fidelity.ts';
-import { ground, plainText } from './try-on.ts';
+import { ground } from './ground.ts';
+import { clothOf, shiftColour } from './lift/cloth-shift.ts';
+import {
+  Judgement,
+  judgePrompt,
+  type LiftedItem,
+  liftPrompt,
+  PartsAnswer,
+  partsPrompt,
+} from './lift/lift.prompt.ts';
+import { tile } from './lift/tile.ts';
+import { plainText } from './plain-text.ts';
 
-type Lab = [number, number, number];
-export const LIFTED = 0.4; // below this it is another garment
+type Judged = z.infer<typeof Judgement>;
 
-/** Background away, on the same canvas as every other tile. The proper cut-out first, the simple one when that is not sure. */
-export async function tile(buf: Buffer): Promise<Buffer> {
-  try {
-    const { cutout } = await import('../capture/cutout.ts');
-    const c = await cutout(buf);
-    if (c.confident) {
-      return await sharp(c.image)
-        .resize(1000, 1200, { fit: 'contain', background: '#0000' })
-        .png()
-        .toBuffer();
-    }
-  } catch {
-    /* not available: the ground is plain, so the simple way works */
-  }
-  return plainCut(buf);
+/** Below this it is another garment. */
+const SAME_GARMENT = 0.4;
+/** From here on it is good enough: a second one costs as much again. */
+const GOOD = 0.6;
+const MOST_TRIES = 2;
+const MOST_PICTURES = 4;
+
+interface LiftOptions {
+  book: Book;
+  key: string;
+  /** its cloth as measured on the shop's picture */
+  tint?: Lab | null;
+  tell?: (step: string) => void;
 }
-const PATTERN: Record<Item['pattern'], string> = {
-  plain: '',
-  stripe: 'striped ',
-  check: 'checked ',
-  print: 'printed ',
-  colourblock: 'colour-block ',
-};
-export function liftPrompt(
-  i: Partial<Item> & Pick<Item, 'type'>,
-  o: { views: number; parts?: string[]; wrong?: string[] },
-): string {
-  const s = slot(i);
-  const name =
-    `${plainText(i.colour ?? '', 30).toLowerCase()} ${PATTERN[i.pattern ?? 'plain'] ?? ''}${kindOf(i as Item)}`.trim();
-  const called = i.name && plainText(i.name, 60);
-  const lay =
-    s === 'shoes'
-      ? 'the pair side by side, seen from slightly above'
-      : i.type === 'bag'
-        ? 'standing upright, seen straight from the front'
-        : `laid flat, front side up, seen straight from above, upright and straight${['top', 'mid', 'outer', 'full'].includes(s) ? ', closed as it is made to be closed, sleeves relaxed at the sides' : ''}`;
-  return `Picture 1 is from a shop. Somebody wears one garment in it, ${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}${called ? `, sold as "${called}"` : ''}.${o.views ? ` The other ${o.views === 1 ? 'picture shows' : `${o.views} pictures show`} the same garment: from another side, on somebody else or from close by. Use them to understand how it is made.` : ''}
-Make a plain catalogue picture of only this garment, taken off: ${lay}, creases smoothed by hand, the whole piece in the frame with an even margin, on an empty even ground of colour ${ground(i.hex ?? '#808080')}, soft even daylight, almost no shadow.
-Leave out the person entirely: no skin, hair, hands, head or body shape inside it. Leave out every other piece of clothing, also what is worn under or over it, and bags, belts and jewellery that are not part of it. No hanger, dummy, props, text, size note, border or watermark.
-Where an arm, hair or other clothes cover a part of it, continue the garment as the other pictures show it. Where no picture shows it, continue it plainly and add no details.
-It must be the same garment, not a similar one: exact cut, length, width, collar, hood, closure, seams, quilting, pockets, cuffs and hem.${i.pattern && i.pattern !== 'plain' ? ` Keep the ${({ stripe: 'stripes', check: 'checks', print: 'print', colourblock: 'colour blocks' } as Record<string, string>)[i.pattern]} exactly: same colours, same size, same places.` : ''} Keep the colour and the weave of the cloth. Words and logos stay letter for letter, in the same place and size.${o.parts?.length ? ` It has: ${o.parts.map(p => plainText(p, 80)).join('; ')}.` : ''}${o.wrong?.length ? `\nAn earlier try got this wrong, so take special care of it: ${o.wrong.map(w => plainText(w, 120)).join('; ')}.` : ''}`;
+interface Subject {
+  item: LiftedItem;
+  name: string;
+  /** the shop's pictures */
+  pictures: Buffer[];
+  parts: string[];
+  /** there is a model that can look at pictures */
+  canJudge: boolean;
 }
-/** The cloth of a finished picture, measured the same way as on the shop's: small patches, the middle one of many. */
-async function clothOf(made: Buffer): Promise<{ at: Lab } | null> {
-  const { data, info } = await sharp(made)
-    .ensureAlpha()
-    .toColourspace('srgb')
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const { width: W, height: H } = info;
-  const d = Math.round(W * 0.015);
-  const v: Lab[] = [];
-  for (let y = d; y < H - d; y += d * 3) {
-    next: for (let x = d; x < W - d; x += d * 3) {
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      let n = 0;
-      for (let j = -d; j <= d; j += 2) {
-        for (let k = -d; k <= d; k += 2) {
-          const i = ((y + j) * W + x + k) * 4;
-          if (data[i + 3] < 200) {
-            continue next;
-          }
-          r += data[i];
-          g += data[i + 1];
-          b += data[i + 2];
-          n++;
-        }
-      }
-      v.push(lab(Math.round(r / n), Math.round(g / n), Math.round(b / n)));
-    }
-  }
-  if (v.length < 6) {
-    return null;
-  }
-  const mid = (k: number) => {
-    const s = v.map(x => x[k]).sort((a, b) => a - b);
-    return s[s.length >> 1];
-  };
-  return { at: [mid(0), mid(1), mid(2)] };
+/** A failed check caps the score at `most`. */
+interface Finding {
+  check: Check;
+  most: number;
 }
-/** Moves the whole picture by an even step in colour, the usual warm or cool cast. */
-async function moved(made: Buffer, off: Lab): Promise<Buffer> {
-  const { data, info } = await sharp(made)
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3]) {
-      const l = lab(data[i], data[i + 1], data[i + 2]);
-      const o = rgb([Math.max(0, Math.min(100, l[0] + off[0])), l[1] + off[1], l[2] + off[2]]);
-      data[i] = o[0];
-      data[i + 1] = o[1];
-      data[i + 2] = o[2];
-    }
-  }
-  return sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } })
-    .png()
-    .toBuffer();
+interface Try {
+  image: Buffer;
+  verdict: Verdict;
+  /** what the next try should do better, when it could be judged */
+  wrong?: string[];
 }
-const Parts = z.object({ parts: z.array(z.string().max(80)).max(16) });
-const Judged = z.object({
-  person: z.boolean(),
-  others: z.boolean(),
-  parts: z
-    .array(
-      z.object({
-        part: z.string().max(60),
-        same: z.boolean(),
-        note: z.string().max(140).nullable(),
-      }),
-    )
-    .max(20),
-  overall: z.enum(['same', 'close', 'different']),
-});
-/** One picture of the garment alone, or null when no try came close enough. `tint`: its cloth as measured on the shop's picture. */
+
+/** One picture of the garment alone, or null when no try came close enough. */
 export async function lift(
   r: Dresser,
-  i: Partial<Item> & Pick<Item, 'type'>,
+  item: LiftedItem,
   shots: Buffer[],
-  o: { book: Book; key: string; tint?: Lab | null; tell?: (step: string) => void },
+  { book, key, tint, tell }: LiftOptions,
 ): Promise<FlatLay['candidates'][number] | null> {
   const model = choose('flat');
   if (!model || !shots.length) {
     return null;
   }
-  const plain = (b: Buffer, max: number) =>
-    sharp(b)
-      .rotate()
-      .resize({ width: max, height: max, fit: 'inside', withoutEnlargement: true })
-      .flatten({ background: '#fff' })
-      .jpeg({ quality: 93 })
-      .toBuffer();
-  const pics = await Promise.all(shots.slice(0, 4).map((b, k) => plain(b, k ? 1024 : 1536)));
-  const smart = hasAI();
-  const name = plainText(i.name ?? kindOf(i as Item), 60);
-  let parts: string[] = [];
+  const pictures = await Promise.all(
+    shots.slice(0, MOST_PICTURES).map((shot, i) => asJpeg(shot, i ? 1024 : 1536)),
+  );
+  const name = plainText(item.name ?? kindOf(item as Item), 60);
+  const canJudge = hasAI();
+  const parts = canJudge ? await listParts(r, name, pictures) : [];
+  const subject: Subject = { item, name, pictures, parts, canJudge };
+  let best: Try | null = null;
   let wrong: string[] = [];
-  if (smart) {
-    try {
-      parts = (
-        await ask(r, {
-          what: 'judge',
-          images: pics,
-          schema: Parts,
-          text: `These pictures from a shop show one garment, "${name}", worn by somebody or from close by. List every part a picture of the front of the garment alone must have, one short phrase each, with counts and places: collar, hood or neckline, closure, buttons, pockets, cuffs, hem, quilting, seams that show, pattern, logo, print, visible words. Only what belongs to this garment, nothing of the person or of other clothes.`,
-        })
-      ).parts
-        .map(p => p.replace(/[^\p{L}\p{N} .,'"()°%/-]/gu, '').trim())
-        .filter(Boolean);
-    } catch {
-      /* the pictures alone have to do */
-    }
-  }
-  let best: { cut: Buffer; v: Verdict } | null = null;
-  for (let n = 0; n < 2; n++) {
-    o.tell?.(n ? 'Extracting the clothing again' : 'Extracting the clothing');
-    const [raw] = await make(
+  for (let round = 0; round < MOST_TRIES; round++) {
+    tell?.(round ? 'Extracting the clothing again' : 'Extracting the clothing');
+    const [drawn] = await make(
       r,
       model,
       {
         what: 'flatlay',
-        prompt: liftPrompt(i, { views: pics.length - 1, parts, wrong }),
-        images: pics,
+        prompt: liftPrompt(item, { views: pictures.length - 1, parts, wrong }),
+        images: pictures,
         n: 1,
         ratio: 5 / 6,
       },
-      o.book,
-      `${o.key}:${n}:`,
+      book,
+      `${key}:${round}:`,
     );
-    if (!raw) {
+    if (!drawn) {
       break;
     }
-    let cut = await tile(await r.media.read(raw));
-    const v: Verdict = { score: 1, checks: [] };
-    const add = (c: Check, most: number) => {
-      v.checks.push(c);
-      if (!c.ok) {
-        v.score = Math.min(v.score, most);
-      }
-    };
-    const now = o.tint && (await clothOf(cut));
-    if (o.tint && now) {
-      const d = de2000(o.tint, now.at);
-      if (d > 2 && d <= 12) {
-        cut = await moved(cut, [0, 1, 2].map(k => o.tint![k] - now.at[k]) as Lab);
-      }
-      add(
-        {
-          name: 'Colour',
-          ok: d <= 12,
-          ...(d > 12
-            ? { note: 'The colour is not the one in the shop.' }
-            : d > 2 && { note: 'Brought to the colour in the shop.' }),
-        },
-        0.3,
-      );
+    const made = await checkTry(r, subject, await tile(await r.media.read(drawn)), tint);
+    // when nobody could judge this one, what was wrong before still stands
+    wrong = made.wrong ?? wrong;
+    const { score, checks } = made.verdict;
+    const failed = checks.filter(check => !check.ok).map(check => check.name);
+    r.log.info({ model: model.id, score, failed }, 'extracted garment checked');
+    if (!best || score > best.verdict.score) {
+      best = made;
     }
-    if (smart) {
-      try {
-        const j = await ask(r, {
-          what: 'judge',
-          images: [
-            ...pics,
-            await sharp(cut)
-              .flatten({ background: ground(i.hex ?? '#808080') })
-              .jpeg({ quality: 92 })
-              .toBuffer(),
-          ],
-          schema: Judged,
-          text: `The first ${pics.length === 1 ? 'picture is' : `${pics.length} pictures are`} from a shop and show one garment, "${name}", worn by somebody or from close by. The last picture is computer-made and should show that very same garment alone, laid flat. person: any part of a person can be seen in the last picture. others: another piece of clothing can be seen in it. Then compare the garment part by part${parts.length ? `, also each of these: ${parts.join('; ')}` : ''}. Creases, light, and how open or closed it is may differ, and so may parts that no shop picture shows. For each part say whether it is the same; if not, say in at most 12 plain words what differs. overall: "same" if nobody would notice a difference, "close" for one small difference, "different" otherwise.`,
-        });
-        const diff = j.parts.filter(p => !p.same);
-        add(
-          {
-            name: 'Only the garment',
-            ok: !j.person && !j.others,
-            ...(j.person
-              ? { note: 'Part of the person is still there.' }
-              : j.others && { note: 'Other clothes are still there.' }),
-          },
-          0.2,
-        );
-        add(
-          {
-            name: 'Second look',
-            ok: !diff.length && j.overall === 'same',
-            note: diff.length
-              ? diff
-                  .slice(0, 3)
-                  .map(p =>
-                    (p.note
-                      ? `${p.part}: ${p.note}`
-                      : `The ${p.part.toLowerCase()} differs`
-                    ).replace(/[.\s]*$/, '.'),
-                  )
-                  .join(' ')
-              : j.overall === 'same'
-                ? 'Every part matches.'
-                : 'Something small is different.',
-          },
-          j.overall === 'different' ? (diff.length > 2 ? 0.3 : 0.5) : 0.65,
-        );
-        wrong = [
-          ...(j.person ? ['a part of the person was still visible'] : []),
-          ...(j.others ? ['other clothes were still visible'] : []),
-          ...diff.map(p => `${p.part}: ${p.note ?? 'was different'}`),
-        ].slice(0, 6);
-      } catch {
-        /* the measured checks still count */
-      }
-    }
-    r.log.info(
-      { model: model.id, score: v.score, failed: v.checks.filter(c => !c.ok).map(c => c.name) },
-      'extracted garment checked',
-    );
-    if (!best || v.score > best.v.score) {
-      best = { cut, v };
-    }
-    if (v.score >= 0.6) {
-      break; // good enough: a second one costs as much again
+    if (score >= GOOD) {
+      break;
     }
   }
-  return best && best.v.score >= LIFTED
-    ? {
-        media: (await r.media.save(best.cut, 'flat')).id,
-        model: model.id,
-        score: best.v.score,
-        checks: best.v.checks,
-      }
-    : null;
+  if (!best || best.verdict.score < SAME_GARMENT) {
+    return null;
+  }
+  const { id } = await r.media.save(best.image, 'flat');
+  return { media: id, model: model.id, score: best.verdict.score, checks: best.verdict.checks };
+}
+
+const asJpeg = (picture: Buffer, longest: number) =>
+  sharp(picture)
+    .rotate()
+    .resize({ width: longest, height: longest, fit: 'inside', withoutEnlargement: true })
+    .flatten({ background: '#fff' })
+    .jpeg({ quality: 93 })
+    .toBuffer();
+
+async function listParts(r: Dresser, name: string, pictures: Buffer[]): Promise<string[]> {
+  try {
+    const { parts } = await ask(r, {
+      what: 'judge',
+      images: pictures,
+      schema: PartsAnswer,
+      text: partsPrompt(name),
+    });
+    return parts.map(part => part.replace(/[^\p{L}\p{N} .,'"()°%/-]/gu, '').trim()).filter(Boolean);
+  } catch {
+    return []; // the pictures alone have to do
+  }
+}
+
+async function checkTry(
+  r: Dresser,
+  subject: Subject,
+  drawn: Buffer,
+  tint: Lab | null | undefined,
+): Promise<Try> {
+  const { image, finding } = await matchTint(drawn, tint);
+  const judged = subject.canJudge ? await judge(r, subject, image) : null;
+  const findings = [...(finding ? [finding] : []), ...(judged ? judgedFindings(judged) : [])];
+  let score = 1;
+  for (const { check, most } of findings) {
+    if (!check.ok) {
+      score = Math.min(score, most);
+    }
+  }
+  const verdict = { score, checks: findings.map(({ check }) => check) };
+  return { image, verdict, wrong: judged ? mistakesIn(judged) : undefined };
+}
+
+/** Up to this far from the shop's colour it is a cast, which can be taken out. */
+const MOST_CAST = 12;
+const LEAST_CAST = 2;
+
+async function matchTint(
+  image: Buffer,
+  tint: Lab | null | undefined,
+): Promise<{ image: Buffer; finding?: Finding }> {
+  const cloth = tint && (await clothOf(image));
+  if (!tint || !cloth) {
+    return { image };
+  }
+  const distance = de2000(tint, cloth);
+  if (distance > MOST_CAST) {
+    const note = 'The colour is not the one in the shop.';
+    return { image, finding: { check: { name: 'Colour', ok: false, note }, most: 0.3 } };
+  }
+  if (distance <= LEAST_CAST) {
+    return { image, finding: { check: { name: 'Colour', ok: true }, most: 0.3 } };
+  }
+  const step: Lab = [tint[0] - cloth[0], tint[1] - cloth[1], tint[2] - cloth[2]];
+  const note = 'Brought to the colour in the shop.';
+  return {
+    image: await shiftColour(image, step),
+    finding: { check: { name: 'Colour', ok: true, note }, most: 0.3 },
+  };
+}
+
+/** Null when it cannot be asked: the measured checks still count. */
+async function judge(
+  r: Dresser,
+  { item, name, pictures, parts }: Subject,
+  image: Buffer,
+): Promise<Judged | null> {
+  try {
+    const onPlainGround = await sharp(image)
+      .flatten({ background: ground(item.hex ?? '#808080') })
+      .jpeg({ quality: 92 })
+      .toBuffer();
+    return await ask(r, {
+      what: 'judge',
+      images: [...pictures, onPlainGround],
+      schema: Judgement,
+      text: judgePrompt(name, pictures.length, parts),
+    });
+  } catch {
+    return null;
+  }
+}
+
+function judgedFindings(judged: Judged): Finding[] {
+  const { overall } = judged;
+  const differing = judged.parts.filter(part => !part.same);
+  return [
+    { check: onlyTheGarment(judged), most: 0.2 },
+    {
+      check: {
+        name: 'Second look',
+        ok: !differing.length && overall === 'same',
+        note: secondLookNote(judged, differing),
+      },
+      most: mostFor(overall, differing.length),
+    },
+  ];
+}
+
+function mostFor(overall: Judged['overall'], differing: number) {
+  if (overall !== 'different') {
+    return 0.65;
+  }
+  return differing > 2 ? 0.3 : 0.5;
+}
+
+function onlyTheGarment({ person, others }: Judged): Check {
+  const name = 'Only the garment';
+  if (person) {
+    return { name, ok: false, note: 'Part of the person is still there.' };
+  }
+  return others ? { name, ok: false, note: 'Other clothes are still there.' } : { name, ok: true };
+}
+
+function secondLookNote({ overall }: Judged, differing: Judged['parts']) {
+  if (differing.length) {
+    return differing
+      .slice(0, 3)
+      .map(({ part, note }) => (note ? `${part}: ${note}` : `The ${part.toLowerCase()} differs`))
+      .map(sentence => sentence.replace(/[.\s]*$/, '.'))
+      .join(' ');
+  }
+  return overall === 'same' ? 'Every part matches.' : 'Something small is different.';
+}
+
+/** For the next try. */
+function mistakesIn({ person, others, parts }: Judged): string[] {
+  return [
+    ...(person ? ['a part of the person was still visible'] : []),
+    ...(others ? ['other clothes were still visible'] : []),
+    ...parts
+      .filter(part => !part.same)
+      .map(({ part, note }) => `${part}: ${note ?? 'was different'}`),
+  ].slice(0, 6);
 }
