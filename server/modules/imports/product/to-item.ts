@@ -50,16 +50,18 @@ export function toItem(
     item.size = product.sizes[0].size;
     src.size = 'shop';
   }
+  return { item: { ...item, src }, unsure: [...new Set([...unsure, ...missingIn(item, product)])] };
+}
+
+/** What only the person can tell now. */
+function missingIn(item: Partial<Item>, product: Product) {
   const missing = {
     type: !item.type,
     colour: !item.colour,
     brand: product.how !== 'page' && !product.brand,
     size: !item.size,
   };
-  for (const [key, isMissing] of Object.entries(missing)) {
-    if (isMissing) {
-      unsure.add(key);
-    }
-  }
-  return { item: { ...item, src }, unsure: [...unsure] };
+  return Object.entries(missing)
+    .filter(([, isMissing]) => isMissing)
+    .map(([fact]) => fact);
 }

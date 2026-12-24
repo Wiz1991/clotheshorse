@@ -135,7 +135,10 @@ describe('a page made to hang the reader', () => {
     withEnv({ DRESSER_READ_LIMIT: undefined });
     const product =
       '<script type="application/ld+json">{"@type":"Product","name":"Oxford shirt","offers":{"price":10,"priceCurrency":"GBP"}}</script>';
-    expect((await readPage(product)).parsed?.product).toMatchObject({ name: 'Oxford shirt', price: 10 });
+    expect((await readPage(product)).parsed?.product).toMatchObject({
+      name: 'Oxford shirt',
+      price: 10,
+    });
   });
 
   /** Gives, when stopped, the longest time in which nothing else could run. */
