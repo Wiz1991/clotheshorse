@@ -188,6 +188,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 ### The stylist
 
 - `shared/stylist.ts` holds every rule. `settings.look` is what is known about the person (colouring, build, birth year, colours compared, likes and nevers); measurements come from `settings.body`. `judge(item, person)` gives a value, the reasons in words, and `no` when a piece must not be suggested. `gaps`, `outfits` and the search for clothes all go through it.
+- `shared/colour-harmony.ts` says how much two pieces fight in colour, and `score` in `shared/logic.ts` uses it for every pair. `shared/goes-with.ts` makes the outfits on the page of a piece: at most two that were really worn, from the log, then new ones that repeat as little as possible. No model is asked.
 - `look.rules` starts empty. Only what the person says themselves is absolute; everything else is weighed.
 - Evidence: eye colour and lightness contrast have some support, seasonal colour types have none and are not used, rules about proportions are convention and weigh little.
 - `State.advice` is a round of advice by a model (owner only). Its ideas pass through `judge` like any other. A tablet gets `look.derived` (tall, average or short, and so on) and never the measurements, birth year or notes.
