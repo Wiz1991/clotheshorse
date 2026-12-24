@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { Item, Occasion, Plan, Slot, State, Trip } from '../../../shared/types.ts';
 import { DAY, HOUR, OCC, OCCASIONS, SLOTS, after, answer, availability, ctxOf, isWorn, loadOf, look, outfits, pieces, resting, slot, upcoming, upper, washTasks, wday, weatherAt, where, type Answer, type Ctx, type LoadKey, type Outfit, type Planned, type Scored, washOn } from '../../../shared/logic.ts';
 import { drying, washes, type Wash } from '../../../shared/washing.ts';
+import { api } from '../lib/api.ts';
 
 export { look, wday };
 
@@ -98,6 +99,9 @@ export function another(g: Suggestion & { c: Session }): string | null {
 export function swap(g: Suggestion & { c: Session }, k: Slot, id: string | null) {
   choose({ lock: { ...g.c.lock, [k]: id }, pin: { o: { ...(g.o ? idsOf(g.o) : {}), [k]: id }, temp: g.ctx.temp, rain: g.ctx.rain } });
 }
+
+/** Remembers that an outfit was passed over. Without a connection that is lost, and the next one shows all the same. */
+export const passOver = (o: Outfit) => { void api('POST', '/api/skip', { ids: pieces(o).map(i => i.id) }).catch(() => {}); };
 
 /* ---------- when nothing works ---------- */
 export interface Nothing { title: string; start?: Item[]; link?: [href: string, label: string] }

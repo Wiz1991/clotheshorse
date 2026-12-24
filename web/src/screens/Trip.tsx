@@ -1,16 +1,18 @@
-// One trip: what to wash first, the packing list to tick off, and an outfit for each day.
+// One trip: an outfit for each day, and beside them the packing list to tick off with what has to be washed first.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Item, Slot, Trip } from '../../../shared/types.ts';
 import { DAY, SLOTS, SLOT_NAMES, after, availFor, ctxOf, pieces, skyOn, slot, tripWashes, type TripDay } from '../../../shared/logic.ts';
-import { go } from '../lib/route.ts';
+import { go, tryOn } from '../lib/route.ts';
+import { useWide } from '../lib/wide.ts';
 import { useApp } from '../lib/store.tsx';
-import { date, daysTo, n } from '../lib/words.ts';
-import { Empty, Icon, Sheet } from '../ui/kit.tsx';
-import { Head, Page } from '../ui/Pieces.tsx';
-import { PickBox, PickSheet, PiecePicker } from '../ui/PiecePicker.tsx';
-import { DOTS, FOOT, LoadRow, ROW, Strip, TICK, availWords, basicId, called, copyText, dueSoon, skyText, span, suitcase, useLive, useNow, type Suitcase } from '../ui/PlanBits.tsx';
-import { startLoad } from '../ui/suggest.ts';
+import { able, date, daysTo, soon, wornNote } from '../lib/words.ts';
+import { Empty, Icon, Pic, Sheet } from '../ui/kit.tsx';
+import { TopBar } from '../ui/Bar.tsx';
+import { COLUMNS, SIDE } from '../ui/Panel.tsx';
+import { Page } from '../ui/Pieces.tsx';
+import { PickSheet, PiecePicker } from '../ui/PiecePicker.tsx';
+import { FOOT, ROW, Strip, TICK, availWords, basicId, called, copyText, dueSoon, skyText, span, suitcase, useLive, useNow, type Suitcase } from '../ui/PlanBits.tsx';
 import { openAssistant } from '../ui/chat/index.tsx';
 import { DaySky, dayName, tripSky } from '../ui/TripBits.tsx';
 import { Button } from '../ui/shadcn/button.tsx';
@@ -24,13 +26,11 @@ export function TripScreen({ id }: { id: string }) {
 /** Worn on the way instead of packed: it takes a third of a cabin bag by itself. */
 const bulky = (i: Item) => ['coat', 'jacket', 'boot', 'hoodie'].includes(i.type) || ['knit', 'cardigan'].includes(i.type) && ['cable', 'waffle', 'fleece'].includes(i.texture);
 
-const GRID = 'grid grid-cols-3 gap-x-2 gap-y-6 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7';
-
 function TripView({ t: saved }: { t: Trip }) {
   // Ticks show at once and are sent one after the other, so quick fingers on a slow phone never undo each other.
   const [draft, setDraft] = useState<string[] | null>(null), sent = useRef({ last: Promise.resolve() as Promise<unknown>, open: 0, packed: saved.packed }), t = useMemo(() => draft ? { ...saved, packed: draft } : saved, [saved, draft]);
   if (!sent.current.open) sent.current.packed = saved.packed;
-  const { act, say } = useApp(), now = useNow(30000), s = useLive(now), c = useMemo(() => suitcase(s, t), [s, t]), can = useMemo(() => availFor(s, t.from, t.id), [s, t]), { k } = c;
+  const { act, say } = useApp(), wide = useWide(), now = useNow(30000), s = useLive(now), c = useMemo(() => suitcase(s, t), [s, t]), can = useMemo(() => availFor(s, t.from, t.id), [s, t]), { k } = c;
   const [swap, setSwap] = useState<{ d: number; first?: Slot } | null>(null), [leave, setLeave] = useState(false), [more, setMore] = useState(false);
   const state = t.state ?? 'planned', planned = state === 'planned', away = state === 'away', done = state === 'done', here = away ? Math.max(0, Math.min(t.days - 1, -daysTo(t.from))) : -1, url = '/api/trips/' + encodeURIComponent(t.id);
   const patch = (b: Record<string, unknown>, text?: string) => act('PATCH', url, b, text);
@@ -47,24 +47,39 @@ function TripView({ t: saved }: { t: Trip }) {
   const wx = t.temp === undefined ? null : { temp: t.temp, rain: !!t.rain }, sky = tripSky(t), washing = tripWashes(t).map(d => date(t.from + d * DAY).split(' ')[0]).join(', '), day1 = new Set(k.days[0]?.outfit?.ids);
   const copy = async () => (await copyText(plainList(t, c, wx ? skyText(wx) : ''))) ? say('Copied') : say('Copying blocked, use Print', { bad: true });
   const remove = async () => { if (await act('DELETE', url, undefined, 'Deleted')) go('plan'); };
-  const days = <section><Head title={away ? 'Outfits' : 'Days'} note={washing && `Washing on ${washing}`} /><ul className="divide-y border-y">{k.days.map(d => <Day key={d.d} t={t} d={d} today={d.d === here} edit={!done} stale={k.stale.filter(x => x.d === d.d).map(x => x.item)} swap={first => setSwap({ d: d.d, first })} />)}</ul></section>;
+  const day = k.days.map(d => <Day key={d.d} t={t} d={d} today={d.d === here} edit={!done} stale={k.stale.filter(x => x.d === d.d).map(x => x.item)} swap={first => setSwap({ d: d.d, first })} />);
+  const menu = <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="shrink-0" aria-label="More" title="More"><Icon k="more" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
+    {planned && !!t.swaps && !t.packed.length && <DropdownMenuItem className={ROW} onSelect={() => patch({ swaps: null }, 'Shuffled')}>Reset outfits</DropdownMenuItem>}
+    <DropdownMenuItem className={ROW} onSelect={copy}>Copy list</DropdownMenuItem><DropdownMenuItem className={ROW} onSelect={() => setTimeout(() => print(), 50)}>Print</DropdownMenuItem>
+    <DropdownMenuItem className={ROW} variant="destructive" onSelect={remove}>Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
+  const change = () => openAssistant({ about: t.id });
+  const next = planned ? <Button className="shrink-0" onClick={leaving}><Icon k="luggage" size={18} />Done packing</Button> : away && <Button className="shrink-0" onClick={back}><Icon k="house" size={18} />Finish trip</Button>;
+  const noteFor = (i: Item) => {
+    const a = can(i), words = planned && !c.ticked.has(i.id) ? availWords(a, i) : '';
+    if (words) return { text: words, isUrgent: a.k === 'no' || (a.k === 'wash' && dueSoon(a.by!, now)) };
+    return { text: bulky(i) && day1.has(i.id) ? 'Wear to travel' : c.extra.has(i.id) ? 'Added' : wornNote(i, s) };
+  };
 
-  return <Page>
-    <a href="#plan" className="-ml-1 mb-1 inline-flex h-11 items-center gap-1 text-[13px] text-muted-foreground no-underline hover:text-foreground pointer-fine:h-9"><Icon k="back" size={16} />Plan</a>
-    <div className="mb-10 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4"><h1 className="text-2xl font-medium max-sm:col-span-2">{t.place}</h1><p className="col-span-2 row-start-2 text-sm text-muted-foreground">{[span(t.from, t.days), sky, t.how?.bag === 'hand' && 'Hand luggage'].filter(Boolean).join(' · ')}</p>
-      <div className="col-start-2 row-start-1 flex items-center gap-2 max-sm:col-span-2 max-sm:col-start-1 max-sm:row-start-3 max-sm:mt-3">{!done && <Button variant="outline" size="sm" onClick={() => openAssistant({ about: t.id })}><Icon k="edit" />Change</Button>}{planned && <Button size="sm" onClick={leaving}><Icon k="luggage" />Done packing</Button>}{away && <Button size="sm" onClick={back}><Icon k="house" />Finish trip</Button>}
-        <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className={DOTS} aria-label="More" title="More"><Icon k="more" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{planned && !!t.swaps && !t.packed.length && <DropdownMenuItem className={ROW} onSelect={() => patch({ swaps: null }, 'Shuffled')}>Reset outfits</DropdownMenuItem>}<DropdownMenuItem className={ROW} onSelect={copy}>Copy list</DropdownMenuItem><DropdownMenuItem className={ROW} onSelect={() => setTimeout(() => print(), 50)}>Print</DropdownMenuItem><DropdownMenuItem className={ROW} variant="destructive" onSelect={remove}>Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div></div>
-    <div className="grid gap-12">
-      {(c.loads.length > 0 || c.late.length > 0) && <section><Head title="Laundry" /><ul className="divide-y border-y">{c.loads.map(l => { const now = l.w.items.filter(i => i.status === 'basket'); return <LoadRow key={l.w.id} w={l.w} by={l.by} start={now.length ? () => startLoad(act, { ...l.w, items: now }) : undefined} />; })}
-        {c.late.map(i => <li key={i.id} className="flex items-center gap-4 py-4"><Strip items={[i]} big /><p className="flex-1 text-sm">{i.name}<span className="block text-[13px] text-destructive">Not ready</span></p><Button variant="outline" size="sm" aria-label={`Swap ${i.name}`} onClick={() => { const d = k.days.find(x => x.outfit?.ids.includes(i.id)); if (d) setSwap({ d: d.d, first: slot(i) }); }}>Swap</Button></li>)}</ul></section>}
-      {away && days}
-      <section><Head title={planned ? 'Packing list' : 'Packed'} note={planned ? `${c.done} of ${c.total}` : took.length}>{planned && <>{c.done < c.total && c.items.length > 0 && <Button variant="outline" size="sm" onClick={() => tick(everything, true, 'Packed')}><Icon k="all" />Pack all</Button>}<Button variant="outline" size="sm" onClick={() => setMore(true)}><Icon k="plus" size={16} />Add</Button></>}</Head>
-        {!planned ? <div className={GRID}>{took.map(i => <PickBox key={i.id} i={i} />)}</div>
-          : c.items.length ? <div className={GRID}>{c.items.map(i => { const on = c.ticked.has(i.id), a = can(i), w = on ? '' : availWords(a, i); return <PickBox key={i.id} i={i} on={on} fade tap={() => tick([i.id], !on)} red={!!w && (a.k === 'no' || a.k === 'wash' && dueSoon(a.by!, now))} line={w || (bulky(i) && day1.has(i.id) ? 'Wear to travel' : c.extra.has(i.id) ? 'Added' : n(k.worn[i.id] ?? 0, 'day'))} />; })}</div>
-            : <Empty title="Nothing to pack">{!s.items.length && <Button asChild><a href="#add"><Icon k="plus" />Add clothes</a></Button>}</Empty>}
-        {planned && <div className="mt-10"><h3 className="mb-1 text-sm font-medium">Basics</h3><ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">{c.basics.map(b => <li key={b.what}><label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-normal"><Checkbox className={TICK} checked={c.ticked.has(basicId(b.what))} onCheckedChange={v => tick([basicId(b.what)], !!v)} />{b.name}</label></li>)}</ul></div>}</section>
-      {!away && days}
+  return <Page><div className={wide ? COLUMNS : ''}>
+    {wide ? <div className="flex min-h-11 items-center gap-2"><Button asChild variant="ghost" size="icon" className="-ml-3"><a href="#plan" aria-label="Plan" title="Plan"><Icon k="back" /></a></Button><h1 className="mr-auto truncate text-lg font-medium">{t.place}</h1>{!done && <Button variant="outline" onClick={change}><Icon k="edit" size={18} />Change</Button>}{next}{menu}</div>
+      : <TopBar alone><Button asChild variant="ghost" size="icon" className="-ml-3 shrink-0"><a href="#plan" aria-label="Plan" title="Plan"><Icon k="back" /></a></Button><h1 className="mr-auto truncate text-base font-medium">{t.place}</h1>{!done && <Button variant="ghost" size="icon" className="shrink-0" aria-label="Change" title="Change" onClick={change}><Icon k="edit" /></Button>}{menu}</TopBar>}
+    <div className="min-w-0">
+      <p className="mb-3 text-sm text-muted-foreground">{[span(t.from, t.days), sky, t.how?.bag === 'hand' && 'Hand luggage', washing && `Washing on ${washing}`].filter(Boolean).join('. ')}</p>
+      <h2 className="sr-only">Days</h2><ul className="divide-y border-t">{day}</ul>
     </div>
+    <section aria-label={planned ? 'Packing list' : 'Packed'} className={wide ? SIDE : 'mt-4'}>
+      <div className="flex min-h-11 items-center justify-between gap-3"><h2 className="font-medium">Packed <span className="font-normal text-muted-foreground">{planned ? `${c.done} of ${c.total}` : took.length}</span></h2>{planned && c.done < c.total && c.items.length > 0 && <Button variant="ghost" className="-mr-3 font-normal text-muted-foreground" onClick={() => tick(everything, true, 'Packed')}>Pack all</Button>}</div>
+      <ul className="divide-y border-t">
+        {c.loads.map((l, index) => <li key={l.w.id} className="flex min-h-14 items-center justify-between gap-3 py-2 text-sm"><span className="min-w-0"><span className="block">{index ? l.w.name : 'Wash first'}</span><span className={'block text-[13px] ' + (dueSoon(l.by, now) ? 'text-destructive' : 'text-muted-foreground')}>{l.w.items.map(i => i.name).join(', ')}, by {soon(l.by)}</span></span>{!index && <Button asChild variant="outline"><a href="#laundry"><Icon k="washing" size={18} />Laundry</a></Button>}</li>)}
+        {c.late.map(i => <li key={i.id} className="flex min-h-14 items-center justify-between gap-3 py-2 text-sm"><span>{i.name}<span className="block text-[13px] text-destructive">Not ready</span></span><Button variant="outline" size="sm" aria-label={`Swap ${i.name}`} onClick={() => { const d = k.days.find(x => x.outfit?.ids.includes(i.id)); if (d) setSwap({ d: d.d, first: slot(i) }); }}>Swap</Button></li>)}
+        {(planned ? c.items : took).map(i => <Packed key={i.id} i={i} note={noteFor(i)} on={c.ticked.has(i.id)} tick={planned ? on => tick([i.id], on) : undefined} />)}
+      </ul>
+      {planned && !c.items.length && <Empty title="Nothing to pack">{!s.items.length && <Button asChild><a href="#add"><Icon k="plus" />Add clothes</a></Button>}</Empty>}
+      {planned && <><Button variant="outline" className="mt-2 w-full" onClick={() => setMore(true)}><Icon k="plus" size={18} />Add</Button>
+        <h3 className="mt-5 mb-1 text-sm font-medium">Basics</h3><ul className="divide-y border-t">{c.basics.map(b => <li key={b.what}><label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-normal"><Checkbox className={TICK} checked={c.ticked.has(basicId(b.what))} onCheckedChange={v => tick([basicId(b.what)], !!v)} />{b.name}</label></li>)}</ul></>}
+    </section>
+    </div>
+    {!wide && next && <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-10 -mx-4 mt-6 grid border-t bg-background px-4 py-3">{next}</div>}
     {swap && <PiecePicker title={date(k.days[swap.d].at)} start={k.days[swap.d].outfit?.o ?? {}} first={swap.first} ctx={ctxOf(s, k.days[swap.d].occ, k.days[swap.d].at, skyOn(t, swap.d) ?? wx ?? { temp: 15 })} avail={i => away ? i.status === 'packed' ? { k: 'yes' } : { k: 'no' } : can(i)} close={() => setSwap(null)} save={ids => patch({ swaps: { ...fixed(), [swap.d]: ids } }, 'Saved')} />}
     {leave && <Sheet title={`${togo.length + basicsLeft.length} not packed`} close={() => setLeave(false)}>{togo.length > 0 && <Strip items={togo} big />}{basicsLeft.length > 0 && <p className="text-sm">{basicsLeft.map(b => b.name).join(', ')}</p>}<div className={FOOT}>{c.done > 0 && <Button variant="outline" onClick={() => out(false)}>Leave out</Button>}<Button onClick={() => out(true)}><Icon k="all" />Pack all</Button></div></Sheet>}
     {more && <PickSheet title="Add to packing list" items={s.items.filter(i => !c.items.some(x => x.id === i.id) && can(i).k !== 'no').sort((a, b) => SLOTS.indexOf(slot(a)) - SLOTS.indexOf(slot(b)))} line={i => { const a = can(i); return { t: availWords(a, i), red: a.k === 'wash' && dueSoon(a.by!, now) }; }} close={() => setMore(false)} save={ids => tick(ids, true)} />}
@@ -72,11 +87,25 @@ function TripView({ t: saved }: { t: Trip }) {
   </Page>;
 }
 
+/** One piece of the list, ticked once it is in the suitcase. */
+function Packed({ i, on, tick, note }: { i: Item; on: boolean; tick?: (on: boolean) => void; note: { text: string; isUrgent?: boolean } }) {
+  const isDone = !!tick && on;
+  return <li><label className={'flex min-h-14 items-center gap-3 py-1 text-sm font-normal' + (tick ? ' cursor-pointer' : '')}>
+    {tick && <Checkbox className={TICK} aria-label={i.name} checked={on} onCheckedChange={v => tick(!!v)} />}
+    <span className={'block h-[46px] w-[38px] shrink-0 bg-tile p-0.5' + (isDone ? ' opacity-40' : '')}><Pic item={i} w={160} alt="" className="size-full object-contain [&.photo]:object-cover" /></span>
+    <span className={'min-w-0 flex-1 truncate' + (isDone ? ' text-muted-foreground' : '')}>{i.name}</span>
+    <span className={'shrink-0 text-[13px] ' + (note.isUrgent ? 'text-destructive' : 'text-muted-foreground')}>{note.text}</span></label></li>;
+}
 /** What a day is for and what to wear on it. Each picture opens the choice for that piece. */
 function Day({ t, d, today, edit, stale, swap }: { t: Trip; d: TripDay; today: boolean; edit: boolean; stale: Item[]; swap: (first?: Slot) => void }) {
-  const name = date(d.at), items = d.outfit ? pieces(d.outfit.o) : [];
-  return <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-4 sm:grid-cols-[13rem_minmax(0,1fr)_auto]"><div className="max-sm:col-span-2 flex items-baseline justify-between gap-4 sm:block"><h3 className={'text-sm ' + (today ? 'font-medium' : 'font-normal')}>{today ? 'Today' : name} <span className="block text-[13px] font-normal text-muted-foreground">{dayName(t, d)}</span></h3><div className="sm:mt-1"><DaySky t={t} d={d.d} /></div></div>
-    {items.length ? <Strip items={items} fit big pick={edit ? i => swap(slot(i)) : undefined} className="max-sm:col-span-2" /> : <p className="text-sm text-muted-foreground max-sm:col-span-1">No outfit</p>}
+  const { s } = useApp(), name = date(d.at), items = d.outfit ? pieces(d.outfit.o) : [];
+  const box = 'block h-18 min-w-0 max-w-15 flex-1 bg-tile p-1 sm:h-[102px] sm:max-w-21';
+  const picture = (i: Item) => <Pic item={i} w={240} alt="" className="size-full object-contain [&.photo]:object-cover" />;
+  return <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3.5 sm:grid-cols-[172px_minmax(0,1fr)_auto]">
+    <div className="col-span-2 flex items-baseline justify-between gap-3 sm:col-span-1 sm:block"><h3 className="text-[15px] font-medium">{today ? 'Today' : name}</h3><p className="flex items-center gap-2 text-sm text-muted-foreground"><DaySky t={t} d={d.d} /><span className="truncate">{dayName(t, d)}</span></p></div>
+    {items.length ? <div role="group" aria-label={`Outfit, ${name}`} className="flex gap-1">{items.map(i => edit ? <button type="button" key={i.id} className={box + ' hover:opacity-70'} aria-label={`Swap ${i.name}`} title={i.name} onClick={() => swap(slot(i))}>{picture(i)}</button> : <span key={i.id} className={box} title={i.name}>{picture(i)}</span>)}</div>
+      : <p className="text-sm text-muted-foreground">No outfit</p>}
+    {items.length > 0 && able(s, 'tryon') && <Button asChild variant="outline" className="max-sm:size-11 max-sm:border-0 max-sm:bg-transparent max-sm:p-0"><a href={tryOn(items)} aria-label={`Try on, ${name}`}><Icon k="person" size={18} /><span className="max-sm:hidden">Try on</span></a></Button>}
     {stale.length > 0 && <p className="col-span-full text-[13px] text-warn sm:col-start-2">Not fresh: {stale.map(called).join(', ')}</p>}
     {edit && !items.length && <Button variant="outline" size="sm" aria-label={`Choose items, ${name}`} onClick={() => swap()}>Choose items</Button>}</li>;
 }

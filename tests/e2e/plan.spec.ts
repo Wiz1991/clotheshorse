@@ -1,26 +1,36 @@
 import { pack, upcoming, washTasks } from '../../shared/logic.ts';
 import { leave, openTalk, said, say, talk } from './assistant.ts';
-import { button, expect, menu, open, test, undo, W } from './test.ts';
+import { button, expect, menu, open, openPlan, shut, test, undo, W } from './test.ts';
 
 const long = (days: number) => new Date(Date.now() + days * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: process.env.E2E_TZ ?? 'Europe/London' });
 
 test('an event in words, with an outfit and when to wash for it', async ({ page, dresser }) => {
   await dresser.call('POST', '/api/laundry/basket', { ids: ['s4', 's5', 's6', 's17'], on: true }); await open(page, 'plan'); await say(page, 'Dinner with Anna on Saturday at 8pm');
   const plan = await dresser.until(s => s.plans.find(p => /anna/i.test(p.title))); expect(plan.occ).toBe('smartcasual'); const at = new Date(plan.at); expect(at.getDay()).toBe(6); expect(at.toLocaleString('en-GB', { timeZone: process.env.E2E_TZ ?? 'Europe/London', hour: '2-digit' })).toBe('20');
-  await expect(talk(page).getByRole('region', { name: plan.title }).locator('img').first(), 'the outfit is shown under the answer').toBeVisible(); await leave(page);
-  const row = page.locator('main#view').getByRole('listitem').filter({ hasText: /anna/i }).first(); await expect(row).toBeVisible(); await expect(row.locator('img').first()).toBeVisible();
+  await expect(talk(page).getByRole('region', { name: plan.title }).locator('img').first(), 'the outfit is shown under the answer').toBeVisible(); await leave(page); await openPlan(page, plan.id); await shut(page);
+  const row = page.locator('main#view').getByRole('button', { name: /anna/i }).first(); await expect(row).toBeVisible(); await expect(row.locator('img').first()).toBeVisible();
   const s = await dresser.state(), up = upcoming(s).find(p => p.plan.id === plan.id)!; expect(up.pick, 'an outfit is ready for it').toBeTruthy(); expect(washTasks(s).length).toBeGreaterThan(0);
   await expect(page.locator('main#view')).toContainText(/wash by/i); await open(page, 'laundry'); await expect(page.getByRole('list', { name: W.laundry.loads })).toContainText(/by .* for /i);
 });
 
-test('change an event by talking, choose its outfit, and remove it with undo', async ({ page, dresser }) => {
-  await open(page, 'plan'); await page.getByRole('button', { name: /Office day/ }).first().click();
-  // the outfit can be shuffled and a piece swapped; what is chosen stays
-  const swaps = () => page.getByRole('button', { name: new RegExp(`^${W.swap} `) }).evaluateAll(l => l.map(b => b.getAttribute('aria-label')).join()), first = await swaps(); expect(first).toBeTruthy(); await button(page, W.shuffle).click(); await expect.poll(swaps).not.toBe(first);
-  const hour = async () => new Date((await dresser.state()).plans.find(p => p.title === 'Office day')!.at).toLocaleTimeString('en-GB', { timeZone: process.env.E2E_TZ ?? 'Europe/London', hour: '2-digit', minute: '2-digit' });
-  await menu(page, `${W.more}, Office day`, W.plan.change); await expect(button(page, 'Not about Office day')).toBeVisible(); await say(page, 'at 10:30'); await expect.poll(hour).toBe('10:30'); await leave(page);
-  const more = button(page, `${W.more}, Office day`); if (!await more.isVisible()) await page.getByRole('button', { name: /^(?!More|Not about).*Office day/ }).first().click(); await menu(page, `${W.more}, Office day`, W.delete);
-  await dresser.until(s => !s.plans.some(p => p.title === 'Office day')); await undo(page); await dresser.until(s => s.plans.some(p => p.title === 'Office day'));
+test('change a plan: another outfit, another time, by talking, and remove it with undo', async ({ page, dresser }) => {
+  await openPlan(page, 'sample-p1'); const plan = async () => (await dresser.state()).plans.find(p => p.id === 'sample-p1')!;
+  const swaps = () => page.getByRole('button', { name: new RegExp(`^${W.swap} `) }).evaluateAll(l => l.map(b => b.getAttribute('aria-label')).join()), first = await swaps(); expect(first).toBeTruthy(); await button(page, W.another).click(); await expect.poll(swaps).not.toBe(first);
+  const hour = async () => new Date((await plan()).at).toLocaleTimeString('en-GB', { timeZone: process.env.E2E_TZ ?? 'Europe/London', hour: '2-digit', minute: '2-digit' });
+  const time = page.getByLabel(W.plan.time, { exact: true }); await time.fill('11:15'); await time.press('Enter'); await expect.poll(hour).toBe('11:15');
+  await button(page, W.plan.change).click(); await expect(button(page, 'Not about Office day')).toBeVisible(); await say(page, 'at 10:30'); await expect.poll(hour).toBe('10:30'); await leave(page);
+  await openPlan(page, 'sample-p1'); await button(page, W.remove).click(); await dresser.until(s => !s.plans.some(p => p.title === 'Office day')); await shut(page); await undo(page); await dresser.until(s => s.plans.some(p => p.title === 'Office day'));
+});
+
+test('a second outfit on the same day, each with its own time', async ({ page, dresser }) => {
+  await openPlan(page, 'sample-p1'); await button(page, W.plan.add).click(); await page.getByRole('button', { name: W.style.casual, exact: true }).click();
+  const added = await dresser.until(s => s.plans.find(p => p.title === W.style.casual)), office = (await dresser.state()).plans.find(p => p.id === 'sample-p1')!; expect(new Date(added.at).toDateString()).toBe(new Date(office.at).toDateString()); expect(added.at).toBeGreaterThan(office.at);
+  const tabs = page.getByRole('group', { name: W.outfits, exact: true }); await expect(tabs.getByRole('button', { name: new RegExp('^' + W.style.casual) })).toHaveAttribute('aria-pressed', 'true'); await tabs.getByRole('button', { name: /^Office day/ }).click(); await expect(page.getByLabel(W.plan.time, { exact: true })).toHaveValue('09:00');
+});
+
+test('today shows what was worn before, and a plan can be put on', async ({ page, dresser }) => {
+  await dresser.call('POST', '/api/wear', { ids: ['s9', 's16', 's20'], occ: 'casual' }); await dresser.call('POST', '/api/return', { to: {} }); await open(page, 'plan'); const today = page.getByRole('list', { name: 'Week' }).locator('[aria-current=date]');
+  await expect(today).toContainText(W.home); await today.getByRole('button', { name: /^Casual/ }).click(); await expect(button(page, W.saveOutfit)).toBeVisible();
 });
 
 test('without a date it asks for one instead of guessing, and says what it did not understand', async ({ page, dresser }) => {
@@ -29,9 +39,9 @@ test('without a date it asks for one instead of guessing, and says what it did n
 });
 
 test('pack for a trip, leave, and come back', async ({ page, dresser }) => {
-  await open(page, 'trip-sample-t1'); await expect(page.getByRole('heading', { level: 1 })).toContainText('Lisbon'); const main = page.locator('main#view'), list = main.locator('section').filter({ has: page.getByRole('heading', { name: new RegExp(W.trip.list) }) });
-  const pieces = (pressed: boolean) => list.getByRole('button', { pressed }).filter({ has: page.locator('img') }); await expect(pieces(false).first()).toBeVisible(); const n = Math.min(3, await pieces(false).count());
-  for (let i = 0; i < n; i++) { await pieces(false).first().click(); await expect(pieces(true)).toHaveCount(i + 1); } await list.getByRole('checkbox').first().click(); await dresser.until(s => s.trips[0].packed.length === n + 1); await page.reload(); await expect(pieces(true)).toHaveCount(n);
+  await open(page, 'trip-sample-t1'); await expect(page.getByRole('heading', { level: 1 })).toContainText('Lisbon'); const list = page.getByRole('region', { name: W.trip.list });
+  const pieces = (checked: boolean) => list.getByRole('listitem').filter({ has: page.locator('img') }).getByRole('checkbox', { checked }); await expect(pieces(false).first()).toBeVisible(); const n = Math.min(3, await pieces(false).count());
+  for (let i = 0; i < n; i++) { await pieces(false).first().click(); await expect(pieces(true)).toHaveCount(i + 1); } await list.getByRole('checkbox').last().click(); await dresser.until(s => s.trips[0].packed.length === n + 1); await page.reload(); await expect(pieces(true)).toHaveCount(n);
   // what is not in the suitcase is named, and can be packed or left
   await button(page, W.trip.done).click(); const ask = page.getByRole('dialog'); await expect(ask).toContainText(/not packed/i); await expect(ask.getByRole('button', { name: W.trip.leaveOut })).toBeVisible(); await ask.getByRole('button', { name: W.trip.packAll }).click();
   const away = await dresser.until(s => s.trips[0].state === 'away' ? s : null); expect(away.items.filter(i => i.status === 'packed').length).toBeGreaterThan(n);
@@ -46,7 +56,7 @@ test('a day of the trip gets something else to do by talking, and another piece 
 
 test('a whole trip from one sentence', async ({ page, dresser }) => {
   await open(page, 'plan'); await say(page, `Oslo from ${long(5)} to ${long(8)}, a day of hiking, one nice dinner, hand luggage only`); const t = await dresser.until(s => s.trips.find(t => t.place === 'Oslo')); expect(t).toMatchObject({ days: 4, how: { bag: 'hand' } }); expect(t.lat).toBeCloseTo(59.9, 0); expect(t.acts).toContain('sporty'); expect(t.acts).toContain('smartcasual');
-  const card = talk(page).getByRole('region', { name: 'Oslo' }); await expect(card).toContainText(/-?\d+°/); await expect(card.getByRole('listitem')).toHaveCount(4); await expect(card.locator('img').first()).toBeVisible(); await card.getByRole('link').first().click(); await expect(page).toHaveURL(new RegExp('#trip-' + t.id)); await expect(page.getByRole('heading', { name: new RegExp(W.trip.list) })).toBeVisible();
+  const card = talk(page).getByRole('region', { name: 'Oslo' }); await expect(card).toContainText(/-?\d+°/); await expect(card.getByRole('listitem')).toHaveCount(4); await expect(card.locator('img').first()).toBeVisible(); await card.getByRole('link').first().click(); await expect(page).toHaveURL(new RegExp('#trip-' + t.id)); await expect(page.getByRole('region', { name: W.trip.list })).toBeVisible();
 });
 
 test.describe('with a model', () => {

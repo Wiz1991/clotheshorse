@@ -1,5 +1,5 @@
 import { fakes, inside, RATES } from './dresser.ts';
-import { button, choose, choosePlace, expect, open, sure, test, W } from './test.ts';
+import { button, choose, choosePlace, expect, open, openPlan, sure, test, W } from './test.ts';
 
 const at = W.setup;
 test('say who and where you are, and the weather follows', async ({ page, dresser }) => {
@@ -19,13 +19,13 @@ test('prices are shown in the currency that is chosen, with what was paid beside
 });
 
 test('connect a calendar and its plans get outfits', async ({ page, dresser }) => {
-  // from a link that was saved before; Google's own calendar is tested in tests/unit/google.test.ts
+  // from a link that was saved before; Google's own calendar is tested in tests/integration/session/google.test.ts
   await dresser.call('PATCH', '/api/settings', { calendars: [inside(fakes().urls.calendar) + '/private.ics'] });
   const plan = await dresser.until(s => s.plans.find(p => /kiln/i.test(p.title)), 25_000); expect(plan).toMatchObject({ source: 'calendar', occ: 'smartcasual' }); await open(page, 'you-settings'); await expect(page.locator('main#view'), 'the private address is not shown').not.toContainText('private.ics');
   const s = await dresser.state(); expect(s.plans.some(p => /cancelled/i.test(p.title))).toBe(false); expect(s.plans.some(p => p.title === 'Client meeting' && p.occ === 'smartcasual')).toBe(true);
-  await open(page, 'plan'); await expect(page.locator('main#view')).toContainText('Dinner at Kiln');
+  await openPlan(page, plan.id); await expect(page.getByText('Dinner at Kiln').first()).toBeVisible();
   // hiding one keeps it hidden after the next sync
-  await dresser.call('DELETE', '/api/plans/' + plan.id); await dresser.call('POST', '/api/calendar/sync'); await expect(page.getByRole('button', { name: /Dinner at Kiln/ })).toHaveCount(0);
+  await dresser.call('DELETE', '/api/plans/' + plan.id); await dresser.call('POST', '/api/calendar/sync'); await expect(page.getByRole('button', { name: /^Dinner at Kiln/ })).toHaveCount(0);
 });
 
 test('remove the sample and keep my own things', async ({ page, dresser }) => {
