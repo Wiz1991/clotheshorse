@@ -5,7 +5,7 @@ import { Sheet } from './kit.tsx';
 import { Button } from './shadcn/button.tsx';
 
 /** Where photos of a person go. This is the only place that names a service, so it has to be known before anybody can agree. */
-function useWhere(open: boolean) { const [w, set] = useState<{ read?: string; tryon?: string } | null>(null); useEffect(() => { if (open) api<{ data: { read?: string; tryon?: string } }>('GET', '/api/ai/where').then(r => set(r.data), () => set(null)); }, [open]); return w; }
+export function useWhere(open: boolean) { const [w, set] = useState<{ read?: string; tryon?: string } | null>(null); useEffect(() => { if (open) api<{ data: { read?: string; tryon?: string } }>('GET', '/api/ai/where').then(r => set(r.data), () => set(null)); }, [open]); return w; }
 /** Once, the owner has to say that the photos show them and that they are an adult. Asked at the moment it matters; the photo is kept meanwhile, and after a yes everything goes on by itself. */
 export function useConfirm() {
   const { s, act } = useApp(), [ask, setAsk] = useState<{ go: () => unknown; pic?: string } | null>(null), [busy, wait] = useState(false), where = useWhere(!!ask), close = () => { if (ask?.pic) URL.revokeObjectURL(ask.pic); setAsk(null); };

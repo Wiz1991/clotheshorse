@@ -1,10 +1,9 @@
 // The sizes somebody usually buys. The shop search and new clothes start from them.
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { SLOT_NAMES, slot, TYPES } from '../../../shared/logic.ts';
 import type { GarmentType, Item, State } from '../../../shared/types.ts';
 import { useApp } from '../lib/store.tsx';
-import { Field, Sheet } from './kit.tsx';
-import { Button } from './shadcn/button.tsx';
+import { Field } from './kit.tsx';
 import { Input } from './shadcn/input.tsx';
 
 /** What most of the owned pieces are, leaving out guesses. */
@@ -16,14 +15,20 @@ function sizeRows(s: State): [key: string, label: string, usual?: string][] {
     for (const x of new Set(own.map(i => i.type))) { const c = commonest(own.filter(i => i.type === x)); if (c && c !== all) out.push([x, TYPES[x].label, c]); } }
   for (const k of Object.keys(t.sizes)) if (!out.some(x => x[0] === k) && k in TYPES) out.push([k, TYPES[k as GarmentType].label]); return out;
 }
-/** The only place for them. An empty field shows the size of most pieces owned, which is what counts then. */
-export function SizesSheet({ close }: { close: () => void }) {
-  const { s, act } = useApp(), t = s.settings, [v, set] = useState(t.sizes), [busy, setBusy] = useState(false), rows = useMemo(() => sizeRows(s), []);
-  const save = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); const r = await act('PATCH', '/api/settings', { sizes: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x.trim()]).filter(x => x[1])) }, 'Saved'); setBusy(false); if (r) close(); };
-  return <Sheet title="Sizes" close={close}><form className="grid gap-5" onSubmit={save}><div className="grid grid-cols-2 gap-4">{rows.map(([k, label, eg]) => <Field key={k} label={label}><Input className="h-11 pointer-fine:h-9" value={v[k] ?? ''} maxLength={40} autoComplete="off" placeholder={eg} onChange={e => set({ ...v, [k]: e.target.value })} /></Field>)}</div><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={close}>Cancel</Button><Button disabled={busy}>Save</Button></div></form></Sheet>;
+function SizeField({ label, value, example, save }: { label: string; value: string; example?: string; save: (size: string) => void }) {
+  const [text, setText] = useState(value);
+  const done = () => { if (text.trim() !== value) save(text.trim()); };
+  return <Field label={label}><Input className="h-11 pointer-fine:h-9" value={text} maxLength={40} autoComplete="off" placeholder={example} onChange={event => setText(event.target.value)} onBlur={done} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} /></Field>;
 }
-/** One line with the sizes and a way to change them. */
+/** The only place for them, saved on leaving a field. An empty one shows the size of most pieces owned, which is what counts then. */
 export function UsualSizes() {
-  const { s } = useApp(), [open, set] = useState(false), all = [...new Set(Object.values(s.settings.sizes))].filter(Boolean).join(', ');
-  return <div className="flex min-h-14 items-center justify-between gap-4 border-b py-2"><div className="text-sm">Usual sizes{all && <p className="text-[13px] text-muted-foreground">{all}</p>}</div><Button type="button" variant="outline" size="sm" aria-label="Edit usual sizes" onClick={() => set(true)}>{all ? 'Edit' : 'Add'}</Button>{open && <SizesSheet close={() => set(false)} />}</div>;
+  const { s, act } = useApp();
+  const rows = useMemo(() => sizeRows(s), []);
+  // all of them are sent each time, so one that is still on its way must not be lost by the next
+  const sizes = useRef(s.settings.sizes);
+  const save = (key: string, size: string) => {
+    sizes.current = Object.fromEntries(Object.entries({ ...sizes.current, [key]: size }).filter(([, value]) => value));
+    return act('PATCH', '/api/settings', { sizes: sizes.current }, 'Saved');
+  };
+  return <div className="grid grid-cols-2 gap-x-2 gap-y-3 sm:grid-cols-3">{rows.map(([key, label, example]) => <SizeField key={key} label={label} value={s.settings.sizes[key] ?? ''} example={example} save={size => save(key, size)} />)}</div>;
 }

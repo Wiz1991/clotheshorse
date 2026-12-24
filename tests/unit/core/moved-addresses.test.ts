@@ -12,6 +12,7 @@ test('an address of version 0.1 leads to the screen that took over', () => {
     ['fit-s5', 'item-s5/fit'],
     ['setup', 'you-settings'],
     ['setup-weather', 'you-weather'],
+    ['you-photos/s1,s2', 'tryon-s1,s2'],
   ]) {
     expect(moved(from), from).toBe(to);
   }
@@ -23,6 +24,8 @@ test('an address of version 0.1 leads to the screen that took over', () => {
     'plan-2026-12-24',
     'trip-1',
     'you',
+    'you-photos',
+    'tryon-s1,s2',
     'wall',
     '',
   ]) {
