@@ -128,6 +128,31 @@ describe('What it can look up', () => {
     });
   });
 
+  it('knows what suits the person, and what a stylist said about a garment', async () => {
+    keep({ items: [anItem({ id: 'knit' })] });
+    as('owner', () => {
+      const { store } = dresser.server;
+      store.setSettings({ look: { note: 'Nothing tight' } });
+      store.setKv('advice', {
+        at: NOW,
+        ideas: [],
+        why: {},
+        suits: ['Boxy knits'],
+        pieces: [{ id: 'knit', works: true, text: 'The straight cut balances the shoulders' }],
+      });
+    });
+
+    const person = await lookUp('about_me');
+    const { garments } = await lookUp('garment_details', { ids: ['knit'] });
+
+    expect(person.style_profile).toContain('Nothing tight');
+    expect(person.style_profile).toContain('Suits them: Boxy knits.');
+    expect(garments[0].a_stylist_said).toEqual({
+      suits_them: true,
+      why: 'The straight cut balances the shoulders',
+    });
+  });
+
   it('knows the rules a label has in words, and where a garment was made', async () => {
     keep({ items: [anItem({ id: 'knit', careRules: ['inside-out'], origin: 'Portugal' })] });
 

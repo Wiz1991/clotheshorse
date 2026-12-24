@@ -71,7 +71,7 @@ export const knowledgeKit: Kit = turn => ({
   ),
   about_me: make(
     turn,
-    'Sizes, measurements, style rules, home clothes and wash days of the person.',
+    'The person: their style profile (what they like and never wear, build, colouring, what suits them), sizes, measurements, home clothes and wash days.',
     z.object({}),
     () => describePerson(state(turn)),
   ),
