@@ -1,7 +1,7 @@
 // The way from "a link", "a code", "an order line" or "a receipt" to a draft with facts and a picture.
 import { basename } from 'node:path';
 import { type ParsedMail, simpleParser } from 'mailparser';
-import { namesUnkept } from '../../../shared/find.ts';
+import { namesUnkept } from '../../../shared/language/garment-words.ts';
 import { cap, NOT_KEPT } from '../../../shared/logic.ts';
 import type { Draft, Item, ItemPhotos, PictureCall } from '../../../shared/types.ts';
 import { hasAI, hasSearch } from '../../ai/language.ts';

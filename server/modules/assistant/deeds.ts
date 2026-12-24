@@ -1,6 +1,7 @@
 // Doing things to garments because somebody said so: which ones are meant, asking when that is not certain, and the change itself in one step that can be undone. The model and the rules both come through here, so neither can guess.
 
-import { find, namesUnkept } from '../../../shared/find.ts';
+import { find } from '../../../shared/find.ts';
+import { namesUnkept } from '../../../shared/language/garment-words.ts';
 import {
   answer,
   availFor,

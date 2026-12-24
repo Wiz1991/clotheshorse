@@ -1,5 +1,9 @@
 // Trips and events in the conversation: making, changing and deleting them, for a model (tools) and by rules. Outfits always keep to shared/logic.ts, whoever chose them.
 import { z } from 'zod';
+import { spread } from '../../../shared/language/activities.ts';
+import { daysOf, endOf } from '../../../shared/language/dates.ts';
+import { meant } from '../../../shared/language/left-out.ts';
+import type { Said } from '../../../shared/language/said.ts';
 import {
   after,
   answer,
@@ -28,7 +32,7 @@ import {
   upper,
   weatherAt,
 } from '../../../shared/logic.ts';
-import { daysOf, endOf, meant, read, type Said, spread } from '../../../shared/talk.ts';
+import { read } from '../../../shared/talk.ts';
 import type { Item, Occasion, Plan, Slot, State, Trip, TripHow } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
