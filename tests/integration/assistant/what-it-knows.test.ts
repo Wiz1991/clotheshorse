@@ -230,8 +230,7 @@ describe('Cards under an answer', () => {
 });
 
 describe('What an answer costs', () => {
-  it('asks Claude behind OpenRouter to keep the instructions, which are the same every time', async () => {
-    withEnv({ ANTHROPIC_API_KEY: undefined, OPENROUTER_API_KEY: 'fake' });
+  it('sends the same instructions every time, so that a service can keep them', async () => {
     ai.answers.chat = 'Fine.';
 
     await say(dresser, 'hello');
@@ -239,7 +238,6 @@ describe('What an answer costs', () => {
     await say(dresser, 'hello again');
 
     const [first, second] = ai.calls;
-    expect(first.body.cache_control).toEqual({ type: 'ephemeral' });
     expect(second.system).toBe(first.system);
   });
 });

@@ -119,10 +119,6 @@ function tokensAlwaysSent({ system, tools }: Talk) {
   return (system.length + JSON.stringify(descriptions).length) / 3 + 3000;
 }
 function optionsFor(model: Chosen, service: Connection): Connection['options'] {
-  // Claude behind OpenRouter keeps nothing on its own either
-  if (model.from === 'openrouter' && model.model.startsWith('anthropic/')) {
-    return { ...service.options, openrouter: { cache_control: { type: 'ephemeral' } } };
-  }
   if (model.from !== 'anthropic') {
     return service.options;
   }
