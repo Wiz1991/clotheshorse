@@ -2,7 +2,8 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { after, dryClean, OCC, outfitOf, pieces, slot, where } from '../../../shared/logic.ts';
 import type { Item, Occasion } from '../../../shared/types.ts';
-import { goesWith, notReady, wornText, type Look } from '../lib/looks.ts';
+import { goesWith, matchLabel, type Match } from '../../../shared/goes-with.ts';
+import { wornText, type Look } from '../lib/looks.ts';
 import { tryOn } from '../lib/route.ts';
 import { useApp } from '../lib/store.tsx';
 import { useWide } from '../lib/wide.ts';
@@ -60,18 +61,26 @@ export function PieceFacts({ item }: { item: Item }) {
     {state && !['Clean', 'Worn'].includes(state) && <p>{state}</p>}
   </div>;
 }
+const Row = ({ match, open }: { match: Match; open: (look: Look) => void }) => {
+  const items = pieces(match.outfit);
+  const isOff = (item: Item) => match.inLaundry.includes(item.id);
+  return <li><button type="button" aria-label={matchLabel(match)} onClick={() => open({ items, occ: match.style })} className="group flex min-h-16 w-full items-center justify-between gap-3 py-1 text-left">
+    <span className="text-[13px] leading-[18px]">
+      <span className="block text-sm group-hover:underline underline-offset-4">{OCC[match.style].label}</span>
+      <span className="block text-muted-foreground">{match.timesWorn ? `Worn ${match.timesWorn}×` : 'New'}</span>
+      {match.inLaundry.length > 0 && <span className="block text-muted-foreground">{match.inLaundry.length} in laundry</span>}
+    </span>
+    <span className="flex shrink-0 gap-1">{items.slice(0, 5).map(item => <span key={item.id} className="block h-13 w-10 bg-tile p-0.5 lg:w-11"><Pic item={item} w={160} alt="" className={'size-full object-contain [&.photo]:object-cover' + (isOff(item) ? ' opacity-40' : '')} /></span>)}</span>
+  </button></li>;
+};
 /** Up to four outfits, really worn ones first. A tap opens the outfit. */
 export function GoesWith({ item, open }: { item: Item; open: (look: Look) => void }) {
   const { s } = useApp();
+  // the outfits take a moment to work out, so the piece itself is drawn first
   const ready = useDeferredValue(true, false);
-  const looks = useMemo(() => (ready && slot(item) !== 'base' && !item.home ? goesWith(s, item) : []), [s.items, s.log, s.settings, item, ready]);
-  if (!looks.length) return null;
-  return <section aria-label="Goes with" className="border-t pt-4"><h2 className="mb-1 text-sm font-medium">Goes with</h2><ul>{looks.map(look => {
-    const off = notReady(look.items, s);
-    return <li key={look.items.map(i => i.id).join()}><button type="button" onClick={() => open(look)} className="group flex min-h-16 w-full items-center justify-between gap-3 py-1 text-left">
-      <span className="text-[13px] leading-[18px]"><span className="block text-sm group-hover:underline underline-offset-4">{OCC[look.occ].label}</span><span className="block text-muted-foreground">{look.worn ? `Worn ${look.worn}×` : 'New'}</span>{off.length > 0 && <span className="block text-muted-foreground">{off.length} in laundry</span>}</span>
-      <span className="flex shrink-0 gap-1">{pieces(outfitOf(look.items)).slice(0, 5).map(i => <span key={i.id} className="block h-13 w-10 bg-tile p-0.5 lg:w-11"><Pic item={i} w={160} className={'size-full object-contain [&.photo]:object-cover' + (off.includes(i) ? ' opacity-40' : '')} /></span>)}</span>
-    </button></li>; })}</ul></section>;
+  const matches = useMemo(() => (ready ? goesWith(s, item) : []), [s.items, s.log, s.settings, item, ready]);
+  if (!matches.length) return null;
+  return <section aria-label="Goes with" className="border-t pt-4"><h2 className="mb-1 text-sm font-medium">Goes with</h2><ul>{matches.map(match => <Row key={match.ids.join()} match={match} open={open} />)}</ul></section>;
 }
 /** `page`: beside the whole page of the piece, which has the pictures already. */
 export function PiecePanel({ item, close, page }: { item: Item; close: () => void; page?: boolean }) {
