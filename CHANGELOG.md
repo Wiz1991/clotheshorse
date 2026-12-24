@@ -42,6 +42,7 @@ What changed in each version, for people who use Dresser or run it. The format f
 - The first start has a step for what you like to wear. You can skip it, like the others.
 - **The assistant** knows more: the laundry and its deadlines, every programme of your machine, its manual page by page, what you wore, your sizes, and what a garment cost. It also knows which page you are on.
 - Garments are found by what stands on them, such as "the Google shirt".
+- Ask the assistant what suits you. It answers from your style profile and from what the stylist said about your clothes.
 - Tell the assistant what you call a garment, "I call the black tee my concert shirt", and it is found by that name. The names are under **Edit**.
 - The assistant can remember a short sentence about you when you tell it. Every one can be undone, and they are listed in **You > Settings** and part of the backup.
 - Its answers can have buttons to tap, and show how to wash something on your machine as a card.

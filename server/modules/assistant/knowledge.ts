@@ -1,6 +1,7 @@
 // What the app knows about single garments, what was worn, the person and what they want to buy, in the words the assistant works with.
 import { CARE_RULES } from '../../../shared/care-rules.ts';
 import { care, DAY, lookOf, OCC, slot, wearsAgain, where } from '../../../shared/logic.ts';
+import { profileInWords } from '../../../shared/profile.ts';
 import type { Item, State } from '../../../shared/types.ts';
 import { describeItem, placeOf } from './garment-facts.ts';
 import { clock, iso, short } from './turn.ts';
@@ -25,10 +26,14 @@ const describeWear = (item: Item) => ({
 /** Everything on file about one garment. */
 export function describeWhole(state: State, item: Item) {
   const place = where(item, state.now, state.settings);
+  const judged = state.advice?.pieces?.find(piece => piece.id === item.id);
   return {
     ...describeItem(item),
     look: lookOf(item).slice(0, 300),
     size: item.size || 'unknown',
+    ...(judged && {
+      a_stylist_said: { suits_them: judged.works, why: judged.text.slice(0, 300) },
+    }),
     ...(item.fit && { measurements_and_fit: item.fit }),
     material: item.comp.map(({ pct, fibre }) => `${pct}% ${fibre}`).join(', ') || 'unknown',
     how_to_wash: { ...care(item), from_its_label: !!item.care },
@@ -62,7 +67,7 @@ export function describeWorn(state: State, days: number, itemId?: string) {
   };
 }
 
-/** Sizes, measurements and taste. */
+/** Sizes, measurements, and what suits and pleases them. */
 export function describePerson(state: State) {
   const { settings } = state;
   const { refs, ...measurements } = settings.body;
@@ -74,11 +79,7 @@ export function describePerson(state: State) {
     sizes: settings.sizes,
     measurements_cm: measurements,
     pieces_that_fit_best: namesOf(state, Object.values(refs ?? {}).filter(Boolean) as string[]),
-    style_rules: (settings.look.rules ?? []).map(({ say, type, slot, tone, cut, pattern }) => ({
-      say,
-      about: [tone, pattern, cut, type ?? slot].filter(Boolean).join(' '),
-    })),
-    ...(settings.look.note && { about_their_look: settings.look.note.slice(0, 300) }),
+    style_profile: profileInWords(state) || 'nothing is known yet',
     usually_at_home: namesOf(state, settings.homeSet),
     wash_days: settings.washDays.map(day =>
       new Date(2023, 0, 1 + day).toLocaleDateString('en-GB', { weekday: 'long' }),
