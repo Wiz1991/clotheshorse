@@ -23,6 +23,8 @@ What changed in each version, for people who use Dresser or run it. The format f
 - **Machine** is a page: the washing machine, the dryer, wash days and all programmes. A figure that is not certain has **Right** and **Change** beside it.
 - **A trip** shows every day in pictures with the packing list beside it, and what has to be washed before you go.
 - **Edit** is a page of its own.
+- **Try on** is a page of its own: the pieces, which side you want to be seen from, then the picture with the fit beside it, **Keep** and **Wear this**. It says who gets your photo before anything is sent, and it no longer shows your own photo.
+- **You** is a list, and every part of it a page: size, style, photos and each group of settings. Usual sizes are typed in directly, and the clothes that fit best are shown as pictures.
 - An outfit that you skipped with **Different outfit** on two days is not offered again for a month.
 - Outfits look at colours together: strong colours that fight are kept apart, hats, scarves and second colours count, and a big print stays out of smart outfits.
 - **Real pictures first.** The shop's picture of the garment alone is the main one, also for a garment you photographed yourself. If the shop only shows it on a model, other shops are looked at. A picture is only made by AI when there is no real one that will do.
