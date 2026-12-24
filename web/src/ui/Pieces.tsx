@@ -10,7 +10,7 @@ import { Button } from './shadcn/button.tsx';
 export const href = (i: Item) => '#item-' + encodeURIComponent(i.id);
 
 /** Puts one piece in the laundry. What happens to the rest of an outfit is asked once, on the way home (`BackHome.tsx`). */
-export function ToLaundry({ i, outing, className = '', size = 'sm' }: { i: Item; outing?: string; className?: string; size?: 'sm' | 'default' }) { const { act } = useApp(); return <Button variant="outline" size={size} className={'gap-1.5 font-normal ' + className} aria-label={`${i.name}: laundry`} onClick={() => act('POST', '/api/piece', { id: i.id, to: 'basket', outing }, 'In laundry')}><Icon k="basket" size={16} />Laundry</Button>; }
+export function ToLaundry({ i, outing, className = '', size = 'sm', then }: { i: Item; outing?: string; className?: string; size?: 'sm' | 'default'; /** right after the tap */ then?: () => void }) { const { act } = useApp(); return <Button variant="outline" size={size} className={'gap-1.5 font-normal ' + className} aria-label={`${i.name}: laundry`} onClick={() => { act('POST', '/api/piece', { id: i.id, to: 'basket', outing }, 'In laundry'); then?.(); }}><Icon k="basket" size={16} />Laundry</Button>; }
 
 export const stateText = (i: Item, s: Pick<State, 'again' | 'settings' | 'now'>) => s.again.includes(i.id) && where(i, s.now, s.settings).k === 'ready' ? 'Wear again' : statusText(i, s.settings);
 /** Lies on the picture, on a white ground of its own, or the arrows vanish on a dark coat. The picture is light in both themes, so the colours do not follow the theme. */

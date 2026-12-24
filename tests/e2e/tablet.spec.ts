@@ -2,7 +2,7 @@ import { zoneAt } from './dresser.ts';
 import type { Page } from '@playwright/test';
 import { another, button, card, dress, expect, goHome, hold, open, outs, test, undo, W } from './test.ts';
 
-const names = (p: Page) => p.getByRole('button', { name: new RegExp(`^${W.swap} `) }).evaluateAll(l => l.map(b => b.getAttribute('aria-label')!.replace(/^\S+ /, '')));
+const names = (p: Page) => p.getByRole('button', { name: new RegExp(`^${W.change} `) }).evaluateAll(l => l.map(b => b.getAttribute('aria-label')!.replace(/^\S+ /, '')));
 
 test('pair the tablet on the wall, use it, and take its access away', async ({ page, dresser, browser }, info) => {
   test.slow(); await open(page, 'setup'); await button(page, W.setup.tablet).click(); const d = page.getByRole('dialog'); await expect(d).toContainText(/\d{3} \d{3}/); const code = /\d{3} \d{3}/.exec(await d.innerText())![0];
@@ -32,7 +32,7 @@ test('turn the device in hand into the tablet, and leave it again', async ({ pag
 });
 
 test('from the wall: swap a piece, and start and finish a wash', async ({ page, dresser }) => {
-  await open(page, 'wall'); await card(page, 'casual').click(); await expect(button(page, W.wearThis)).toBeVisible(); const swap = page.getByRole('button', { name: new RegExp(`^${W.swap} `) }).nth(1); await expect(swap).toBeVisible(); const was = (await swap.getAttribute('aria-label'))!; await swap.click(); const d = page.getByRole('dialog'); await d.locator('button:has(img):not([aria-pressed=true]):not([disabled])').first().click(); await expect(d).toBeHidden(); await expect(page.getByRole('button', { name: was, exact: true })).toHaveCount(0);
+  await open(page, 'wall'); await card(page, 'casual').click(); await expect(button(page, W.wearThis)).toBeVisible(); const swap = page.getByRole('button', { name: new RegExp(`^${W.change} `) }).nth(1); await expect(swap).toBeVisible(); const was = (await swap.getAttribute('aria-label'))!; await swap.click(); const d = page.getByRole('dialog'); await d.locator('button:has(img):not([aria-pressed=true]):not([disabled])').first().click(); await expect(d).toBeHidden(); await expect(page.getByRole('button', { name: was, exact: true })).toHaveCount(0);
   await button(page, /^Laundry \d/).click(); const n = (await dresser.state()).items.filter(i => i.status === 'washing').length; await d.getByRole('button', { name: W.startWash }).first().click(); await dresser.until(s => s.items.filter(i => i.status === 'washing').length > n); await expect(d.getByRole('button', { name: new RegExp(`^${W.clean}, `) }).first()).toBeVisible(); await d.getByRole('button', { name: new RegExp(`^${W.clean}, `) }).first().click(); await dresser.until(s => !s.items.some(i => i.status === 'washing'));
 });
 
@@ -45,14 +45,21 @@ test('from the wall: a style, a different outfit, out, something else, and home 
 });
 
 test('from the wall: another piece for at home, and a clean one for what goes in the laundry', async ({ page, dresser }) => {
-  await open(page, 'wall'); const d = page.getByRole('dialog'), inside = (s: Awaited<ReturnType<typeof dresser.state>>) => s.day.findLast(o => o.home && !o.end)?.ids.toSorted() ?? []; await button(page, `${W.swap} Old washed tee`).click(); await d.getByRole('button', { name: /^Breton stripe tee/ }).click(); await expect(d).toBeHidden();
+  await open(page, 'wall'); const d = page.getByRole('dialog'), inside = (s: Awaited<ReturnType<typeof dresser.state>>) => s.day.findLast(o => o.home && !o.end)?.ids.toSorted() ?? []; await button(page, `${W.change} Old washed tee`).click(); await d.getByRole('button', { name: `${W.wear} Breton stripe tee`, exact: true }).click(); await expect(d).toBeHidden();
   const s = await dresser.until(s => inside(s).includes('s3') ? s : null); expect(inside(s)).toEqual(['s23', 's3']); expect(s.settings.homeSet.toSorted()).toEqual(['s23', 's3']); expect(s.wearing).toBeNull(); await expect.poll(() => names(page)).toContain('Breton stripe tee');
   await button(page, 'Breton stripe tee: laundry').click(); const n = await dresser.until(s => s.items.find(i => i.id === 's3')!.status === 'basket' ? s : null), next = inside(n).find(x => x !== 's23')!; expect(inside(n)).toHaveLength(2); expect(n.items.find(i => i.id === next)).toMatchObject({ type: 'tee', status: 'ready' }); await undo(page); await dresser.until(s => inside(s).join() === 's23,s3' && s.items.find(i => i.id === 's3')!.status === 'ready');
 });
 
 test('a sheet that was opened with the keyboard stays open when the minute turns', async ({ page }, info) => {
-  test.skip(info.project.name !== 'laptop', 'one keyboard is enough'); await page.clock.install({ time: new Date() }); await open(page, 'wall'); await button(page, `${W.swap} Old washed tee`).press('Enter'); const d = page.getByRole('dialog'); await expect(d).toBeVisible();
+  test.skip(info.project.name !== 'laptop', 'one keyboard is enough'); await page.clock.install({ time: new Date() }); await open(page, 'wall'); await button(page, `${W.change} Old washed tee`).press('Enter'); const d = page.getByRole('dialog'); await expect(d).toBeVisible();
   await page.clock.runFor(61_000); await page.waitForTimeout(500); await expect(d).toBeVisible();
+});
+
+test('the wall says when a wash is done, and one tap says the machine is empty', async ({ page, dresser }) => {
+  await open(page, 'wall'); const box = page.getByRole('region', { name: 'Laundry' }); await box.getByRole('button', { name: new RegExp(`^${W.startWash}`) }).click(); const on = (await dresser.until(s => { const l = s.items.filter(i => i.status === 'washing'); return l.length ? l : null; })).map(i => i.id);
+  await box.getByRole('button', { name: W.undo }).click(); await dresser.until(s => on.every(id => s.items.find(i => i.id === id)!.status === 'basket')); await box.getByRole('button', { name: new RegExp(`^${W.startWash}`) }).click(); await dresser.until(s => s.items.some(i => i.status === 'washing'));
+  // the browser is four hours ahead: longer than any programme
+  await page.clock.install({ time: Date.now() + 4 * 36e5 }); await page.reload(); await expect(box).toContainText('finished'); await box.getByRole('button', { name: W.emptied }).click(); expect((await dresser.until(s => s.emptied?.length ? s : null)).items.filter(i => on.includes(i.id)).every(i => i.status === 'washing'), 'it still has to dry').toBe(true); await expect(box).not.toContainText('finished'); await undo(page); await expect(box).toContainText('finished');
 });
 
 test('a wrong pairing code is refused', async ({ dresser }) => { await expect(dresser.call('POST', '/api/tablets/pair', { code: '000000', name: 'x' }, 'x=1')).rejects.toMatchObject({ status: 403 }); });
@@ -61,7 +68,7 @@ test.describe('at eight in the evening', () => {
   test.use({ timezoneId: zoneAt(20), env: { TZ: zoneAt(20) } });
   test('coming home leads to the clothes for at home, and going out again is one tap away', async ({ page, dresser }) => {
     await open(page, 'wall'); await dress(page); await dresser.until(s => s.wearing); await goHome(page); await dresser.until(s => !s.wearing);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(W.home); await expect(page.getByRole('heading', { name: 'Loopback sweatpants' })).toBeVisible(); await expect(button(page, W.wearThis)).toHaveCount(0); await card(page, 'casual').click(); await expect(button(page, W.wearThis)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(W.home); await expect.poll(() => names(page)).toContain('Loopback sweatpants'); await expect(button(page, W.wearThis)).toHaveCount(0); await card(page, 'casual').click(); await expect(button(page, W.wearThis)).toBeVisible();
   });
 });
 test.describe('at eleven at night', () => {

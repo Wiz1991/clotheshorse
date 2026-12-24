@@ -1,6 +1,6 @@
 // The words on the screens that the scenarios look for, in one place. The list they follow is in docs/UI.md. A label that changes in the app changes here once.
 export const W = {
-  wear: 'Wear', wearThis: 'Wear this', another: 'Different outfit', notThis: 'Not wearing this', shuffle: 'Shuffle', swap: 'Swap', backHome: 'Back home', putAway: 'Put away', more: 'More', undo: 'Undo', wearing: /wearing/i,
+  wear: 'Wear', wearThis: 'Wear this', another: 'Different outfit', notThis: 'Not wearing this', shuffle: 'Shuffle', swap: 'Swap', change: 'Change', emptied: 'Emptied', backHome: 'Back home', putAway: 'Put away', more: 'More', undo: 'Undo', wearing: /wearing/i,
   // Today and the wall: a row with home and every style, and below it what belongs to the one that is picked
   atHome: 'At home', home: 'Home', askHome: 'What do you wear at home?', choose: 'Choose', takeOff: 'Take off', styles: 'What to wear', style: { casual: 'Casual', street: 'Street', smartcasual: 'Smart casual', smart: 'Smart', sporty: 'Sporty' },
   outfits: 'Outfits', description: 'Description', itemStyles: 'Styles', currency: 'Currency',

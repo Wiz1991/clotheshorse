@@ -45,10 +45,10 @@ export function Deadline({ w, by, why, big }: { w: Pick<Wash, 'k'>; by?: number;
 /** "1 h 30" stays on one line. */
 export const tight = (t: string) => t.replace(/\d+ (h|min)( \d+)?/g, x => x.replaceAll(' ', '\u00a0')).replaceAll(' ·', '\u00a0·');
 /** What to select at the machine, in the order one does it, and below it how to dry. */
-export function LoadLines({ w, big }: { w: Wash; big?: boolean }) {
-  const dry = dryOf(w); return <><span className={'block ' + (big ? 'text-xl font-medium' : 'text-sm')}>{selectOf(w).map(x => x.replaceAll(' ', '\u00a0')).join('\u00a0· ')}</span>
-    {dry.length > 0 && <span className={'flex flex-wrap gap-x-3 text-muted-foreground ' + (big ? 'text-base' : 'text-[13px]')}>{dry.map(t => <span key={t}>{tight(t)}</span>)}</span>}
-    {w.none && <span className={'block text-warn ' + (big ? 'text-base' : 'text-[13px]')}>{w.none}</span>}</>;
+export function LoadLines({ w }: { w: Wash }) {
+  const dry = dryOf(w); return <><span className="block text-sm">{selectOf(w).map(x => x.replaceAll(' ', '\u00a0')).join('\u00a0· ')}</span>
+    {dry.length > 0 && <span className="flex flex-wrap gap-x-3 text-[13px] text-muted-foreground">{dry.map(t => <span key={t}>{tight(t)}</span>)}</span>}
+    {w.none && <span className="block text-[13px] text-warn">{w.none}</span>}</>;
 }
 /** One load: what it is, what to select, by when, its pictures and the button that starts it. No button while it is still to be worn first. */
 export function LoadRow({ w, by, why, open, start }: { w: Wash; by?: number; why?: string; open?: () => void; start?: () => void }) {

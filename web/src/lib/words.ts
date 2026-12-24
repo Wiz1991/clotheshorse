@@ -25,6 +25,8 @@ export function statusText(i: Item, s?: Settings) {
   if (w.k === 'away') return i.status === 'packed' ? 'Packed' : i.status === 'repair' ? 'Repair' : 'Away';
   return after(i) === 'wardrobe' ? '' : isWorn(i, Date.now(), s) ? 'Worn' : 'Clean';
 }
+/** Said under a piece of an outfit only when it says something: how often it was worn since the last wash. */
+export const wornNote = (i: Item, s: Pick<State, 'now' | 'settings'>) => isWorn(i, s.now, s.settings) ? `Worn ${i.wears}×` : '';
 /** Price divided by times worn. Undefined while the price is unknown. */
 export const costPerWear = (i: Item) => i.price === undefined ? undefined : i.price / Math.max(1, i.total);
 export { cap };

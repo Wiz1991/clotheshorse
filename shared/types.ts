@@ -140,7 +140,7 @@ export interface Forecast { place: string; fetched: number; now: Weather & Sky &
 
 export interface State {
   rev: number; now: number; role: 'owner' | 'tablet'; stale?: boolean; // stale: set by the service worker when this is the last known copy
-  items: Item[]; plans: Plan[]; trips: Trip[]; day: Outing[]; again: string[]; wearing: Wearing | null; homeAt: number | null; log: WearLog[]; rates?: Rates; // day: today's outfits; again: to wear again next; wearing: what is on now, out of `day`; log: last 60 days
+  items: Item[]; plans: Plan[]; trips: Trip[]; day: Outing[]; again: string[]; /** runs somebody has taken out of the machine */ emptied?: string[]; wearing: Wearing | null; homeAt: number | null; log: WearLog[]; rates?: Rates; // day: today's outfits; again: to wear again next; wearing: what is on now, out of `day`; log: last 60 days
   settings: Settings; forecast: Forecast | null; drafts: Draft[]; notices: Notice[]; deals: Deal[]; watches: Watch[];
   /** whose state this is; when it changes, everything on the screen belongs to somebody else */ who?: string; /** who is signed in; admin: runs this server and keeps the list of people */ me?: { name: string; email: string; admin: boolean }; /** on a tablet of a server with several people: whose walls it can show */ wall?: { id: string; name: string; on: boolean }[];
   advice?: Advice; machine?: Machine; /** a dryer of its own beside the washing machine */ dryer?: Machine; flatlays: FlatLay[]; tryons: TryOn[]; bodyPhotos: BodyPhoto[]; integrations: Integration[]; tablets: Tablet[];

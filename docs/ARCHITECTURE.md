@@ -102,7 +102,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/store.ts`, `server/r
 - `Occasion` in `shared/types.ts` is a style: `casual`, `street`, `smartcasual`, `smart`, `sporty`. The field for it is called `occ`. `OCC` in `shared/logic.ts` has the label, how dressy it is and the words that ask for it, `OCCASIONS` the order.
 - `forOcc(item, occ)` says whether a piece can be part of a style: `item.styles` when it is set, else what its kind allows. `stylesOf(item)` lists them. A piece marked `home` belongs to none.
 - People say what they are going to do, not a style. `styleIn(text)` turns "dinner on Friday" into a style.
-- `web/src/ui/Stage.tsx` is Today and the tablet: `tabsOf()` makes the row of icons (home, up to two plans of today, the styles), `<StyleTabs>` shows it, `<HomeStage>` the clothes for at home and `<OutfitStage>` the outfit for what was picked. `useSuggestion()` in `ui/suggest.ts` finds the outfit and remembers what was swapped.
+- `web/src/ui/Stage.tsx` is Today and the tablet: `tabsOf()` makes the row of icons (home, up to two plans of today, the styles), `<StyleTabs>` shows it, and `picked()` says what belongs in the place below it. `screens/Home.tsx` and `screens/Wall.tsx` draw that place, each for its own size. `useSuggestion()` in `ui/suggest.ts` finds the outfit and remembers what was swapped.
 
 ### What a garment looks like
 
@@ -114,7 +114,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/store.ts`, `server/r
 
 - A day at home is the normal case, and all of it is in `server/lib/day.ts`. `settings.homeSet` is what is worn at home. It goes on by itself in the morning as far as it is clean, after "Back home", when an outfit is cancelled, and after a trip.
 - `POST /api/home { ids, set? }` says what is worn at home from now on, `{ add }` puts one piece in the place of what fills that part of the body. A home piece that goes in the laundry is replaced by a clean one of the same kind (`spare()`), and that one belongs to the home outfit from then on.
-- `State.day: Outing[]`: everything put on since 04:00, oldest first. `Outing = { id, at, occ, planId?, home?, ids, did, end? }`; `did[itemId]` is `'again' | 'worn' | 'basket' | 'washing'` once a piece has been dealt with. An outing ends when every piece is dealt with, on "Back home" (`POST /api/return`), or when the next outfit goes on. Pieces of an ended one that nobody tapped wait with "Put away".
+- `State.day: Outing[]`: everything put on since 04:00, oldest first. `Outing = { id, at, occ, planId?, home?, ids, did, end? }`; `did[itemId]` is `'again' | 'worn' | 'basket' | 'washing'` once a piece has been dealt with. An outing ends when every piece is dealt with, on "Back home" (`POST /api/return`), or when the next outfit goes on. Pieces of an ended one that nobody tapped wait with "Put away". Both open the same question, `ui/BackHome.tsx`: only what the person changed is sent, the rest follows `after()`.
 - `State.wearing` is derived (the outing without `end` that is not at home). `State.again` lists pieces set to "Wear again"; the suggestion prefers them.
 - `POST /api/piece { id, to, outing? }` is one tap on one piece and works on earlier outfits of the day too. A piece counts as worn once a day however many outfits it was in.
 - `POST /api/wear { ids, occ, planId?, change? }`: a new outfit, or with `change: true` an edit of the one that is on. `POST /api/return` puts away what was not tapped, `POST /api/home { on: false }` takes the home clothes off, `POST /api/wear/cancel` takes the last outfit back.
@@ -140,6 +140,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/store.ts`, `server/r
 - A machine can dry as well (`use: 'dry'`, and `'washdry'` for both in one go, which is only ever mentioned). A dryer beside it is `State.dryer`, of the same shape. For drying, `action` is the heat: `normal` needs two dots on the label, `mild` and `verymild` are low heat. `kg` is the most it dries, `level` how dry it leaves things. A programme that only one reading says dries is never used, and never taken for a plain wash.
 - `settings.dries` holds the drying programmes of both, put there by `store.settings()` and never stored, so `where`, `dryHours` and `washes` know them wherever settings are passed. `settings.dryer` is the switch: without a word from the person it is on when something on file dries.
 - `care.tumble` has the last word: `false` never, `true` with `heat` 1 or 2 for the dots, low when none were counted. Not set: only plain cotton, on low heat. Wool and silk need a programme that names them. `drying()` makes as few turns as are safe and splits when the dryer holds less than the drum. A single piece knows the time of its programme, not that it waits for a second turn.
+- The clock says when a run is over, not whether somebody emptied the machine. `POST /api/laundry/empty { load }` notes that, `State.emptied` holds the last ones, and a run is `full` in `runsOf()` until then.
 - `settings.washDays` (0 is Sunday, empty is any day). `washOn(by, now, days)` is the last wash day that is early enough, or now when there is none; the screens and the reminders use it.
 - `POST /api/sample` adds what is missing and changes nothing that is there. The example washer-dryer (`MACHINE` in `shared/sample.ts`, `sample: true`) is only put in when there is no machine, loses its mark with the first change, and goes with `DELETE /api/sample` while it has it.
 
@@ -150,7 +151,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/store.ts`, `server/r
 
 ### Weather
 
-- `lib/weather.ts` asks Open-Meteo. `State.forecast` has now, the hours and the days, each with the weather code, chance of rain and wind (`Sky`). `ui/WeatherBits.tsx` shows it: `WeatherNow` on Today, `WeatherGlance` on the wall.
+- `lib/weather.ts` asks Open-Meteo. `State.forecast` has now, the hours and the days, each with the weather code, chance of rain and wind (`Sky`). `ui/WeatherBits.tsx` shows it: `WeatherNow` on Today, `glance()` for the wall.
 - `lib/sky.ts` adds the forecast day by day to trips that are near enough (`Trip.how.sky`).
 
 ### AI

@@ -1,15 +1,11 @@
 // What somebody wears, in one place: a row of icons (home, the styles, the plans of today) and below it the clothes that belong to the one that is picked.
-import { useState, type ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { CalendarDays, Coffee, Dumbbell, House, Wine } from 'lucide-react';
-import type { Item, Occasion, Outing, Slot, State } from '../../../shared/types.ts';
-import { HOUR, OCC, OCCASIONS, dryWhen, forYou, outfitName, pieces, slot, styling, wday } from '../../../shared/logic.ts';
-import { useApp } from '../lib/store.tsx';
+import type { Item, Occasion, Outing, State } from '../../../shared/types.ts';
+import { HOUR, OCC, OCCASIONS, wday } from '../../../shared/logic.ts';
 import { time } from '../lib/words.ts';
-import { HomePick, HomeSheet, SwapSheet } from './OutfitPanel.tsx';
-import { Box, Swap, ToLaundry, stateText } from './Pieces.tsx';
-import { Icon } from './kit.tsx';
-import { Button } from './shadcn/button.tsx';
-import { another, atHome, restart, swap, whyNothing, type useSuggestion } from './suggest.ts';
+import { Icon, Pic } from './kit.tsx';
+import { restart, type useSuggestion } from './suggest.ts';
 
 type G = ReturnType<typeof useSuggestion>;
 const line = (d: ReactNode) => (p: { size: number }) => <svg width={p.size} height={p.size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
@@ -26,32 +22,20 @@ export function tabsOf(s: State, g: G, on?: Outing): Tab[] {
 }
 export const picked = (s: State, g: G, l: Tab[], on?: Outing) => { const k = g.c.home ? 'home' : g.c.occ ?? (g.c.planId ? 'plan:' + g.c.planId : onNow(s, on)); return l.find(t => t.key === k) ?? l[0]; };
 export const show = (s: State, t: Tab, on?: Outing) => restart({ occ: null, planId: null, home: false, ...(t.key !== onNow(s, on) && (t.occ ? { occ: t.occ } : t.planId ? { planId: t.planId } : { home: true })) });
-/** Everything fits side by side, on a small phone too. The dot marks what is on when something else is being looked at. `big`: for the wall. */
+/** Everything fits side by side, on a small phone too: the word under the icon, and beside it where there is room. The dot marks what is on when something else is being looked at. `big`: for the wall. */
 export function StyleTabs({ l, at, now, pick, big }: { l: Tab[]; at: string; now: string; pick: (t: Tab) => void; big?: boolean }) {
-  return <div role="group" aria-label="What to wear" className="grid gap-0.5 rounded-lg border p-1 sm:gap-1" style={{ gridTemplateColumns: `repeat(${l.length}, minmax(0, 1fr))` }}>{l.map(t => { const I = t.occ ? LOOK[t.occ] : t.planId ? Day : Home; return <button type="button" key={t.key} aria-pressed={at === t.key} aria-label={[t.label, t.note, t.key === now && 'on now'].filter(Boolean).join(', ')} onClick={() => pick(t)} className={'relative flex flex-col items-center gap-1 rounded-md px-0.5 text-center text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background ' + (big ? 'min-h-20 pt-3 pb-2 text-[11px] leading-tight min-[390px]:text-[13px] sm:text-base' : 'min-h-[4.25rem] pt-2.5 pb-1.5 text-[11px] leading-[1.15] min-[390px]:text-xs sm:text-sm')}>
-    <span className="relative"><I size={big ? 26 : 22} />{t.key === now && at !== now && <span className="absolute -top-0.5 -right-2 size-1.5 rounded-full bg-foreground" />}</span><span className={'line-clamp-2' + (t.planId ? ' [overflow-wrap:anywhere]' : '')}>{t.label}</span></button>; })}</div>;
+  return <div className="@container"><div role="group" aria-label="What to wear" className="grid grid-cols-[repeat(var(--n),minmax(0,1fr))] gap-0.5 sm:gap-1 @min-[800px]:flex" style={{ '--n': l.length } as CSSProperties}>{l.map(t => { const I = t.occ ? LOOK[t.occ] : t.planId ? Day : Home; return <button type="button" key={t.key} aria-pressed={at === t.key} aria-label={[t.label, t.note, t.key === now && 'on now'].filter(Boolean).join(', ')} onClick={() => pick(t)} className={'flex flex-auto flex-col items-center gap-1 rounded-md px-0.5 text-center text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background ' + (big ? 'min-h-19 justify-center text-[11px] leading-tight min-[390px]:text-[13px] sm:text-lg sm:leading-[22px]' : 'min-h-15 pt-1.5 pb-1 text-[11px] leading-[1.15] min-[390px]:text-xs @min-[800px]:min-h-11 @min-[800px]:flex-row @min-[800px]:justify-center @min-[800px]:gap-2 @min-[800px]:px-2.5 @min-[800px]:py-0 @min-[800px]:text-[15px]')}>
+    <span className="relative shrink-0"><I size={big ? 28 : 20} />{t.key === now && at !== now && <span className="absolute -top-0.5 -right-2 size-1.5 rounded-full bg-foreground" />}</span><span className={'line-clamp-2' + (t.planId ? ' [overflow-wrap:anywhere]' : '')}>{t.label}</span></button>; })}</div></div>;
 }
 
-export const GRID = 'grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-4 lg:grid-cols-6';
-const Bar = ({ children }: { children: ReactNode }) => <div className="mb-4 grid grid-flow-col auto-cols-fr gap-2 max-[359px]:[&_svg]:hidden sm:flex sm:justify-end">{children}</div>;
-const Say = ({ text, children }: { text: string; children?: ReactNode }) => <div className="flex min-h-20 flex-wrap items-center justify-between gap-4 border-y py-5"><p className="text-sm">{text}</p>{children}</div>;
-/** The clothes for at home. They stay on until somebody changes them; what goes in the laundry makes room for a clean one. */
-export function HomeStage({ out }: { /** somebody is outside and looks what waits at home */ out?: () => void }) {
-  const { s } = useApp(), { on, items } = atHome(s), [open, setOpen] = useState<Item | 'add' | 'all' | null>(null), close = () => setOpen(null);
-  return <>{out && <Bar><Button onClick={out}><Icon k="house" />Back home</Button></Bar>}
-    {items.length ? <div className={GRID}>{items.map(i => { const off = !out && (!on?.ids.includes(i.id) || !!on.did[i.id]); return <Box key={i.id} i={i} faded={off} line={off ? stateText(i, s) : i.colour} corner={<Swap i={i} open={() => setOpen(i)} />}>
-      {!off && !out && <ToLaundry i={i} outing={on!.id} className="w-full px-1" />}</Box>; })}
-      <button type="button" onClick={() => setOpen('add')} className="group self-start text-left text-sm text-muted-foreground hover:text-foreground"><span className="mb-2.5 grid aspect-[4/5] place-items-center rounded-md border border-dashed group-hover:border-foreground"><Icon k="plus" size={24} /></span>Add</button></div>
-      : <Say text="What do you wear at home?"><Button size="sm" onClick={() => setOpen('all')}><Icon k="wardrobe" />Choose</Button></Say>}
-    {open === 'all' ? <HomeSheet close={close} /> : open && <HomePick now={open === 'add' ? undefined : open} close={close} />}</>;
+/** Up to four pieces two by two, five as two large and three small, more in threes. On anything wider than a phone always three across. */
+const span = (n: number, k: number) => (n < 5 || n === 5 && k < 2 ? 'col-span-3 ' + (n < 5 ? '[--h:186px]' : '[--h:176px]') : 'col-span-2 [--h:122px]') + ' sm:col-span-2 sm:[--h:clamp(220px,30vw,306px)]';
+/** The pieces of an outfit. The picture is the button: a tap swaps that piece. */
+export const Fit = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-6 items-start gap-x-2 gap-y-2.5 sm:gap-y-4">{children}</div>;
+export function Tile({ i, n, k, note, faded, open, on }: { i: Item; /** how many there are, and which one this is */ n: number; k: number; note?: string; faded?: boolean; open?: () => void; /** it is being swapped */ on?: boolean }) {
+  const body = <><span className={'block h-(--h) bg-tile p-2.5 sm:p-4 [&:has(.photo)]:p-0' + (on ? ' outline-2 outline-offset-2 outline-foreground' : '')}><Pic item={i} w={640} alt="" eager className={'size-full object-contain [&.photo]:object-cover' + (faded ? ' opacity-40' : '')} /></span><span className="mt-2 block truncate text-sm leading-[18px] sm:text-[15px] sm:leading-5">{i.name}</span><span className="block min-h-[18px] truncate text-[13px] leading-[18px] text-muted-foreground sm:text-sm">{note}</span></>, box = 'min-w-0 text-left ' + span(n, k);
+  return open ? <button type="button" className={box} aria-label={`Change ${i.name}`} aria-expanded={on} onClick={open}>{body}</button> : <div className={box}>{body}</div>;
 }
-/** An outfit for the style or the plan that was picked. */
-export function OutfitStage({ g, wear }: { g: G; wear: (ids: string[]) => void }) {
-  const { s, say } = useApp(), [open, setOpen] = useState<Slot | null>(null), o = g.o;
-  if (!o) { const none = whyNothing(s, g, t => dryWhen(t, s.now)); return <Say text={none.title}>{none.start?.length ? <Button asChild size="sm"><a href="#laundry"><Icon k="basket" />Laundry</a></Button> : none.link && <Button asChild variant="outline" size="sm"><a href={none.link[0]}>{none.link[1]}</a></Button>}</Say>; }
-  const tips = [forYou(o, g.ctx), styling(o, g.ctx)[0]].filter(Boolean);
-  return <div role="region" aria-label={outfitName(o)}><Bar><Button variant="outline" onClick={() => { const none = another(g); if (none) say(none); }}><Icon k="refresh" />Different outfit</Button><Button onClick={() => wear(pieces(o).map(i => i.id))}><Icon k="wardrobe" />Wear this</Button></Bar>
-    <div className={GRID}>{pieces(o).map(i => <Box key={i.id} i={i} corner={<Swap i={i} open={() => setOpen(slot(i))} />} />)}</div>
-    {tips.length > 0 && <div className="mt-4 grid gap-1 text-sm text-muted-foreground">{tips.map(t => <p key={t}>{t}</p>)}</div>}
-    {open && <SwapSheet k={open} o={o} ctx={g.ctx} items={g.items} kept={g.kept} close={() => setOpen(null)} set={x => swap(g, open, x)} />}</div>;
-}
+/** The free place beside the clothes for at home. */
+export const More = ({ open }: { open: () => void }) => <button type="button" onClick={open} className="col-span-6 flex min-h-12 items-center justify-center gap-2 rounded-md border text-sm font-medium hover:bg-accent sm:col-span-2 sm:min-h-[clamp(220px,30vw,306px)] sm:rounded-none sm:border-dashed sm:font-normal sm:text-muted-foreground"><Icon k="plus" size={18} />Add</button>;
+export const Say = ({ text, children }: { text: string; children?: ReactNode }) => <div className="flex min-h-20 flex-wrap items-center justify-between gap-4 border-y py-5"><p className="text-sm">{text}</p>{children}</div>;

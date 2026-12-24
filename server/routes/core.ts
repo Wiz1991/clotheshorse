@@ -98,6 +98,8 @@ export const core: Module = r => {
     const b = z.object({ load: z.enum(['dark', 'light', 'delicate', 'wool', 'hand', 'clean', 'wipe']).optional(), ids: z.array(z.string()).max(200).optional(), minutesAgo: num.min(0).max(1440).default(0), /** how long the programme runs */ minutes: num.min(5).max(600).optional() }).parse(req.body), l = id('l');
     return store.change(() => { const set = store.all('item').filter(i => b.ids ? b.ids.includes(i.id) : i.status === 'basket' && loadOf(i) === (b.load as LoadKey)); if (!set.length) throw new Fail(409, 'empty', 'There is nothing in that load.'); for (const i of set) save({ ...i, status: 'washing', washAt: Date.now() - b.minutesAgo * 6e4, washMin: b.minutes, load: l }); return { n: set.length }; }, 'Wash started');
   });
+  /** Taken out of the machine. The clock says when a wash is over, but not whether somebody was there. `load` is the id of the run. */
+  app.post('/api/laundry/empty', T, async req => { const b = z.object({ load: z.string().max(40) }).parse(req.body); return store.change(() => { if (!store.all('item').some(i => i.status === 'washing' && (i.load ?? String(i.washAt)) === b.load)) throw new Fail(409, 'empty', 'There is nothing in that load.'); store.setKv('emptied', [...(store.kv<string[]>('emptied') ?? []).filter(x => x !== b.load), b.load].slice(-20)); }, 'Emptied'); });
   app.post('/api/laundry/dry', T, async req => { const b = z.object({ ids: z.array(z.string()).min(1).max(200) }).parse(req.body); return store.change(() => { for (const x of b.ids) { const i = store.need('item', x); save({ ...i, status: 'ready', wears: 0, washAt: undefined, load: undefined }); } }, 'Clean and put away'); });
 
   /* plans and trips */

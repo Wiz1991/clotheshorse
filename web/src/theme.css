@@ -16,6 +16,8 @@
   --tile: light-dark(#f4f4f4, #e9e9e9); /* clothes always lie on something light, or black jeans vanish in the dark theme */
 }
 :root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+/* a bar of buttons at the bottom lifts what floats there: the offers to install and to update */
+:root:has(#dock) { --dock: 4rem; }
 @layer base {
   * { border-color: var(--border); min-width: 0; }
   html { -webkit-text-size-adjust: 100%; } html, body { height: 100%; }

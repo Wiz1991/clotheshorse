@@ -11,9 +11,9 @@ for (const scheme of ['light', 'dark'] as const) for (const [n, group] of [SCREE
 test('choosing what to wear, on Today and on the wall', async ({ page }, info) => {
   test.slow(); await page.emulateMedia({ reducedMotion: 'reduce' }); const bad: string[] = [], d = page.getByRole('dialog'), look = async (name: string) => { await page.waitForTimeout(350); await page.screenshot({ path: `${shots}/${info.project.name}-${name.replaceAll(' ', '-')}.png`, fullPage: true }); bad.push(...await sound(page, name)); };
   for (const s of ['today', 'wall']) {
-    await open(page, s); await button(page, `${W.swap} Old washed tee`).click(); await expect(d).toBeVisible(); await look(s + ' sheet for home'); await d.getByRole('button', { name: W.close }).click(); await expect(d).toBeHidden();
+    await open(page, s); await button(page, `${W.change} Old washed tee`).click(); await expect(d).toBeVisible(); await look(s + ' sheet for home'); await d.getByRole('button', { name: W.close }).click(); await expect(d).toBeHidden();
     await card(page, 'smartcasual').click(); await expect(button(page, W.wearThis)).toBeVisible(); await look(s + ' outfit'); await button(page, W.wearThis).click(); await expect(button(page, W.backHome)).toBeVisible(); await look(s + ' outside'); await button(page, W.backHome).click(); await expect(d).toBeVisible(); await look(s + ' coming home'); await d.getByRole('button', { name: W.close }).click(); await expect(d).toBeHidden();
-    await card(page, 'home').click(); await expect(button(page, `${W.swap} Old washed tee`)).toBeVisible(); await look(s + ' home seen from outside'); await goHome(page); await expect(button(page, W.backHome)).toHaveCount(0);
+    await card(page, 'home').click(); await expect(button(page, `${W.change} Old washed tee`)).toBeVisible(); await look(s + ' home seen from outside'); await goHome(page); await expect(button(page, W.backHome)).toHaveCount(0);
   }
   expect(bad).toEqual([]);
 });

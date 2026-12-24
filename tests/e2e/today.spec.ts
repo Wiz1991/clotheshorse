@@ -4,11 +4,13 @@ import type { State } from '../../shared/types.ts';
 import { another, button, card, dress, expect, goHome, menu, open, outs, soil, sorted, stage, test, toast, undo, W } from './test.ts';
 
 const wear = (p: Page) => button(p, W.wearThis), back = (p: Page) => button(p, W.backHome);
-const swaps = (p: Page) => stage(p).getByRole('button', { name: new RegExp(`^${W.swap} `) }), names = (p: Page) => swaps(p).evaluateAll(l => l.map(b => b.getAttribute('aria-label')!.replace(/^\S+ /, '')));
+const swaps = (p: Page) => stage(p).getByRole('button', { name: new RegExp(`^${W.change} `) }), names = (p: Page) => swaps(p).evaluateAll(l => l.map(b => b.getAttribute('aria-label')!.replace(/^\S+ /, '')));
 const STYLES = Object.keys(W.style) as (keyof typeof W.style)[];
 /** What is on at home, in the state and on the screen. */
 const inside = (s: State) => s.day.findLast(o => o.home && !o.end), shows = async (p: Page, l: string[]) => { await expect(card(p, 'home')).toHaveAttribute('aria-pressed', 'true'); await expect.poll(async () => (await names(p)).sort()).toEqual([...l].sort()); };
 const SWEATS = 'Loopback sweatpants', TEE = 'Old washed tee';
+/** Something worn at home goes in the laundry from where it is changed. */
+const wash = async (p: Page, name: string) => { await button(p, `${W.change} ${name}`).click(); const d = p.getByRole('dialog'); await soil(d, name).click(); await expect(d).toBeHidden(); };
 
 test('home comes first, and a tap on a style shows a whole outfit in the same place', async ({ page, dresser }) => {
   const s = await dresser.state(), of = (name: string) => s.items.filter(i => i.name === name); await open(page, 'today'); await shows(page, [SWEATS, TEE]); await expect(card(page, 'home')).toHaveAccessibleName(/on now/); await expect(wear(page), 'no outfit before a tap').toHaveCount(0);
@@ -45,15 +47,15 @@ test('coming home asks once: what is changed there counts, the rest is sorted by
 
 test('one load and one plan below the clothes, and the rest where it belongs', async ({ page, dresser }) => {
   const at = new Date(Date.now() + 3 * 864e5).setHours(19, 0, 0, 0); await dresser.call('POST', '/api/plans', { title: 'Concert', occ: 'smartcasual', at, ids: ['s4', 's17', 's19'] }); await dresser.call('PATCH', '/api/settings', { place: { name: 'Lisbon', lat: 38.72, lon: -9.14 } }); await dresser.until(s => s.forecast, 20_000); await open(page, 'today'); const next = page.getByRole('list', { name: 'Next' });
-  await expect(next.getByRole('button', { name: new RegExp(`^${W.startWash}, `) })).toHaveCount(1); await expect(next.getByRole('link')).toHaveCount(1); for (const h of ['Laundry', 'Worn', 'Plans', 'Earlier']) await expect(page.locator('main#view').getByRole('heading', { name: h, exact: true })).toHaveCount(0);
+  await expect(next.getByRole('button', { name: new RegExp(`^${W.startWash}, `) })).toHaveCount(1); await expect(next.getByRole('link')).toHaveCount(1); const first = (await dresser.state()).plans.filter(p => p.at > Date.now()).sort((a, b) => a.at - b.at)[0]; await dresser.call('POST', '/api/plans', { title: 'Drinks', occ: 'casual', at: first.at + 36e5 }); await expect(next.getByRole('link'), 'a second one on that day is named').toContainText(', then Drinks '); for (const h of ['Laundry', 'Worn', 'Plans', 'Earlier']) await expect(page.locator('main#view').getByRole('heading', { name: h, exact: true })).toHaveCount(0);
   const n = (await dresser.state()).items.filter(i => i.status === 'washing').length; await next.getByRole('button', { name: new RegExp(`^${W.startWash}, `) }).click(); await dresser.until(s => s.items.filter(i => i.status === 'washing').length > n);
   await button(page, /^Weather in/).click(); await expect(page.getByRole('dialog').getByRole('list', { name: 'Next hours' })).toBeVisible();
 });
 
 test('swap one piece of the outfit', async ({ page, dresser }) => {
-  await open(page, 'today'); await card(page, 'casual').click(); await expect(wear(page)).toBeVisible(); const was = (await names(page))[1]; await button(page, `${W.swap} ${was}`).click();
+  await open(page, 'today'); await card(page, 'casual').click(); await expect(wear(page)).toBeVisible(); const was = (await names(page))[1]; await button(page, `${W.change} ${was}`).click();
   const sheet = page.getByRole('dialog'); await expect(sheet).toBeVisible(); const other = sheet.locator('button:has(img)').filter({ visible: true }).and(sheet.locator('button:not([aria-pressed=true]):not([disabled])'));
-  expect(await other.count()).toBeGreaterThan(0); await other.first().click(); await expect(sheet).toBeHidden(); await expect(button(page, `${W.swap} ${was}`)).toHaveCount(0);
+  expect(await other.count()).toBeGreaterThan(0); await other.first().click(); await expect(sheet).toBeHidden(); await expect(button(page, `${W.change} ${was}`)).toHaveCount(0);
   await wear(page).click(); const s = await dresser.until(s => s.wearing ? s : null); expect(s.wearing!.ids).not.toContain(s.items.find(i => i.name === was)!.id);
 });
 
@@ -99,24 +101,24 @@ test('a change on one device shows on the other by itself', async ({ page, dress
 test('the clothes for at home are chosen once, and are on again after going out and back', async ({ page, dresser }) => {
   await open(page, 'today'); await shows(page, [SWEATS, TEE]); const d = page.getByRole('dialog'), pick = (n: string) => d.getByRole('button', { name: new RegExp('^' + n) });
   // another one in its place, one more, and one less
-  await button(page, `${W.swap} ${SWEATS}`).click(); await pick('Washed chinos').click(); await expect(d).toBeHidden(); await shows(page, ['Washed chinos', TEE]);
+  await button(page, `${W.change} ${SWEATS}`).click(); await pick('Washed chinos').click(); await expect(d).toBeHidden(); await shows(page, ['Washed chinos', TEE]);
   await stage(page).getByRole('button', { name: W.add, exact: true }).click(); await expect(page.getByRole('dialog', { name: W.add })).toBeVisible(); await pick('Cable jumper').click(); await expect(d).toBeHidden(); await shows(page, ['Washed chinos', TEE, 'Cable jumper']);
-  await button(page, `${W.swap} ${TEE}`).click(); await d.getByRole('button', { name: W.takeOff }).click(); await expect(d).toBeHidden(); await shows(page, ['Washed chinos', 'Cable jumper']);
+  await button(page, `${W.change} ${TEE}`).click(); await d.getByRole('button', { name: W.takeOff }).click(); await expect(d).toBeHidden(); await shows(page, ['Washed chinos', 'Cable jumper']);
   const set = ['s16', 's8'], on = (s: State) => inside(s)?.ids.toSorted().join() === set.join(); await dresser.until(on); const s = await dresser.state(); expect(s.settings.homeSet.toSorted(), 'from now on, not only today').toEqual(set); expect(s.wearing, 'being at home is not going out').toBeNull();
   // outside one can look what waits at home
   await dress(page, 'sporty'); await dresser.until(s => s.wearing); await expect(back(page)).toBeVisible(); await card(page, 'home').click(); await shows(page, ['Washed chinos', 'Cable jumper']);
-  await goHome(page); await expect(toast(page)).toContainText(W.atHome); await dresser.until(s => !s.wearing && on(s)); await shows(page, ['Washed chinos', 'Cable jumper']); await expect(button(page, 'Cable jumper: laundry'), 'they are on, not only named').toBeVisible(); await page.reload(); await shows(page, ['Washed chinos', 'Cable jumper']);
+  await goHome(page); await expect(toast(page)).toContainText(W.atHome); await dresser.until(s => !s.wearing && on(s)); await shows(page, ['Washed chinos', 'Cable jumper']); await expect(card(page, 'home'), 'they are on, not only named').toHaveAccessibleName(/on now/); await page.reload(); await shows(page, ['Washed chinos', 'Cable jumper']);
 });
 
 test('what goes in the laundry at home makes room for a clean one of the same kind, and one Undo takes both back', async ({ page, dresser }) => {
-  await open(page, 'today'); await expect(button(page, `${TEE}: laundry`)).toBeVisible(); const total = (s: State, id: string) => s.items.find(i => i.id === id)!.total, was = await dresser.state(); await button(page, `${TEE}: laundry`).click();
+  await open(page, 'today'); const total = (s: State, id: string) => s.items.find(i => i.id === id)!.total, was = await dresser.state(); await wash(page, TEE);
   const s = await dresser.until(s => s.items.find(i => i.id === 's24')!.status === 'basket' ? s : null), next = inside(s)!.ids.find(x => x !== 's23')!, tee = s.items.find(i => i.id === next)!; expect(inside(s)!.ids, 'the trousers stay on').toContain('s23'); expect(inside(s)!.ids).toHaveLength(2); expect(next).not.toBe('s24'); expect([tee.type, tee.status]).toEqual(['tee', 'ready']); expect(s.settings.homeSet.toSorted()).toEqual(['s23', next].sort()); await shows(page, [SWEATS, tee.name]);
   await undo(page); const u = await dresser.until(s => inside(s)?.ids.includes('s24') ? s : null); expect(u.items.find(i => i.id === 's24')!.status).toBe('ready'); expect(inside(u)!.ids.toSorted()).toEqual(['s23', 's24']); expect(u.settings.homeSet).toEqual(was.settings.homeSet); expect(total(u, next)).toBe(total(was, next)); await shows(page, [SWEATS, TEE]);
 });
 
 test('without a clean one it says where the piece is', async ({ page, dresser }) => {
-  const tees = (await dresser.state()).items.filter(i => i.type === 'tee' && i.id !== 's24').map(i => i.id); await dresser.call('POST', '/api/laundry/basket', { ids: tees, on: true }); await open(page, 'today'); await button(page, `${TEE}: laundry`).click(); await dresser.until(s => s.items.find(i => i.id === 's24')!.status === 'basket');
-  await shows(page, [SWEATS, TEE]); await expect(button(page, `${TEE}: laundry`)).toHaveCount(0); await expect(stage(page).getByRole('article').filter({ hasText: TEE })).toContainText(W.toBasket); await expect(button(page, `${SWEATS}: laundry`)).toBeVisible();
+  const tees = (await dresser.state()).items.filter(i => i.type === 'tee' && i.id !== 's24').map(i => i.id); await dresser.call('POST', '/api/laundry/basket', { ids: tees, on: true }); await open(page, 'today'); await wash(page, TEE); await dresser.until(s => s.items.find(i => i.id === 's24')!.status === 'basket');
+  await shows(page, [SWEATS, TEE]); const tee = button(page, `${W.change} ${TEE}`), d = page.getByRole('dialog'); await expect(tee).toContainText(W.toBasket); await tee.click(); await expect(d).toBeVisible(); await expect(soil(d, TEE)).toHaveCount(0); await d.getByRole('button', { name: W.close }).click(); await button(page, `${W.change} ${SWEATS}`).click(); await expect(soil(d, SWEATS)).toBeVisible();
 });
 
 test.describe('nothing chosen for at home', () => {

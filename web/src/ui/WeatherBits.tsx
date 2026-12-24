@@ -27,14 +27,11 @@ const todayOf = (f: Forecast, now: number) => f.days.find(d => d.date === new Da
 /** Under the heading of Today, in one line: now, what is coming, and the range of the day. Opens the hours and the week. */
 export function WeatherNow({ f, now }: { f: Forecast; now: number }) {
   const [open, set] = useState(false), today = todayOf(f, now), cur = ahead(f, now, 1)[0] ?? f.now, word = rainText(f, now) || skyWord(cur);
-  return <><button type="button" aria-haspopup="dialog" aria-label={`Weather in ${f.place}, ${deg(cur.temp)}, ${word}`} onClick={() => set(true)} className="mb-5 flex min-h-12 w-full items-center gap-2.5 border-y text-left text-sm hover:bg-muted/50"><SkyIcon w={cur} /><span className="text-base font-medium tabular-nums">{deg(cur.temp)}</span><span className="min-w-0 flex-1 truncate">{word}</span>{today && <span className="shrink-0 text-muted-foreground tabular-nums">{deg(today.min)} to {deg(today.max)}</span>}<Icon k="next" size={18} /></button>
+  return <><button type="button" aria-haspopup="dialog" aria-label={`Weather in ${f.place}, ${deg(cur.temp)}, ${word}`} onClick={() => set(true)} className="flex min-h-12 w-full items-center gap-2.5 border-b text-left text-sm hover:bg-muted/50"><SkyIcon w={cur} /><span className="text-base font-medium tabular-nums">{deg(cur.temp)}</span><span className="min-w-0 flex-1 truncate">{word}</span>{today && <span className="shrink-0 text-muted-foreground tabular-nums">{deg(today.min)} to {deg(today.max)}</span>}<Icon k="next" size={18} /></button>
     {open && <Week f={f} now={now} close={() => set(false)} />}</>;
 }
-/** For the top of the tablet: the same words, large enough to read from the door. A phone has room for the number only. */
-export function WeatherGlance({ f, now }: { f: Forecast; now: number }) {
-  const cur = ahead(f, now, 1)[0] ?? f.now, today = todayOf(f, now), rain = rainText(f, now), word = rain || skyWord(cur);
-  return <p className="flex items-center gap-2 text-lg text-muted-foreground max-sm:text-sm" aria-label={`${deg(cur.temp)}, ${word}`}><SkyIcon w={cur} size={24} /><span className="text-foreground tabular-nums">{deg(cur.temp)}</span><span className="max-sm:hidden">{word}</span>{today && <span className="tabular-nums max-lg:hidden">Low {deg(today.min)}, high {deg(today.max)}</span>}</p>;
-}
+/** For the tablet, which says the same larger. */
+export function glance(f: Forecast, now: number) { const sky = ahead(f, now, 1)[0] ?? f.now, today = todayOf(f, now); return { sky, temp: deg(sky.temp), word: rainText(f, now) || skyWord(sky), range: today && `${deg(today.min)} to ${deg(today.max)}` }; }
 /** Hours to scroll through, then the days with their range against the whole week. */
 function Week({ f, now, close }: { f: Forecast; now: number; close: () => void }) {
   const day = new Date(now).toLocaleDateString('sv'), days = f.days.filter(d => d.date >= day).slice(0, 10), low = Math.min(...days.map(d => d.min)), high = Math.max(...days.map(d => d.max)), wide = Math.max(1, high - low), today = days[0], cur = f.now, facts: [string, string | undefined][] = [['Feels like', deg(cur.feels)], ['Wind', cur.wind === undefined ? undefined : `${cur.wind} km/h`], ['Humidity', cur.humidity === undefined ? undefined : `${cur.humidity}%`], ['Sunrise', today?.sunrise ? time(today.sunrise) : undefined], ['Sunset', today?.sunset ? time(today.sunset) : undefined]];
@@ -47,4 +44,4 @@ function Week({ f, now, close }: { f: Forecast; now: number; close: () => void }
   </Sheet>;
 }
 /** Where no town is known yet. */
-export const NoWeather = () => <a href="#setup-weather" className="mb-8 flex items-center gap-3 border-y py-3 text-sm no-underline hover:bg-muted/50"><Icon k="sun" />Choose your town for the weather</a>;
+export const NoWeather = () => <a href="#setup-weather" className="flex min-h-12 items-center gap-3 border-b text-sm no-underline hover:bg-muted/50"><Icon k="sun" />Choose your town for the weather</a>;
