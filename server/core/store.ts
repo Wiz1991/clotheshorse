@@ -365,11 +365,14 @@ export class Store extends EventEmitter {
       this.db.insert(spend).values({ userId: me(), at: Date.now(), what, usd }).run();
     }
   }
-  spent(since: number) {
+  /** What this person has cost since a moment, altogether or for one kind of question. */
+  spent(since: number, what?: string) {
     return this.db
       .select({ s: sql<number>`coalesce(sum(${spend.usd}),0)` })
       .from(spend)
-      .where(and(eq(spend.userId, me()), gte(spend.at, since)))
+      .where(
+        and(eq(spend.userId, me()), gte(spend.at, since), what ? eq(spend.what, what) : undefined),
+      )
       .get()!.s;
   }
 

@@ -7,7 +7,7 @@ What changed in each version, for people who use Dresser or run it. The format f
 ### Changed
 
 - **Four tabs** instead of six: Today, Wardrobe, Laundry and Plan. **You**, the person at the top right, has your sizes, style, photos and settings. On a phone the assistant is in the middle of the bar at the bottom. Old links and alerts still open the right place.
-- **Wanted**, a tab of the wardrobe, takes the place of Shop: check a piece from a shop link, watch its price, and keep a list of what to replace. **Bought it** adds it to your clothes. The search for clothes that go with yours is there too, under **For you**. It starts when you press **Find**, never by itself, and a find is tried on when you ask for it.
+- **Wanted**, a tab of the wardrobe, takes the place of Shop: check a piece from a shop link, watch its price, and keep a list of what to replace. **Bought it** adds it to your clothes. The search for clothes that go with yours is there too, under **Finds**. It starts when you press **Find clothes**, never by itself.
 - **Today** is one screen: what you wear or could wear, the weather in one line, the next wash and the next plan. On a laptop the clothes are on the left and everything else is on the right.
 - **Back home** asks once, with every piece already sorted into **Keep** or **Laundry**. Coats, shoes and accessories stay in the wardrobe without a question. The four buttons under each piece are gone.
 - A tap on a piece changes it.
@@ -16,6 +16,8 @@ What changed in each version, for people who use Dresser or run it. The format f
 
 ### Added
 
+- **Finds** looks at the pictures of the clothes you wear most, searches shops for similar ones in your size, and compares the pictures before it shows you anything. It says what the last search cost, and you can stop it. **Not this** asks why, and after two answers with the same reason it looks less for such things.
+- **Your style**, at the top of You > Style, says how Dresser would describe what you wear. **Correct** replaces it with your own words.
 - **Try on** starts from an outfit on Today and from a single piece as well.
 - The filter **Does not fit** in the wardrobe.
 - The tablet says when the machine is done, what goes in the dryer and what to hang. **Emptied** tells Dresser that somebody took it out.

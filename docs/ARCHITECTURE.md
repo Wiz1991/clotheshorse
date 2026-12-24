@@ -185,6 +185,14 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 - Without a model, at the monthly limit, or with a model that has no tools, `ruleTurn()` answers: first `shared/orders.ts` for what is said about clothes, then `shared/talk.ts` for trips and events, which asks for a missing date or place. Both know English only and name what they did not understand. A service that is away is not replaced by the rules: the page offers to try again.
 - Every step is paid for on its own and checked against the limit. Neither questions nor answers are logged.
 
+### Finds
+
+- `server/modules/shop/finds/finds.agent.ts` runs when somebody presses **Find clothes**, never by itself, because every run costs money. Its steps: describe the style from the pictures of the clothes worn most (`style-from-pictures.ts`, kept until five of them change), decide on four things to look for (`what-to-look-for.ts`, rules only), search, read the page of every offer (`check-offers.ts`), compare the pictures with the wardrobe (`compare-pictures.ts`), and choose five at most (`choose-finds.ts`).
+- The page of the shop has the last word on price and size. What only the search said is marked with `priceConfirmed: false`.
+- Many pictures go to the model as one numbered sheet (`contact-sheet.ts`), which costs as much as one picture.
+- **Not this** hides the product in every colour. Two answers with the same reason become a lesson (`lessons.ts`), shown under You, where it can be removed. A refused price says nothing about style.
+- `finds.prompt.ts` builds everything that leaves the server for a search: no name, measurements, colouring or age, and no list of what is owned.
+
 ### The stylist
 
 - `shared/stylist.ts` holds every rule. `settings.look` is what is known about the person (colouring, build, birth year, colours compared, likes and nevers); measurements come from `settings.body`. `judge(item, person)` gives a value, the reasons in words, and `no` when a piece must not be suggested. `gaps`, `outfits` and the search for clothes all go through it.
@@ -217,7 +225,8 @@ JSON unless noted. A change answers `Changed`: `{ok, rev, undo?, data?}`. `POST 
 | `modules/assistant/assistant.routes.ts` | `POST /api/chat {text?, id?, about?, again?}` → an event stream in the UI message format of the AI SDK (`text-…`, `data-card` (`ChatCard`), `data-done` (`ChatDone`), `data-ask` (`ChatAsk`), and `data-step {text}`, which is not kept) · `GET /api/chat` → `{data:{messages, busy}}` · `GET /api/chat/stream` (the answer that is being made, from its beginning; 204 when there is none) · `POST /api/chat/pick {ask, group, item?}` (a tap on a picture; without `item`: none of these) · `POST /api/chat/undo {done}` · `POST /api/chat/stop` · `DELETE /api/chat` |
 | `modules/assistant/voice.routes.ts` | `POST /api/voice` (multipart file, seconds) → `{data:{text}}` |
 | `modules/style/style.routes.ts` | `POST /api/style/colours {photo, points?}` → `{data:{skin,hair?,eyes?,points,bald?}}` (measured in the photo; without points a model finds the spots) · `POST /api/style/advice {photos?}` (job) · `DELETE /api/style/advice` |
-| `modules/shop/shop.routes.ts` | `POST /api/deals/run {only?}` · `PATCH /api/deals/:id {state}` · `POST /api/deals/:id/tryon` · `POST /api/watches {url,size?,target?}` `PATCH/DELETE /api/watches/:id` |
+| `modules/shop/finds.routes.ts` | `GET /api/finds` → `{data:{style?,lessons,last?}}` · `POST /api/deals/run {only?}` · `POST /api/deals/stop` · `PATCH /api/deals/:id {state,refused?}` · `POST /api/deals/:id/tryon` · `PATCH /api/finds/style {words}` · `DELETE /api/finds/lessons/:key` |
+| `modules/shop/watches.routes.ts` | `POST /api/watches {url,size?,target?}` `PATCH/DELETE /api/watches/:id` |
 | `modules/laundry/machine.routes.ts` | `POST /api/machine/photo` (files → `{data:{brand,model,kg?}}`, nothing saved) · `POST /api/machine {brand,model,kg?}` (saves; where the server can search the web the manual is looked for and read, job `machine.read`) · `POST /api/machine/manual` (`{url,title?}`, or a PDF, or photos of pages) · `GET /api/machine/manual` (the PDF) · `PATCH /api/machine {programmes?,spins?,kg?,dryKg?}` · `POST /api/machine/stop` · `GET/POST /api/machine/home` (machines other people on this server added, and taking one over with its programmes and manual) · `DELETE /api/machine` · all of them also with `?of=dryer` for the dryer beside the machine |
 | `modules/system/system.routes.ts` | `GET /api/secrets` → which personal connections are set, never values · `POST /api/integrations/:id/test` · `GET /api/system` → `{data:{version, url, pictures:{n, bytes}}}` · `GET /api/export` (zip) · `POST /api/restore` (zip) |
 | `ai/ai.routes.ts` | `GET /api/ai/where` → `{data:{read?, tryon?}}`, the names of the services photos of a person go to, for the question before they are sent and for nothing else |

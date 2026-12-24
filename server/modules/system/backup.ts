@@ -314,6 +314,8 @@ const DOCS = {
     with: keys.optional(),
     tryon: key.optional(),
     discarded: at.optional(),
+    refused: z.enum(['style', 'colour', 'fit', 'price', 'have']).optional(),
+    priceConfirmed: z.boolean().optional(),
   }),
   watch: z.looseObject({ id: key, url: web, title: text, state: z.enum(['on', 'off', 'broken']) }),
   bodyphoto: z.looseObject({

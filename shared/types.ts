@@ -530,30 +530,41 @@ export interface TryOn {
   calls?: PictureCall[] /** made for this shop find; ids then holds only the own pieces around it */;
   deal?: string;
 }
+/** Why somebody did not want a find. */
+export type Refusal = 'style' | 'colour' | 'fit' | 'price' | 'have';
+/** Something found in a shop that would go with what is owned. */
 export interface Deal {
   id: string;
   title: string;
   shop: string;
   url: string;
-  image?: string;
+  image?: string; // a media id
   price: number;
   was?: number;
   currency: string;
   size?: string;
-  inStock?: boolean;
+  inStock?: boolean; // the wanted size; unknown when the shop does not say
   checked: number;
   why: string;
   forGap?: string;
   watchId?: string;
   state: 'new' | 'saved' | 'hidden' | 'bought';
-  verified: boolean;
-  found?: number /** what it is, enough to try it on; stays with a discarded one for later */;
-  item?: Partial<Item> /** why it suits this person */;
-  reasons?: string[] /** own pieces it is shown with */;
-  with?: string[] /** the picture of the person wearing it */;
-  tryon?: string;
+  verified: boolean; // the shop's own page confirmed both the price and the size
+  priceConfirmed?: boolean; // the price comes from the shop's own page
+  found?: number; // when it turned up
+  item?: Partial<Item>; // what it is, enough to try it on; stays with a discarded one, to learn from
+  reasons?: string[]; // why it suits this person
+  with?: string[]; // own pieces it is shown with
+  tryon?: string; // the picture of the person wearing it
   discarded?: number;
-} // found: when it turned up; image: a media id
+  refused?: Refusal;
+}
+/** What a search for clothes knows about somebody's style, for the screens Wanted and You. */
+export interface FindsInfo {
+  style?: { words: string; at: number; pieces: number; isCorrected: boolean };
+  lessons: { key: string; words: string }[];
+  last?: { at: number; usd: number; found?: number }; // found: missing when it was stopped or failed
+}
 /** What the page of a shop says about one product, before it is owned. */
 export interface ShopPage {
   shop: string /** a small copy of its picture */;

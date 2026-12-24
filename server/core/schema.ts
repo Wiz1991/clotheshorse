@@ -298,6 +298,8 @@ export const deals = sqliteTable(
     with: json<string[]>('with'),
     tryon: text('tryon'),
     discarded: time('discarded'),
+    refused: word<NonNullable<Deal['refused']>>('refused'),
+    priceConfirmed: flag('price_confirmed'),
   },
   key,
 );

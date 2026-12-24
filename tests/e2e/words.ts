@@ -15,7 +15,7 @@ export const W = {
   trip: { done: 'Done packing', finish: 'Finish trip', packAll: 'Pack all', leaveOut: 'Leave out', list: 'Packing list' },
   setup: { replace: 'Replace', name: 'Name', town: 'Choose town', sampleOut: 'Remove sample wardrobe', tablet: 'Connect another device', here: 'Use this device as the tablet', signOut: 'Sign out' },
   login: { google: 'Continue with Google', none: 'Google sign-in is not set up', tablet: 'Use as tablet', pairCode: 'Code', connect: 'Connect', name: 'Name', skip: 'Skip', sample: /sample wardrobe/i },
-  wanted: { tab: 'Wanted', forYou: 'For you', find: 'Find', saved: 'Saved', discard: 'Discard', alerts: 'Price alerts', addAlert: 'Add price alert', alert: 'Price alert', link: 'Product link', check: 'Check', product: 'Check', bought: 'Bought it', owned: 'You own', goes: 'Goes with', replace: 'Replace', add: 'Add replacement' },
+  wanted: { tab: 'Wanted', finds: 'Finds', find: 'Find clothes', notThis: 'Not this', colour: 'Colour', saved: 'Saved', discard: 'Discard', alerts: 'Price alerts', addAlert: 'Add price alert', alert: 'Price alert', link: 'Product link', check: 'Check', product: 'Check', bought: 'Bought it', owned: 'You own', goes: 'Goes with', replace: 'Replace', add: 'Add replacement' },
   you: { tabs: ['Size', 'Style', 'Photos', 'Settings'], best: 'Best-fitting items' },
   tryOn: { tab: 'Photos', go: 'Try on', front: 'Add the photo of your front', keep: 'Keep', kept: 'Kept', made: 'AI image', on: /on you, made by AI/i, fit: 'Fit', setUp: 'Set up' },
   flat: { make: 'Make flat lay', choose: 'Choose the picture', open: 'Choose', use: 'Use', photo: 'Photo', made: 'AI image' },
