@@ -232,6 +232,8 @@ export interface Machine {
   step?: string;
   error?: string /** manuals to pick from */;
   found?: { title: string; url: string; exact: boolean }[];
+  /** what was typed is a series: its models, to choose from */
+  models?: string[];
   at: number;
 }
 

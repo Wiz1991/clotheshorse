@@ -12,6 +12,7 @@ import type { Machine, State } from '../../../shared/types.ts';
 import { settingText, washes } from '../../../shared/washing.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
 import { answersFor, manualPdf, PROGRAMMES, READING, startMaker } from '../../fakes/machine.ts';
+import { withEnv } from '../../fixtures/environment.ts';
 import { signIn } from '../../fixtures/session.ts';
 
 let r: Dresser;
@@ -333,6 +334,8 @@ describe('from the model to the instructions', () => {
           language: null,
         },
       ],
+      series: false,
+      models: [],
     };
     await call('POST', '/api/machine', { brand: 'Norda', model: 'WX 840' });
     const m = await done();
@@ -437,6 +440,63 @@ describe('from the model to the instructions', () => {
     ).toBe('drying');
   });
 });
+describe('A search that does not say what it found', () => {
+  it('still finds the manual, because the PDF itself names the model', async () => {
+    withEnv({
+      ANTHROPIC_API_KEY: undefined,
+      OPENROUTER_API_KEY: 'fake',
+      OPENROUTER_BASE_URL: claude.env.OPENROUTER_BASE_URL,
+    });
+    const url = `${maker.url}/manuals/wx840_en.pdf`;
+    claude.answers.machine = {
+      manuals: [{ title: 'WX 840 manual', url, exact: true, language: 'English' }],
+      series: false,
+      models: [],
+    };
+
+    await call('POST', '/api/machine', { brand: 'Norda', model: 'WX 840' });
+    const machine = await done();
+
+    expect(machine).toMatchObject({ state: 'ready', manual: { url } });
+  });
+});
+
+describe('A series instead of a model', () => {
+  beforeEach(() => {
+    claude.answers.machine = {
+      manuals: [
+        { title: 'WX 840', url: `${maker.url}/manuals/wx840_en.pdf`, exact: true, language: null },
+      ],
+      series: true,
+      models: ['WX 840', 'WX 841', 'WX 840'],
+    };
+  });
+
+  it('asks which one it is instead of reading some manual', async () => {
+    await call('POST', '/api/machine', { brand: 'Norda', model: 'CareLine 600' });
+    const machine = await done();
+
+    expect(machine).toMatchObject({
+      state: 'failed',
+      error: 'CareLine 600 is a series. Which one is yours?',
+      models: ['WX 840', 'WX 841'],
+    });
+    expect(claude.calls.filter(c => c.what === 'machine:read')).toEqual([]);
+  });
+
+  it('goes on when one is chosen', async () => {
+    await call('POST', '/api/machine', { brand: 'Norda', model: 'CareLine 600' });
+    await done();
+    Object.assign(claude.answers, answersFor(maker.url));
+
+    await call('POST', '/api/machine', { brand: 'Norda', model: 'WX 840' });
+    const machine = await done();
+
+    expect(machine).toMatchObject({ state: 'ready', model: 'WX 840' });
+    expect(machine.models).toBeUndefined();
+  });
+});
+
 describe('drying', () => {
   const settings = async () => ((await call('GET', '/api/state')).body as State).settings;
   it('a dryer of its own is read, corrected and removed without touching the washing machine', async () => {
