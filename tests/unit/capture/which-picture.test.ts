@@ -1,7 +1,7 @@
 // A real picture comes before one that is made by AI.
 import { describe, expect, it } from 'vitest';
-import { needsDrawing } from '../../../server/modules/capture/capture.routes.ts';
 import { isSameColour } from '../../../server/modules/capture/shade.ts';
+import { needsDrawing } from '../../../server/modules/capture/which-picture.ts';
 
 describe('making a picture of a new garment', () => {
   it.each([

@@ -7,10 +7,11 @@ import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Dresser } from '../../../server/core/context.ts';
 import { join } from '../../../server/modules/capture/join-facts.ts';
+import { tidyOldPictures } from '../../../server/modules/capture/unused-pictures.ts';
 import type { Draft, Item } from '../../../shared/types.ts';
 import { signIn } from '../../fixtures/session.ts';
 
-let r: Dresser & { tidyMedia?: (now?: number) => Promise<number> };
+let r: Dresser;
 let dir: string;
 let cookie = '';
 const keep = { ...process.env };
@@ -298,7 +299,7 @@ test('pictures go when nobody uses them, and only then', async () => {
     }),
   );
   await call('DELETE', '/api/drafts/d2');
-  expect(await r.tidyMedia!()).toBe(1);
+  expect(await tidyOldPictures(r)).toBe(1);
   expect([used, worn, waits, back, fresh].every(m => r.media.row(m))).toBe(true);
   expect(r.media.row(lost)).toBeUndefined();
   // when undo has run out, the job that was set for it takes the pictures of the removed draft
