@@ -14,6 +14,7 @@ What changed in each version, for people who use Dresser or run it. The format f
 - **Care labels** are read whole: both sides or several pages, the rules in words such as "wash inside out", and where it was made. The laundry follows these rules: what has to be washed separately gets a load of its own, and what has to dry flat stays out of the dryer.
 - Reading labels, searching for products and describing clothes use smaller, cheaper models. `AI_MODEL` still sets one model for everything.
 - Outfits look at colours together: strong colours that fight are kept apart, hats, scarves and second colours count, and a big print stays out of smart outfits.
+- **Real pictures first.** The shop's picture of the garment alone is the main one, also for a garment you photographed yourself. If the shop only shows it on a model, other shops are looked at. A picture is only made by AI when there is no real one that will do.
 - **The tablet** has a new layout, wide and upright. The clock, the weather and one wash are always in sight, and the buttons are larger.
 
 ### Added

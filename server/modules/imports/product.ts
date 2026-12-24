@@ -1379,14 +1379,15 @@ export interface Shown {
   > /** what the extraction needs, when the shop only has pictures of somebody wearing it */;
   lift?: { views: string[]; tint?: [number, number, number] };
 }
-/** The garment by itself, from all the pictures of the product. When there is none: the best one of somebody wearing it, cut to the garment, with the other views. `free`: no question to a model that costs money. */
-export async function garmentPicture(
-  r: Dresser,
+/** The pictures of a product, downloaded. The first `sure` ones are given for this colour by the shop. */
+export async function picturesFor(
   p: Product,
-  about: About,
-  o: { free?: boolean } = {},
-): Promise<Shown | null> {
-  const mine = picturesOf(p, about.colour);
+  colour?: string,
+): Promise<{ all: Buffer[]; sure: number }> {
+  const mine = picturesOf(p, colour);
+  if (!mine.length) {
+    return { all: [], sure: 0 };
+  }
   const urls = [
     ...new Set([
       ...mine,
@@ -1396,15 +1397,23 @@ export async function garmentPicture(
   ]
     .filter(looksLikePicture)
     .slice(0, 14);
-  if (!mine.length) {
-    return null;
-  }
   const got: (Buffer | null)[] = urls.map(() => null);
   await each(urls.keys(), 4, async i => {
     got[i] = await download(urls[i], mine.includes(urls[i]) ? 120 : 280);
   });
-  const all = got.filter(b => !!b);
-  const sure = got.slice(0, mine.length).filter(b => !!b).length;
+  return {
+    all: got.filter(b => !!b),
+    sure: got.slice(0, mine.length).filter(b => !!b).length,
+  };
+}
+/** The garment by itself, from all the pictures of the product. When there is none: the best one of somebody wearing it, cut to the garment, with the other views. `free`: no question to a model that costs money. */
+export async function garmentPicture(
+  r: Dresser,
+  p: Product,
+  about: About,
+  o: { free?: boolean } = {},
+): Promise<Shown | null> {
+  const { all, sure } = await picturesFor(p, about.colour);
   if (!sure) {
     return null;
   }

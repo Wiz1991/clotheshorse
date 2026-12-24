@@ -71,6 +71,8 @@ export const canSearchBy = (clues: LabelClues) =>
 export interface LabelSearch {
   /** the very product: its page shows the number that is on the label */
   exact?: Product;
+  /** the same product at other shops, for their pictures */
+  others: Product[];
   /** the number of the label that its page shows */
   number?: string;
   /** pages that may be it, for the person to choose from */
@@ -90,9 +92,13 @@ export async function findByLabel(dresser: Dresser, clues: LabelClues): Promise<
   // the shop's own page knows more than what a search result says about it
   const best = exact.find(one => one.product) ?? exact[0];
   if (best) {
-    return { exact: best.product ?? fromSearch(best), number: numberOn(best, clues), maybe: [] };
+    const others = exact.filter(one => one !== best).map(productOf);
+    return { exact: productOf(best), others, number: numberOn(best, clues), maybe: [] };
   }
-  return { maybe: await Promise.all(opened.slice(0, 4).map(one => toShopMatch(dresser, one))) };
+  return {
+    others: [],
+    maybe: await Promise.all(opened.slice(0, 4).map(one => toShopMatch(dresser, one))),
+  };
 }
 
 /* ---------- opening what was found ---------- */
@@ -148,6 +154,7 @@ function numberOn({ url, product, text }: OpenedMatch, clues: LabelClues): strin
 const isTelling = (number: string) => number.length >= 6 && /\d{4}/.test(number);
 
 /* ---------- into what the app keeps ---------- */
+const productOf = (opened: OpenedMatch) => opened.product ?? fromSearch(opened);
 /** The product as the search results describe it, for a shop that keeps servers out. */
 function fromSearch({ match, url }: OpenedMatch): Product {
   const shop = shopOf(new URL(url).hostname);
@@ -170,7 +177,7 @@ function fromSearch({ match, url }: OpenedMatch): Product {
 
 async function toShopMatch(dresser: Dresser, opened: OpenedMatch): Promise<ShopMatch> {
   const { match, url } = opened;
-  const product = opened.product ?? fromSearch(opened);
+  const product = productOf(opened);
   const pictures = [...product.images, ...(match.image && http(match.image) ? [match.image] : [])];
   const image = await shopPicture(dresser, pictures.slice(0, 3), { max: 800 }).catch(() => null);
   const brand = product.brand ?? match.brand;

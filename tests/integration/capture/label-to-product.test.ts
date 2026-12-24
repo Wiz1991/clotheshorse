@@ -3,6 +3,7 @@ import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Draft } from '../../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
+import { shirt } from '../../fakes/drawn.ts';
 import { qrCode } from '../../fakes/qr.ts';
 import { type FakeShop, startFakeShop } from '../../fakes/shop.ts';
 import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';
@@ -112,6 +113,34 @@ describe('a label with a style number', () => {
   it('can still be added when nobody finds the product', async () => {
     ai.answers.find = { status: 400, message: 'no' };
     expect((await photographed()).state).toBe('ready');
+  });
+});
+
+describe('the picture of a garment with a label', () => {
+  const withFront = async () => {
+    const { media } = dresser.server;
+    const photos = {
+      front: (await media.save(await shirt({ fill: '#a9c0dc' }), 'front')).id,
+      label: await save(await blank().jpeg().toBuffer()),
+    };
+    const { body } = await dresser.post('/api/drafts', { photos });
+    await dresser.jobsDone();
+    return read(body.data.id).item.photos!;
+  };
+  it('is the one of the shop, and the own photo is kept', async () => {
+    ai.answers.find = { matches: [aMatch(SHIRT)] };
+    expect(await withFront()).toMatchObject({
+      shown: 'shop',
+      shop: expect.any(String),
+      front: expect.any(String),
+    });
+  });
+  it('is the own one when the shop shows another colour', async () => {
+    ai.answers.label = { ...label, colour: 'BLACK' };
+    ai.answers.find = { matches: [aMatch(SHIRT)] };
+    const photos = await withFront();
+    expect(photos.shop).toBeUndefined();
+    expect(photos.cut).toBeTruthy();
   });
 });
 

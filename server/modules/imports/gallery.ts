@@ -355,6 +355,19 @@ For each picture:
 - same_colour: it is the colour named in the question, or the one in picture 1 when none is named.
 - garment: the box around this garment alone, without the head, hands, legs and other clothes, in thousandths of the width and height of the picture.
 cloth: up to five places on the garment in the best front picture where only its main cloth is seen, in ordinary light, away from folds, seams, prints and shadows, in thousandths. n is that picture.`;
+/** Where a picture of only the garment is, by image maths alone; -1 when none is certain. */
+export async function findAlone(all: Buffer[], about: About, sure = 1): Promise<number> {
+  return aloneIn(await lookAtAll(all, about), sure);
+}
+const UNREADABLE: Look = { alone: false, skin: 0, near: () => 0, why: 'unreadable' };
+const lookAtAll = (all: Buffer[], about: About) =>
+  Promise.all(all.map(b => look(b, about.type).catch(() => UNREADABLE)));
+/** A picture that the shop does not give for this colour has to share its colour with the first one. */
+const fitsFirst = (seen: Look[], sure: number) => (i: number) =>
+  i < sure || !seen[i].tint || seen[0].near(seen[i].tint!) > 0.12;
+const aloneIn = (seen: Look[], sure: number) =>
+  seen.findIndex((x, i) => x.alone && fitsFirst(seen, sure)(i));
+
 /** `sure`: how many of the first pictures the shop itself gives for this colour. The others may show another one. */
 export async function pick(
   r: Dresser,
@@ -363,15 +376,9 @@ export async function pick(
   sure = 1,
   free = false,
 ): Promise<Choice> {
-  const seen = await Promise.all(
-    all.map(b =>
-      look(b, about.type).catch(
-        (): Look => ({ alone: false, skin: 0, near: () => 0, why: 'unreadable' }),
-      ),
-    ),
-  );
-  const fits = (i: number) => i < sure || !seen[i].tint || seen[0].near(seen[i].tint!) > 0.12;
-  const plain = seen.findIndex((x, i) => x.alone && fits(i));
+  const seen = await lookAtAll(all, about);
+  const fits = fitsFirst(seen, sure);
+  const plain = aloneIn(seen, sure);
   if (plain >= 0) {
     return { main: plain, worn: false, others: [], cloth: [] };
   }

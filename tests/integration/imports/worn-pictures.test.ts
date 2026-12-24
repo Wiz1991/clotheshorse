@@ -307,4 +307,60 @@ group('adding it from the shop', () => {
     expect(pics.orders).toHaveLength(1);
     expect(pics.orders[0].images).toHaveLength(2);
   });
+
+  /** Another shop with the same product: its page names the colour and shows the shirt alone. */
+  const otherShop = async (colour: string, fill = TOP) => {
+    await put('/other/1.png', alone(fill));
+    x.shop.pages['/other/7654321'] = [
+      200,
+      'text/html',
+      page([])
+        .replace('"image":[]', `"image":["${x.shop.url}/other/1.png"]`)
+        .replace('"color":"Green"', `"color":"${colour}"`),
+    ];
+    // the same machine under another name, as another shop would be
+    const url = `${x.shop.url.replace('127.0.0.1', 'localhost')}/other/7654321`;
+    x.claude.answers.find = {
+      matches: [
+        {
+          name: 'Waffle tee',
+          brand: 'Northcote',
+          url,
+          image: null,
+          price: 25,
+          currency: 'GBP',
+          colour,
+          code: '7654321',
+          why: 'Same number',
+        },
+      ],
+    };
+  };
+  test('only on somebody, but another shop has it alone: that picture is taken and nothing is made', async () => {
+    paint();
+    await otherShop('Green');
+    const { photos } = (await add()).item;
+    expect(photos!.shop).toBeTruthy();
+    expect(photos!.worn).toBeUndefined();
+    expect(photos!.flat).toBeUndefined();
+    expect(photos!.cut, 'without its background').toBeTruthy();
+    expect(pics.orders).toHaveLength(0);
+  });
+  test('another shop that has it in another colour does not count', async () => {
+    paint();
+    await otherShop('Burgundy', '#7a2f35');
+    expect((await add()).item.photos!.flat).toBeTruthy();
+    expect(pics.orders).toHaveLength(1);
+  });
+  test("with a photo of one's own nothing is made when the shop only shows it on somebody", async () => {
+    paint();
+    const front = (await as(OWNER, async () => x.r.media.save(await alone(), 'front'))).id;
+    const draft = (await x.call('POST', '/api/drafts', { photos: { front } })).body.data;
+    await x.drafts();
+    await x.call('POST', '/api/lookup', { text: x.shop.url + '/p/7654321', draft: draft.id });
+    const { photos } = (await x.drafts()).find(d => d.id === draft.id)!.item;
+    expect(photos).toMatchObject({ front, cut: expect.any(String), worn: 'done' });
+    expect(photos!.shown).toBeUndefined();
+    expect(pics.orders).toHaveLength(0);
+  });
 });

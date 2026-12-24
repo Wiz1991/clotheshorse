@@ -2,9 +2,10 @@
 import type { Draft, Fibre, Item, ItemPhotos } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
+import { aloneElsewhere } from '../imports/other-shops.ts';
 import { garmentPicture, type Product, toItem } from '../imports/product.ts';
 import { findByLabel, type LabelClues } from '../imports/product-finder/product-finder.agent.ts';
-import { shade } from './shade.ts';
+import { isSameColour, shade } from './shade.ts';
 
 export type DraftChange = (draft: Draft) => Partial<Draft>;
 
@@ -23,7 +24,7 @@ export async function searchProduct(
   });
   const product = found?.exact;
   if (product) {
-    const photos = await picturesOfIt(dresser, product, draft.item);
+    const photos = await picturesOfIt(dresser, product, found.others, draft.item);
     return now => addProduct(now, product, photos, found.number);
   }
   return found?.maybe.length ? () => ({ candidates: found.maybe }) : null;
@@ -33,17 +34,23 @@ export async function searchProduct(
 async function picturesOfIt(
   dresser: Dresser,
   product: Product,
+  others: Product[],
   item: Partial<Item>,
 ): Promise<Partial<ItemPhotos>> {
   const about = { name: product.name, type: item.type, colour: item.colour ?? product.colour };
-  const picture = await garmentPicture(dresser, product, about).catch(() => null);
-  if (!picture?.photos.shop) {
-    return {};
+  const isOtherColour = isSameColour(about.colour, product.colour) === false;
+  const picture =
+    isOtherColour && !product.colours?.length
+      ? null
+      : await garmentPicture(dresser, product, about).catch(() => null);
+  if (picture?.photos.shop && !picture.photos.worn) {
+    return { shop: picture.photos.shop, shown: 'shop' };
   }
-  const { shop, more } = picture.photos;
-  return picture.photos.worn
-    ? { shop, ...(more && { more }), worn: 'done' }
-    : { shop, shown: 'shop' };
+  const elsewhere = await aloneElsewhere(dresser, others, about).catch(() => null);
+  if (elsewhere) {
+    return { shop: elsewhere, shown: 'shop' };
+  }
+  return picture?.photos ?? {};
 }
 
 /** `number`: the one on the label that the shop's page shows too. Labels print several, and only this one is sure to be the product's. */

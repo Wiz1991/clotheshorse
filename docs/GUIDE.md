@@ -143,9 +143,9 @@ Dresser stops using paid services when a month reaches $20, for everybody togeth
 
 **Descriptions.** A few seconds after a garment is added, its picture goes to the service that reads, if its model can see pictures. It writes one sentence on what the garment looks like, so that the assistant finds it, and says which of the five styles it belongs to. Garments you already have get theirs too. Sportswear and things only for at home get the sentence alone. You can change both under **Edit**, **More**, and styles you chose yourself stay as they are.
 
-**Flat lays** are pictures of a garment as a shop would lay it out. Settings, General, **Flat lays** makes them for new clothes by itself.
+**Flat lays** are pictures of a garment as a shop would lay it out. Settings, General, **Flat lays** makes them by itself for new clothes that have no good picture: none from a shop, and a photo that could not be cut out well.
 
-**Clothes from a shop** are shown on their own. Dresser goes through all pictures of the product and takes the one of just the garment, which needs no AI. When the shop only shows it on a model, Dresser cuts the photo to the garment and has a picture made of the garment alone from all the views the shop has. It compares the result with the shop's photos and keeps the shop photo when it does not match. For clothes from order emails this happens once you keep them.
+**Clothes from a shop** are shown on their own. Dresser goes through all pictures of the product and takes the one of just the garment, which needs no AI. When the shop only shows it on a model, Dresser looks for the same product at other shops, if a model that searches the web is there. Only when none of them has a picture of the garment alone, and you took no photo of your own, Dresser cuts the photo to the garment and has a picture made of the garment alone from all the views the shop has. It compares the result with the shop's photos and keeps the shop photo when it does not match. For clothes from order emails this happens once you keep them.
 
 **Pictures made by AI** are always marked, and never replace your own photo unless you choose them.
 

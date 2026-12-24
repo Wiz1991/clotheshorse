@@ -14,7 +14,7 @@ import { isAway } from '../../storage/storage.ts';
 import { identify } from '../capture/identify.ts';
 import { canRead, readPrint } from '../capture/ocr.ts';
 import { type ProductLink, productLinkIn } from '../capture/product-link.ts';
-import { shade } from '../capture/shade.ts';
+import { isSameColour, shade } from '../capture/shade.ts';
 import { rgb } from '../pictures/fidelity.ts';
 import { lift } from '../pictures/lift.ts';
 import { colourIn, describe, hexOf, moneyIn, typeOf, unkept } from '../wardrobe/garment-words.ts';
@@ -30,6 +30,7 @@ import {
   orderId,
   understand,
 } from './orders.ts';
+import { aloneElsewhere, searchAloneElsewhere } from './other-shops.ts';
 import {
   codeIn,
   cutShop,
@@ -136,7 +137,8 @@ function fromAddress(url: string): Partial<Item> {
     },
   };
 }
-async function applyProduct(r: Dresser, i: string, p: Product, html?: string) {
+/** `others`: the same product at other shops, when a search has found them already. */
+async function applyProduct(r: Dresser, i: string, p: Product, html?: string, others?: Product[]) {
   const d = r.store.get('draft', i);
   if (!d) {
     return;
@@ -164,16 +166,32 @@ async function applyProduct(r: Dresser, i: string, p: Product, html?: string) {
         ? [`${p.shop} does not let this server in, so these facts come from a web search.`]
         : undefined,
   });
-  const got = item.photos?.shop
-    ? null
-    : await garmentPicture(r, p, {
-        name: item.name,
-        type: item.type,
-        colour: item.src?.colour === 'guess' ? undefined : item.colour,
-      });
+  const about = {
+    name: item.name,
+    type: item.type,
+    colour: item.src?.colour === 'guess' ? undefined : item.colour,
+  };
+  const hasOwn = !!item.photos?.front;
+  const isOtherColour =
+    hasOwn && !p.colours?.length && isSameColour(about.colour, p.colour) === false;
+  let got = item.photos?.shop || isOtherColour ? null : await garmentPicture(r, p, about);
+  if (got?.lift && others?.length) {
+    const alone = await aloneElsewhere(r, others, about);
+    got = alone ? { photos: { shop: alone } } : got;
+  }
   const shop = item.photos?.shop ?? got?.photos.shop;
   const now = got
-    ? patch(r, i, x => ({ item: { ...x.item, photos: { ...x.item.photos, ...got.photos } } }))
+    ? patch(r, i, x => ({
+        item: {
+          ...x.item,
+          photos: {
+            ...x.item.photos,
+            ...got.photos,
+            // the shop's picture before one's own, unless somebody is wearing it
+            ...(hasOwn && !got.lift && { shown: 'shop' as const }),
+          },
+        },
+      }))
     : r.store.get('draft', i);
   if (!now) {
     return;
@@ -189,7 +207,8 @@ async function applyProduct(r: Dresser, i: string, p: Product, html?: string) {
     patch(r, i, more);
   }
   if (got?.lift) {
-    takeOff(r, i, got, 'busy');
+    // a photo of one's own is there to show, so nothing has to be made
+    takeOff(r, i, got, hasOwn ? 'done' : 'busy', !!others);
   } else if (shop) {
     patch(r, i, { step: 'Cutting out the picture' });
     r.jobs.add('draft.cut', { draft: i, shop });
@@ -331,11 +350,11 @@ async function runLabelLink(r: Dresser, draft: string, link: ProductLink): Promi
   if (page?.state === 'ok') {
     return applyProduct(r, draft, page.product, page.html);
   }
-  const { exact, maybe } = hasSearch()
+  const { exact, others, maybe } = hasSearch()
     ? await findByLabel(r, { ean, ...(site && { site }) })
-    : { exact: undefined, maybe: [] };
+    : { exact: undefined, others: [], maybe: [] };
   if (exact) {
-    return applyProduct(r, draft, exact);
+    return applyProduct(r, draft, exact, undefined, others);
   }
   if (maybe.length) {
     const unsure = ['name', 'type', 'colour', 'size'];
@@ -365,7 +384,13 @@ function clear(r: Dresser, i: string, p: Product): Product {
 }
 
 /** The shop only shows it on somebody. The draft is ready with that picture; the garment by itself follows when it is made, now or once it is kept. */
-function takeOff(r: Dresser, i: string, got: Shown, worn: 'busy' | 'later') {
+function takeOff(
+  r: Dresser,
+  i: string,
+  got: Shown,
+  worn: 'busy' | 'later' | 'done',
+  searched = false,
+) {
   const can = hasPictures();
   const { shop } = got.photos;
   const { views, tint } = got.lift!;
@@ -384,7 +409,7 @@ function takeOff(r: Dresser, i: string, got: Shown, worn: 'busy' | 'later') {
     },
   }));
   if (can && worn === 'busy') {
-    r.jobs.add('draft.lift', { shop, views, tint }, { key: 'lift:' + shop });
+    r.jobs.add('draft.lift', { shop, views, tint, searched }, { key: 'lift:' + shop });
   }
 }
 /** Whoever has this shop picture now: the draft, or the garment it has become. */
@@ -393,6 +418,7 @@ const holder = (r: Dresser, shop: string) => {
   const i = d ? undefined : r.store.all('item').find(i => i.photos.shop === shop);
   return d
     ? {
+        id: d.id,
         item: d.item,
         set: (p: Partial<ItemPhotos>, notes?: string[]) =>
           void patch(r, d.id, x => ({
@@ -402,6 +428,7 @@ const holder = (r: Dresser, shop: string) => {
       }
     : i
       ? {
+          id: i.id,
           item: i as Partial<Item>,
           set: (p: Partial<ItemPhotos>) =>
             void r.store.change(() => {
@@ -417,11 +444,13 @@ export interface LiftJob {
   shop: string;
   views?: string[];
   tint?: [number, number, number];
+  /** other shops were looked at already */
+  searched?: boolean;
 }
-/** Job draft.lift: a picture of only the garment, made from the shop's pictures of somebody wearing it. What was ordered is written down, so a restart does not pay twice. */
+/** Job draft.lift: a picture of only the garment, from another shop, or else made from the shop's pictures of somebody wearing it. What was ordered is written down, so a restart does not pay twice. */
 export async function runLift(
   r: Dresser,
-  { shop, views, tint }: LiftJob,
+  { shop, views, tint, searched }: LiftJob,
   stopping: () => boolean,
 ): Promise<void> {
   const h = holder(r, shop);
@@ -432,6 +461,9 @@ export async function runLift(
   const type = h.item.type;
   if (!type) {
     return h.set({ worn: 'done' });
+  }
+  if (!searched && !r.store.kv(key) && (await useOtherShop(r, shop, h.item))) {
+    return;
   }
   const shots: Buffer[] = [];
   for (const m of [shop, ...(views ?? h.item.photos?.more ?? [])].slice(0, 4)) {
@@ -459,6 +491,27 @@ export async function runLift(
     r.store.setKv(key, null);
     now?.set({ worn: 'done', ...(got && { flat: got.media }) }, got ? undefined : [NOT_ALONE]);
   });
+}
+/** Puts the picture of another shop in the place of the one with somebody in it. */
+async function useOtherShop(r: Dresser, shop: string, item: Partial<Item>): Promise<boolean> {
+  if (!hasSearch()) {
+    return false;
+  }
+  const alone = await searchAloneElsewhere(r, item).catch(e => {
+    if (isAway(e)) {
+      throw e;
+    }
+    r.log.info({ code: e?.code }, 'other shops not looked at');
+    return null;
+  });
+  const now = alone && holder(r, shop);
+  if (!now) {
+    return false;
+  }
+  const more = [...(now.item.photos?.more ?? []), shop];
+  now.set({ shop: alone, more, worn: undefined });
+  r.jobs.add('draft.cut', { draft: now.id, shop: alone });
+  return true;
 }
 export const NOT_ALONE =
   'No good picture of the clothing alone could be made, so this is the shop photo.';

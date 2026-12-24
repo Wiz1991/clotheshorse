@@ -18,3 +18,14 @@ export function shade(
     .some(w => w.length > 2 && !/^(?:dark|light|pale|deep|and)$/.test(w) && seen.name.includes(w));
   return d < (word ? 26 : 14) ? { hex: seen.hex, fits: true } : { hex: h, fits: false };
 }
+
+/** Names of one colour differ from shop to shop, "Olive" and "Olive night". Above this they are two colours. */
+const OTHER_COLOUR = 25;
+/** False when the page shows the product in another colour. Null when a name says nothing. */
+export function isSameColour(wanted?: string, shown?: string): boolean | null {
+  const [a, b] = [wanted, shown].map(name => name && hexOf(name));
+  if (wanted && wanted.toLowerCase() === shown?.toLowerCase()) {
+    return true;
+  }
+  return a && b ? deltaE(hexLab(a), hexLab(b)) < OTHER_COLOUR : null;
+}

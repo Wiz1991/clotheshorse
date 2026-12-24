@@ -31,6 +31,13 @@ const MINUTE = 6e4;
 const DAY = 864e5;
 const mid = z.string().regex(/^m[\w-]{6,40}$/, 'Picture not found');
 
+/** A picture is only made by AI when no real one will do: no shop picture of the garment alone, and no good cut-out of the photo. */
+export function needsDrawing({ flat, shop, worn, cut, front, shown }: ItemPhotos): boolean {
+  const hasShopPicture = !!shop && !worn;
+  const hasGoodCut = !!cut && shown !== 'front';
+  return !flat && !hasShopPicture && !hasGoodCut && !!(front || cut);
+}
+
 export const capture: Module = r => {
   const { app, store, jobs, media } = r;
   const file = async (req: any) => {
@@ -175,13 +182,7 @@ export const capture: Module = r => {
     );
     const i = out.data!;
     const had = into && d.item.photos?.front !== i.photos.front;
-    if (
-      !had &&
-      !i.photos.flat &&
-      (i.photos.front || i.photos.cut) &&
-      store.settings().flatAuto &&
-      hasPictures()
-    ) {
+    if (!had && needsDrawing(i.photos) && store.settings().flatAuto && hasPictures()) {
       jobs.add('flatlay', { itemId: i.id }, { key: 'flatlay:' + i.id });
     }
     // the shop only shows it on somebody: now that it is kept, the garment by itself is made
