@@ -1,10 +1,9 @@
 // Garments and the weather in the words the assistant works with. Only facts, nothing is changed here.
-import type { Described } from '../../../shared/find.ts';
 import { HOUR, lookOf, OCC, stylesOf, TYPES, where } from '../../../shared/logic.ts';
 import type { Item, State } from '../../../shared/types.ts';
 
 /** What a model needs to tell a garment from the others. */
-export const describeItem = (item: Item & Described) => ({
+export const describeItem = (item: Item) => ({
   id: item.id,
   name: item.name.slice(0, 60),
   kind: TYPES[item.type].label,

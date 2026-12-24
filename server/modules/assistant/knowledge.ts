@@ -1,4 +1,5 @@
 // What the app knows about single garments, what was worn, the person and what they want to buy, in the words the assistant works with.
+import { CARE_RULES } from '../../../shared/care-rules.ts';
 import { care, DAY, lookOf, OCC, slot, wearsAgain, where } from '../../../shared/logic.ts';
 import type { Item, State } from '../../../shared/types.ts';
 import { describeItem, placeOf } from './garment-facts.ts';
@@ -31,6 +32,10 @@ export function describeWhole(state: State, item: Item) {
     ...(item.fit && { measurements_and_fit: item.fit }),
     material: item.comp.map(({ pct, fibre }) => `${pct}% ${fibre}`).join(', ') || 'unknown',
     how_to_wash: { ...care(item), from_its_label: !!item.care },
+    ...(item.careRules?.length && {
+      its_label_also_says: item.careRules.map(rule => CARE_RULES[rule]),
+    }),
+    ...(item.origin && { made_in: item.origin.slice(0, 40) }),
     can_be_worn: wearsAgain(item),
     now: placeOf(state, item),
     ...(place.ready && { ready: moment(place.ready) }),

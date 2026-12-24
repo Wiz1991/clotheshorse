@@ -33,7 +33,8 @@ What changed in each version, for people who use Dresser or run it. The format f
 
 - **The assistant** knows more: the laundry and its deadlines, every programme of your machine, its manual page by page, what you wore, your sizes, and what a garment cost. It also knows which page you are on.
 - Garments are found by what stands on them, such as "the Google shirt".
-- The assistant can remember a short sentence about you when you tell it. Every one can be undone, and they are listed in **You > Settings**.
+- Tell the assistant what you call a garment, "I call the black tee my concert shirt", and it is found by that name. The names are under **Edit**.
+- The assistant can remember a short sentence about you when you tell it. Every one can be undone, and they are listed in **You > Settings** and part of the backup.
 - Its answers can have buttons to tap, and show how to wash something on your machine as a card.
 - A series such as "PerfectCare 600" is not one washing machine. Dresser now shows its models and asks which one is yours.
 - **Saved outfits**, a tab of the wardrobe. **Save outfit** on Today, or from what a piece goes with. Each one says whether everything in it is clean. They are in the backup too.

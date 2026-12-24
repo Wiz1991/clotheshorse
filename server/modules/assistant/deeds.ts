@@ -215,6 +215,14 @@ export function fulfil(r: Dresser, deed: Deed, ids: string[]): ChatPart {
   const c = carry(r, deed, ids);
   return { type: 'data-done', id: 'data-done' + c.id, data: { ...c, at: Date.now() } };
 }
+const MOST_CALLS = 12;
+/** What they call it from now on, the newest last. The same name is kept once. */
+function callsAfter(calls: string[] = [], { call, uncall }: { call?: string; uncall?: string }) {
+  const name = call?.replace(/\s+/g, ' ').trim().slice(0, 60);
+  const gone = [name, uncall?.trim()].map(word => word?.toLowerCase());
+  const others = calls.filter(known => !gone.includes(known.toLowerCase()));
+  return [...others, ...(name ? [name] : [])].slice(-MOST_CALLS);
+}
 /** The change itself. Every garment has been chosen by now. Uses the same steps as the buttons on the screens. */
 function carry(
   r: Dresser,
@@ -313,6 +321,7 @@ function carry(
             ...(said && { styles: 'you' as const }),
           },
           ...(deed.look && { look: deed.look.slice(0, 300) }),
+          ...((deed.call || deed.uncall) && { calls: callsAfter(i.calls, deed) }),
           ...(said && { styles: [said] }),
           ...(deed.note && {
             notes: [i.notes, deed.note].filter(Boolean).join('\n').slice(0, 1000),

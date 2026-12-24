@@ -23,6 +23,12 @@ import { as, me, OWNER } from '../../core/user.ts';
 import { isCopy } from '../../storage/moving.ts';
 import { each, home } from '../../storage/storage.ts';
 import { room, temp } from '../../storage/temp.ts';
+import {
+  LONGEST_MEMORY,
+  listMemories,
+  MOST_MEMORIES,
+  restoreMemories,
+} from '../assistant/memory.ts';
 
 const DAY = 864e5;
 const MB = 2 ** 20;
@@ -118,6 +124,7 @@ export async function exportZip(r: Dresser) {
     homeAt: store.kv('homeAt'),
     machine: store.kv('machine'),
     dryer: store.kv('dryer'),
+    memories: listMemories(r),
     docs: Object.fromEntries(
       KINDS.map(k => [
         k,
@@ -405,6 +412,10 @@ const SCHEMA = z.object({
   homeAt: at.nullish(),
   machine: MACHINE.nullish(),
   dryer: MACHINE.nullish(),
+  memories: z
+    .array(z.object({ id: key, text: z.string().max(LONGEST_MEMORY), at }))
+    .max(MOST_MEMORIES)
+    .nullish(),
   docs: z.object({
     item: list(DOCS.item),
     plan: list(DOCS.plan),
@@ -658,6 +669,10 @@ export async function restoreZip(r: Dresser, file: string): Promise<Restored> {
         store.setKv('again', b.again ?? null);
         store.setKv('skips', b.skips ?? null);
         store.setKv('homeAt', b.homeAt ?? null);
+        // a backup from before they were in it says nothing about them
+        if (b.memories) {
+          restoreMemories(r, b.memories);
+        }
         for (const k of ['machine', 'dryer'] as const) {
           const m = b[k];
           store.setKv(

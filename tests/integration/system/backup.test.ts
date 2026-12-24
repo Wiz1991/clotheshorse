@@ -7,6 +7,8 @@ import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as yauzl from 'yauzl';
 import type { MediaRow } from '../../../server/core/media.ts';
+import { as } from '../../../server/core/user.ts';
+import { addMemory, listMemories } from '../../../server/modules/assistant/memory.ts';
 import { csv, nightly } from '../../../server/modules/system/backup.ts';
 import type { State } from '../../../shared/types.ts';
 import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';
@@ -36,6 +38,7 @@ interface BackupData {
   dryer?: unknown;
   docs: { item: Record<string, unknown>[]; outfit?: unknown[] };
   skips?: unknown;
+  memories?: unknown;
   media: { bytes: number }[];
 }
 
@@ -104,6 +107,7 @@ const furnish = async (): Promise<MediaRow> => {
   });
   secrets.set('mail', JSON.stringify({ user: 'sam', pass: 'gem-secret-value-1' }));
   store.change(() => store.setKv('skips', { 's6,s16': [1, 2] }));
+  addMemory(dresser.server, 'Hates ironing');
   store.firstTime('mail:order-1');
   store.spend('label', 0.04);
   return picture;
@@ -162,6 +166,13 @@ describe('a backup', () => {
       expect(dresser.server.store.firstTime('mail:order-1'), 'an order is not read twice').toBe(
         false,
       );
+    });
+
+    it('brings back what the assistant remembers', async () => {
+      await restore(backup);
+
+      const memories = as('owner', () => listMemories(dresser.server));
+      expect(memories.map(memory => memory.text)).toEqual(['Hates ironing']);
     });
 
     it('brings back saved outfits, and which ones were passed over', async () => {
@@ -261,6 +272,7 @@ describe('a backup of an earlier version', () => {
     const oldBackup = await withData(backup, data => {
       delete data.docs.outfit;
       delete data.skips;
+      delete data.memories;
       delete data.settings.washDays;
       data.settings.washDay = 6;
       data.dryer = DRYER;
@@ -284,6 +296,12 @@ describe('a backup of an earlier version', () => {
 
   it('comes back without outfits, which it did not have yet', () => {
     expect(restored.outfits).toEqual([]);
+  });
+
+  it('leaves what the assistant remembers as it is', () => {
+    const memories = as('owner', () => listMemories(dresser.server));
+
+    expect(memories.map(memory => memory.text)).toEqual(['Hates ironing']);
   });
 
   it('brings back both machines', () => {
