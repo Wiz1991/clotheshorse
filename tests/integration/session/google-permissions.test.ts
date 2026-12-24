@@ -88,7 +88,7 @@ describe('Connect Gmail', () => {
   it('asks for reading mail, also when nobody is there, and comes back to the settings', async () => {
     const { asked, sentTo } = await connect('mail', OWNER_EMAIL);
 
-    expect(sentTo).toMatch(/#setup$/);
+    expect(sentTo).toMatch(/#you-settings$/);
     expect(asked.get('scope')).toContain('https://www.googleapis.com/auth/gmail.readonly');
     expect(asked.get('access_type')).toBe('offline');
   });

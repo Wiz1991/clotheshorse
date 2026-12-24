@@ -346,13 +346,24 @@ test('a link says what the product is first: type, name and sizes, and the page 
   const url = `${x.shop.url}/en_gb/productpage.1023456002.html`;
   const was = x.shop.seen.length;
   const it = await ask({ url });
-  expect(it).toMatchObject({ type: 'shirt', name: 'Regular Fit Oxford shirt', fit: {} });
+  expect(it).toMatchObject({
+    type: 'shirt',
+    name: 'Regular Fit Oxford shirt',
+    fit: {},
+    about: {
+      price: expect.any(Number),
+      currency: 'GBP',
+      image: expect.any(String),
+      item: { name: 'Regular Fit Oxford shirt', type: 'shirt', hex: expect.stringMatching(/^#/) },
+    },
+  });
+  expect(x.r.media.row(it.about.image)).toBeTruthy();
   expect(it.sizes).toEqual(expect.arrayContaining(['S', 'M']));
   expect(it.note).toBeUndefined();
   for (const size of ['S', 'M']) {
     expect((await ask({ url, type: 'shirt', size })).note).toBeTruthy();
   }
-  expect(x.shop.seen.length - was).toBe(1);
+  expect(x.shop.seen.slice(was).filter((p: string) => p.includes('productpage'))).toHaveLength(1);
   expect(await ask({ url: `${x.shop.url}/walled/pleated-wool-trousers-p0754.html` })).toMatchObject(
     { type: 'trousers', fit: {}, note: expect.any(String) },
   ); // the address says it when the shop does not
