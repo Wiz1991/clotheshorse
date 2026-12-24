@@ -9,7 +9,9 @@ import { href } from '../Pieces.tsx';
 import { Strip, skyText, span, washBy } from '../PlanBits.tsx';
 import { DaySky, dayName, tripSky } from '../TripBits.tsx';
 import { Button } from '../shadcn/button.tsx';
+import { ChoicesCard } from './ChoicesCard.tsx';
 import { pick, undo, type Msg } from './talk.ts';
+import { WashCard } from './WashCard.tsx';
 
 const FIRST = 7, up = (t: string) => t && t[0].toUpperCase() + t.slice(1);
 const facts = (t: Trip) => [tripSky(t), t.how?.bag === 'hand' && 'Hand luggage', tripWashes(t).length > 0 && `Washing on ${tripWashes(t).map(d => date(t.from + d * DAY).split(' ')[0]).join(', ')}`].filter(Boolean).join(' · ');
@@ -56,7 +58,9 @@ function AskCard({ a }: { a: ChatAsk }) {
   return <div className="grid gap-4">{a.groups.map((g, j) => { const l = g.ids.flatMap(x => byId(x) ?? []); return g.chosen ? null : <div key={j} role="group" aria-label={g.words}>{a.groups.length > 1 && <p className="mb-2 text-[13px] text-muted-foreground">{up(g.words)}</p>}<div className="grid grid-cols-3 gap-x-2 gap-y-3 @xl:grid-cols-5">{l.map(i => <button type="button" key={i.id} disabled={busy} onClick={() => void go(j, i.id)} className="text-left outline-offset-2 hover:opacity-70 disabled:opacity-40"><Tile i={i} /><span className="mt-1.5 block truncate text-[13px]">{i.name}</span><span className="block truncate text-[13px] text-muted-foreground">{[i.colour, i.brand].filter(Boolean).join(', ')}</span></button>)}</div></div>; })}
     <div><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void go(0)}>None of these</Button></div></div>;
 }
-export function Card({ p }: { p: Msg['parts'][number] }) {
+/** `isLast`: it belongs to the last message, so its buttons still answer something. */
+export function Card({ p, isLast }: { p: Msg['parts'][number]; isLast: boolean }) {
   if (p.type === 'data-done') return <DoneCard d={p.data} />; if (p.type === 'data-ask') return <AskCard a={p.data} />; if (p.type !== 'data-card') return null; const c = p.data;
+  if (c.kind === 'choices') return <ChoicesCard questions={c.questions} isOpen={isLast} />; if (c.kind === 'wash') return <WashCard ids={c.ids} />;
   return c.kind === 'trip' ? <TripCard id={c.id} /> : c.kind === 'plan' ? <PlanCard id={c.id} /> : c.kind === 'items' ? <ItemsCard ids={c.ids} /> : c.kind === 'looks' ? <LooksCard looks={c.looks} /> : <DraftCard id={c.id} />;
 }

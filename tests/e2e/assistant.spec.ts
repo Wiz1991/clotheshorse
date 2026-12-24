@@ -8,7 +8,7 @@ test('one button on every page opens the sidebar, and it never listens by itself
     // beside the page a second press closes it, over the page "Back" does
     if (wide) { await expect(opener(page)).toHaveAttribute('aria-expanded', 'true'); await opener(page).click(); await expect(talk(page)).toHaveCount(0); } else await leave(page); await expect(opener(page)).toHaveAttribute('aria-expanded', 'false');
   }
-  await open(page, 'plan'); await button(page, W.plan.new).click(); await expect(talk(page)).toBeVisible(); expect(await sound(page, 'the sidebar')).toEqual([]);
+  await open(page, 'plan'); await page.getByRole('button', { name: W.plan.trip, exact: true }).click(); await expect(talk(page)).toBeVisible(); expect(await sound(page, 'the sidebar')).toEqual([]);
 });
 test('say what you wear at home, and take it back', async ({ page, dresser }) => {
   await open(page, 'today'); await say(page, "I'm wearing the dark grey sweatpants and the black heavyweight t-shirt at home"); const on = await dresser.until(s => s.day.findLast(o => o.home && !o.end && o.ids.includes('s2'))); expect(on.ids.toSorted()).toEqual(['s2', 's23']); expect((await dresser.state()).settings.homeSet.toSorted()).toEqual(['s2', 's23']);

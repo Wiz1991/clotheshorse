@@ -272,6 +272,8 @@ export interface Machine {
   step?: string;
   error?: string /** manuals to pick from */;
   found?: { title: string; url: string; exact: boolean }[];
+  /** what was typed is a series: its models, to choose from */
+  models?: string[];
   at: number;
 }
 
@@ -543,7 +545,13 @@ export interface PictureCall {
   id?: string;
   media?: string[];
   usd?: number;
+  /** All pictures ordered together with this one are here or lost. None of them is ordered again. */
+  closed?: boolean;
+  /** What checking each picture found. It is paid for too, so it is kept for a job that runs again. Null: it could not be checked. */
+  checked?: Record<string, CheckedVersion | null>;
 }
+/** A made picture with what a next version should do better. */
+export type CheckedVersion = FlatLay['candidates'][number] & { mistakes: string[] };
 export interface FlatLay {
   id: string;
   itemId: string;
@@ -735,7 +743,15 @@ export interface State {
 export type ChatCard =
   | { kind: 'trip' | 'plan' | 'draft'; id: string }
   | { kind: 'items'; id: string; ids: string[] }
-  | { kind: 'looks'; id: string; looks: { style: Occasion; ids: string[] }[] };
+  | { kind: 'looks'; id: string; looks: { style: Occasion; ids: string[] }[] }
+  /** how to wash these together or apart, on the machine that is on file */
+  | { kind: 'wash'; id: string; ids: string[] }
+  /** buttons to answer with. `item`: the garment a choice is about */
+  | {
+      kind: 'choices';
+      id: string;
+      questions: { question: string; choices: { label: string; item?: string }[] }[];
+    };
 /** Something that was done, with the way back. `was`: garments that are gone, as they were. */
 export interface ChatDone {
   id: string /** "At home", "Laundry", "Deleted" */;

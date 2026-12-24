@@ -80,7 +80,11 @@ Open a load for every step: what goes in, what to turn inside out or put in a me
 
 ## Plans and trips
 
-**Plan** lists what is coming up. Tap an event to see its outfit, shuffle it or swap a piece. **Plan something** opens the [assistant](#the-assistant), because plans are made by writing, the way you would to a friend: "Lisbon from the 3rd to the 7th, two days of hiking, one nice dinner, hand luggage only".
+**Plan** is a week: seven columns on a laptop, a list of days on a phone. The arrows go to other weeks, and past days show what you wore. A day can hold several outfits, each with its own time, such as one for work and one for dinner.
+
+Tap an outfit to see its pieces, change its time or swap a piece. **Different outfit** shows the next one, and what has to be washed first is said there. **Plan** adds an outfit to a day: pick what you want to wear.
+
+A trip is made by writing, the way you would to a friend. **Trip** opens the [assistant](#the-assistant) for that: "Lisbon from the 3rd to the 7th, two days of hiking, one nice dinner, hand luggage only".
 
 You get a trip with an outfit for each day, the weather there and a packing list, made from what you own and what is clean by then. Go on writing to change it: "no boots", "I'll sweat a lot on day 2", "can wash on day 3". **Change** on a trip or an event does the same. On the page of the trip you tick off what is in the bag and press **Done packing**.
 
@@ -145,7 +149,7 @@ Dresser stops using paid services when a month reaches $20, for everybody togeth
 
 **Descriptions.** A few seconds after a garment is added, its picture goes to the service that reads, if its model can see pictures. It writes one sentence on what the garment looks like, so that the assistant finds it, and says which of the five styles it belongs to. Garments you already have get theirs too. Sportswear and things only for at home get the sentence alone. You can change both under **Edit**, **More**, and styles you chose yourself stay as they are.
 
-**Flat lays** are pictures of a garment as a shop would lay it out. Settings, General, **Flat lays** makes them by itself for new clothes that have no good picture: none from a shop, and a photo that could not be cut out well.
+**Flat lays** are pictures of a garment as a shop would lay it out, drawn by AI from your photo. They are the last resort: a shop picture of just the garment comes first and is never redrawn, then your own photo without its background, which is free. **Make flat lay** on a garment makes one. Settings, General, **Flat lays** makes them by itself for new clothes that have no shop picture and no good cut-out, and is off at the start.
 
 **Clothes from a shop** are shown on their own. Dresser goes through all pictures of the product and takes the one of just the garment, which needs no AI. When the shop only shows it on a model, Dresser looks for the same product at other shops, if a model that searches the web is there. Only when none of them has a picture of the garment alone, and you took no photo of your own, Dresser cuts the photo to the garment and has a picture made of the garment alone from all the views the shop has. It compares the result with the shop's photos and keeps the shop photo when it does not match. For clothes from order emails this happens once you keep them.
 

@@ -17,7 +17,7 @@ import { SkyIcon, glance } from '../ui/WeatherBits.tsx';
 import { AfterWash, LoadSheet } from '../ui/WashBits.tsx';
 import { Button } from '../ui/shadcn/button.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/shadcn/dropdown-menu.tsx';
-import { another, atHome, awayNow, done, dues, loadsOf, restart, runsOf, startLoad, swap, useSuggestion, wday, whyNothing, type Run } from '../ui/suggest.ts';
+import { passOver, another, atHome, awayNow, done, dues, loadsOf, restart, runsOf, startLoad, swap, useSuggestion, wday, whyNothing, type Run } from '../ui/suggest.ts';
 
 const SHIFT = [[0, 0], [3, 1], [5, 4], [2, 5], [-2, 4], [-5, 2], [-4, -2], [-1, -5], [3, -4], [5, -1]];
 /** The minute, on the minute. */
@@ -87,7 +87,7 @@ export function Wall(_: { id: string }) {
 
   const wear = async () => { const c = g.c; if (await act('POST', '/api/wear', { ids: items.map(i => i.id), occ: g.ctx.occ, ...(g.planned && { planId: g.planned.plan.id }) }, 'Wearing')) { setOpen(null); done(c); } };
   const change = (id: string | null) => act('POST', '/api/wear', { ids: pieces({ ...outfit, [(open as { slot: Slot }).slot]: id ? byId(id) : undefined }).map(i => i.id), occ: on!.occ, change: true, ...(on!.planId && { planId: on!.planId }) }, 'Changed');
-  const more = () => { if (g.o) act('POST', '/api/skip', { ids: pieces(g.o).map(i => i.id) }); const none = another(g); if (none) say(none); };
+  const more = () => { if (g.o) passOver(g.o); const none = another(g); if (none) say(none); };
 
   if (night) return <button type="button" aria-label={`${time(s.now)}. Wake the screen`} onClick={() => { last.current = Date.now(); touch(Date.now()); }} className="fixed inset-0 z-[70] grid size-full cursor-default place-items-center bg-black text-7xl font-light text-neutral-500 tabular-nums"><span style={shift}>{time(s.now)}</span></button>;
   const n = items.length, shut = <Button variant="outline" className="h-14 w-18 shrink-0 [&_svg]:size-7!" aria-label="Close" title="Close" onClick={close}><Icon k="close" /></Button>;
