@@ -1,103 +1,127 @@
 // Changes to several items at once, copies, and the colour families behind the wardrobe filter.
 
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach, beforeEach, expect, test } from 'vitest';
-import type { Dresser } from '../../../server/core/context.ts';
-import type { State } from '../../../shared/types.ts';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { family, hexOf } from '../../../web/src/lib/colour.ts';
-import { signIn } from '../../fixtures/session.ts';
+import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';
+import { CLOTHES } from '../../fixtures/nothing-on.ts';
 
-let r: Dresser;
-let dir: string;
-let cookie = '';
-const call = async (method: any, url: string, body?: unknown) => {
-  const x = await r.app.inject({
-    method,
-    url,
-    headers: { 'x-dresser': '1', cookie },
-    ...(body !== undefined && { payload: body as any }),
-  });
-  return { status: x.statusCode, body: x.json(), headers: x.headers };
-};
-const state = async () => (await call('GET', '/api/state')).body as State;
-const get = async (id: string) => (await state()).items.find(i => i.id === id)!;
+const { whiteTee, blackTee, stripedTee, whiteShirt, indigoJeans } = CLOTHES;
+
+let dresser: TestDresser;
 beforeEach(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'dresser-'));
-  const { build } = await import('../../../server/app.ts');
-  const { core } = await import('../../../server/modules/wardrobe/wardrobe.routes.ts');
-  r = await build({ db: ':memory:', dir, quiet: true, modules: [core] });
-  cookie = await signIn(r);
-  await call('POST', '/api/sample');
+  dresser = await startDresser({ sample: true });
 });
-afterEach(async () => {
-  await r.app.close();
-  rmSync(dir, { recursive: true, force: true });
-});
+afterEach(() => dresser.close());
 
-test('many items change together and one undo puts all of them back', async () => {
-  const before = (await state()).items;
-  const a = await call('POST', '/api/items/bulk', {
-    ids: ['s1', 's4'],
+const changeMany = (change: object) => dresser.post('/api/items/bulk', change);
+const undo = (token: string) => dresser.post(`/api/undo/${token}`);
+const itemIds = async () => (await dresser.state()).items.map(item => item.id);
+
+describe('changing many items', () => {
+  const change = {
+    ids: [whiteTee, whiteShirt],
     set: { home: true, status: 'away' },
     tag: 'holiday',
+  };
+
+  it('changes all of them together', async () => {
+    const answer = await changeMany(change);
+
+    expect(answer.status).toBe(200);
+    for (const id of change.ids) {
+      expect(await dresser.item(id)).toMatchObject({
+        home: true,
+        status: 'away',
+        tags: expect.arrayContaining(['holiday']),
+      });
+    }
   });
-  expect(a.status).toBe(200);
-  for (const id of ['s1', 's4']) {
-    expect(await get(id)).toMatchObject({
-      home: true,
-      status: 'away',
-      tags: expect.arrayContaining(['holiday']),
+
+  it('puts all of them back with one undo', async () => {
+    const before = (await dresser.state()).items;
+    const { body } = await changeMany(change);
+
+    await undo(body.undo);
+
+    expect((await dresser.state()).items).toEqual(before);
+  });
+
+  it('refuses a status that needs more than a tap', async () => {
+    const answer = await changeMany({ ids: [whiteTee], set: { status: 'washing' } });
+
+    expect(answer.status).toBe(400);
+  });
+
+  it('refuses a change to nothing', async () => {
+    expect((await changeMany({ ids: [] })).status).toBe(400);
+  });
+});
+
+describe('tagging many items', () => {
+  it('adds a tag only once', async () => {
+    await changeMany({ ids: [whiteShirt], tag: 'winter' });
+    await changeMany({ ids: [whiteShirt], tag: 'winter' });
+
+    expect((await dresser.item(whiteShirt)).tags).toEqual(['dates', 'stain', 'winter']);
+  });
+
+  it('takes a tag off and leaves the others', async () => {
+    await changeMany({ ids: [whiteShirt], tag: 'winter' });
+
+    await changeMany({ ids: [whiteShirt], untag: 'winter' });
+
+    expect((await dresser.item(whiteShirt)).tags).toEqual(['dates', 'stain']);
+  });
+});
+
+describe('deleting many items', () => {
+  beforeEach(async () => {
+    await dresser.post('/api/wear', { ids: [whiteTee, indigoJeans] });
+  });
+
+  it('also takes them off', async () => {
+    await changeMany({ ids: [whiteTee, stripedTee], remove: true });
+
+    const ids = await itemIds();
+    expect(ids).not.toContain(whiteTee);
+    expect(ids).not.toContain(stripedTee);
+    expect((await dresser.state()).wearing!.ids).toEqual([indigoJeans]);
+  });
+
+  it('brings them back, and on, with undo', async () => {
+    const { body } = await changeMany({ ids: [whiteTee, stripedTee], remove: true });
+
+    await undo(body.undo);
+
+    expect(await itemIds()).toEqual(expect.arrayContaining([whiteTee, stripedTee]));
+    expect((await dresser.state()).wearing!.ids).toEqual([whiteTee, indigoJeans]);
+  });
+});
+
+describe('a second one of the same', () => {
+  it('starts clean and unworn, and leaves the first as it was', async () => {
+    const original = await dresser.item(blackTee);
+
+    const { body } = await dresser.post(`/api/items/${blackTee}/copy`, {});
+
+    const copy = await dresser.item(body.data.id);
+    expect(copy.id).not.toBe(blackTee);
+    expect(copy).toMatchObject({
+      name: original.name,
+      brand: original.brand,
+      comp: original.comp,
+      art: original.art,
+      status: 'ready',
+      wears: 0,
+      total: 0,
     });
-  }
-  await call('POST', '/api/undo/' + a.body.undo);
-  expect((await state()).items).toEqual(before);
-});
-test('a tag is added once and taken off again, other tags stay', async () => {
-  for (let k = 0; k < 2; k++) {
-    await call('POST', '/api/items/bulk', { ids: ['s4'], tag: 'winter' });
-  }
-  expect((await get('s4')).tags).toEqual(['dates', 'stain', 'winter']);
-  await call('POST', '/api/items/bulk', { ids: ['s4'], untag: 'winter' });
-  expect((await get('s4')).tags).toEqual(['dates', 'stain']);
-});
-test('deleting several also takes them off, and undo brings both back', async () => {
-  await call('POST', '/api/wear', { ids: ['s1', 's14'] });
-  const d = await call('POST', '/api/items/bulk', { ids: ['s1', 's3'], remove: true });
-  let s = await state();
-  expect(s.items.some(i => i.id === 's1' || i.id === 's3')).toBe(false);
-  expect(s.wearing!.ids).toEqual(['s14']);
-  await call('POST', '/api/undo/' + d.body.undo);
-  s = await state();
-  expect(s.items.filter(i => ['s1', 's3'].includes(i.id))).toHaveLength(2);
-  expect(s.wearing!.ids).toEqual(['s1', 's14']);
-});
-test('only small shared facts can be changed in bulk', async () => {
-  expect(
-    (await call('POST', '/api/items/bulk', { ids: ['s1'], set: { status: 'washing' } })).status,
-  ).toBe(400);
-  expect((await call('POST', '/api/items/bulk', { ids: [] })).status).toBe(400);
-});
-test('a second one of the same starts clean and unworn', async () => {
-  const was = await get('s2');
-  const c = await call('POST', '/api/items/s2/copy', {});
-  const n = await get(c.body.data.id);
-  expect(n.id).not.toBe('s2');
-  expect(n).toMatchObject({
-    name: was.name,
-    brand: was.brand,
-    comp: was.comp,
-    art: was.art,
-    status: 'ready',
-    wears: 0,
-    total: 0,
+    expect(copy.last).toBeUndefined();
+    expect(await dresser.item(blackTee)).toEqual(original);
   });
-  expect(n.last).toBeUndefined();
-  expect(await get('s2')).toEqual(was);
 });
-test('colours land in the family a person would look under', () => {
-  for (const [hex, f] of [
+
+describe('colours', () => {
+  it.each([
     ['#1c1d21', 'Black'],
     ['#f3f2ee', 'White'],
     ['#a4a7ab', 'Grey'],
@@ -110,11 +134,16 @@ test('colours land in the family a person would look under', () => {
     ['#5a3521', 'Brown'],
     ['#e3a3b1', 'Pink'],
     ['#2d4a4a', 'Green'],
-  ]) {
-    expect([hex, family(hex)]).toEqual([hex, f]);
-  }
-  expect(hexOf('Ecru and navy')).toBe('#efede6');
-  expect(hexOf('Off-white')).toBe('#f3f2ee');
-  expect(hexOf('Dark blue')).toBe('#26375e');
-  expect(hexOf('Zebra')).toBeNull();
+  ])('finds %s under %s, where a person would look', (hex, expected) => {
+    expect(family(hex)).toBe(expected);
+  });
+
+  it.each([
+    ['Ecru and navy', '#efede6'],
+    ['Off-white', '#f3f2ee'],
+    ['Dark blue', '#26375e'],
+    ['Zebra', null],
+  ])('reads the name "%s" as %s', (name, expected) => {
+    expect(hexOf(name)).toBe(expected);
+  });
 });

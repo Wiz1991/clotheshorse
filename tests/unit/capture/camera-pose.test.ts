@@ -1,7 +1,7 @@
 // The guided camera: where the outline stands, what is said about somebody beside it, and which of several pictures is kept.
 
 import sharp from 'sharp';
-import { expect, test } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { framePhoto, photoFaults, photoProblems } from '../../../server/modules/pictures/try-on.ts';
 import { FAULTS } from '../../../shared/pose.ts';
 import type { Px } from '../../../web/src/lib/photo.ts';
@@ -19,133 +19,217 @@ import {
 } from '../../../web/src/lib/pose.ts';
 import { posed } from '../../fakes/drawn.ts';
 
-const BODY = ['front', 'threequarter', 'side', 'back'] as const;
+type FigureOptions = Parameters<typeof posed>[1];
+const BODY_POSES = ['front', 'threequarter', 'side', 'back'] as const;
+
 /** What the live check sees: 214 by 320. */
-const seen = async (b: Buffer): Promise<Px> => {
-  const { data, info } = await sharp(b)
+async function liveView(photo: Buffer): Promise<Px> {
+  const { data, info } = await sharp(photo)
     .resize(214, 320, { fit: 'fill' })
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
   return { data, width: info.width, height: info.height };
-};
+}
 
-test('the frame is the largest upright piece from the middle, for phones, tablets and webcams', () => {
-  expect(cropTo(1080, 1920)).toEqual({ x: 0, y: 150, w: 1080, h: 1620 });
-  expect(cropTo(3024, 4032)).toEqual({ x: 168, y: 0, w: 2688, h: 4032 });
-  expect(cropTo(1920, 1080)).toEqual({ x: 600, y: 0, w: 720, h: 1080 });
-  for (const [w, h] of [
+const emptyRoom = () => posed(null);
+const darkPhoto = async () =>
+  sharp(await posed('front'))
+    .modulate({ brightness: 0.15 })
+    .jpeg()
+    .toBuffer();
+
+describe('the frame', () => {
+  it.each([
+    { device: 'phone', size: [1080, 1920], frame: { x: 0, y: 150, w: 1080, h: 1620 } },
+    { device: 'tablet', size: [3024, 4032], frame: { x: 168, y: 0, w: 2688, h: 4032 } },
+    { device: 'webcam', size: [1920, 1080], frame: { x: 600, y: 0, w: 720, h: 1080 } },
+  ])('is the largest upright piece from the middle on a $device', ({ size, frame }) => {
+    const [width, height] = size;
+
+    expect(cropTo(width, height)).toEqual(frame);
+  });
+
+  it.each([
     [1080, 1920],
     [3024, 4032],
     [1280, 720],
     [641, 479],
     [1080, 1080],
-  ]) {
-    const r = cropTo(w, h);
-    expect(r.x).toBeGreaterThanOrEqual(0);
-    expect(r.x + r.w).toBeLessThanOrEqual(w);
-    expect(r.y + r.h).toBeLessThanOrEqual(h);
-    expect(Math.abs(r.w / r.h - FRAME)).toBeLessThan(0.003);
+  ])('stays inside a picture of %i by %i and keeps its shape', (width, height) => {
+    const frame = cropTo(width, height);
+
+    expect(frame.x).toBeGreaterThanOrEqual(0);
+    expect(frame.x + frame.w).toBeLessThanOrEqual(width);
+    expect(frame.y + frame.h).toBeLessThanOrEqual(height);
+    expect(Math.abs(frame.w / frame.h - FRAME)).toBeLessThan(0.003);
+  });
+});
+
+describe.each(BODY_POSES)('somebody who fills the outline: %s', pose => {
+  it('passes the live check', async () => {
+    const photo = await posed(pose);
+
+    expect(place(await liveView(photo), pose)).toBe('fits');
+  });
+
+  it('passes the check of the server', async () => {
+    const photo = await posed(pose);
+
+    expect(await photoFaults(photo, pose)).toEqual([]);
+  });
+
+  it('is not trimmed by the try-on', async () => {
+    const framed = await framePhoto(await posed(pose));
+
+    const { width, height } = await sharp(framed.image).metadata();
+    expect(framed.ratio).toBeCloseTo(FRAME);
+    expect(width! / height!).toBeCloseTo(FRAME, 2);
+  });
+});
+
+describe('a webcam lying on its side', () => {
+  it('gives a photo that passes the check of the server', async () => {
+    const wholePicture = await posed('front', { w: 1920, h: 1080 });
+    const photo = await sharp(wholePicture)
+      .extract({ left: 600, top: 0, width: 720, height: 1080 })
+      .jpeg()
+      .toBuffer();
+
+    expect(await photoFaults(photo, 'front')).toEqual([]);
+  });
+});
+
+describe('what is said while somebody stands there', () => {
+  const hintFor = async (figure: FigureOptions, outline: Kind = 'front') =>
+    place(await liveView(await posed('front', figure)), outline);
+
+  it.each([
+    { situation: 'too small', figure: { size: 0.62 }, hint: 'Come closer' },
+    { situation: 'too large', figure: { size: 1.4, y: 40 }, hint: 'Step back' },
+    {
+      situation: 'on the left of the photo, which is their right',
+      figure: { x: -38, size: 0.95 },
+      hint: 'Move left',
+    },
+    {
+      situation: 'on the right of the photo, which is their left',
+      figure: { x: 38, size: 0.95 },
+      hint: 'Move right',
+    },
+    { situation: 'head cut, room below the feet', figure: { y: -34 }, hint: 'Tilt up' },
+    { situation: 'feet cut, room above', figure: { y: 30, size: 0.84 }, hint: 'Tilt down' },
+    { situation: 'only a little off', figure: { x: 6, y: 3, size: 0.95 }, hint: 'fits' },
+  ])('$situation: $hint', async ({ figure, hint }) => {
+    expect(await hintFor(figure)).toBe(hint);
+  });
+
+  it('nobody there: Step in', async () => {
+    expect(place(await liveView(await emptyRoom()), 'front')).toBe('Step in');
+  });
+
+  it('claims nothing about a face', async () => {
+    expect(await hintFor({}, 'face')).toBeNull();
+  });
+
+  it('asks for more light only when it is dark', async () => {
+    expect(light(await liveView(await darkPhoto()))).toBe('More light');
+    expect(light(await liveView(await posed('front')))).toBeNull();
+  });
+});
+
+describe('a room too lively to tell', () => {
+  async function photoBehindStripes() {
+    const stripes = Array.from(
+      { length: 27 },
+      (_, index) => `<rect x="${index * 40}" width="20" height="1620" fill="#203040"/>`,
+    );
+    const overlay = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1620">${stripes.join('')}</svg>`;
+    return sharp(await posed('front'))
+      .composite([{ input: Buffer.from(overlay) }])
+      .jpeg()
+      .toBuffer();
   }
+
+  it('gets no hint and no fault', async () => {
+    const photo = await photoBehindStripes();
+
+    expect(place(await liveView(photo), 'front')).toBeNull();
+    expect(await photoFaults(photo, 'front')).toEqual([]);
+  });
 });
 
-test('whoever fills an outline passes the check of the server, and the try-on trims nothing', async () => {
-  for (const k of BODY) {
-    const b = await posed(k);
-    expect(await photoFaults(b, k), k).toEqual([]);
-    expect(place(await seen(b), k), k).toBe('fits');
-    const f = await framePhoto(b);
-    const m = await sharp(f.image).metadata();
-    expect(f.ratio, k).toBeCloseTo(FRAME);
-    expect(m.width! / m.height!, k).toBeCloseTo(FRAME, 2);
-  }
-  expect(
-    await photoFaults(
-      await posed('front', { w: 1920, h: 1080 }).then(b =>
-        sharp(b).extract({ left: 600, top: 0, width: 720, height: 1080 }).jpeg().toBuffer(),
-      ),
-      'front',
-    ),
-    'a webcam lying on its side',
-  ).toEqual([]);
+describe('the finished photo', () => {
+  it.each([
+    { situation: 'the head is cut off', figure: { y: -40 }, fault: 'head' },
+    { situation: 'the feet are cut off', figure: { y: 40 }, fault: 'feet' },
+    { situation: 'the person is far away', figure: { size: 0.6 }, fault: 'far' },
+  ])('has a fault when $situation', async ({ figure, fault }) => {
+    const photo = await posed('front', figure);
+
+    expect(await photoFaults(photo, 'front')).toEqual([fault]);
+  });
+
+  it('has a fault when nobody is in it', async () => {
+    expect(await photoFaults(await emptyRoom(), 'front')).toEqual(['nobody']);
+  });
+
+  it('has a fault when it is dark, and says to stand by a window', async () => {
+    const photo = await darkPhoto();
+
+    expect(await photoFaults(photo, 'front')).toContain('dark');
+    expect((await photoProblems(photo, 'front')).join()).toMatch(/window/);
+  });
 });
 
-test('beside the outline it says what to do, from the side of the person', async () => {
-  const say = async (o: Parameters<typeof posed>[1], k: Kind = 'front') =>
-    place(await seen(await posed('front', o)), k);
-  expect(await say({ size: 0.62 })).toBe('Come closer');
-  expect(await say({ size: 1.4, y: 40 })).toBe('Step back');
-  expect(await say({ x: -38, size: 0.95 }), 'the left of the photo is their right').toBe(
-    'Move left',
-  );
-  expect(await say({ x: 38, size: 0.95 })).toBe('Move right');
-  expect(await say({ y: -34 }), 'head cut, room below the feet').toBe('Tilt up');
-  expect(await say({ y: 30, size: 0.84 }), 'feet cut, room above').toBe('Tilt down');
-  expect(await say({ x: 6, y: 3, size: 0.95 }), 'a little off is fine').toBe('fits');
-  expect(place(await seen(await posed(null)), 'front')).toBe('Step in');
-  expect(await say({}, 'face'), 'nothing is claimed about a face').toBeNull();
+describe('the detail of a frame', () => {
+  it('is highest in the one that moved least', async () => {
+    const photo = await posed('front');
+    const blurred = (sigma: number) => sharp(photo).blur(sigma).toBuffer();
+
+    const still = detail(await liveView(photo));
+    const movedSlightly = detail(await liveView(await blurred(5)));
+    const smeared = detail(await liveView(await blurred(12)));
+
+    expect(still).toBeGreaterThan(movedSlightly);
+    expect(movedSlightly).toBeGreaterThan(smeared);
+  });
 });
 
-test('in a room too lively to tell, nothing is claimed', async () => {
-  const stripes = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1620">${Array.from({ length: 27 }, (_, i) => `<rect x="${i * 40}" width="20" height="1620" fill="#203040"/>`).join('')}</svg>`;
-  const b = await sharp(await posed('front'))
-    .composite([{ input: Buffer.from(stripes) }])
-    .jpeg()
-    .toBuffer();
-  expect(place(await seen(b), 'front')).toBeNull();
-  expect(await photoFaults(b, 'front')).toEqual([]);
+describe('how the phone is held', () => {
+  it.each([
+    { held: 'upright', beta: 90, gamma: 0 },
+    { held: 'leaning back', beta: 72, gamma: 0 },
+    { held: 'on its side', beta: 0, gamma: 90 },
+  ])('is fine $held', ({ beta, gamma }) => {
+    expect(tilted(beta, gamma)).toBe(false);
+  });
+
+  it.each([
+    { held: 'flat on the table', beta: 0, gamma: 0 },
+    { held: 'too far back', beta: 50, gamma: 0 },
+    { held: 'crooked', beta: 80, gamma: 60 },
+  ])('is not fine $held', ({ beta, gamma }) => {
+    expect(tilted(beta, gamma)).toBe(true);
+  });
 });
 
-test('cut-off heads and feet, darkness and an empty room are found in the finished photo', async () => {
-  const f = async (o: Parameters<typeof posed>[1]) => photoFaults(await posed('front', o), 'front');
-  expect(await f({ y: -40 })).toEqual(['head']);
-  expect(await f({ y: 40 })).toEqual(['feet']);
-  expect(await f({ size: 0.6 })).toEqual(['far']);
-  expect(await photoFaults(await posed(null), 'front')).toEqual(['nobody']);
-  const dark = await sharp(await posed('front'))
-    .modulate({ brightness: 0.15 })
-    .jpeg()
-    .toBuffer();
-  expect(await photoFaults(dark, 'front')).toContain('dark');
-  expect(light(await seen(dark))).toBe('More light');
-  expect(light(await seen(await posed('front')))).toBeNull();
-  expect((await photoProblems(dark, 'front')).join()).toMatch(/window/);
-});
+describe('the words on the screen', () => {
+  const countWords = (text: string) => text.split(' ').length;
 
-test('the frame that moved least has the most detail', async () => {
-  const sharpOne = await seen(await posed('front'));
-  const slight = await seen(
-    await sharp(await posed('front'))
-      .blur(5)
-      .toBuffer(),
-  );
-  const smear = await seen(
-    await sharp(await posed('front'))
-      .blur(12)
-      .toBuffer(),
-  );
-  const all = [smear, sharpOne, slight].map(detail);
-  expect(all.indexOf(Math.max(...all))).toBe(1);
-  expect(all[2]).toBeGreaterThan(all[0]);
-});
-
-test('a leaning phone is fine, a crooked or lying one is not', () => {
-  expect(tilted(90, 0)).toBe(false);
-  expect(tilted(72, 0), 'leaning back').toBe(false);
-  expect(tilted(0, 90), 'on its side').toBe(false);
-  expect(tilted(0, 0), 'flat on the table').toBe(true);
-  expect(tilted(50, 0), 'too far back').toBe(true);
-  expect(tilted(80, 60), 'crooked').toBe(true);
-});
-
-test('every fault has words of at most four, and the main poses are ones the try-on uses', () => {
-  for (const f of FAULTS) {
-    for (const w of FAULT[f]) {
-      expect(w.split(' ').length).toBeLessThanOrEqual(4);
+  it.each(FAULTS)('are at most four for the fault "%s"', fault => {
+    for (const text of FAULT[fault]) {
+      expect(countWords(text)).toBeLessThanOrEqual(4);
     }
-  }
-  expect(MAIN).toEqual(['front', 'threequarter', 'face']);
-  for (const p of Object.values(POSES)) {
-    expect(p.say.split(' ').length).toBeLessThanOrEqual(3);
-  }
+  });
+
+  it('are at most three for what to do in a pose', () => {
+    for (const pose of Object.values(POSES)) {
+      expect(countWords(pose.say)).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('come with the main poses, which are ones the try-on uses', () => {
+    expect(MAIN).toEqual(['front', 'threequarter', 'face']);
+  });
 });
