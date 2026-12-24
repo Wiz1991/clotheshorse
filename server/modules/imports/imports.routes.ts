@@ -1,6 +1,6 @@
 // Everything that comes from outside: shop links and codes, order emails, receipts, size charts.
 import { z } from 'zod';
-import { namesUnkept } from '../../../shared/find.ts';
+import { namesUnkept } from '../../../shared/language/garment-words.ts';
 import { NOT_KEPT, TYPES } from '../../../shared/logic.ts';
 import type { GarmentFit, GarmentType, ShopPage } from '../../../shared/types.ts';
 import type { Module } from '../../core/context.ts';

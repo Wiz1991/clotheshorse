@@ -1,6 +1,7 @@
 // Garments in the conversation: what is worn, where it goes, what changed about it, new ones and old ones. For a model (tools) and by rules.
 import { z } from 'zod';
-import { find, namesUnkept } from '../../../shared/find.ts';
+import { find } from '../../../shared/find.ts';
+import { namesUnkept } from '../../../shared/language/garment-words.ts';
 import {
   answer,
   availFor,

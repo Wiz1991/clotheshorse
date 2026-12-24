@@ -1,5 +1,5 @@
 // "I'm wearing the grey sweatpants with the rock t-shirt", "I just ruined the green shirt", "wash the darks": what somebody wants done with their clothes, read by rules. For a deployment without AI, and it claims nothing it did not understand.
-import { namesKind, namesUnkept } from './find.ts';
+import { namesKind, namesUnkept } from './language/garment-words.ts';
 
 /** What can be done to garments. The server carries it out (modules/assistant/deeds.ts), for a model and for the rules alike. */
 export type Deed =

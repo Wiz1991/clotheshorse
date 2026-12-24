@@ -1,5 +1,5 @@
 // What is said about clothes, understood by rules alone, for a server without a model.
-import { namesUnkept } from '../../../shared/find.ts';
+import { namesUnkept } from '../../../shared/language/garment-words.ts';
 import { kindOf, NOT_KEPT, styleIn } from '../../../shared/logic.ts';
 import { type Deed, order, POINTS } from '../../../shared/orders.ts';
 import { id } from '../../core/store.ts';

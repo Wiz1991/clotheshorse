@@ -1,6 +1,7 @@
 // "The green shirt": which piece is meant, and when nobody can be sure.
 import { describe, expect, it } from 'vitest';
-import { find, kindOnly } from '../../../shared/find.ts';
+import { find } from '../../../shared/find.ts';
+import { kindOnly } from '../../../shared/language/garment-words.ts';
 import type { Item } from '../../../shared/types.ts';
 
 const it1 = (
