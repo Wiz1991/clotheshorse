@@ -31,6 +31,16 @@ export function listMemories(r: Dresser): Memory[] {
     .sort((one, other) => one.at - other.at);
 }
 
+/** Puts back what a backup holds, in place of everything that is remembered now. */
+export function restoreMemories(r: Dresser, memories: Memory[]) {
+  for (const memory of listMemories(r)) {
+    r.store.setKv(keyOf(memory.id), null);
+  }
+  for (const memory of memories) {
+    r.store.setKv(keyOf(memory.id), memory);
+  }
+}
+
 /** Keeps a sentence. `replaces` is the id of one that is no longer true. */
 export function addMemory(r: Dresser, text: string, replaces?: string) {
   const sentence = plain(text).slice(0, LONGEST_MEMORY);

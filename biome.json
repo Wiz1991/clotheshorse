@@ -7,7 +7,18 @@
     "defaultBranch": "main"
   },
   "files": {
-    "includes": ["**/*.{ts,tsx,js,json}", "!server/migrations", "!web", "!tests/e2e"]
+    "includes": [
+      "**/*.{ts,tsx,js,json}",
+      "!server/migrations",
+      "!web/**",
+      "web/src/components/**",
+      "web/src/features/**",
+      "web/src/lib/*/**",
+      "web/src/lib/cn.ts",
+      "web/src/lib/garment.ts",
+      "web/src/lib/drawing-bitmaps.ts",
+      "!tests/e2e"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

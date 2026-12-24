@@ -1,13 +1,2 @@
-import { cn } from "./cn.ts"
-
-function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="skeleton"
-      className={cn("animate-pulse rounded-md bg-accent", className)}
-      {...props}
-    />
-  )
-}
-
-export { Skeleton }
+// A shim: the primitive moved to components/ui.
+export * from '../../components/ui/skeleton.tsx';

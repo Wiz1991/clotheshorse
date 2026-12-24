@@ -1,5 +1,4 @@
 // Six invented garments with labels, as adding clothes writes them. The Google tee, the plain tee and the Oxford shirt are easy to confuse.
-import type { Described } from '../../shared/find.ts';
 import type { Item } from '../../shared/types.ts';
 
 const base: Omit<
@@ -18,7 +17,7 @@ const base: Omit<
   updated: 0,
 };
 
-export const LABELLED_GARMENTS: (Item & Described)[] = [
+export const LABELLED_GARMENTS: Item[] = [
   {
     id: 'google-tee',
     type: 'tee',
@@ -123,4 +122,4 @@ export const LABELLED_GARMENTS: (Item & Described)[] = [
       kinds: ['puffer', 'winter jacket'],
     },
   },
-].map(garment => ({ ...base, ...garment }) as Item & Described);
+].map(garment => ({ ...base, ...garment }) as Item);
