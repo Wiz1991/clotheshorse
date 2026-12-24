@@ -12,6 +12,8 @@ What changed in each version, for people who use Dresser or run it. The format f
 - **Back home** asks once, with every piece already sorted into **Keep** or **Laundry**. Coats, shoes and accessories stay in the wardrobe without a question. The four buttons under each piece are gone.
 - A tap on a piece changes it.
 - **Wardrobe** shows a piece beside the list on a laptop and in a sheet on a phone, with **Wear today**, **Laundry** and what it goes with. **Details** has the rest: materials and care first, then fit, price and notes. Filters are buttons, and colours are picked by eye.
+- **Plan** is a week, and a day can hold several outfits, each with its own time. Past days show what you wore. **Plan** adds an outfit by hand, **Trip** starts a trip with the assistant.
+- **A trip** shows every day in pictures with the packing list beside it, and what has to be washed before you go.
 - **Edit** is a page of its own.
 - An outfit that you skipped with **Different outfit** on two days is not offered again for a month.
 - Outfits look at colours together: strong colours that fight are kept apart, hats, scarves and second colours count, and a big print stays out of smart outfits.

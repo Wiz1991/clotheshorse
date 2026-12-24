@@ -6,59 +6,89 @@ import { id, type Store } from './store.ts';
 import { as, me } from './user.ts';
 
 /** Heavy work on pictures shares its model and memory, so this lane is one for the whole server. In the others everybody has a line of their own. */
-const HOUSE = 'cpu';
+const SHARED_LANE = 'cpu';
+const MINUTE = 60_000;
 const DAY = 864e5;
+const POLL_EVERY = 5000;
+const KEEP_FINISHED_FOR = 14 * DAY;
+const WAIT_AT_STOP = 8000;
+
+/** Thrown by a job that knows when it is worth trying again. */
 export class Retry extends Error {
   ms: number;
-  constructor(message: string, ms = 60_000) {
+  constructor(message: string, ms = MINUTE) {
     super(message);
     this.ms = ms;
   }
 }
+
+type Job = typeof jobs.$inferSelect;
 type Handler = {
   run: (payload: any, job: { id: string; tries: number }) => Promise<void>;
   tries: number;
   lane: string;
   dead?: (payload: any, error: string) => void;
 };
+interface HandlerOptions {
+  tries?: number;
+  /** Jobs in one lane run one at a time ('cpu' for image work, 'ai', 'net'). */
+  lane?: string;
+  /** Called when it will not be retried. */
+  dead?: Handler['dead'];
+}
+
+/** Which row it is. An id alone is not enough: with a key, two people can have the same one. */
+const isJob = (job: Pick<Job, 'userId' | 'id'>) =>
+  and(eq(jobs.userId, job.userId), eq(jobs.id, job.id));
+const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
 export class Jobs {
-  #h = new Map<string, Handler>();
-  #busy = new Set<string>();
-  #t?: NodeJS.Timeout;
+  #handlers = new Map<string, Handler>();
+  #busyLanes = new Set<string>();
+  #running = new Set<Promise<void>>();
+  #nextLook?: NodeJS.Timeout;
   #timers: NodeJS.Timeout[] = [];
-  #run = new Set<Promise<void>>();
-  #stop = false;
-  #last = '';
+  #isStopped = false;
+  /** Whose job was the last one in the shared lane. */
+  #lastServed = '';
   store: Store;
   log: { error: Function; info: Function };
   constructor(store: Store, log: Jobs['log']) {
     this.store = store;
     this.log = log;
   }
-  /** lane: jobs in one lane run one at a time ('cpu' for image work, 'ai', 'net'). dead: called when it will not be retried. */
-  on(
-    kind: string,
-    run: Handler['run'],
-    o: { tries?: number; lane?: string; dead?: Handler['dead'] } = {},
-  ) {
-    this.#h.set(kind, { run, tries: o.tries ?? 3, lane: o.lane ?? kind, dead: o.dead });
+
+  /* ---- asking for work ---- */
+  on(kind: string, run: Handler['run'], options: HandlerOptions = {}) {
+    this.#handlers.set(kind, {
+      run,
+      tries: options.tries ?? 3,
+      lane: options.lane ?? kind,
+      dead: options.dead,
+    });
   }
   /** With a key there is only one such job at a time. */
-  add(kind: string, payload: unknown = {}, o: { at?: number; key?: string } = {}) {
-    const i = o.key ?? id('j');
+  add(kind: string, payload: unknown = {}, options: { at?: number; key?: string } = {}) {
+    const jobId = options.key ?? id('j');
     const now = Date.now();
-    const again = { state: 'queued' as const, payload, runAt: o.at ?? now, tries: 0, error: null };
+    const fresh = {
+      state: 'queued' as const,
+      payload,
+      runAt: options.at ?? now,
+      tries: 0,
+      error: null,
+    };
     this.store.db
       .insert(jobs)
-      .values({ userId: me(), id: i, kind, created: now, ...again })
+      .values({ userId: me(), id: jobId, kind, created: now, ...fresh })
       .onConflictDoUpdate({
         target: [jobs.userId, jobs.id],
-        set: again,
+        set: fresh,
         setWhere: inArray(jobs.state, ['done', 'failed']),
       })
       .run();
-    this.#kick();
-    return i;
+    this.#lookSoon();
+    return jobId;
   }
   /** Jobs of this person that wait or run now. */
   open(...kinds: string[]) {
@@ -92,70 +122,74 @@ export class Jobs {
     this.store.db
       .delete(jobs)
       .where(
+        and(isJob({ userId: me(), id: key }), inArray(jobs.state, ['queued', 'done', 'failed'])),
+      )
+      .run();
+  }
+
+  /* ---- on the clock ---- */
+  /** Again and again, for everybody in turn. */
+  every(ms: number, work: () => unknown, first = 5000) {
+    const round = () => this.#forEverybody(work);
+    const start = setTimeout(() => {
+      void round();
+      if (!this.#isStopped) {
+        this.#timers.push(setInterval(round, ms).unref());
+      }
+    }, first);
+    this.#timers.push(start.unref());
+  }
+  async #forEverybody(work: () => unknown) {
+    const everybody = this.store.db
+      .select({ id: users.id })
+      .from(users)
+      .orderBy(asc(users.createdAt))
+      .all();
+    for (const user of everybody) {
+      if (this.#isStopped) {
+        return;
+      }
+      try {
+        await as(user.id, async () => work());
+      } catch (error) {
+        this.log.error(error);
+      }
+    }
+  }
+
+  /* ---- doing it ---- */
+  start() {
+    // what was running when the server went down starts over
+    this.store.db.update(jobs).set({ state: 'queued' }).where(eq(jobs.state, 'running')).run();
+    this.#forgetFinished();
+    this.#lookSoon();
+    this.#timers.push(
+      setInterval(() => this.#lookSoon(), POLL_EVERY).unref(),
+      setInterval(() => this.#forgetFinished(), DAY).unref(),
+    );
+  }
+  #forgetFinished() {
+    this.store.db
+      .delete(jobs)
+      .where(
         and(
-          eq(jobs.userId, me()),
-          eq(jobs.id, key),
-          inArray(jobs.state, ['queued', 'done', 'failed']),
+          inArray(jobs.state, ['done', 'failed']),
+          lt(jobs.created, Date.now() - KEEP_FINISHED_FOR),
         ),
       )
       .run();
   }
-  /** Again and again, for everybody in turn. */
-  every(ms: number, fn: () => unknown, first = 5000) {
-    const go = async () => {
-      for (const u of this.store.db
-        .select({ id: users.id })
-        .from(users)
-        .orderBy(asc(users.createdAt))
-        .all()) {
-        if (this.#stop) {
-          return;
-        }
-        try {
-          await as(u.id, async () => fn());
-        } catch (e) {
-          this.log.error(e);
-        }
-      }
-    };
-    this.#timers.push(
-      setTimeout(() => {
-        void go();
-        if (!this.#stop) {
-          this.#timers.push(setInterval(go, ms).unref());
-        }
-      }, first).unref(),
-    );
-  }
-  start() {
-    const { db } = this.store;
-    const tidy = () => {
-      db.delete(jobs)
-        .where(
-          and(inArray(jobs.state, ['done', 'failed']), lt(jobs.created, Date.now() - 14 * DAY)),
-        )
-        .run();
-    };
-    db.update(jobs).set({ state: 'queued' }).where(eq(jobs.state, 'running')).run();
-    tidy();
-    this.#kick();
-    this.#timers.push(
-      setInterval(() => this.#kick(), 5000).unref(),
-      setInterval(tidy, DAY).unref(),
-    );
-  }
-  #kick() {
-    if (this.#t || this.#stop) {
+  #lookSoon() {
+    if (this.#nextLook || this.#isStopped) {
       return;
     }
-    this.#t = setTimeout(() => {
-      this.#t = undefined;
-      this.#next();
+    this.#nextLook = setTimeout(() => {
+      this.#nextLook = undefined;
+      this.#startDue();
     }, 5);
   }
-  #next() {
-    const { db } = this.store;
-    const due = db
+  #startDue() {
+    const due = this.store.db
       .select()
       .from(jobs)
       .where(and(eq(jobs.state, 'queued'), lte(jobs.runAt, Date.now())))
@@ -163,90 +197,110 @@ export class Jobs {
       .limit(200)
       .all();
     // in the shared lane whoever was served last lets the others go first
-    due.sort((a, b) => +(a.userId === this.#last) - +(b.userId === this.#last));
-    for (const j of due) {
-      const h = this.#h.get(j.kind);
-      if (!h) {
+    const wasServedLast = (job: Job) => Number(job.userId === this.#lastServed);
+    due.sort((a, b) => wasServedLast(a) - wasServedLast(b));
+    for (const job of due) {
+      const handler = this.#handlers.get(job.kind);
+      if (!handler) {
         continue;
       }
-      const lane = h.lane === HOUSE ? HOUSE : `${j.userId} ${h.lane}`;
-      if (this.#busy.has(lane)) {
-        continue;
+      const lane = handler.lane === SHARED_LANE ? SHARED_LANE : `${job.userId} ${handler.lane}`;
+      if (!this.#busyLanes.has(lane)) {
+        this.#startOne(job, handler, lane);
       }
-      this.#busy.add(lane);
-      if (lane === HOUSE) {
-        this.#last = j.userId;
-      }
-      const mine = and(eq(jobs.userId, j.userId), eq(jobs.id, j.id));
-      db.update(jobs)
-        .set({ state: 'running', tries: sql`${jobs.tries} + 1` })
-        .where(mine)
-        .run();
-      const p = as(j.userId, async () => {
-        try {
-          await h.run(j.payload, { id: j.id, tries: j.tries + 1 });
-          db.update(jobs).set({ state: 'done', done: Date.now(), error: null }).where(mine).run();
-        } catch (e: any) {
-          // while the bucket is away every job waits, for a day at most, and that is not counted as a try
-          const away = isAway(e) && Date.now() - j.created < DAY;
-          const again = (away || j.tries + 1 < h.tries) && !e?.final;
-          const msg = String(e?.message ?? e);
-          this.log.error({ job: j.kind, err: msg }, 'job failed');
-          db.update(jobs)
-            .set({
-              state: again ? 'queued' : 'failed',
-              runAt:
-                Date.now() + (away ? 60_000 : e instanceof Retry ? e.ms : 15_000 * 4 ** j.tries),
-              error: msg,
-              ...(away && { tries: j.tries }),
-            })
-            .where(mine)
-            .run();
-          if (!again) {
-            h.dead?.(j.payload, msg);
-          }
-        } finally {
-          this.#busy.delete(lane);
-          this.#kick();
-        }
-      }).catch(e => {
-        if (!this.#stop) {
-          throw e; /* the database closed before this was done: it is queued again at the next start */
-        }
-      });
-      this.#run.add(p);
-      p.finally(() => this.#run.delete(p));
     }
   }
-  async stop() {
-    this.#stop = true;
-    clearTimeout(this.#t);
-    this.#timers.forEach(t => {
-      clearTimeout(t);
-      clearInterval(t);
+  #startOne(job: Job, handler: Handler, lane: string) {
+    this.#busyLanes.add(lane);
+    if (lane === SHARED_LANE) {
+      this.#lastServed = job.userId;
+    }
+    this.store.db
+      .update(jobs)
+      .set({ state: 'running', tries: sql`${jobs.tries} + 1` })
+      .where(isJob(job))
+      .run();
+    const running = as(job.userId, async () => {
+      try {
+        await this.#perform(job, handler);
+      } finally {
+        this.#busyLanes.delete(lane);
+        this.#lookSoon();
+      }
+    }).catch(error => {
+      // the database closed before this was done: it is queued again at the next start
+      if (!this.#isStopped) {
+        throw error;
+      }
     });
-    await Promise.race([Promise.allSettled(this.#run), new Promise(r => setTimeout(r, 8000))]);
+    this.#running.add(running);
+    running.finally(() => this.#running.delete(running));
   }
+  async #perform(job: Job, handler: Handler) {
+    try {
+      await handler.run(job.payload, { id: job.id, tries: job.tries + 1 });
+      this.store.db
+        .update(jobs)
+        .set({ state: 'done', done: Date.now(), error: null })
+        .where(isJob(job))
+        .run();
+    } catch (error) {
+      this.#afterFailure(job, handler, error);
+    }
+  }
+  #afterFailure(job: Job, handler: Handler, error: any) {
+    // while the bucket is away every job waits, for a day at most, and that is not counted as a try
+    const isWaiting = isAway(error) && Date.now() - job.created < DAY;
+    const willRetry = (isWaiting || job.tries + 1 < handler.tries) && !error?.final;
+    const message = String(error?.message ?? error);
+    this.log.error({ job: job.kind, err: message }, 'job failed');
+    this.store.db
+      .update(jobs)
+      .set({
+        state: willRetry ? 'queued' : 'failed',
+        runAt: Date.now() + (isWaiting ? MINUTE : retryDelay(job, error)),
+        error: message,
+        ...(isWaiting && { tries: job.tries }),
+      })
+      .where(isJob(job))
+      .run();
+    if (!willRetry) {
+      handler.dead?.(job.payload, message);
+    }
+  }
+
+  async stop() {
+    this.#isStopped = true;
+    clearTimeout(this.#nextLook);
+    for (const timer of this.#timers) {
+      clearTimeout(timer);
+      clearInterval(timer);
+    }
+    await Promise.race([Promise.allSettled(this.#running), sleep(WAIT_AT_STOP)]);
+  }
+
   /** For tests: wait until nothing is queued or running. */
-  async idle(ms = 60000) {
+  async idle(ms = MINUTE) {
     const end = Date.now() + ms;
     while (Date.now() < end) {
-      if (
-        !this.store.db
-          .select({ n: count() })
-          .from(jobs)
-          .where(
-            or(
-              eq(jobs.state, 'running'),
-              and(eq(jobs.state, 'queued'), lte(jobs.runAt, Date.now() + 50)),
-            ),
-          )
-          .get()!.n
-      ) {
+      if (!this.#hasWork()) {
         return;
       }
-      await new Promise(r => setTimeout(r, 30));
+      await sleep(30);
     }
     throw new Error('jobs still running');
   }
+  #hasWork() {
+    const isDue = and(eq(jobs.state, 'queued'), lte(jobs.runAt, Date.now() + 50));
+    const found = this.store.db
+      .select({ jobs: count() })
+      .from(jobs)
+      .where(or(eq(jobs.state, 'running'), isDue))
+      .get();
+    return found!.jobs > 0;
+  }
 }
+
+/** What the job asked for, or 15 seconds, a minute, four minutes. */
+const retryDelay = (job: Job, error: unknown) =>
+  error instanceof Retry ? error.ms : 15_000 * 4 ** job.tries;
