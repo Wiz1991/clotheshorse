@@ -70,6 +70,16 @@ describe('the model for a try-on', () => {
     expect(models.map(model => model?.id)).toEqual([SUNBURST, SUNBURST]);
   });
 
+  test('never sends the photo to another service than the usual one', () => {
+    vi.stubEnv('OPENAI_API_KEY', 'fake');
+    const usual = 'openai:gpt-image-2.5-sunburst';
+
+    const find = pickModel(dresserWith(), [tee], { photo: 'me', deal: 'd1' });
+    const again = pickModel(dresserWith(finished({ model: usual })), [tee], { photo: 'me' });
+
+    expect([find?.id, again?.id]).toEqual([usual, usual]);
+  });
+
   test('is always the one named on the server', () => {
     vi.stubEnv('IMAGE_PROVIDER', 'openrouter');
     vi.stubEnv('IMAGE_MODEL', 'bytedance-seed/seedream-5-0-flash');

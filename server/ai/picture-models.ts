@@ -469,7 +469,7 @@ export function modelOf(v: string): Model | undefined {
       : m;
 }
 export const NO_KEY = NOT_HERE;
-/** The model for a job. IMAGE_PROVIDER and IMAGE_MODEL decide; what that model cannot do goes to another one of the same service, never to a second service. Without them the best one whose key is there. `fits` leaves out models that cannot take this case. `quick` puts the cheap one first, and `avoid` is taken only when there is no other. */
+/** The model for a job. IMAGE_PROVIDER and IMAGE_MODEL decide; what that model cannot do goes to another one of the same service, never to a second service. Without them the best one whose key is there. `fits` leaves out models that cannot take this case. `quick` puts the cheap one first, and `avoid` is taken only when there is no other; both stay with the service of the usual model. */
 export function choose(
   use: Use,
   fits: (m: Model) => boolean = () => true,
@@ -480,13 +480,16 @@ export function choose(
     return null;
   }
   const ok = (m?: Model): m is Model => !!m && m.use.includes(use) && fits(m);
-  const auto = [...(quick ? QUICK : []), ...AUTO[use]].map(i => modelOf(i)!);
   const mine = w.from && w.model ? modelOf(`${w.from}:${w.model}`) : undefined;
   if (ok(mine)) {
     return mine;
   }
-  const usable = auto.filter(m => ok(m) && (w.from ? m.from === w.from : keyOf(m.from)));
-  return usable.find(m => m.id !== avoid) ?? usable[0] ?? null;
+  const usable = (ids: string[]) =>
+    ids.map(i => modelOf(i)!).filter(m => ok(m) && (w.from ? m.from === w.from : keyOf(m.from)));
+  const usual = usable(AUTO[use]);
+  // the person agreed to the service of the usual model, so no other one gets their photo
+  const agreed = [...(quick ? usable(QUICK) : []), ...usual].filter(m => m.from === usual[0]?.from);
+  return agreed.find(m => m.id !== avoid) ?? agreed[0] ?? null;
 }
 /** What is asked before the first order: the prices of the picture models in use. */
 export async function learnChosen() {
