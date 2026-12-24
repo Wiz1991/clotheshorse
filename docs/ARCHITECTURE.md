@@ -52,8 +52,10 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 ## Where things belong
 
 - The server: who may sign in, Google, AI, storage, limits. Only in `.env`, never on a screen.
-- Settings (`#setup`): what belongs to the person or this device: name, theme, currency, connections, alerts, tablets, backup.
-- Sizes and measurements in Fit, the washing machine, dryer and wash days in Laundry, shops and budget in Shop.
+- Four places: Today, Wardrobe, Laundry, Plan. What is not owned yet is Wanted, a tab of Wardrobe (`#wardrobe-wanted`): checking something from a shop, finds, price alerts, pieces to replace.
+- You (`#you`), the button at the top right: sizes and measurements, style, photos and try-ons, and the settings (`#you-settings`): name, theme, country, currency, connections, alerts, tablets, backup.
+- The washing machine, dryer and wash days in Laundry.
+- An address that is no longer used gets a line in `moved()` in `web/src/lib/route.ts`. Alerts and bookmarks keep pointing at it.
 - What Google lets Dresser read is in `server/modules/session/google.ts`: one account row per person, a scope per part. Connecting one more asks for all that are in use, so none is lost and none that was taken back returns.
 - A rule about clothes: `shared/logic.ts`, `washing.ts` or `stylist.ts`, with a unit test.
 - A new kind of request: a `<name>.routes.ts` in the module it belongs to. It exports a `Module`; add it to `server/modules/index.ts`.
@@ -112,6 +114,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 
 - `item.look` is one plain sentence, so that a garment is found by talking about it (`shared/find.ts`). `server/modules/wardrobe/describe.routes.ts` has it written from the picture a few seconds after a change (job `item.look`, six garments at a time), together with `item.styles`. An empty `look` means it was tried.
 - It never replaces styles that are set, and gives none to sportswear, pyjamas, swimwear and home clothes. A new front or shop picture clears a sentence the person did not write.
+- `item.labels` are short words from the same look at the picture: lettering, logos, prints, details, other names for it. `item.calls` is what the person calls it. Both are for finding a garment by talking about it.
 - Without a model, without one that sees pictures, or at the monthly limit it stays away, and `lookOf()` puts a sentence together from what is known.
 
 ### A day and its outfits
@@ -138,6 +141,8 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 ### Washing
 
 - `shared/washing.ts` decides what goes together and how. `washes(items, state.machine, settings)` returns the loads; `selectOf` (programme, temperature, spin, time) and `dryOf` (drying programme, hang, lay flat) put them into words, in the order one does it. Without a machine on file they say the same in general, from the labels. Laundry, Today, Trip and the wall all use it through `loadsOf` and `dues` in `ui/suggest.ts`, and a wash is always started by the ids of a load, with the minutes of its programme.
+- `item.careRules` are the rules a label prints in words (`shared/care-rules.ts`). Sorting, tips and drying follow them.
+- A label is read in `modules/capture/care-label/`, by the built-in reader and a model, and `merge-readings.ts` makes one answer of both. Its numbers are searched for by `modules/imports/product-finder/`. A page is the product only when it shows one of these numbers; this server opens every page itself.
 - The care label is a maximum: cooler, gentler and emptier is always allowed. `care.wash` is the symbol, `care.mild` one bar under the tub (not set: nobody looked, so the cloth decides, on the careful side), two bars are `wash: 'wool'`. Wool and silk only go on a programme whose manual names them. Without a safe programme the load says so and is washed by hand. Things labelled "hand wash" stay out of the drum; a programme the manual allows for them is only mentioned.
 - Drums: two thirds full at most on a gentle programme, one third on a very gentle one, or less when the manual says less (GINETEX care symbols, ISO 3758). Spin speeds in `SPIN` are careful limits of our own, because labels give none.
 - `State.machine` is what is on file: programmes by the name on the panel, with temperatures, spin, load, minutes and the page of the manual. `server/modules/laundry/machine.ts` finds the manual (only addresses the search returned, and only a PDF that names the model), picks the pages with the tables, has them read twice on their own and compares both readings with each other and with the words on the page. Where they differ the gentler figure is kept and the field is listed in `unsure`, which the screens show as "Check". The PDF is kept as `media.file('manual.pdf')`; it is not part of a backup.
@@ -187,14 +192,15 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 
 ### The stylist
 
-- `shared/stylist.ts` holds every rule. `settings.look` is what is known about the person (colouring, build, birth year, colours compared, likes and nevers); measurements come from `settings.body`. `judge(item, person)` gives a value, the reasons in words, and `no` when a piece must not be suggested. `gaps`, `outfits` and the shop all go through it.
+- `shared/stylist.ts` holds every rule. `settings.look` is what is known about the person (colouring, build, birth year, colours compared, likes and nevers); measurements come from `settings.body`. `judge(item, person)` gives a value, the reasons in words, and `no` when a piece must not be suggested. `gaps`, `outfits` and the search for clothes all go through it.
+- `shared/colour-harmony.ts` says how much two pieces fight in colour, and `score` in `shared/logic.ts` uses it for every pair. `shared/goes-with.ts` makes the outfits on the page of a piece: at most two that were really worn, from the log, then new ones that repeat as little as possible. No model is asked.
 - `look.rules` starts empty. Only what the person says themselves is absolute; everything else is weighed.
 - Evidence: eye colour and lightness contrast have some support, seasonal colour types have none and are not used, rules about proportions are convention and weigh little.
 - `State.advice` is a round of advice by a model (owner only). Its ideas pass through `judge` like any other. A tablet gets `look.derived` (tall, average or short, and so on) and never the measurements, birth year or notes.
 
 ### Photos of the person
 
-- `ui/BodyCamera.tsx` is the only camera for people: first run, Fit > Try on, Fit > Style. One tap, then it counts down and goes through the poses (`MAIN` in `web/src/lib/pose.ts`: front, half turned, face) by itself. A pose with a fault is taken once more, then it goes on and the fault is named on the last screen, so nobody standing alone gets stuck.
+- `ui/BodyCamera.tsx` is the only camera for people: first run, You > Photos, You > Style. One tap, then it counts down and goes through the poses (`MAIN` in `web/src/lib/pose.ts`: front, half turned, face) by itself. A pose with a fault is taken once more, then it goes on and the fault is named on the last screen, so nobody standing alone gets stuck.
 - The outline, the frame (2:3, a shape the try-on takes untrimmed) and the live hints belong together in `lib/pose.ts`. `shared/pose.ts` finds the person, for the live picture and for the finished one. It says nothing when the room is too lively to tell, and nothing about where a face is or which way somebody is turned.
 - Nothing is stored before "Save" and the one confirmation behind it (`ui/Confirm.tsx`). Without a camera, permission or https the same screen takes files.
 - The first run (`screens/Welcome.tsx`) is photos, fit, location, clothes. Every step can be skipped; the step and what was typed stay in `sessionStorage`. No measurement is estimated from a photo.
@@ -225,7 +231,7 @@ JSON unless noted. A change answers `Changed`: `{ok, rev, undo?, data?}`. `POST 
 
 ### Jobs
 
-`draft.photos` `draft.identify` `draft.label` `item.label` `item.cutout` `media.drop` (capture) · `mail.gmail` `mail.scan` `draft.link` `draft.shop` `draft.cut` `draft.lift` `draft.receipt` (imports) · `flatlay` `{itemId}` `tryon` `{id}` (images; capture queues `flatlay` after accepting when `settings.flatAuto` and pictures are on) · `deals.run` `deals.check` `watch.check` (deals) · `machine.read` `dryer.read` (machine) · `style.advice` (style) · `item.look` (describe) · `weather` `weather.trips` `rates` `calendar` `reminders` (planner).
+`draft.photos` `draft.identify` `draft.label` `draft.product` `item.label` `item.cutout` `media.drop` (capture) · `mail.gmail` `mail.scan` `draft.link` `draft.shop` `draft.cut` `draft.lift` `draft.receipt` (imports) · `flatlay` `{itemId}` `tryon` `{id}` (images; capture queues `flatlay` after accepting when `settings.flatAuto` and pictures are on) · `deals.run` `deals.check` `watch.check` (deals) · `machine.read` `dryer.read` (machine) · `style.advice` (style) · `item.look` (describe) · `weather` `weather.trips` `rates` `calendar` `reminders` (planner).
 
 ### Environment
 

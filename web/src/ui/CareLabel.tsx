@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import type { Item, Source } from '../../../shared/types.ts';
 import { cap, care } from '../../../shared/logic.ts';
+import { CARE_RULES } from '../../../shared/care-rules.ts';
 import { careWords } from '../lib/words.ts';
 
 const FROM: Record<Source, string> = { label: 'From the label', shop: 'From the shop', order: 'From the order', receipt: 'From the receipt', photo: 'From the photo', you: '', guess: 'Estimated' };
@@ -31,7 +32,8 @@ export function CareLabel({ item: i, children }: { item: Item; children?: ReactN
   const fibres = [...i.comp].sort((a, b) => b.pct - a.pct), from = i.care ? i.src.care : 'guess', src = (s?: Source) => s && FROM[s] && <p className="text-[13px] text-muted-foreground">{FROM[s]}</p>;
   return <section className="grid gap-5 text-sm" aria-label="Care label">
     {fibres.length > 0 && <div className="grid gap-1"><p>{fibres.map(f => `${f.pct}% ${f.fibre}`).join(', ')}</p>{i.src.comp !== from && src(i.src.comp)}</div>}
-    <div className="grid gap-2"><ul className="grid gap-2">{careWords(i).map((t, k) => <li key={t} className="flex items-center gap-3"><Sym k={symOf(t, k)} item={i} />{cap(t)}</li>)}</ul>{src(from)}</div>
+    <div className="grid gap-2"><ul className="grid gap-2">{careWords(i).map((t, k) => <li key={t} className="flex items-center gap-3"><Sym k={symOf(t, k)} item={i} />{cap(t)}</li>)}{i.careRules?.map(rule => <li key={rule} className="pl-10">{CARE_RULES[rule]}</li>)}</ul>{src(from)}</div>
+    {i.origin && <p>Made in {i.origin}</p>}
     {children}
   </section>;
 }

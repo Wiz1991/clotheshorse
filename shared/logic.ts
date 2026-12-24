@@ -1,5 +1,7 @@
 // Wardrobe rules: laundry, outfits, trips, gaps, fit. Pure functions, no I/O, used by both server and web.
 
+import { labelSaysDyeRuns } from './care-rules.ts';
+import { clash, visibleColours } from './colour-harmony.ts';
 import {
   judge,
   type Person,
@@ -514,6 +516,7 @@ export function planLoad(k: LoadKey, items: Item[], s?: Dry): LoadPlan {
     const L = (i: Item) => hsl(i.hex).l;
     const bleeds = items.filter(
       i =>
+        (labelSaysDyeRuns(i) && L(i) <= 0.58) ||
         (i.type === 'jeans' && L(i) < 0.45 && L(i) > 0.13) ||
         (i.total < 4 && (L(i) < 0.35 || (hsl(i.hex).s > 0.5 && L(i) < 0.6))),
     );
@@ -626,6 +629,7 @@ interface Solo {
   f: number;
   core: boolean;
   loud: boolean;
+  coloured: boolean;
   pat: boolean;
   chunky: boolean;
   logs: { d: number; ids: string[] }[];
@@ -653,7 +657,8 @@ function solo(i: Item, ctx: Ctx): Solo {
     warm: warmth(i),
     f: dressy(i),
     core,
-    loud: core && !isNeutral(i.hex),
+    loud: !isNeutral(i.hex),
+    coloured: visibleColours(i).length > 0,
     pat: patterned(i),
     chunky: chunky(i),
     logs: again
@@ -664,6 +669,25 @@ function solo(i: Item, ctx: Ctx): Solo {
         }),
   };
 }
+const CLASH = 1.4;
+/** All pairs of pieces that fight, the worst of them in full and the others at half. */
+function clashIn(worn: Item[]): number {
+  let sum = 0;
+  let worst = 0;
+  for (let one = 0; one < worn.length; one++) {
+    for (let other = one + 1; other < worn.length; other++) {
+      const value = clash(worn[one], worn[other]);
+      sum += value;
+      worst = Math.max(worst, value);
+    }
+  }
+  return worst + (sum - worst) / 2;
+}
+/** Nearly the same colour, which looks like a suit that does not match. Olive under burgundy is as dark, but no mistake. */
+const isNearMiss = (one: string, other: string) => {
+  const distance = Math.abs(hsl(one).h - hsl(other).h);
+  return (isNeutral(one) && isNeutral(other)) || Math.min(distance, 360 - distance) < 30;
+};
 export function score(o: Outfit, ctx: Ctx): number {
   let s = 10;
   let m = solos.get(ctx);
@@ -673,6 +697,7 @@ export function score(o: Outfit, ctx: Ctx): number {
   let loud = 0;
   let pats = 0;
   let rough = false;
+  const worn: Item[] = [];
   if (!m) {
     solos.set(ctx, (m = new Map()));
   }
@@ -686,6 +711,9 @@ export function score(o: Outfit, ctx: Ctx): number {
       m.set(i, (x = solo(i, ctx)));
     }
     s += x.v;
+    if (x.coloured) {
+      worn.push(i);
+    }
     clo += x.warm;
     if (x.core) {
       if (x.f < lo) {
@@ -736,14 +764,15 @@ export function score(o: Outfit, ctx: Ctx): number {
   if (o.shoes?.type === 'sandal' && ctx.temp < 18) {
     s -= 3;
   }
-  s += loud === 1 ? 0.35 : loud > 1 ? -0.7 * (loud - 1) : 0;
+  s += loud === 1 ? 0.35 : loud > 1 ? -0.35 * (loud - 1) : 0;
+  s -= clashIn(worn) * CLASH;
   const u = o.mid ?? o.top;
   if (u && o.bottom) {
     const a = hsl(u.hex);
     const b = hsl(o.bottom.hex);
     const dl = Math.abs(a.l - b.l);
     if (dl < 0.07 && !(a.l < 0.16 && b.l < 0.16)) {
-      s -= 0.9;
+      s -= isNearMiss(u.hex, o.bottom.hex) ? 0.9 : 0.3;
     }
     if (u.texture === 'denim' && o.bottom.type === 'jeans' && dl < 0.25) {
       s -= 1;
@@ -772,6 +801,9 @@ export function score(o: Outfit, ctx: Ctx): number {
   }
   if (pats > 1) {
     s -= 1.3;
+  }
+  if (upper(o)?.pattern === 'print' && target(ctx).f >= 3.4) {
+    s -= 1; // a big print is for casual days
   }
   if (rough) {
     s += 0.25;
@@ -970,6 +1002,9 @@ export function outfits(
     if (ban?.(o)) {
       return;
     }
+    if (lock.extra) {
+      o.extra = lock.extra;
+    }
     const v = score(o, ctx);
     const k = `${upper(o)?.id},${o.bottom?.id}`;
     const b = best.get(k);
@@ -1023,9 +1058,7 @@ export function outfits(
   }
   const res: Scored[] = [];
   for (const [s, o] of [...best.values()].sort((a, b) => b[0] - a[0])) {
-    if (lock.extra) {
-      o.extra = lock.extra;
-    } else if (lock.extra === undefined && ctx.temp < 7) {
+    if (lock.extra === undefined && ctx.temp < 7) {
       const warmBits = p.extra.filter(e => ['beanie', 'scarf', 'gloves'].includes(e.type));
       const u = upper(o);
       const x = warmBits
@@ -1033,7 +1066,8 @@ export function outfits(
           e =>
             [
               -Math.abs(dressy(e) - target(ctx).f) -
-                (patterned(e) && u && patterned(u) ? 1 : 0) +
+                (patterned(e) && u && patterned(u) ? 1 : 0) -
+                Math.max(0, ...pieces(o).map(piece => clash(piece, e))) +
                 liked(e, ctx),
               e,
             ] as const,

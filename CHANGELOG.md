@@ -6,13 +6,22 @@ What changed in each version, for people who use Dresser or run it. The format f
 
 ### Changed
 
+- **Four tabs** instead of six: Today, Wardrobe, Laundry and Plan. **You**, the person at the top right, has your sizes, style, photos and settings. On a phone the assistant is in the middle of the bar at the bottom. Old links and alerts still open the right place.
+- **Wanted**, a tab of the wardrobe, takes the place of Shop: check a piece from a shop link, watch its price, and keep a list of what to replace. **Bought it** adds it to your clothes. The search for clothes that go with yours is there too, under **For you**. It starts when you press **Find**, never by itself, and a find is tried on when you ask for it.
 - **Today** is one screen: what you wear or could wear, the weather in one line, the next wash and the next plan. On a laptop the clothes are on the left and everything else is on the right.
-- **Back home** asks once, with every piece already sorted into **Keep** or **Laundry**. The four buttons under each piece are gone.
+- **Back home** asks once, with every piece already sorted into **Keep** or **Laundry**. Coats, shoes and accessories stay in the wardrobe without a question. The four buttons under each piece are gone.
 - A tap on a piece changes it.
+- **Care labels** are read whole: both sides or several pages, the rules in words such as "wash inside out", and where it was made. The laundry follows these rules: what has to be washed separately gets a load of its own, and what has to dry flat stays out of the dryer.
+- Reading labels, searching for products and describing clothes use smaller, cheaper models. `AI_MODEL` still sets one model for everything.
+- Outfits look at colours together: strong colours that fight are kept apart, hats, scarves and second colours count, and a big print stays out of smart outfits.
 - **The tablet** has a new layout, wide and upright. The clock, the weather and one wash are always in sight, and the buttons are larger.
 
 ### Added
 
+- **Try on** starts from an outfit on Today and from a single piece as well.
+- **The product behind a label.** With a model that searches the web, a photo of the care label or its QR code is enough to find the garment in a shop, with its name, price and picture. It is only taken as found when the shop's page shows the number on the label. Otherwise you choose.
+- Every garment gets short labels, such as the lettering on it, so that you can talk about "the shirt that says Google".
+- The filter **Does not fit** in the wardrobe.
 - The tablet says when the machine is done, what goes in the dryer and what to hang. **Emptied** tells Dresser that somebody took it out.
 
 ## [0.1.1] - 2026-12-22

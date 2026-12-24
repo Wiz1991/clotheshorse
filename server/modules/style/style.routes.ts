@@ -20,7 +20,7 @@ export const style: Module = r => {
         kind: 'job',
         title: 'Working on your style advice',
         body: 'This takes about a minute.',
-        link: '#fit-style',
+        link: '#you-style',
       });
       try {
         await advise(r, p);
@@ -41,7 +41,7 @@ export const style: Module = r => {
           kind: 'job',
           title: 'No style advice this time',
           body: why,
-          link: '#fit-style',
+          link: '#you-style',
         }).catch(() => {});
       },
     },

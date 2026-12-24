@@ -333,6 +333,28 @@ export function chosen(need: Partial<Can> = {}): Chosen | null {
   );
 }
 
+/** Questions that a small model of the same service answers as well as the big one, by their `what`. Each was compared on a real garment on 24 Dec 2026; the cheapest one without a mistake was taken. */
+const SMALLER: Partial<Record<TextProvider, Record<string, string>>> = {
+  openrouter: {
+    label: 'anthropic/claude-haiku-5.5',
+    look: 'google/gemini-3.5-flash-lite',
+    find: 'google/gemini-3.5-flash-lite',
+    'link:search': 'google/gemini-3.5-flash-lite',
+  },
+  anthropic: { label: 'claude-haiku-5-5' },
+  gemini: {
+    look: 'gemini-3.5-flash-lite',
+    find: 'gemini-3.5-flash-lite',
+    'link:search': 'gemini-3.5-flash-lite',
+  },
+};
+/** The model for one question. A model that is named in AI_MODEL answers everything. */
+export function chosenFor(what: string, need: Partial<Can> = {}): Chosen | null {
+  const usual = chosen(need);
+  const smaller = usual && SMALLER[usual.from]?.[what];
+  return smaller && !wanted('AI').model ? make(usual.from, smaller) : usual;
+}
+
 /* ---------- speech ---------- */
 export type VoiceProvider = 'openai' | 'gemini' | 'openrouter' | 'other';
 /** Who turns speech into words when nothing is said, and for how much a minute at most. 22 Dec 2026, from the price pages above. */

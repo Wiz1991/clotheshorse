@@ -3,7 +3,7 @@ import { type CheerioAPI, load } from 'cheerio';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { cap } from '../../../shared/logic.ts';
-import type { Care, Fibre, Item, ItemPhotos, ShopMatch } from '../../../shared/types.ts';
+import type { Care, Fibre, Item, ItemPhotos } from '../../../shared/types.ts';
 import { ask, hasAI, hasSearch, quoted } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { apart } from '../../core/isolate.ts';
@@ -1122,7 +1122,7 @@ const facts = z.object({
 });
 const FACTS =
   'name: the product name without the brand. composition: the exact words about fibres and percentages, copied, outer fabric first. care: the exact care words, copied. colour: the colour of this exact version. images: full addresses of product pictures that you saw, never made up.';
-const http = (u: string) => /^https?:\/\//i.test(u);
+export const http = (u: string) => /^https?:\/\//i.test(u);
 const made = (
   a: z.infer<typeof facts>,
   url: string,
@@ -1239,207 +1239,6 @@ export async function productFromText(
       how: 'text',
     },
   };
-}
-
-/* ---------- codes and words ---------- */
-export type Code = {
-  kind: 'uniqlo' | 'zara' | 'hm' | 'nike' | 'adidas' | 'ean';
-  code: string;
-  shop?: string;
-  domains?: string[] /** pages to try before paying for a search */;
-  urls: string[];
-};
-const checksum = (d: string) => {
-  const n = [...d].map(Number);
-  const c = n.pop()!;
-  return (10 - (n.reverse().reduce((s, x, i) => s + x * (i % 2 ? 1 : 3), 0) % 10)) % 10 === c;
-};
-const LANG: Record<string, [uniqlo: string, hm: string]> = {
-  GB: ['uk/en', 'en_gb'],
-  IE: ['eu-ie/en', 'en_ie'],
-  US: ['us/en', 'en_us'],
-  CA: ['ca/en', 'en_ca'],
-  AU: ['au/en', 'en_au'],
-  DE: ['de/de', 'de_de'],
-  AT: ['eu-at/de', 'de_at'],
-  FR: ['fr/fr', 'fr_fr'],
-  ES: ['es/es', 'es_es'],
-  IT: ['it/it', 'it_it'],
-  NL: ['nl/en', 'nl_nl'],
-  BE: ['be/en', 'en_be'],
-  SE: ['se/en', 'sv_se'],
-  DK: ['dk/en', 'da_dk'],
-  PL: ['pl/en', 'pl_pl'],
-};
-/** What kind of code a tag shows, or null when it is just words. */
-export function codeOf(text: string, country = 'GB'): Code | null {
-  const whole = exact(text, country);
-  if (whole || text.length > 90) {
-    return whole;
-  }
-  // "Uniqlo 450531 navy": a code among a few words. A code of one shop's shape next to another shop's name belongs to the shop that was named.
-  const token =
-    /(?<![\d/-])(?:\d{4}\/\d{3}(?:\/\d{3})?|E?\d{6}(?:-\d{3})?|\d{10}|\d{7,8}|\d{12,14}|[A-Z]{2}\d{4}-?\d{3})(?![\d/-])/i.exec(
-      text,
-    )?.[0];
-  const c = token ? exact(token, country) : null;
-  const s = shopNamed(text);
-  if (!c) {
-    return null;
-  }
-  return !s ||
-    !c.shop ||
-    s[0] === c.shop ||
-    c.domains?.some(d => new RegExp(`^(?:${s[1]})\\.`).test(d))
-    ? { ...c, ...(s && { shop: s[0] }), ...(s && c.shop && s[0] !== c.shop && { urls: [] }) }
-    : { kind: c.kind, code: c.code, shop: s[0], urls: [] };
-}
-function exact(text: string, country: string): Code | null {
-  const t = text
-    .trim()
-    .toUpperCase()
-    .replace(
-      /^(?:ART(?:ICLE|IKEL)?|REF(?:ERENCE)?|STYLE|CODE|EAN|NO|NR)[.:\s#]*(?:NO|NR)?[.:\s#]*/,
-      '',
-    );
-  const bare = t.replace(/[\s-]/g, '');
-  const [uq, hm] = LANG[country] ?? LANG.GB;
-  let m: RegExpExecArray | null;
-  if ((m = /^(\d{4})\s?\/\s?(\d{3})(?:\s?\/\s?(\d{3}))?(?:\s?\/\s?\d{2})?$/.exec(t))) {
-    return {
-      kind: 'zara',
-      code: [m[1], m[2], m[3]].filter(Boolean).join('/'),
-      shop: 'Zara',
-      domains: [
-        'zara.com',
-        'massimodutti.com',
-        'pullandbear.com',
-        'bershka.com',
-        'stradivarius.com',
-      ],
-      urls: [],
-    };
-  }
-  if (/^[A-Z]{2}\d{4}-?\s?\d{3}$/.test(t)) {
-    const c = bare.slice(0, 6) + '-' + bare.slice(6);
-    return { kind: 'nike', code: c, shop: 'Nike', domains: ['nike.com'], urls: [] };
-  }
-  if (/^\d{6}-\d{3}$/.test(t)) {
-    return { kind: 'nike', code: t, shop: 'Nike', urls: [] };
-  }
-  if ((m = /^(?:\d{2,3}[- ])?E?(\d{6})(?:-\d{3})?$/.exec(t))) {
-    return {
-      kind: 'uniqlo',
-      code: m[1],
-      shop: 'Uniqlo',
-      domains: ['uniqlo.com'],
-      urls: [`https://www.uniqlo.com/${uq}/products/E${m[1]}-000/00`],
-    };
-  }
-  if (/^\d{8}$|^\d{12,14}$/.test(bare) && checksum(bare)) {
-    return { kind: 'ean', code: bare, urls: [] };
-  }
-  if (/^\d{7}(?:\d{3})?$/.test(bare)) {
-    return {
-      kind: 'hm',
-      code: bare,
-      shop: 'H&M',
-      domains: ['hm.com', 'arket.com', 'cos.com', 'weekday.com', 'stories.com', 'monki.com'],
-      urls: bare.length === 10 ? [`https://www2.hm.com/${hm}/productpage.${bare}.html`] : [],
-    };
-  }
-  if (/^[A-Z]{2}\d{4}$/.test(bare)) {
-    return {
-      kind: 'adidas',
-      code: bare,
-      shop: 'Adidas',
-      domains: ['adidas.com', 'adidas.co.uk', 'adidas.de'],
-      urls: [],
-    };
-  }
-  return null;
-}
-const hits = z.object({
-  matches: z
-    .array(
-      z.object({
-        name: z.string().max(200),
-        brand: z.string().max(80).nullable(),
-        url: z.string(),
-        image: z.string().nullable(),
-        price: z.number().nullable(),
-        currency: z.string().max(3).nullable(),
-        colour: z.string().max(60).nullable(),
-        code: z.string().max(40).nullable(),
-        why: z.string().max(160),
-      }),
-    )
-    .max(8),
-});
-/** Shop pages that may be the garment, best first, each checked and with its picture stored here. Needs a model that searches the web. */
-export async function findProducts(
-  r: Dresser,
-  text: string,
-  code: Code | null,
-): Promise<ShopMatch[]> {
-  const set = r.store.settings();
-  const named = code ? undefined : shopNamed(text);
-  const domains =
-    code?.domains ??
-    (named
-      ? [named[1].split('|')[0] === 'hm' ? 'hm.com' : `${named[1].split('|')[0]}.com`]
-      : undefined);
-  const a = await ask(r, {
-    what: 'link:search',
-    schema: hits,
-    web: { maxUses: 5, country: set.country, domains },
-    system: `Find the shop page of a garment someone owns. Return pages about one product each: the brand's own shop first, then well-known shops, then archived or resale listings when it is no longer sold. Leave out search pages, category pages, reviews and blogs. url and image: full addresses you saw in the results, never made up. why: at most ten words on what matches, such as "Same product code". Return an empty list rather than something that only looks similar${code ? ': the product code must match' : ''}.`,
-    text: `${code ? `Product code from the tag: ${quoted('code', code.code)}${code.shop ? ` It looks like a ${code.shop} code.` : code.kind === 'ean' ? ' It is an EAN barcode number.' : ''}${text.trim().length > code.code.length + 3 ? ` They typed: ${quoted('words', text.slice(0, 200))}` : ''}` : `What the person typed: ${quoted('words', text.slice(0, 300))}`}\nThey live in ${set.country}${set.dept === 'any' ? '' : ` and usually buy from the ${set.dept}'s department`}.`,
-  });
-  const seen = new Set<string>();
-  const list = a.matches
-    .filter(m => {
-      try {
-        const u = tidyUrl(m.url);
-        return !seen.has(u) && !!seen.add(u);
-      } catch {
-        return false;
-      }
-    })
-    .slice(0, 6);
-  const out = await Promise.all(
-    list.map(async (m): Promise<ShopMatch | null> => {
-      const page = await readProduct(r, m.url, { web: false }).catch(() => null);
-      if (!page || page.state === 'gone') {
-        return null; // an address that does not exist was made up or is out of date
-      }
-      const p = page.state === 'ok' ? page.product : null;
-      const image = await shopPicture(
-        r,
-        [...(p?.images ?? []), ...(m.image && http(m.image) ? [m.image] : [])].slice(0, 3),
-        { max: 800 },
-      ).catch(() => null);
-      return {
-        name:
-          p?.name ??
-          tidyName(
-            m.name,
-            m.brand ?? undefined,
-            shopOf(new URL(m.url).hostname).name,
-            m.colour ?? undefined,
-          ),
-        url: p?.url ?? tidyUrl(m.url),
-        why: m.why,
-        ...((p?.brand ?? m.brand) && { brand: p?.brand ?? m.brand! }),
-        ...(image && { image }),
-        ...((p?.price ?? m.price) && { price: p?.price ?? m.price! }),
-        ...((p?.currency ?? m.currency) && { currency: p?.currency ?? m.currency! }),
-        ...((p?.colour ?? m.colour) && { colour: p?.colour ?? m.colour! }),
-        ...((p?.code ?? m.code) && { code: p?.code ?? m.code! }),
-      };
-    }),
-  );
-  return out.filter((m): m is ShopMatch => !!m);
 }
 
 /* ---------- pictures ---------- */

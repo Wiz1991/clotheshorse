@@ -26,6 +26,7 @@ import {
   BASE,
   type Chosen,
   chosen,
+  chosenFor,
   keyOf,
   learn,
   type Own,
@@ -406,7 +407,7 @@ export async function ask<T>(r: Dresser, q: Ask<T>): Promise<T> {
       await learn(p);
     }
   }
-  const m = chosen(need);
+  const m = chosenFor(q.what, need);
   if (!m) {
     throw new Fail(409, 'no_ai', NOT_HERE);
   }
@@ -437,7 +438,7 @@ export async function ask<T>(r: Dresser, q: Ask<T>): Promise<T> {
     unrepresentable: 'any',
     reused: 'inline',
   }) as Json;
-  const tight = m.from !== 'anthropic' || version(m.model) > 5.5;
+  const tight = m.from !== 'anthropic' || version(m.model) >= 5.5;
   let format: Json | undefined =
     m.can.schema && raw.type === 'object' && !hasMap(raw) && !plain.has(tag)
       ? tight

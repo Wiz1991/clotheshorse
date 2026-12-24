@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Dresser } from '../../../server/core/context.ts';
 import type { Draft, Item } from '../../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
+import { aLabelAnswer } from '../../fixtures/label.ts';
 import { signIn } from '../../fixtures/session.ts';
 
 let r: Dresser;
@@ -26,19 +27,7 @@ const call = async (method: any, url: string, body?: unknown) => {
   });
   return { status: x.statusCode, body: x.json(), headers: x.headers };
 };
-const NONE = {
-  text: null,
-  parts: [],
-  wash: null,
-  temp: null,
-  bars: null,
-  tumble: null,
-  iron: null,
-  bleach: null,
-  size: null,
-  code: null,
-  brand: null,
-};
+const NONE = aLabelAnswer();
 const shell = (...f: [string, number][]) => [
   { part: 'shell', fibres: f.map(([fibre, pct]) => ({ fibre, pct })) },
 ];
@@ -61,7 +50,7 @@ beforeEach(async () => {
 afterEach(async () => {
   const [{ stopCutout }, { stopLabel }] = await Promise.all([
     import('../../../server/modules/capture/cutout.ts'),
-    import('../../../server/modules/capture/care-label.ts'),
+    import('../../../server/modules/capture/care-label/label-ocr.ts'),
   ]);
   stopCutout();
   await stopLabel();

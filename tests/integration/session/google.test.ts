@@ -304,7 +304,7 @@ test('Connect Gmail: one press, and the orders are there', async () => {
   await b.signIn(OWNER_EMAIL);
   expect((await b.go('POST', '/api/mail/scan', {})).status).toBe(409);
   const x = await b.connect('mail', OWNER_EMAIL);
-  expect(x.to).toMatch(/#setup$/);
+  expect(x.to).toMatch(/#you-settings$/);
   expect(x.asked.get('scope')).toContain('https://www.googleapis.com/auth/gmail.readonly');
   expect(x.asked.get('access_type')).toBe('offline');
   await r.jobs.idle();

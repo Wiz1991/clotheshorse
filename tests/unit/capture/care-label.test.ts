@@ -5,10 +5,10 @@ import {
   codeOf,
   composition,
   fibreOf,
-  merge,
   parseLabel,
   sizeOf,
-} from '../../../server/modules/capture/care-label.ts';
+} from '../../../server/modules/capture/care-label/label-text.ts';
+import { merge } from '../../../server/modules/capture/care-label/merge-readings.ts';
 import { validEan } from '../../../server/modules/capture/codes.ts';
 
 const main = (t: string) => composition(t)[0];

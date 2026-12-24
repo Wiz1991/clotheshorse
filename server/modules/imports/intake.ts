@@ -11,9 +11,10 @@ import { apart } from '../../core/isolate.ts';
 import { webUrl } from '../../core/safe-fetch.ts';
 import { Fail, id } from '../../core/store.ts';
 import { isAway } from '../../storage/storage.ts';
-import { deltaE, hexLab } from '../capture/colour.ts';
 import { identify } from '../capture/identify.ts';
 import { canRead, readPrint } from '../capture/ocr.ts';
+import { type ProductLink, productLinkIn } from '../capture/product-link.ts';
+import { shade } from '../capture/shade.ts';
 import { rgb } from '../pictures/fidelity.ts';
 import { lift } from '../pictures/lift.ts';
 import { colourIn, describe, hexOf, moneyIn, typeOf, unkept } from '../wardrobe/garment-words.ts';
@@ -31,9 +32,7 @@ import {
 } from './orders.ts';
 import {
   codeIn,
-  codeOf,
   cutShop,
-  findProducts,
   garmentPicture,
   type Product,
   productFromText,
@@ -45,6 +44,8 @@ import {
   tidyUrl,
   toItem,
 } from './product.ts';
+import { codeOf } from './product-code.ts';
+import { findByLabel, findProducts } from './product-finder/product-finder.agent.ts';
 import { readChart } from './size-chart.ts';
 
 export const newDraft = (
@@ -236,6 +237,10 @@ export async function runLink(
         : {};
     });
   }
+  const labelLink = productLinkIn(text);
+  if (labelLink) {
+    return runLabelLink(r, i, labelLink);
+  }
   if (url) {
     patch(r, i, x => ({
       step: `Opening ${shopOf(new URL(url).hostname).name}`,
@@ -314,6 +319,29 @@ export async function runLink(
     );
   }
   patch(r, i, { ...ready, candidates: found, unsure: ['name', 'type', 'colour', 'size'] });
+}
+/** The QR code of a care label. Some brands show the product behind it, others a page about recycling, so the number inside is searched for as well. */
+async function runLabelLink(r: Dresser, draft: string, link: ProductLink): Promise<void> {
+  const { ean, site, url } = link;
+  patch(r, draft, d => ({
+    step: 'Looking up the label',
+    item: { ...d.item, code: ean, src: { ...d.item.src, code: 'label' } },
+  }));
+  const page = await readProduct(r, url, { web: false }).catch(() => null);
+  if (page?.state === 'ok') {
+    return applyProduct(r, draft, page.product, page.html);
+  }
+  const { exact, maybe } = hasSearch()
+    ? await findByLabel(r, { ean, ...(site && { site }) })
+    : { exact: undefined, maybe: [] };
+  if (exact) {
+    return applyProduct(r, draft, exact);
+  }
+  if (maybe.length) {
+    const unsure = ['name', 'type', 'colour', 'size'];
+    return void patch(r, draft, { ...ready, candidates: maybe, unsure });
+  }
+  fail(r, draft, 'This code leads to no product. Take a photo of the whole label instead.');
 }
 /** Guesses made from the address give way to what the page says. */
 function clear(r: Dresser, i: string, p: Product): Product {
@@ -439,22 +467,6 @@ export const liftDead = (r: Dresser, { shop }: LiftJob) => {
   holder(r, shop)?.set({ worn: 'done' }, [NOT_ALONE]);
 };
 /** Job draft.cut: the garment without its background. The draft may have become an item in the meantime. */
-/** Shop pictures often show a whole outfit, so the measured colour counts only when it fits the colour the shop or the person names. */
-export function shade(
-  named: string | undefined,
-  seen: { hex: string; name: string },
-): { hex: string; fits: boolean } {
-  const h = named ? hexOf(named) : null;
-  if (!h) {
-    return { hex: seen.hex, fits: true };
-  }
-  const d = deltaE(hexLab(h), hexLab(seen.hex));
-  const word = named!
-    .toLowerCase()
-    .split(/[^\p{L}]+/u)
-    .some(w => w.length > 2 && !/^(?:dark|light|pale|deep|and)$/.test(w) && seen.name.includes(w));
-  return d < (word ? 26 : 14) ? { hex: seen.hex, fits: true } : { hex: h, fits: false };
-}
 export async function runCut(r: Dresser, { draft, shop }: { draft: string; shop: string }) {
   if (!r.media.row(shop)) {
     return void patch(r, draft, ready);

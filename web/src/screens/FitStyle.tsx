@@ -10,7 +10,7 @@ import { able, date } from '../lib/words.ts';
 import { Icon, Seg, Sheet, Spinner, Toggle, mediaUrl } from '../ui/kit.tsx';
 import { Head } from '../ui/Pieces.tsx';
 import { NumberInput } from '../ui/ItemForm.tsx';
-import { BOX } from '../ui/DealCard.tsx';
+import { BOX } from '../ui/ShopBits.tsx';
 import { BodyCamera } from '../ui/BodyCamera.tsx';
 import { useConfirm } from '../ui/Confirm.tsx';
 import { PosePicture } from '../ui/PoseOutline.tsx';

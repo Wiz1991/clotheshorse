@@ -11,7 +11,7 @@ test('pair the tablet on the wall, use it, and take its access away', async ({ p
   // the phone or laptop that made the code sees it arrive
   await expect(page.getByRole('dialog', { name: 'Hallway' })).toBeVisible();
   // it only ever sees the wall
-  await expect(card(t, 'casual')).toBeVisible(); await t.goto('/#setup'); await expect(card(t, 'casual')).toBeVisible(); await expect(t.getByRole('navigation', { name: W.main })).toHaveCount(0); await expect(button(t, W.setup.signOut)).toHaveCount(0);
+  await expect(card(t, 'casual')).toBeVisible(); await t.goto('/#you-settings'); await expect(card(t, 'casual')).toBeVisible(); await expect(t.getByRole('navigation', { name: W.main })).toHaveCount(0); await expect(button(t, W.setup.signOut)).toHaveCount(0);
   await dress(t); const w = await dresser.until(s => s.wearing); expect(w.ids.length).toBeGreaterThan(2);
   await goHome(t); await dresser.until(s => !s.wearing); await expect(card(t, 'casual')).toBeVisible();
   // what it may not do, whatever is sent from it

@@ -10,7 +10,6 @@ import { signIn } from '../../fixtures/session.ts';
 
 const {
   checkWatch,
-  nextRun,
   recheckDeals,
   runDeals,
   sameSize,
@@ -377,22 +376,18 @@ test('without a service offers explain themselves, and nothing is spent on a sam
   const n = (await state()).notices;
   expect(n.map(x => x.title)).toEqual(['The search did not finish']);
   expect(n[0].body).toMatch(/\.$/);
-  await call('PATCH', '/api/settings', { dealsEvery: 'weekly' });
-  expect(r.store.kv('deals:next')).toMatchObject({ every: 'weekly' });
+});
+
+test('nothing searches by itself, whatever the settings of an older version say', async () => {
+  process.env.ANTHROPIC_API_KEY = 'fake';
   await call('PATCH', '/api/settings', { dealsEvery: 'daily' });
-  expect(r.store.kv('deals:next')).toMatchObject({ every: 'daily' });
-  await call('PATCH', '/api/settings', { dealsEvery: 'never' });
-  expect(r.store.kv('deals:next')).toBeNull();
-  for (const every of ['daily', 'weekly'] as const) {
-    for (let i = 0; i < 40; i++) {
-      const t = nextRun(every, NOW, NOW);
-      const h = new Date(t).getHours();
-      expect(t).toBeGreaterThan(NOW);
-      expect(h).toBeGreaterThanOrEqual(2);
-      expect(h).toBeLessThan(6);
-      expect((t - NOW) / DAY).toBeLessThan(every === 'daily' ? 2 : 8);
-    }
-  }
+  r.jobs.add('deals.run', {}, { key: 'deals.run' });
+  r.jobs.start();
+  vi.setSystemTime(NOW + 9 * DAY);
+  await r.jobs.idle();
+  expect(claude.calls).toEqual([]);
+  expect(r.jobs.open('deals.run')).toEqual([]);
+  await r.jobs.stop();
 });
 
 const watch = async (page: string, o: object = {}) => {
@@ -427,7 +422,7 @@ test('a watched price: first look, a drop, the target, and back up again', async
   expect(n[0]).toMatchObject({
     title: 'Down to £49.50',
     body: 'Lambswool crew neck jumper was £69. This is the lowest since you started watching.',
-    link: '#shop',
+    link: '#wardrobe-wanted',
   });
   shop.goods.chinos.price = 24.9;
   await later(b);
