@@ -35,11 +35,7 @@ function Shell() {
   return <>
     {!bare && <header id="bar" className={BAR + ' sticky top-0 z-20 mr-[calc(-1*env(safe-area-inset-right,0px))] ml-[calc(-1*env(safe-area-inset-left,0px))] border-b bg-background pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)]'}><div className="mx-auto flex h-14 max-w-[1440px] items-center gap-2 px-4 lg:h-16 lg:gap-8 lg:px-8"><a data-logo="" className="hit-x -ml-1 flex py-2 no-underline" href="#today" aria-label="Dresser, today"><Logo size={30} /></a><BarSpot />
       <nav className="hidden gap-7 lg:flex" aria-label="Main">{TABS.map(t => link(t, false))}</nav>
-<<<<<<< HEAD
       <div className="-mr-2.5 ml-auto flex min-w-0 items-center">{!wide && name === 'today' && s.forecast && <WeatherNow bar f={s.forecast} now={s.now} />}<AssistantButton /><Button asChild variant="ghost" size="icon" title="You" data-you=""><a href="#you" aria-label="You" aria-current={name === 'you' ? 'page' : undefined}><Icon k="person" /></a></Button></div></div></header>}
-=======
-      <div className="-mr-2.5 ml-auto flex min-w-0 items-center">{!wide && name === 'today' && s.forecast && <WeatherNow bar f={s.forecast} now={s.now} />}<AssistantButton /><Button asChild variant="ghost" size="icon" title="You"><a href="#you" aria-label="You" aria-current={name === 'you' ? 'page' : undefined}><Icon k="person" /></a></Button></div></div></header>}
->>>>>>> origin/main
     {offline && <div className="border-b px-4 py-1.5 text-center text-[13px] text-muted-foreground" role="status">Offline</div>}
     <main id="view" className={'v-' + name + (bare ? '' : ' max-lg:pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))]')}><Suspense fallback={<Wait />}><Screen key={page} id={route.id} part={route.part} /></Suspense></main>
     {!bare && <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t bg-background pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] lg:hidden" aria-label="Main">{TABS.slice(0, 2).map(t => link(t, true))}<AssistantTab />{TABS.slice(2).map(t => link(t, true))}</nav>}
