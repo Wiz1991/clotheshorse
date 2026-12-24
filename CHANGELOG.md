@@ -72,6 +72,7 @@ A search for clothes, a try-on and a flat lay only start when somebody asks for 
 
 ### Fixed
 
+- In Safari the page did not react for some seconds while many drawings of the sample clothes appeared at once.
 - With an OpenRouter key, some manuals that the search had found were thrown away, and the machine said **No manual found**.
 - Answers of the assistant through OpenRouter cost less: the instructions are no longer charged in full at every step.
 

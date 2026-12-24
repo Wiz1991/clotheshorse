@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 type OnReady = (url: string) => void;
 
 const HEIGHT_PER_WIDTH = 1.2;
+/** Safari needs over 100 ms for one drawing. Without a pause after each, a wardrobe full of them holds up every tap for seconds. */
+const PAUSE_MS = 100;
 const bitmaps = new Map<string, string>();
 const waiting = new Map<string, Set<OnReady>>();
 let queue: Promise<unknown> = Promise.resolve();
@@ -37,12 +39,14 @@ function requestBitmap(drawing: string, width: number, onReady: OnReady): () => 
     others.add(onReady);
   } else {
     waiting.set(key, new Set([onReady]));
-    queue = queue.then(() => makeBitmap(key, drawing, width));
+    queue = queue.then(() => makeBitmap(key, drawing, width)).then(pause);
   }
   return () => {
     waiting.get(key)?.delete(onReady);
   };
 }
+
+const pause = () => new Promise(resolve => setTimeout(resolve, PAUSE_MS));
 
 async function makeBitmap(key: string, drawing: string, width: number) {
   try {

@@ -23,7 +23,7 @@ test.describe('starting from nothing', () => {
     await open(page, 'add'); await expect(page.getByRole('heading', { name: new RegExp(L.review) })).toBeVisible(); await view(page).locator('a[href^="#add-review-"]').first().click(); await accept(page, 'Shirt');
     const i = await dresser.until(s => s.items[0], 20_000); expect(i.type).toBe('shirt'); expect(i.photos.front).toBeTruthy(); expect(i.photos.label).toBeTruthy(); expect(i.comp).toEqual([{ fibre: expect.stringMatching(/cotton/i), pct: 80 }, { fibre: expect.stringMatching(/polyamide/i), pct: 20 }]); expect(i.src.comp).toBe('label'); expect(i.size).toBe('M');
     await open(page, 'wardrobe'); const pic = page.locator(`main#view img[src*="${i.photos.shown === 'front' ? i.photos.front : i.photos.cut}"]`).first(); // a doubtful cut-out is kept, but the photo is shown
-    await expect(pic).toBeVisible(); expect(await pic.evaluate((e: HTMLImageElement) => e.decode().then(() => e.naturalWidth))).toBeGreaterThan(50); await page.goto('/#item-' + i.id); await expect(view(page)).toContainText(i.name);
+    await expect(pic).toBeVisible(); expect(await pic.evaluate((e: HTMLImageElement) => e.decode().then(() => e.naturalWidth))).toBeGreaterThan(50); await page.goto('/#item-' + i.id); await expect(page.getByRole('heading', { name: i.name, exact: true }).first()).toBeVisible(); // on a phone it stands in the bar at the top
   });
   test('photos added right after opening are sent once, also when the look for unfinished ones is slow', async ({ page, dresser }) => {
     test.setTimeout(120_000); // the second look, four seconds after opening, gets its answer from the disk six seconds late; meanwhile everything is sent
