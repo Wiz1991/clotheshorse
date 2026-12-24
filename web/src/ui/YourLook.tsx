@@ -2,54 +2,26 @@
 import { useState } from 'react';
 import { shapeOf } from '../../../shared/stylist.ts';
 import { BUILDS, EYE_COLOURS, HAIR_COLOURS, SKIN_COLOURS, colourName, useLook } from '../lib/look.ts';
-import { POSES, type Kind } from '../lib/pose.ts';
+import type { Kind } from '../lib/pose.ts';
 import { useApp } from '../lib/store.tsx';
 import { able } from '../lib/words.ts';
-import { BodyCamera } from './BodyCamera.tsx';
+import { BodyPhotos } from './BodyPhotos.tsx';
 import { ChangeLook } from './ChangeLook.tsx';
 import { useWhere } from './Confirm.tsx';
-import { Icon, Spinner, mediaUrl } from './kit.tsx';
+import { Icon, Spinner } from './kit.tsx';
 import { Head } from './Pieces.tsx';
-import { PosePicture } from './PoseOutline.tsx';
 import { Button } from './shadcn/button.tsx';
 
 const PHOTOS: Kind[] = ['face', 'front'];
-const PHOTO_NAMES: Partial<Record<Kind, string>> = { face: 'Selfie', front: 'Full length' };
 
 export function YourLook() {
-  const { s, act } = useApp();
-  const [camera, setCamera] = useState<{ kinds: Kind[]; files: boolean } | null>(null);
-  const missing = PHOTOS.filter(kind => !s.bodyPhotos.some(photo => photo.kind === kind));
-  const wanted = missing.length ? missing : PHOTOS;
   return (
     <section aria-label="How you look">
       <Head title="How you look"><ChangeButton /></Head>
       <div className="grid gap-4">
-        <ul className="grid max-w-72 grid-cols-2 gap-2">
-          {PHOTOS.map(kind => {
-            const photo = s.bodyPhotos.find(one => one.kind === kind);
-            return (
-              <li key={kind} className="text-sm">
-                <span className="relative mb-1.5 block aspect-[2/3] overflow-hidden bg-tile text-neutral-900">
-                  {photo ? <img src={mediaUrl(photo.id, 480)} alt={PHOTO_NAMES[kind]} className="absolute inset-0 size-full object-cover" /> : <PosePicture k={kind} />}
-                  {photo && (
-                    <Button variant="secondary" size="icon" aria-label={`Delete ${POSES[kind].name.toLowerCase()} photo`} className="absolute top-1 right-1" onClick={() => act('DELETE', `/api/body/photos/${photo.id}`, undefined, 'Deleted')}>
-                      <Icon k="trash" size={16} />
-                    </Button>
-                  )}
-                </span>
-                {PHOTO_NAMES[kind]}
-              </li>
-            );
-          })}
-        </ul>
-        <div className="flex flex-wrap gap-2">
-          <Button variant={missing.length === PHOTOS.length ? 'default' : 'outline'} size="sm" onClick={() => setCamera({ kinds: wanted, files: false })}><Icon k="camera" size={16} />{missing.length ? 'Take photos' : 'Retake'}</Button>
-          <Button variant="outline" size="sm" onClick={() => setCamera({ kinds: wanted, files: true })}>Choose photos</Button>
-        </div>
+        <BodyPhotos kinds={PHOTOS} className="max-w-72 grid-cols-2" />
         <LookReading />
       </div>
-      {camera && <BodyCamera kinds={camera.kinds} files={camera.files} close={() => setCamera(null)} />}
     </section>
   );
 }

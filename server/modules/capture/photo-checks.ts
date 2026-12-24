@@ -1,7 +1,7 @@
 // Is this photo good enough? Measured from the pixels, never judged by a language model. Every answer comes with one thing to do about it.
 import sharp, { type Sharp } from 'sharp';
 import type { CheckResult, PhotoCheck } from '../../../shared/types.ts';
-import { lines } from './care-label.ts';
+import { lines } from './care-label/label-ocr.ts';
 import { type Lab, labHex, palette, toLab } from './colour.ts';
 import { blobs, boxBlur, type Found, flood, locate } from './cutout.ts';
 
@@ -416,7 +416,16 @@ export async function checkPhoto(
     }
     if (t.count < 12) {
       if (!dark) {
-        res.push(say('read', 'bad', 'No text found', 'Fill the picture with the label'));
+        // some pages of a label hold a few big words, symbols and a code
+        const state = t.count >= 6 ? 'warn' : 'bad';
+        res.push(
+          say(
+            'read',
+            state,
+            state === 'warn' ? 'Little text found' : 'No text found',
+            'Fill the picture with the label',
+          ),
+        );
       }
     } else if (t.height < 9) {
       res.push(say('size', 'bad', 'Text too small', 'Move closer'));

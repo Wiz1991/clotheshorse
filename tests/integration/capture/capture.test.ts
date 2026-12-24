@@ -6,7 +6,7 @@ import { join as at } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Dresser } from '../../../server/core/context.ts';
-import { join } from '../../../server/modules/capture/capture.routes.ts';
+import { join } from '../../../server/modules/capture/join-facts.ts';
 import type { Draft, Item } from '../../../shared/types.ts';
 import { signIn } from '../../fixtures/session.ts';
 

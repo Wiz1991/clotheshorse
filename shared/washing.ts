@@ -2,6 +2,7 @@
 // Limits come from the care symbols (GINETEX, ISO 3758) and from the manual of the machine. A label is a maximum: cooler, gentler and emptier is always allowed.
 // Labels and manuals rarely give a spin speed for a garment, so SPIN holds careful limits of our own. The programme's own maximum still applies.
 
+import { CARE_RULES, hasRule, labelSaysDyeRuns, mustWashAlone } from './care-rules.ts';
 import {
   care,
   type Dry,
@@ -100,8 +101,9 @@ const IS: Partial<Record<Fabric, (i: Item) => boolean>> = {
 };
 const lightness = (i: Item) => hsl(i.hex).l;
 const limit = (i: Item) => (unknown(i) ? 30 : (care(i).temp ?? 30));
-/** Denim always gives off some dye, anything dark or strong does while it is new. */
+/** What the label warns about. Without a warning: denim always gives off some dye, anything dark or strong does while it is new. */
 const bleeds = (i: Item) =>
+  (labelSaysDyeRuns(i) && lightness(i) <= 0.58) ||
   (denim(i) && lightness(i) < 0.45 && lightness(i) > 0.13) ||
   (i.total < 4 && (lightness(i) < 0.35 || (hsl(i.hex).s > 0.5 && lightness(i) < 0.6)));
 
@@ -115,10 +117,11 @@ const DRIES: Record<Cloth, Fabric[]> = {
   outdoor: ['outdoor', 'synthetic'],
   down: ['down', 'synthetic'],
 };
+const mustHang = (i: Item) => hasRule(i, 'line-dry') || hasRule(i, 'dry-flat');
 /** The heat a label allows in a dryer: 0 none, 1 low, 2 normal. Without dots it is low, and so it is for whatever is delicate. */
 export function heatOf(i: Item): 0 | 1 | 2 {
   const c = care(i);
-  return (c.wash !== 'machine' && c.wash !== 'wool') || !c.tumble
+  return (c.wash !== 'machine' && c.wash !== 'wool') || !c.tumble || mustHang(i)
     ? 0
     : c.heat === 2 && ['cotton', 'synthetic', 'outdoor', 'down'].includes(clothOf(i))
       ? 2
@@ -186,8 +189,8 @@ export function drying(items: Item[], s?: Dry): { tumble: Tumble[]; hang: Item[]
   const heat = (x: Item[]) => Math.min(...x.map(heatOf)) as 1 | 2;
   const done = (tumble: Tumble[]) => ({
     tumble,
-    hang: rest.filter(i => !isWoolly(i)),
-    flat: rest.filter(isWoolly),
+    hang: rest.filter(i => !driesFlat(i)),
+    flat: rest.filter(driesFlat),
   });
   if (!warm.length) {
     return done([]);
@@ -375,6 +378,8 @@ interface Group {
   cls: string;
   shade: 'dark' | 'light';
   items: Item[];
+  /** the one garment in it, whose label wants a wash of its own */
+  alone?: string;
 }
 /** What a machine without a manual on file can be expected to do. Its names are never shown. */
 const USUAL: Pick<Machine, 'programmes' | 'kg' | 'spins'> = {
@@ -410,22 +415,28 @@ export function washes(items: Item[], machine?: Machine | null, s?: Dry): Wash[]
   for (const i of drum) {
     const cls = clothOf(i) === 'cotton' && actionOf(i) !== 'normal' ? 'synthetic' : clothOf(i);
     const shade = lightness(i) > 0.72 ? 'light' : 'dark';
-    const g = groups.find(g => g.cls === cls && g.shade === shade);
+    if (mustWashAlone(i)) {
+      groups.push({ cls, shade, items: [i], alone: i.id });
+      continue;
+    }
+    const g = groups.find(g => !g.alone && g.cls === cls && g.shade === shade);
     g ? g.items.push(i) : groups.push({ cls, shade, items: [i] });
   }
   // paler colours stay away from anything that gives off dye
   const running = (g: Group) =>
     g.items.some(bleeds) ||
     (g.cls !== 'wool' &&
-      groups.some(o => o.shade === g.shade && o.cls !== 'wool' && o.items.some(bleeds)));
-  for (const g of [...groups].filter(g => g.shade === 'dark')) {
+      groups.some(
+        o => !o.alone && o.shade === g.shade && o.cls !== 'wool' && o.items.some(bleeds),
+      ));
+  for (const g of [...groups].filter(g => !g.alone && g.shade === 'dark')) {
     if (running(g)) {
       const pale = g.items.filter(i => lightness(i) > 0.58 && !bleeds(i));
       if (!pale.length) {
         continue;
       }
       g.items = g.items.filter(i => !pale.includes(i));
-      const l = groups.find(o => o.cls === g.cls && o.shade === 'light');
+      const l = groups.find(o => !o.alone && o.cls === g.cls && o.shade === 'light');
       l ? l.items.push(...pale) : groups.push({ cls: g.cls, shade: 'light', items: pale });
     }
   }
@@ -434,6 +445,9 @@ export function washes(items: Item[], machine?: Machine | null, s?: Dry): Wash[]
   const pick = (x: Item[]) => safeFor(on, x)[0];
   // small groups share a wash when one programme is safe for all of it and it fits. Zips and heavy cloth stay away from fine things.
   const may = (a: Group, b: Group) => {
+    if (a.alone || b.alone) {
+      return false;
+    }
     const c = [a, b].map(g => g.cls);
     const all = [...a.items, ...b.items];
     if (
@@ -472,7 +486,7 @@ export function washes(items: Item[], machine?: Machine | null, s?: Dry): Wash[]
     }
   }
   const twice = (k: LoadKey) =>
-    new Set(live.filter(g => keyOf(g) === k).map(g => g.shade)).size > 1;
+    new Set(live.filter(g => !g.alone && keyOf(g) === k).map(g => g.shade)).size > 1;
   const order = (g: Group) => drum.indexOf(g.items[0]);
   for (const g of live.sort((a, b) => order(a) - order(b))) {
     // too heavy for one go: as many as fit, then the rest
@@ -548,6 +562,8 @@ export function changed(w: Wash, items: Item[], machine?: Machine | null, s?: Dr
   return { ...x, id: w.id };
 }
 const isWoolly = (i: Item) => clothOf(i) === 'wool' || i.type === 'knit' || i.type === 'cardigan';
+/** The words on the label decide, then the kind of garment: a wet jumper stretches on a hanger. */
+const driesFlat = (i: Item) => hasRule(i, 'dry-flat') || (isWoolly(i) && !hasRule(i, 'line-dry'));
 const keyOf = (g: Group): LoadKey =>
   g.cls === 'wool'
     ? 'wool'
@@ -555,6 +571,9 @@ const keyOf = (g: Group): LoadKey =>
       ? 'delicate'
       : g.shade;
 function nameOf(g: Group, both: boolean, all: Group[]) {
+  if (g.alone) {
+    return 'Wash separately';
+  }
   const k = keyOf(g);
   const shade = g.shade === 'dark' ? 'Dark' : 'Light';
   if (k === 'wool' || k === 'delicate') {
@@ -566,7 +585,12 @@ function nameOf(g: Group, both: boolean, all: Group[]) {
     return cls.has('down') ? 'Down' : 'Outdoor';
   }
   const rest = all.filter(
-    o => o !== g && o.shade === g.shade && keyOf(o) === k && !['outdoor', 'down'].includes(o.cls),
+    o =>
+      o !== g &&
+      !o.alone &&
+      o.shade === g.shade &&
+      keyOf(o) === k &&
+      !['outdoor', 'down'].includes(o.cls),
   );
   return rest.length && g.cls !== 'cotton'
     ? `${cls.has('delicate') || cls.has('silk') ? 'Delicate' : 'Gentle'} ${LOADS[k].name.toLowerCase()}`
@@ -606,18 +630,28 @@ function one(
   add(
     'Inside out',
     items.filter(
-      i => denim(i) || i.pattern === 'print' || lightness(i) < 0.35 || clothOf(i) === 'wool',
+      i =>
+        hasRule(i, 'inside-out') ||
+        denim(i) ||
+        i.pattern === 'print' ||
+        lightness(i) < 0.35 ||
+        clothOf(i) === 'wool',
     ),
   );
   add(
     'Zips closed',
-    items.filter(i => ZIPS.includes(i.type)),
+    items.filter(i => hasRule(i, 'fasten') || ZIPS.includes(i.type)),
   );
   add(
     'Mesh bag',
-    items.filter(i => ['delicate', 'silk'].includes(clothOf(i)) || i.type === 'swimwear'),
+    items.filter(
+      i =>
+        hasRule(i, 'wash-bag') ||
+        ['delicate', 'silk'].includes(clothOf(i)) ||
+        i.type === 'swimwear',
+    ),
   );
-  if (sporty || set?.programme.softener === false) {
+  if (sporty || items.some(i => hasRule(i, 'no-softener')) || set?.programme.softener === false) {
     tips.push({ text: 'No softener' });
   }
   const dry = drying(items, s);
@@ -632,7 +666,7 @@ function one(
   const dirty = items.filter(bleeds);
   const pale = items.filter(i => lightness(i) > 0.58 && !dirty.includes(i));
   return {
-    id: `${g.cls}-${g.shade}${n ? `-${n + 1}` : ''}`,
+    id: `${g.cls}-${g.shade}${g.alone ? `-${g.alone}` : ''}${n ? `-${n + 1}` : ''}`,
     cls: g.cls,
     shade: g.shade,
     k: keyOf({ ...g, items }),
@@ -743,8 +777,14 @@ export function dryOf(w: Wash, now = false): string[] {
   if (w.flat.length) {
     out.push(turns.length || w.hang.length ? `Dry flat ${w.flat.length}` : 'Dry flat');
   }
-  return out;
+  return [...out, ...dryingRules(w.items)];
 }
+/** What labels ask for while things dry: "Dry inside out", or "Dry inside out 2" when only some of the load want it. */
+const dryingRules = (items: Item[]) =>
+  (['dry-inside-out', 'shade', 'reshape'] as const).flatMap(rule => {
+    const count = items.filter(i => hasRule(i, rule)).length;
+    return count ? [CARE_RULES[rule] + (count < items.length ? ` ${count}` : '')] : [];
+  });
 /** What is usually ironed, by the heat its label allows: one dot is 110°, two are 150°. 0: the label forbids it. */
 const PRESS: GarmentType[] = [
   'shirt',

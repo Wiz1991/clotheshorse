@@ -8,6 +8,7 @@ import type { Module } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
 import { Each } from '../../core/user.ts';
 import { modelTurn, type Pending, ruleTurn } from './assistant.ts';
+import { PAGE } from './context.ts';
 import { fulfil } from './deeds.ts';
 import { remarks } from './plan-tools.ts';
 import type { Turn } from './turn.ts';
@@ -160,6 +161,8 @@ export const chat: Module = r => {
             .regex(/^[\w-]{1,60}$/)
             .optional(),
           about: z.string().max(80).optional(),
+          /** the page that is open */
+          page: z.string().regex(PAGE).optional().catch(undefined),
           /** answer the last message once more */ again: z.boolean().optional(),
         })
         .parse(req.body);
@@ -203,7 +206,9 @@ export const chat: Module = r => {
       const text = ask.parts.flatMap(p => (p.type === 'text' ? [p.text] : [])).join('\n');
       const run = (runs.v = new Run());
       const about = ask.metadata?.about ?? last(messages);
-      answer(run, kept, text, about).catch(e => log.error({ err: (e as Error).name }, 'chat'));
+      answer(run, kept, { text, about, page: b.page }).catch(e =>
+        log.error({ err: (e as Error).name }, 'chat'),
+      );
       return reply.headers(HEAD).send(run.listen());
     },
   );
@@ -267,7 +272,11 @@ export const chat: Module = r => {
   });
 
   /** Makes the answer and keeps it, whoever is still listening. Neither the question nor the answer is logged. */
-  async function answer(run: Run, kept: Kept, text: string, about?: string) {
+  async function answer(
+    run: Run,
+    kept: Kept,
+    { text, about, page }: { text: string; about?: string; page?: string },
+  ) {
     const reply: ChatMessage = { id: id('c'), role: 'assistant', parts: [] };
     const texts = new Map<string, Extract<ChatPart, { type: 'text' }>>();
     let open = '';
@@ -319,6 +328,8 @@ export const chat: Module = r => {
         put({ type: 'data-ask', data });
       },
       about,
+      page,
+      message: text,
       found: new Map(),
       deleted: 0,
     };

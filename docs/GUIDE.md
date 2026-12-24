@@ -18,10 +18,10 @@ Dresser is a young project. Version 0.1.0 is the first public one. The daily par
 ## First steps
 
 1. **The first screens** ask for photos of you, your sizes, what you like to wear, your town and your first clothes. You can skip any of them. The weather needs the town.
-2. **Add clothes.** Press the plus at the top. You can take photos, scan a barcode, paste a link to a shop, add a receipt or read your order emails. Order emails need [Google sign-in](DEPLOY.md#google-sign-in-and-gmail) on the server. What was found waits under **To review** until you save it.
-3. **Or look around first.** The sample wardrobe has made-up clothes and an example washer-dryer. Add and remove it in Settings, Data. Settings are under **You**, the person at the top right.
-4. **Install it.** Settings, Account, **Install app**. On the iPhone, open the page in Safari for that, then Share, Add to Home Screen. Open it from there and switch on alerts: Settings, Alerts, **This device**. Both need [HTTPS](DEPLOY.md#why-https).
-5. **Add your washing machine.** Laundry, **Laundry settings**, **Washing machine**. Take a photo of the plate inside the door or type the model. The tumble dryer and your wash days are in the same place.
+2. **Add clothes.** Press the plus at the top. You can take photos, scan a barcode or the QR code on a care label, paste a link to a shop, add a receipt or read your order emails. Order emails need [Google sign-in](DEPLOY.md#google-sign-in-and-gmail) on the server. What was found waits under **To review** until you save it.
+3. **Or look around first.** The sample wardrobe has made-up clothes and an example washer-dryer. Add and remove it under **You**, the person at the top right, in **Data**.
+4. **Install it.** You, Account, **Install app**. On the iPhone, open the page in Safari for that, then Share, Add to Home Screen. Open it from there and switch on alerts: You, Alerts, **This device**. Both need [HTTPS](DEPLOY.md#why-https).
+5. **Add your washing machine.** Laundry, **Machine**. Take a photo of the plate inside the door or type the model. The tumble dryer and your wash days are in the same place.
 
 Somebody else at home can have a wardrobe of their own on the same server. [Several people](DEPLOY.md#several-people) says how to let them in.
 
@@ -62,21 +62,23 @@ You can set this for one piece on its own page, under **After wearing**. If you 
 
 **Saved outfits.** **Save outfit** on Today, or on an outfit under **Goes with**, keeps it under a name in Wardrobe, **Outfits**. There you see which are all clean and wear one with a tap. If you press **Different outfit** past the same outfit on two days, it is not offered again for a month.
 
-**Prices** are shown in the currency you choose in Settings, General. One in another currency is converted with the daily reference rates of the European Central Bank, and the page of the garment also says what you paid.
+**Prices** are shown in the currency you choose in You, General. One in another currency is converted with the daily reference rates of the European Central Bank, and the page of the garment also says what you paid.
 
 ## Washing
 
-Dresser sorts the laundry into loads by care label, material and colour, and keeps apart what could run, felt or tear. With your washing machine on file, each load says exactly what to select, in the order you do it: the programme by the name on your machine, temperature, spin and time, then how to dry. For example "Cottons · 30° · 1200 rpm · 2 h 20", "Then Cupboard Dry · 1 h 50", "Hang 2". Without a machine it says the same in general terms, from the labels.
+Dresser sorts the laundry into loads by care label, material and colour, and keeps apart what could run, felt or tear. The one that is needed first is open: beside the list on a laptop, in it on a phone. With your washing machine on file it says exactly what to set, in the order you do it: the programme by the name on your machine, temperature, spin and time, then the dryer and the detergent. Without a machine it says the same in general terms, from the labels.
 
-Open a load for every step: what goes in, what to turn inside out or put in a mesh bag, detergent and drawer, drying piece by piece, and what to iron how hot.
+Below that is each piece, with what to turn inside out or put in a mesh bag, whether it goes in the dryer, hangs or dries flat, and how hot to iron it. The cross leaves a piece for another wash.
+
+**Start wash** when the machine runs, and Dresser says when it is ready. The other loads then say when the machine is free. Press **Emptied** when you take the wash out, and you see what to hang. **Put away** makes everything clean. If you forget, the clock does it.
 
 **Dryer.** A washer-dryer and a dryer of its own both work. Only what its label allows goes in the dryer, on low heat unless the label has two dots. When the dryer holds less than the drum, Dresser splits the load.
 
-**Wash days.** Choose one or more in the laundry settings, and Dresser suggests the last one before you need something. When none is early enough, it says to wash today.
+**Wash days.** Choose one or more under **Machine**, and Dresser suggests the last one before you need something. When none is early enough, it says to wash today.
 
-**The manual.** The programmes come from the manual of your machine. Dresser looks for it on the web by the model number, or you give it a link, the PDF, or photos of the pages. This needs an AI service. It reads the manual twice, Dresser compares both readings with each other and with the page, and marks whatever it is not sure of with **Check**. You can open the page and correct any figure. Without an AI service you type the programmes in.
+**The manual.** The programmes come from the manual of your machine. Dresser looks for it on the web by the model number, or you give it a link, the PDF, or photos of the pages. This needs an AI service. It reads the manual twice, Dresser compares both readings with each other and with the page, and asks about whatever it is not sure of: **Right** or **Change**. You can open the page and correct any figure. Without an AI service you type the programmes in.
 
-**The care label has the last word,** so photograph the labels of anything you care about. Where labels give no number, such as for the spin speed, Dresser stays on the careful side. When nothing on the machine is safe for a piece, it says so instead of guessing.
+**The care label has the last word,** so photograph the labels of anything you care about, every page that has something printed on it. Rules in words count too: "wash separately" gives a piece its own load, and "dry flat" keeps it out of the dryer. Where labels give no number, such as for the spin speed, Dresser stays on the careful side. When nothing on the machine is safe for a piece, it says so instead of guessing.
 
 ## Plans and trips
 
@@ -90,7 +92,7 @@ You get a trip with an outfit for each day, the weather there and a packing list
 
 Dresser works out by itself what can be worn again: T-shirts for one day, trousers, jumpers and shoes for several, merino and sports clothes in between. After a very sweaty day everything but coat and shoes needs a wash.
 
-Events from Google Calendar get an outfit too, once you connect it in Settings, Connections. Dresser only reads the calendar.
+Events from Google Calendar get an outfit too, once you connect it in You, Connections. Dresser only reads the calendar.
 
 ## The assistant
 
@@ -149,24 +151,26 @@ Dresser stops using paid services when a month reaches $20, for everybody togeth
 
 **Descriptions.** A few seconds after a garment is added, its picture goes to the service that reads, if its model can see pictures. It writes one sentence on what the garment looks like, so that the assistant finds it, and says which of the five styles it belongs to. Garments you already have get theirs too. Sportswear and things only for at home get the sentence alone. You can change both under **Edit**, **More**, and styles you chose yourself stay as they are.
 
-**Flat lays** are pictures of a garment as a shop would lay it out. Settings, General, **Flat lays** makes them for new clothes by itself.
+**Flat lays** are pictures of a garment as a shop would lay it out, drawn by AI from your photo. They are the last resort: a shop picture of just the garment comes first and is never redrawn, then your own photo without its background, which is free. **Make flat lay** on a garment makes one. You, General, **Flat lays** makes them by itself for new clothes that have no shop picture and no good cut-out, and is off at the start.
 
-**Clothes from a shop** are shown on their own. Dresser goes through all pictures of the product and takes the one of just the garment, which needs no AI. When the shop only shows it on a model, Dresser cuts the photo to the garment and has a picture made of the garment alone from all the views the shop has. It compares the result with the shop's photos and keeps the shop photo when it does not match. For clothes from order emails this happens once you keep them.
+**Clothes from a shop** are shown on their own. Dresser goes through all pictures of the product and takes the one of just the garment, which needs no AI. When the shop only shows it on a model, Dresser looks for the same product at other shops, if a model that searches the web is there. Only when none of them has a picture of the garment alone, and you took no photo of your own, Dresser cuts the photo to the garment and has a picture made of the garment alone from all the views the shop has. It compares the result with the shop's photos and keeps the shop photo when it does not match. For clothes from order emails this happens once you keep them.
 
 **Pictures made by AI** are always marked, and never replace your own photo unless you choose them.
 
 **Photos of you** go nowhere but your server or your bucket until you use them. A try-on sends your photo, and the one of your face if there is one, to the service for pictures, which is named when you confirm it. Dresser never does this by itself. The service that reads gets photos of you only when you press **Read my photos**, or ask for advice while **Send my photos along** is on. It is on for the first advice, with the name of the service below it, and off after that. Pictures of looks you like are read once by the same service and not kept.
 
-A try-on picture shows style, not fit. Whether something fits is calculated from measurements, and when those are missing Dresser says it does not know.
+**Try on** starts from Today, a garment, a saved outfit, a day or a trip in Plan, Wanted, and You, Photos. Tap a piece to swap it, choose from which side you want to be seen, and press **Try on**. It takes about a minute, and you can leave the page. Then **Keep** the picture, or **Wear this**. All pictures stay under You, Photos.
+
+A try-on picture shows style, not fit. The fit stands beside it: from measurements when there are some, otherwise from your usual size, and when neither is known Dresser says so.
 
 ## The tablet
 
 A tablet in the bathroom or bedroom shows Today and the laundry in large, and nothing else.
 
-- **On the tablet itself:** sign in, then Settings, Tablet, **This device**.
-- **From your phone or laptop:** Settings, Tablet, **Another device**, and scan the code with the tablet. A code works for ten minutes.
-- **Several people:** hold the clock on the tablet, then **Add person**, and type the code from the other person's Settings. Their names stand at the top, and a tap changes over.
-- **To leave:** hold the clock, then **Disconnect**. You can also remove the tablet in Settings on another device.
+- **On the tablet itself:** sign in, then You, Tablet, **This device**.
+- **From your phone or laptop:** You, Tablet, **Another device**, and scan the code with the tablet. A code works for ten minutes.
+- **Several people:** hold the clock on the tablet, then **Add person**, and type the code from **You, Tablet** of the other person. Their names stand at the top, and a tap changes over.
+- **To leave:** hold the clock, then **Disconnect**. You can also remove the tablet in You, Tablet on another device.
 
 It hangs either way, wide or upright. It works like Today: the same row of icons, **Wear this**, **Different outfit** and **Back home**, and a tap on a piece changes it. When you come home, a tap on a piece changes between **Keep** and **Laundry**.
 
@@ -182,7 +186,7 @@ A tablet does not get prices, shops, notes, measurements or photos of you. The s
 
 ## Backup
 
-Settings, Data, Backup, **Download** gives you one zip with all facts, a spreadsheet and all pictures. **Restore** in the same place puts it back, here or on another server, and replaces what is there. Keys and sign-ins are not in it.
+You, Data, Backup, **Download** gives you one zip with all facts, a spreadsheet and all pictures. **Restore** in the same place puts it back, here or on another server, and replaces what is there. Keys and sign-ins are not in it.
 
 The server also keeps a copy of its database for each of the last seven nights. Those have no pictures, so they are no substitute. [Backups](DEPLOY.md#backups) shows how to copy everything.
 
@@ -198,7 +202,7 @@ The server also keeps a copy of its database for each of the last seven nights. 
 | Gmail stops after a week | The project at Google is still on "Testing". Publish it, then connect once more. |
 | "Too many tries" at sign-in | Wait five minutes. |
 | Signed out after moving to HTTPS | Sign in once more; the new address is a new site for the browser. |
-| No alerts on the iPhone | They need HTTPS, iOS 16.4 or later, and Dresser opened from the home screen, not from Safari. Settings, Alerts has a test. |
+| No alerts on the iPhone | They need HTTPS, iOS 16.4 or later, and Dresser opened from the home screen, not from Safari. You, Alerts has a test. |
 | The tablet goes dark | HTTPS again, or set the tablet's own screen lock to "Never" and keep it on power. |
 | Devices do not follow each other | The proxy in front holds back `/api/events`. See [Behind a proxy you already have](DEPLOY.md#behind-a-proxy-you-already-have). |
 | Cut-outs are rough, or the background stays | The background remover needs about 1.5 GB for a few seconds. With less, a simpler method takes over. Free some memory or raise `DRESSER_MEMORY`, and photograph on a plain sheet in daylight. |

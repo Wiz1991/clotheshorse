@@ -89,7 +89,7 @@ export const DEFAULTS: Settings = {
   calendars: [],
   onboarded: false,
   adultConfirmed: false,
-  flatAuto: true,
+  flatAuto: false, // every one is paid for, and the cut-out is free
   fitAuto: true,
 };
 type Before = {
@@ -119,6 +119,7 @@ const forTablet = ({
   code: _o,
   bought: _b,
   notes: _n,
+  calls: _a,
   ...i
 }: Item): Item => ({
   ...i,

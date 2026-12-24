@@ -28,7 +28,8 @@ import {
   type Upload,
 } from './intake.ts';
 import { hasMail, hostFor, type MailLogin, mailDue, runScan, testMail } from './mail.ts';
-import { codeOf, type Found, type Product, readProduct, shopPicture } from './product.ts';
+import { type Found, type Product, readProduct, shopPicture } from './product.ts';
+import { codeOf } from './product-code.ts';
 import { sizeChart } from './size-chart.ts';
 
 const looked = z.object({
@@ -143,7 +144,10 @@ export const imports: Module = r => {
           state: 'working',
           step: 'Starting',
           error: undefined,
-          notes: undefined,
+          // what the label left in doubt still is; what an earlier shop answered is not
+          notes: old.item.photos?.label
+            ? old.notes?.filter(note => !note.includes('does not let this server'))
+            : undefined,
           candidates: undefined,
         })!
       : newDraft(r, {

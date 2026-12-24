@@ -1,5 +1,6 @@
 // Wardrobe rules: laundry, outfits, trips, gaps, fit. Pure functions, no I/O, used by both server and web.
 
+import { labelSaysDyeRuns } from './care-rules.ts';
 import { clash, visibleColours } from './colour-harmony.ts';
 import {
   judge,
@@ -294,7 +295,8 @@ const WASH = 2 * HOUR;
 const CLEANER = 4 * DAY;
 /** When the machine is done: after the time its manual gives, else two hours. */
 export const washEnd = (i: Item, now = Date.now()) =>
-  (i.washAt ?? now) + (dryClean(i) ? CLEANER : i.washMin ? i.washMin * 6e4 : WASH);
+  (i.washAt ?? now) +
+  (dryClean(i) ? CLEANER : typeof i.washMin === 'number' ? i.washMin * 6e4 : WASH);
 /** Hours until it is dry. In the dryer as long as its programme runs, with half an hour to move it over and let it cool; else on a rack. */
 export function dryHours(i: Item, s?: Dry) {
   if (wipes(i)) {
@@ -515,6 +517,7 @@ export function planLoad(k: LoadKey, items: Item[], s?: Dry): LoadPlan {
     const L = (i: Item) => hsl(i.hex).l;
     const bleeds = items.filter(
       i =>
+        (labelSaysDyeRuns(i) && L(i) <= 0.58) ||
         (i.type === 'jeans' && L(i) < 0.45 && L(i) > 0.13) ||
         (i.total < 4 && (L(i) < 0.35 || (hsl(i.hex).s > 0.5 && L(i) < 0.6))),
     );
@@ -1157,6 +1160,8 @@ export function answer(items: Item[], ctx: Ctx, opts: Opts = {}): Answer {
 }
 
 const low = (s: string) => (s && !/^T-/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+/** The shop shows just the garment. Then its picture is the product picture, and none is ever drawn. */
+export const hasShopPicture = ({ photos }: Pick<Item, 'photos'>) => !!photos.shop && !photos.worn;
 export const kindOf = (i: Pick<Item, 'type'>) => low(info(i).label);
 export const shortName = (i: Item) => `${low(i.colour ?? '')} ${kindOf(i)}`.trim();
 /** What it looks like, in words to find it by. Written from the picture when there is a model for that, else put together from what is known. */

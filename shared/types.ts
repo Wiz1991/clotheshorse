@@ -68,6 +68,39 @@ export interface Care {
   iron: 0 | 1 | 2;
   bleach: boolean;
 }
+/** What a care label says in words, beside its symbols. The words for each are in care-rules.ts. */
+export type CareRule =
+  | 'inside-out'
+  | 'like-colours'
+  | 'alone'
+  | 'dye-runs'
+  | 'fasten'
+  | 'wash-bag'
+  | 'no-softener'
+  | 'dry-flat'
+  | 'line-dry'
+  | 'dry-inside-out'
+  | 'shade'
+  | 'reshape';
+/** What somebody could say to point at a garment, sorted by what it is about. Written from its pictures, for finding it again. Never what it is made of: that is comp. */
+export interface GarmentLabels {
+  /** lettering that can be read in full, as printed */
+  says?: { text: string; where?: string }[];
+  /** marks of brands and companies, by name */
+  logos?: string[];
+  /** pictures and prints: "smiley face" */
+  shows?: string[];
+  /** how the colour is said aloud: "washed black" */
+  shade?: string[];
+  /** what the surface looks like: "ribbed" */
+  surface?: string[];
+  /** signs of use: "cracked print" */
+  wear?: string[];
+  /** cut and parts: "crew neck" */
+  details?: string[];
+  /** other everyday words for it: "band tee" */
+  kinds?: string[];
+}
 /** Garment measured flat. chest, shoulder, length, sleeve, hem are flat widths or lengths. waist and hip are full circumferences. */
 export interface GarmentFit {
   chest?: number;
@@ -99,6 +132,7 @@ export interface ItemPhotos {
   back?: string;
   texture?: string;
   label?: string;
+  labelMore?: string[]; // the other pages of the same label
   more?: string[]; // originals, never altered
   cut?: string; // real pixels, background removed
   flat?: string; // AI recreated flat lay the person approved
@@ -119,6 +153,8 @@ export interface Item {
   size: string;
   comp: Fibre[];
   care?: Care;
+  careRules?: CareRule[];
+  origin?: string; // the country it was made in
   fit?: GarmentFit;
   code?: string;
   price?: number;
@@ -129,6 +165,8 @@ export interface Item {
   f?: number; // dressiness 1 (sofa) to 5 (black tie)
   warm?: number; // clo, overrides the type default
   look?: string; // what it looks like in one plain sentence, so that it can be found by talking about it
+  labels?: GarmentLabels; // {} when there was nothing to say
+  calls?: string[]; // what the person calls it: "my Berlin shirt". Only ever from the person
   styles?: Occasion[]; // the styles it belongs to, overrides the rule for its type
   after?: After; // where it goes after wearing, overrides the rule for its type
   swing?: number; // times in a row the person chose differently: + kept a piece meant for the laundry, - washed a piece after one wear
@@ -154,6 +192,8 @@ export interface Item {
       | 'colour'
       | 'comp'
       | 'care'
+      | 'careRules'
+      | 'origin'
       | 'size'
       | 'price'
       | 'fit'
@@ -232,6 +272,8 @@ export interface Machine {
   step?: string;
   error?: string /** manuals to pick from */;
   found?: { title: string; url: string; exact: boolean }[];
+  /** what was typed is a series: its models, to choose from */
+  models?: string[];
   at: number;
 }
 
@@ -520,7 +562,13 @@ export interface PictureCall {
   id?: string;
   media?: string[];
   usd?: number;
+  /** All pictures ordered together with this one are here or lost. None of them is ordered again. */
+  closed?: boolean;
+  /** What checking each picture found. It is paid for too, so it is kept for a job that runs again. Null: it could not be checked. */
+  checked?: Record<string, CheckedVersion | null>;
 }
+/** A made picture with what a next version should do better. */
+export type CheckedVersion = FlatLay['candidates'][number] & { mistakes: string[] };
 export interface FlatLay {
   id: string;
   itemId: string;
@@ -723,7 +771,15 @@ export interface State {
 export type ChatCard =
   | { kind: 'trip' | 'plan' | 'draft'; id: string }
   | { kind: 'items'; id: string; ids: string[] }
-  | { kind: 'looks'; id: string; looks: { style: Occasion; ids: string[] }[] };
+  | { kind: 'looks'; id: string; looks: { style: Occasion; ids: string[] }[] }
+  /** how to wash these together or apart, on the machine that is on file */
+  | { kind: 'wash'; id: string; ids: string[] }
+  /** buttons to answer with. `item`: the garment a choice is about */
+  | {
+      kind: 'choices';
+      id: string;
+      questions: { question: string; choices: { label: string; item?: string }[] }[];
+    };
 /** Something that was done, with the way back. `was`: garments that are gone, as they were. */
 export interface ChatDone {
   id: string /** "At home", "Laundry", "Deleted" */;

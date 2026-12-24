@@ -75,7 +75,7 @@ export function Review({ id, x }: { id: string; x: D }) {
   if (!d) return <Page><Back /><Empty title="Item not found"><Button asChild variant="outline"><a href="#add">Add</a></Button></Empty></Page>;
   return <Page>
     <div className="mb-3 flex min-h-9 items-center justify-between gap-4"><Back />{list.length > 1 && k >= 0 && <div className="flex items-center gap-1 text-[13px] text-muted-foreground"><span className="mr-1" aria-live="polite">{k + 1} of {list.length}</span><Button type="button" variant="ghost" size="icon" aria-label="Previous" title="Previous" onClick={() => step(-1)}><Icon k="back" size={18} /></Button><Button type="button" variant="ghost" size="icon" className="-mr-2.5" aria-label="Next" title="Next" onClick={() => step(1)}><Icon k="next" size={18} /></Button></div>}</div>
-    {d.state === 'ready' && d.candidates?.length ? <Matches d={d} x={x} none={() => away(() => x.remove(d))} /> : <One key={d.id} d={d} x={x} away={away} />}
+    {d.state === 'ready' && d.candidates?.length ? <Matches d={d} x={x} none={() => d.from === 'photos' ? x.act('PATCH', `/api/drafts/${d.id}`, { candidates: null }) : away(() => x.remove(d))} /> : <One key={d.id} d={d} x={x} away={away} />}
   </Page>;
 }
 

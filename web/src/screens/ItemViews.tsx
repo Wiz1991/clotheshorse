@@ -25,7 +25,8 @@ export function usePhoto(i: Item) {
     if (!file) return; set('Saving');
     try {
       const f = new FormData(); f.append('kind', kind); f.append('file', file); const { data } = await api<{ data: { id: string } }>('POST', '/api/media', f);
-      if (!await act('PATCH', `/api/items/${i.id}`, { photos: { [kind]: data.id } }, kind === 'label' ? undefined : 'Photo added')) return set('');
+      // the server puts a label in its place itself: it may be another page of the one before
+      if (kind !== 'label' && !await act('PATCH', `/api/items/${i.id}`, { photos: { [kind]: data.id } }, 'Photo added')) return set('');
       if (kind === 'front') { prev.current = { cut: i.photos.cut, at: Date.now() }; set(CUT); if (!await act('POST', `/api/items/${i.id}/cutout`, {})) set(''); }
       else if (kind === 'label') { set('Reading label'); await act('POST', `/api/items/${i.id}/label`, { media: data.id }, 'Label read'); set(''); } else set('');
     } catch (e) { set(''); say((e as Error).message, { bad: true }); }

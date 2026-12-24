@@ -54,10 +54,11 @@ function Piece({ item, note, faded, open }: { item: Item; note: ReactNode; faded
   return <li>{open ? <button type="button" aria-label={`Swap ${item.name}`} className={row} onClick={open}>{inside}</button> : <a href={href(item)} className={row}>{inside}</a>}</li>;
 }
 
+/** From the coat down to the shoes. */
+export const coatDown = (items: Item[]) => [...items].sort((a, b) => ORDER.indexOf(slot(a)) - ORDER.indexOf(slot(b)));
 /** The pieces of an outfit, from the coat down. */
 export function LookPieces({ items, note, faded, open }: { items: Item[]; note: (item: Item) => ReactNode; faded?: (item: Item) => boolean; /** changes a piece; without it a tap opens its page */ open?: (item: Item) => void }) {
-  const sorted = [...items].sort((a, b) => ORDER.indexOf(slot(a)) - ORDER.indexOf(slot(b)));
-  return <ul className="divide-y border-t">{sorted.map(item => <Piece key={item.id} item={item} faded={!!faded?.(item)} note={note(item)} open={open && (() => open(item))} />)}</ul>;
+  return <ul className="divide-y border-t">{coatDown(items).map(item => <Piece key={item.id} item={item} faded={!!faded?.(item)} note={note(item)} open={open && (() => open(item))} />)}</ul>;
 }
 /** What to do with a whole outfit, and its pieces. */
 export function LookBody({ look, close, gone }: { look: Look; close: () => void; /** after it was deleted */ gone?: () => void }) {

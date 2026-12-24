@@ -28,7 +28,7 @@ Browsers only allow these on an `https://` address (or on `localhost`):
 | Keeping the screen on | The tablet on the wall goes dark. You can still set the tablet itself to never sleep. |
 | Opening without a connection | Dresser does not open when the server cannot be reached. |
 | Google sign-in | Google accepts plain `http` only for `localhost`. |
-| Installing | Chrome and Edge do not offer it, and You, Settings, Account, Install app says "Needs https on the server". |
+| Installing | Chrome and Edge do not offer it, and You, Account, Install app says "Needs https on the server". |
 | Speaking to the assistant | There is no microphone. You type instead. |
 | Use location | You type your town instead. |
 
@@ -182,7 +182,7 @@ You do this once, for the whole server. It takes about ten minutes in the [Googl
 
 Now the first page has one button, **Continue with Google**. Dresser asks Google who you are and nothing else.
 
-**Gmail and Google Calendar** are separate permissions that everybody gives for themselves: You, Settings, Connections, **Connect**. Dresser may then read them, never send, change or delete anything. In Gmail it searches for the shops on its list and opens only those messages. In the calendar it reads the main one, so that plans get an outfit. Reading Gmail is something Google normally reviews an app for. Yours is for your own household and not reviewed, so Google shows a warning first: press **Advanced**, then **Go to …**. An app like that can have up to 100 users. To take a permission back, press **Disconnect** in the same place, or do it in your Google account.
+**Gmail and Google Calendar** are separate permissions that everybody gives for themselves: You, Connections, **Connect**. Dresser may then read them, never send, change or delete anything. In Gmail it searches for the shops on its list and opens only those messages. In the calendar it reads the main one, so that plans get an outfit. Reading Gmail is something Google normally reviews an app for. Yours is for your own household and not reviewed, so Google shows a warning first: press **Advanced**, then **Go to …**. An app like that can have up to 100 users. To take a permission back, press **Disconnect** in the same place, or do it in your Google account.
 
 Google accepts a domain name, not an IP address. If it does not accept yours, for example a private one, use a domain of your own.
 
@@ -198,7 +198,6 @@ AI is optional. [What AI adds](GUIDE.md#what-ai-adds) says what each service doe
 OPENROUTER_API_KEY=...
 AI_PROVIDER=openrouter
 IMAGE_PROVIDER=openrouter
-IMAGE_MODEL=openai/gpt-image-2.5-sunburst
 VOICE_PROVIDER=openrouter
 ```
 
@@ -209,8 +208,8 @@ docker compose logs dresser        # the line "AI services" names the model for 
 
 Like the other services, this has only been tested against stand-ins, not with a real key. Try one photo, one flat lay and one spoken sentence first, and compare what OpenRouter shows as spent.
 
-- **Reading** uses `anthropic/claude-sonnet-5.6`. `AI_MODEL` names another one.
-- **Pictures.** Change `IMAGE_MODEL` to try another model, for example `google/gemini-nano-banana-3` or `bytedance-seed/seedream-5-5`. Dresser asks OpenRouter at the start what the model costs and how many pictures it takes along. For the models of OpenAI it uses an estimate of its own, and a model without a listed price is counted at 20 cents a picture. A model that takes no pictures along is not used; the one above stands in for it.
+- **Reading** uses `anthropic/claude-sonnet-5.6`. Care labels go to the smaller `anthropic/claude-haiku-5.5`, and searching for a product, describing a garment and looking for finds to `google/gemini-3.5-flash-lite`. `AI_MODEL` names one model for all of it. On 24 December 2026, adding one garment by a photo and its label cost about 2 cents this way.
+- **Pictures.** Leave `IMAGE_MODEL` empty: each job then takes the model that did it best, Seedream 5.0 Flash (about 2 cents a picture) for flat lays and GPT Image 2.5 for try-on. Setting it uses one model for both, for example `google/gemini-nano-banana-3` or `bytedance-seed/seedream-5-5`. Dresser asks OpenRouter at the start what the model costs and how many pictures it takes along. For the models of OpenAI it uses an estimate of its own, and a model without a listed price is counted at 20 cents a picture. A model that takes no pictures along is not used; the usual one stands in for it.
 - **Speech** uses `nvidia/nemotron-3.5-transcribe`, listed at $0.0000166625 a second on 22 December 2026, about a tenth of a cent a minute. `VOICE_MODEL` names another one. The recording leaves the server, and so do up to 80 names to listen for, where the model takes them: brands, garments and the places of your trips. Dresser keeps nothing of the recording.
 - **The monthly limit** counts the bill that OpenRouter sends with each answer, and Dresser's own figure where none comes. The prices above decide whether there is room for one more.
 
@@ -316,7 +315,7 @@ Everybody has a wardrobe, photos, plans, notifications, connections and backups 
 
 **[AI services](#ai-services)** are used by everybody. Nobody sees or enters a key in the app. `DRESSER_MONTHLY_BUDGET_USD` is one limit for everybody together.
 
-**A tablet** on the wall shows Today and the laundry in large. On the tablet itself: sign in, then You, Settings, Tablet, **This device**. From another device: You, Settings, Tablet, **Another device**, and scan the code with the tablet. One tablet can show several people: hold its clock, then Add person, and enter the code from the other person's Settings.
+**A tablet** on the wall shows Today and the laundry in large. On the tablet itself: sign in, then You, Tablet, **This device**. From another device: You, Tablet, **Another device**, and scan the code with the tablet. One tablet can show several people: hold its clock, then Add person, and enter the code from the other person's Settings.
 
 **Another address for you.** Change `OWNER_EMAIL` and run `docker compose up -d`. The wardrobe belongs to the new address, and the old one is signed out.
 
@@ -334,7 +333,7 @@ Without a bucket the copy is in the volume already: write `/data/backups/dresser
 
 A bucket is not a backup of the pictures: what is deleted in Dresser is deleted there too. For a real backup use one of these:
 
-**From the app.** You, Settings, Data, Backup, Download. One zip with every fact, a spreadsheet and all pictures of the person who is signed in, so everybody makes their own. Sign-ins and connections are left out, so you sign in and connect Gmail and the calendar again after restoring on a new server.
+**From the app.** You, Data, Backup, Download. One zip with every fact, a spreadsheet and all pictures of the person who is signed in, so everybody makes their own. Sign-ins and connections are left out, so you sign in and connect Gmail and the calendar again after restoring on a new server.
 
 **From the server.** This takes everything of everybody, so store it somewhere safe: whoever has this file has your clothes and photos, and with `secret.key` also the permission to read the Gmail and the calendar of everybody who connected them. Set `DRESSER_SECRET` in `.env` before anybody connects them, and the file alone no longer unlocks that. Keep a copy of that value; without it everybody has to sign in and connect again. Dresser is stopped for a moment so the copy is complete:
 

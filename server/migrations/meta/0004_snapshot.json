@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3d75001c-3ed6-494a-94e1-a522a89daecc",
+  "id": "0d1c78a6-660f-4c6f-aaba-01c1bc63110b",
   "prevId": "97d583a0-fe86-4f96-b85f-faed8b660820",
   "tables": {
     "accounts": {
@@ -346,20 +346,6 @@
         },
         "discarded": {
           "name": "discarded",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "refused": {
-          "name": "refused",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "price_confirmed": {
-          "name": "price_confirmed",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -794,6 +780,20 @@
           "notNull": false,
           "autoincrement": false
         },
+        "care_rules": {
+          "name": "care_rules",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "origin": {
+          "name": "origin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "fit": {
           "name": "fit",
           "type": "text",
@@ -901,6 +901,20 @@
         },
         "look": {
           "name": "look",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "labels": {
+          "name": "labels",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "calls": {
+          "name": "calls",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
