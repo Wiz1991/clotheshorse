@@ -1,148 +1,41 @@
 // From photos to a garment in the wardrobe: checking a photo, reading codes and labels, drafts, and adding or joining them.
 import { z } from 'zod';
 import { cap } from '../../../shared/logic.ts';
-import type { Draft, Item, ItemPhotos, Source } from '../../../shared/types.ts';
-import { hasAI } from '../../ai/language.ts';
+import type { Draft, Item, ItemPhotos } from '../../../shared/types.ts';
+import { hasAI, hasSearch } from '../../ai/language.ts';
 import { hasPictures } from '../../ai/picture-models.ts';
 import type { Dresser, Module } from '../../core/context.ts';
 import { Retry } from '../../core/jobs.ts';
 import { Fail, id } from '../../core/store.ts';
 import { isAway } from '../../storage/storage.ts';
-import { blank, itemPatch } from '../wardrobe/wardrobe.routes.ts';
-import { hasOcr, type LabelRead, ocrWhole, readLabel } from './care-label.ts';
-import { readCode, readCodes } from './codes.ts';
+import { canSearchBy, type LabelClues } from '../imports/product-finder/product-finder.agent.ts';
+import { blank } from '../wardrobe/wardrobe.routes.ts';
+import { hasOcr, ocrWhole } from './care-label/label-ocr.ts';
+import type { LabelRead } from './care-label/merge-readings.ts';
+import { readCode } from './codes.ts';
 import { garmentColour } from './colour.ts';
 import { cutout, EMPTY, hasModel } from './cutout.ts';
+import {
+  addLabel,
+  joinLabel,
+  labelFacts,
+  labelPages,
+  readLabelPhotos,
+  withPage,
+} from './draft-label.ts';
+import { searchProduct } from './draft-product.ts';
+import { edit, has, join, SHOTS } from './join-facts.ts';
 import { checkPhoto, type ShotKind } from './photo-checks.ts';
 
 const MINUTE = 6e4;
 const DAY = 864e5;
-const SHOTS = ['front', 'back', 'texture', 'label'] as const;
 const mid = z.string().regex(/^m[\w-]{6,40}$/, 'Picture not found');
-/** Who is believed over whom. A better source is never overwritten by a worse one. */
-const RANK: Source[] = ['you', 'label', 'shop', 'order', 'receipt', 'photo', 'guess'];
-const FACTS = [
-  'type',
-  'name',
-  'brand',
-  'colour',
-  'comp',
-  'care',
-  'size',
-  'price',
-  'fit',
-  'code',
-] as const;
-/** What comes along with a fact, because on its own it would no longer be true. */
-const WITH: Partial<Record<(typeof FACTS)[number], (keyof Item)[]>> = {
-  colour: ['hex', 'pattern'],
-  price: ['currency', 'store'],
-  type: ['texture'],
-};
-const has = (v: unknown) =>
-  v !== undefined &&
-  v !== null &&
-  v !== '' &&
-  !(Array.isArray(v) && !v.length) &&
-  !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v as object).length);
 
-/** Adds facts to what is known. A value nobody remembers the source of counts as the person's own. */
-export function join<T extends Partial<Item>>(had: T, add: Partial<Item>): T {
-  const out: any = { ...had, src: { ...had.src } };
-  const rank = (s: Source | undefined, or: Source) => RANK.indexOf(s ?? or);
-  const taken = new Set<string>([
-    'photos',
-    'src',
-    'id',
-    'status',
-    'wears',
-    'total',
-    'last',
-    'washAt',
-    'load',
-    'swing',
-    'created',
-    'updated',
-    'sample',
-    'art',
-  ]);
-  for (const k of FACTS) {
-    for (const x of [k, ...(WITH[k] ?? [])]) {
-      taken.add(x);
-    }
-    if (!has(add[k]) || (has(had[k]) && rank(add.src?.[k], 'guess') >= rank(had.src?.[k], 'you'))) {
-      continue;
-    }
-    out[k] = add[k];
-    out.src[k] = add.src?.[k] ?? 'guess';
-    for (const x of WITH[k] ?? []) {
-      if (has(add[x])) {
-        out[x] = add[x];
-      }
-    }
-  }
-  for (const k of Object.keys(add) as (keyof Item)[]) {
-    if (k === 'tags') {
-      out.tags = [...new Set([...(had.tags ?? []), ...(add.tags ?? [])])].slice(0, 30);
-    } else if (!taken.has(k) && has(add[k]) && !has(had[k])) {
-      out[k] = add[k];
-    }
-  }
-  // a second picture of the same side is kept next to the first
-  const p: ItemPhotos = { ...had.photos };
-  const q = add.photos ?? {};
-  const more = [...(p.more ?? []), ...(q.more ?? [])];
-  const own = !!p.front;
-  for (const k of SHOTS) {
-    if (q[k]) {
-      if (!p[k]) {
-        p[k] = q[k];
-      } else if (p[k] !== q[k]) {
-        more.push(q[k]!);
-      }
-    }
-  }
-  if (q.cut && !p.cut && (!own || !q.front || p.front === q.front)) {
-    p.cut = q.cut;
-    if (q.shown && !p.shown) {
-      p.shown = q.shown;
-    }
-  }
-  if (q.shop && !p.shop) {
-    p.shop = q.shop;
-    if (q.worn) {
-      p.worn = q.worn;
-    }
-    if (q.flat && !p.flat && !own && !p.cut) {
-      p.flat = q.flat;
-    }
-  }
-  if (more.length) {
-    p.more = [...new Set(more)].slice(0, 12);
-  }
-  out.photos = p;
-  return out;
-}
-/** What the person typed: an empty value takes the old one away, and a fact without a source is theirs. */
-function edit<T extends Partial<Item>>(had: T, body: unknown): T {
-  const b = z.record(z.string(), z.unknown()).parse(body ?? {});
-  const gone = Object.keys(b).filter(k => b[k] === null);
-  const p = itemPatch.parse(Object.fromEntries(Object.entries(b).filter(([, v]) => v !== null)));
-  const src: Item['src'] = { ...had.src, ...p.src };
-  for (const k of FACTS) {
-    if (p[k] !== undefined && !p.src?.[k]) {
-      src[k] = 'you';
-    }
-  }
-  const out: any = { ...had, ...p, src, photos: { ...had.photos, ...p.photos } };
-  for (const k of gone) {
-    delete out[k];
-    delete out.src[k];
-  }
-  if (out.photos.flat === null) {
-    delete out.photos.flat;
-  }
-  return out;
+/** A picture is only made by AI when no real one will do: no shop picture of the garment alone, and no good cut-out of the photo. */
+export function needsDrawing({ flat, shop, worn, cut, front, shown }: ItemPhotos): boolean {
+  const hasShopPicture = !!shop && !worn;
+  const hasGoodCut = !!cut && shown !== 'front';
+  return !flat && !hasShopPicture && !hasGoodCut && !!(front || cut);
 }
 
 export const capture: Module = r => {
@@ -216,7 +109,9 @@ export const capture: Module = r => {
     return done;
   });
   app.patch<{ Params: { id: string } }>('/api/drafts/:id', async req => {
-    const { item } = z.object({ item: z.unknown().optional() }).parse(req.body);
+    const { item, candidates } = z
+      .object({ item: z.unknown().optional(), candidates: z.null().optional() })
+      .parse(req.body);
     const had = store.need('draft', req.params.id);
     const next = edit(had.item, item);
     for (const k of [...SHOTS, 'cut', 'shop'] as const) {
@@ -229,9 +124,13 @@ export const capture: Module = r => {
     const done = store.change(() => {
       const d = store.need('draft', req.params.id);
       const n = edit(d.item, item);
+      if (label) {
+        n.photos = withPage({ ...n, photos: { ...n.photos, label: d.item.photos?.label } }, label);
+      }
       return store.put('draft', {
         ...d,
         item: n,
+        ...(candidates === null && { candidates: undefined }),
         unsure: d.unsure.filter(k => !(n.src?.[k as 'name'] === 'you' && has(n[k as 'name']))),
         ...(reads && { step: 'Reading the label' }),
       });
@@ -283,13 +182,7 @@ export const capture: Module = r => {
     );
     const i = out.data!;
     const had = into && d.item.photos?.front !== i.photos.front;
-    if (
-      !had &&
-      !i.photos.flat &&
-      (i.photos.front || i.photos.cut) &&
-      store.settings().flatAuto &&
-      hasPictures()
-    ) {
+    if (!had && needsDrawing(i.photos) && store.settings().flatAuto && hasPictures()) {
       jobs.add('flatlay', { itemId: i.id }, { key: 'flatlay:' + i.id });
     }
     // the shop only shows it on somebody: now that it is kept, the garment by itself is made
@@ -351,46 +244,17 @@ export const capture: Module = r => {
       why: c.confident ? undefined : hasModel() ? c.why : missing('cut'),
     };
   }
-  const facts = (l: LabelRead): Partial<Item> => ({
-    ...l.item,
-    src: Object.fromEntries(Object.keys(l.item).map(k => [k, 'label'])),
-  });
-  /** Facts of a label, and a barcode when it has no number that people can read. */
-  async function labelOf(photo: string): Promise<LabelRead> {
-    const b = await media.read(photo);
-    const l = await readLabel(r, b);
-    if (!l.item.code) {
-      const c = await readCodes(b, 2500).catch(() => []);
-      const n = c.find(x => /^\d{8,14}$/.test(x.text));
-      if (n) {
-        l.item.code = n.text;
-      }
-    }
-    return l;
-  }
   const NOTHING = 'Retake the label, flat and close';
   const nothing = () => (ocrWhole() ? NOTHING : missing('label'));
   const unread = () =>
     ocrWhole()
       ? new Fail(422, 'unreadable', NOTHING)
       : new Fail(409, 'no_reader', missing('label'));
-  const withLabel = (d: Draft, l: LabelRead): Partial<Draft> => {
-    const item = join(d.item, facts(l));
-    const mine = (k: string) => item.src?.[k as 'comp'] === 'label';
-    const either = (l.by === 'none' ? (d.either ?? []) : l.either).filter(e => mine(e.k));
-    return {
-      item,
-      either: either.length ? either : undefined,
-      unsure: [...new Set([...d.unsure.filter(k => !mine(k)), ...l.unsure.filter(mine)])],
-      notes: [
-        ...new Set([
-          ...(d.notes ?? []).filter(n => n !== NOTHING && n !== LACKS.label),
-          ...l.notes,
-          ...(l.by === 'none' ? [nothing()] : []),
-        ]),
-      ],
-    };
-  };
+  const withLabel = (d: Draft, label: LabelRead) =>
+    addLabel(d, label, {
+      unread: label.by === 'none' ? nothing() : undefined,
+      settled: [NOTHING, LACKS.label],
+    });
   const finish = (i: string, note?: string) =>
     patch(i, d => ({
       state: 'ready',
@@ -415,7 +279,7 @@ export const capture: Module = r => {
       if (d?.state !== 'working') {
         return;
       }
-      const { front, back, label } = d.item.photos ?? {};
+      const { front, back } = d.item.photos ?? {};
       const main = front ?? back;
       if (main && !d.item.photos?.cut) {
         step(p.id, 'Cutting out the garment');
@@ -435,22 +299,56 @@ export const capture: Module = r => {
           return void later(item.photos);
         }
       }
-      if (label) {
+      const pages = labelPages(d.item.photos);
+      if (pages.length) {
         step(p.id, 'Reading the label');
-        const l = await labelOf(label);
-        d = patch(p.id, x => withLabel(x, l));
-        if (!d) {
+        const { label, clues } = await readLabelPhotos(r, pages);
+        if (!patch(p.id, x => withLabel(x, label))) {
+          return;
+        }
+        if (hasSearch() && canSearchBy(clues)) {
+          step(p.id, 'Looking for the product');
+          jobs.add('draft.product', { id: p.id, clues }, { key: 'product:' + p.id });
           return;
         }
       }
-      if (main && hasAI()) {
-        step(p.id, 'Working out what it is');
-        jobs.add('draft.identify', { id: p.id }, { key: 'identify:' + p.id });
-      } else {
-        finish(p.id);
-      }
+      identifyOrFinish(p.id);
     },
     { lane: 'cpu', tries: 2, dead: failed },
+  );
+  /** A label alone has no picture to look at. */
+  const identifyOrFinish = (id: string) => {
+    const photos = store.get('draft', id)?.item.photos;
+    if ((photos?.front || photos?.back || photos?.shop) && hasAI()) {
+      step(id, 'Working out what it is');
+      jobs.add('draft.identify', { id }, { key: 'identify:' + id });
+    } else {
+      finish(id);
+    }
+  };
+  /** Goes on with what comes after the search, whether it found something or not. */
+  const afterSearch = (id: string) => {
+    if (store.get('draft', id)?.state === 'working') {
+      identifyOrFinish(id);
+    } else {
+      step(id, undefined);
+    }
+  };
+  jobs.on(
+    'draft.product',
+    async (p: { id: string; clues: LabelClues }) => {
+      const had = store.get('draft', p.id);
+      if (!had) {
+        return;
+      }
+      const found = await searchProduct(r, had, p.clues);
+      if (found) {
+        patch(p.id, now => found(now));
+      }
+      afterSearch(p.id);
+    },
+    // one try: every one is paid for, and the garment can be added without it
+    { lane: 'ai', tries: 1, dead: p => afterSearch(p.id) },
   );
   jobs.on(
     'draft.identify',
@@ -517,14 +415,18 @@ export const capture: Module = r => {
   jobs.on(
     'draft.label',
     async (p: { id: string; media: string }) => {
-      if (store.get('draft', p.id)?.item.photos?.label !== p.media) {
+      const photos = store.get('draft', p.id)?.item.photos;
+      if (photos?.label !== p.media) {
         return;
       }
-      const l = await labelOf(p.media);
-      patch(p.id, d => ({
-        ...(d.item.photos?.label === p.media && withLabel(d, l)),
-        step: undefined,
-      }));
+      const { label, clues } = await readLabelPhotos(r, labelPages(photos));
+      const now = patch(p.id, d => (d.item.photos?.label === p.media ? withLabel(d, label) : {}));
+      if (now && !now.item.url && hasSearch() && canSearchBy(clues)) {
+        step(p.id, 'Looking for the product');
+        jobs.add('draft.product', { id: p.id, clues }, { key: 'product:' + p.id });
+      } else {
+        step(p.id, undefined);
+      }
     },
     { lane: 'label', tries: 2, dead: failed },
   );
@@ -558,7 +460,7 @@ export const capture: Module = r => {
     if (i.photos.label !== photo) {
       store.change(() => {
         const n = store.need('item', i.id);
-        store.put('item', { ...n, photos: { ...n.photos, label: photo }, updated: Date.now() });
+        store.put('item', { ...n, photos: withPage(n, photo), updated: Date.now() });
       });
     }
     if (blind()) {
@@ -577,27 +479,28 @@ export const capture: Module = r => {
       if (!i) {
         return tell?.(new Fail(404, 'not_found', 'That is not here any more.'));
       }
-      const l = await labelOf(p.media);
+      const { label: l } = await readLabelPhotos(r, labelPages({ ...i.photos, label: p.media }));
       if (l.by === 'none' && !Object.keys(l.item).length) {
         return tell?.(unread());
       }
       // there is no list of doubts on a finished item, so a doubtful fact is stored as a guess, which is always shown as one
-      const add = facts(l);
+      const add = labelFacts(l);
       for (const k of l.unsure) {
         add.src![k as 'comp'] = 'guess';
       }
       const out = store.change(() => {
         const n = store.get('item', p.id);
         if (!n) {
-          return; /* a label scanned now beats the one scanned before, but never what the person typed */
+          return;
         }
-        const old = { ...n, src: { ...n.src } };
-        for (const k of FACTS) {
-          if (n.src?.[k] === 'label' && add.src?.[k] === 'label') {
-            old.src[k] = 'guess';
-          }
-        }
-        return store.put('item', { ...join(old, add), updated: Date.now() });
+        // it is in the wardrobe under a name the person has seen
+        const known = { ...n, src: { ...n.src, name: 'you' as const } };
+        const next = joinLabel(known, add);
+        return store.put('item', {
+          ...next,
+          src: { ...next.src, name: n.src?.name },
+          updated: Date.now(),
+        });
       }, 'Label read');
       tell?.(out as Read);
     },
@@ -692,7 +595,7 @@ export const capture: Module = r => {
       p?.front,
       p?.back,
       p?.texture,
-      p?.label,
+      ...labelPages(p),
       p?.cut,
       p?.shop,
       ...(p?.more ?? []),

@@ -17,6 +17,7 @@ import { Field, Icon, Seg, Sheet, Spinner } from '../ui/kit.tsx';
 import { Head } from '../ui/Pieces.tsx';
 import { PlaceSearch, type Place } from '../ui/PlaceSearch.tsx';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/shadcn/accordion.tsx';
+import { Remembered } from './Remembered.tsx';
 import { Button } from '../ui/shadcn/button.tsx';
 import { Input } from '../ui/shadcn/input.tsx';
 import { Progress } from '../ui/shadcn/progress.tsx';
@@ -79,7 +80,7 @@ export function Settings({ id }: { id: string }) {
       <Theme />
       <Row title="Country"><Choose label="Country" value={t.country} set={v => save({ country: v, currency: currencyOf(v) ?? t.currency })} options={countries(t.country)} /></Row>
       <Row title="Currency"><Choose label="Currency" value={t.currency} set={v => save({ currency: v })} options={currencies(t.currency)} /></Row>
-      {able(s, 'pictures') && <Row title="Flat lays" note="Redraws your photos of new clothes"><Flip label="Flat lays" on={t.flatAuto} set={v => save({ flatAuto: v })} /></Row>}
+      {able(s, 'pictures') && <Row title="Flat lays" note="Redraws new clothes when there is no shop picture"><Flip label="Flat lays" on={t.flatAuto} set={v => save({ flatAuto: v })} /></Row>}
     </Rows>,
     <Rows>
       <Row icon={<GmailMark />} title="Gmail" note={google?.mail ? short(mail) ?? google.user ?? 'Connected' : none ?? 'Finds clothes you bought online'}>{!google?.mail ? <Connect part="mail" ready={!!google?.ready} /> : mail?.state === 'error' ? <Connect part="mail" again /> : <Small name="Gmail options" onClick={() => setOpen('mail')}>Options</Small>}</Row>
@@ -112,7 +113,7 @@ export function Settings({ id }: { id: string }) {
   ];
   return <>
     <div className="lg:grid lg:grid-cols-[180px_minmax(0,640px)] lg:gap-16"><Nav names={NAMES} ids={ids} />
-      <div className="grid gap-10">{NAMES.map((name, i) => <section key={name} id={ids + i} tabIndex={-1} aria-label={name} className="scroll-mt-16 outline-none lg:scroll-mt-20"><Head title={name} />{body[i]}</section>)}</div></div>
+      <div className="grid gap-10">{NAMES.map((name, i) => <section key={name} id={ids + i} tabIndex={-1} aria-label={name} className="scroll-mt-16 outline-none lg:scroll-mt-20"><Head title={name} />{body[i]}</section>)}<Remembered /></div></div>
     {open === 'weather' && <Weather i={stateOf(s.integrations, 'weather')} close={close} />}
     {open === 'mail' && google?.mail && <Mail close={close} />}
     {open === 'here' && <Here close={close} />}

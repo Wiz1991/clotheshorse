@@ -1,7 +1,7 @@
 // Recreated flat lays, body photos and try-on. Pictures are proposals: the real photo is never replaced or removed by any of this.
 import sharp from 'sharp';
 import { z } from 'zod';
-import { kindOf, slot } from '../../../shared/logic.ts';
+import { hasShopPicture } from '../../../shared/logic.ts';
 import type { BodyPhoto, FlatLay, Item, PictureCall, TryOn } from '../../../shared/types.ts';
 import { plainFlat, plainTry } from '../../ai/abilities.ts';
 import {
@@ -18,8 +18,9 @@ import type { Dresser, Module, Req } from '../../core/context.ts';
 import { Retry } from '../../core/jobs.ts';
 import { Fail, id } from '../../core/store.ts';
 import { isAway } from '../../storage/storage.ts';
-import { alike, compare, judge, type Known, matchColour, partsOf, plainCut } from './fidelity.ts';
+import { alike, type Known } from './fidelity.ts';
 import { lift, tile } from './lift.ts';
+import { drawProductPicture } from './product-picture.ts';
 import {
   bestPhoto,
   board,
@@ -28,7 +29,6 @@ import {
   drift,
   framePhoto,
   garmentPic,
-  ground,
   NOT_YET,
   onGround,
   photoFaults,
@@ -40,34 +40,7 @@ import {
   tryPrompt,
 } from './try-on.ts';
 
-const PASS = 0.4;
-const MINUTE = 6e4; // below this a recreated picture is a different garment and is not offered
-const PATTERN: Record<Item['pattern'], string> = {
-  plain: '',
-  stripe: 'striped ',
-  check: 'checked ',
-  print: 'printed ',
-  colourblock: 'colour-block ',
-};
-/** The instruction for a flat lay, built only from what is known about this one garment. */
-export function flatPrompt(
-  i: Item,
-  o: { closeup?: number; back?: number; parts?: string[] } = {},
-): string {
-  const s = slot(i);
-  const shoes = s === 'shoes';
-  const name =
-    `${plainText(i.colour, 30).toLowerCase()} ${PATTERN[i.pattern] ?? ''}${kindOf(i)}`.trim();
-  const lay = shoes
-    ? 'the pair side by side, seen from the same angle as in picture 1'
-    : i.type === 'bag'
-      ? 'standing upright, seen straight from the front'
-      : `laid flat, front side up, seen straight from above, upright and straight${['top', 'mid', 'outer', 'full'].includes(s) ? ', sleeves relaxed at the sides' : ''}`;
-  return `Picture 1 is a photo of one real garment, a ${name}, cut out of its background.${o.closeup ? ` Picture ${o.closeup} is a close-up of its cloth: use it only for the weave. The colour is the one in picture 1.` : ''}${o.back ? ` Picture ${o.back} shows its back: use it only to understand the garment, never show it.` : ''}
-Make a plain catalogue picture of this very same garment: ${lay}, creases smoothed by hand, the whole piece in the frame with an even margin, on an empty even ground of colour ${ground(i.hex)}, soft even daylight, almost no shadow.
-It must be the same garment, not a similar one. Main colour ${/^#[0-9a-f]{6}$/i.test(i.hex) ? i.hex : 'as in picture 1'}, cloth: ${i.texture}. Keep the exact proportions, width, length, collar, closure, seams, pockets, cuffs and hem.${i.pattern !== 'plain' ? ` Keep the ${({ stripe: 'stripes', check: 'checks', print: 'print', colourblock: 'colour blocks' } as Record<string, string>)[i.pattern]} exactly: same colours, same width, same number, same places.` : ''}${o.parts?.length ? ` It has: ${o.parts.map(p => plainText(p, 80)).join('; ')}.` : ''}
-Add nothing, remove nothing, improve nothing. Keep signs of wear. Words and logos stay letter for letter, in the same place and size; if one cannot be read, leave it as unclear as it is. Do not invent what cannot be seen. No person, hanger, props, extra labels, text, border or watermark.`;
-}
+const MINUTE = 6e4;
 /** Words on a garment, when the language files are there. Cloth easily looks like letters, so the inside of the body is read at two sizes: `sure` keeps only what both agree on. */
 export async function reader(): Promise<Known['read']> {
   const { canRead, readPrint } = await import('../capture/ocr.ts').catch(() => ({
@@ -230,6 +203,11 @@ export const images: Module = r => {
       store.change(() => store.del('flatlay', key));
       return;
     }
+    // the shop's picture may have been found after this was asked for; what is already ordered is still collected
+    if (hasShopPicture(item) && !f.calls?.length) {
+      store.change(() => store.del('flatlay', key));
+      return;
+    }
     const p = item.photos;
     const src = p.cut ?? p.front;
     if (!src && p.shop) {
@@ -273,85 +251,24 @@ export const images: Module = r => {
             .jpeg({ quality: 92 })
             .toBuffer()
         : null;
-    const main = await onGround(real, item.hex);
-    const close = await extra(p.texture);
-    const behind = await extra(p.back);
-    const pics = [main, ...(close ? [close] : []), ...(behind ? [behind] : [])];
-    let parts = f.parts;
-    if (!parts) {
-      step('flatlay', key, 'Listing the details to keep');
-      parts = await partsOf(r, pics);
-      finish('flatlay', key, { parts, step: 'Making two versions' });
-    } else {
-      step('flatlay', key, 'Making two versions');
-    }
-    const raw = await make(
-      r,
+    const { candidates, problem } = await drawProductPicture(r, {
+      item,
+      real,
+      closeup: await extra(p.texture),
+      back: await extra(p.back),
       model,
-      {
-        what: 'flatlay',
-        prompt: flatPrompt(item, {
-          closeup: close ? 2 : undefined,
-          back: behind ? (close ? 3 : 2) : undefined,
-          parts,
-        }),
-        images: pics,
-        n: 2,
-        ratio: 5 / 6,
-      },
-      book('flatlay', key),
-      'flat',
-    );
-    step('flatlay', key, 'Comparing them with your photo');
-    const read = await reader();
-    const done: FlatLay['candidates'] = [];
-    const known: Known = { type: item.type, pattern: item.pattern, read };
-    for (const m of raw) {
-      try {
-        let cut = await tile(await media.read(m));
-        const even = await matchColour(real, cut);
-        if (even) {
-          cut = even.image;
-        }
-        let v = await compare(real, cut, known);
-        if (v.score >= PASS) {
-          v = await judge(r, real, cut, v, parts);
-        }
-        if (even) {
-          v.checks = v.checks.map(c =>
-            c.name === 'Colour' && c.ok
-              ? { ...c, note: 'Brought back to the colour in your photo.' }
-              : c,
-          );
-        }
-        log.info(
-          { model: model.id, score: v.score, failed: v.checks.filter(c => !c.ok).map(c => c.name) },
-          'flat lay checked',
-        );
-        done.push({
-          media: v.score >= PASS ? (await media.save(cut, 'flat')).id : '',
-          model: model.id,
-          score: v.score,
-          checks: v.checks,
-        });
-      } catch (e: any) {
-        log.warn({ err: String(e?.message ?? e) }, 'a flat lay could not be checked');
-      }
-    }
-    const good = done.filter(c => c.media).sort((a, b) => b.score - a.score);
-    const why = [
-      ...new Set(done.flatMap(c => c.checks.filter(x => !x.ok && x.note).map(x => x.note!))),
-    ]
-      .slice(0, 2)
-      .join(' ');
+      known: { type: item.type, pattern: item.pattern, read: await reader() },
+      book: book('flatlay', key),
+      tell: text => step('flatlay', key, text),
+    });
     finish(
       'flatlay',
       key,
-      good.length
-        ? { state: 'ready', candidates: good, error: undefined }
+      candidates.length
+        ? { state: 'ready', candidates, error: undefined }
         : {
             state: 'failed',
-            error: `Neither version came close enough to your photo. ${why}`.trim(),
+            error: `No version came close enough to your photo. ${problem}`.trim(),
           },
     );
   }
@@ -392,6 +309,9 @@ export const images: Module = r => {
         'no_picture',
         'There is no photo of this item to work from. Add one first.',
       );
+    }
+    if (hasShopPicture(item)) {
+      throw new Fail(409, 'shop_picture', 'There is a shop picture of this already.');
     }
     const now = working(item.id);
     if (now) {

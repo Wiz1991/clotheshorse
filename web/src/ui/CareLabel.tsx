@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import type { Item, Source } from '../../../shared/types.ts';
 import { cap, care } from '../../../shared/logic.ts';
+import { CARE_RULES } from '../../../shared/care-rules.ts';
 import { careWords } from '../lib/words.ts';
 
 const FROM: Record<Source, string> = { label: 'From the label', shop: 'From the shop', order: 'From the order', receipt: 'From the receipt', photo: 'From the photo', you: '', guess: 'Estimated' };
@@ -33,7 +34,8 @@ export function CareLabel({ item: i, children }: { item: Item; children?: ReactN
   return <section className="grid gap-3 text-sm" aria-label="Materials and care" id="part-care">
     {fibres.length > 0 && <>{head('Materials', said(i.src.comp))}<dl className="divide-y border-y">{fibres.map(f => <div key={f.fibre} className="flex min-h-9 items-center justify-between gap-4"><dt className="text-muted-foreground">{cap(f.fibre)}</dt><dd>{f.pct}%</dd></div>)}</dl></>}
     {head('Care', said(from) === said(i.src.comp) && fibres.length ? '' : said(from))}
-    <ul className="divide-y border-y">{careWords(i).map((t, k) => <li key={t} className="flex min-h-10 items-center gap-3"><Sym k={symOf(t, k)} item={i} />{cap(t)}</li>)}</ul>
+    <ul className="divide-y border-y">{careWords(i).map((t, k) => <li key={t} className="flex min-h-10 items-center gap-3"><Sym k={symOf(t, k)} item={i} />{cap(t)}</li>)}{i.careRules?.map(rule => <li key={rule} className="flex min-h-10 items-center pl-10">{CARE_RULES[rule]}</li>)}</ul>
+    {i.origin && <p className="text-muted-foreground">Made in {i.origin}</p>}
     {children}
   </section>;
 }

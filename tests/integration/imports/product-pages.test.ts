@@ -5,8 +5,6 @@ import { afterEach, beforeEach, expect, describe as group, test } from 'vitest';
 import type { Dresser } from '../../../server/core/context.ts';
 import {
   codeIn,
-  codeOf,
-  findProducts,
   larger,
   looksLikePicture,
   parseProduct,
@@ -20,6 +18,8 @@ import {
   tidyUrl,
   toItem,
 } from '../../../server/modules/imports/product.ts';
+import { codeOf } from '../../../server/modules/imports/product-code.ts';
+import { findProducts } from '../../../server/modules/imports/product-finder/product-finder.agent.ts';
 import {
   careIn,
   colourIn,
