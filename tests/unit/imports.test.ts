@@ -4,7 +4,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { linkIn, receiptLines, sameGarment, shade } from '../../server/lib/intake.ts';
+import { linkIn, receiptLines, sameGarment, shade } from '../../server/modules/imports/intake.ts';
 import { eml, LETTERS } from '../fakes/imap.ts';
 import { pdf, type Rig, rig } from '../fakes/rig.ts';
 
@@ -155,7 +155,7 @@ test('codes and words: without a key there is a clear answer, with one there are
   expect(picked.candidates).toBeUndefined();
 });
 test('pictures nobody uses any more are cleared after a day, the rest stay', async () => {
-  const { tidyMedia } = await import('../../server/lib/intake.ts');
+  const { tidyMedia } = await import('../../server/modules/imports/intake.ts');
   const d = await look(`${x.shop.url}/boots`);
   const stray = await x.r.media.save(await x.r.media.read(d.item.photos!.shop!), 'receipt');
   await tidyMedia(x.r);
@@ -360,7 +360,7 @@ test('a link says what the product is first: type, name and sizes, and the page 
   }
 });
 test('naming a garment from photos: no fibre, doubts marked, facts from a label kept', async () => {
-  const { identify } = await import('../../server/lib/identify.ts');
+  const { identify } = await import('../../server/modules/capture/identify.ts');
   const m = await x.r.media.save(
     await sharp({ create: { width: 400, height: 500, channels: 3, background: '#a9c0dc' } })
       .jpeg()

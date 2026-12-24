@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
-import { readChart, sizeChart } from '../../server/lib/sizechart.ts';
+import type { Dresser } from '../../server/core/context.ts';
+import { readChart, sizeChart } from '../../server/modules/imports/size-chart.ts';
 
 const uniqlo = `Product measurements (cm)\nSize\tS\tM\tL\nBody length back\t67\t70\t73\nShoulder width\t44\t46\t48\nBody width\t52\t55\t58\nSleeve length (centre back)\t82\t85\t88`;
 test('garment chart with sizes across the top', () => {

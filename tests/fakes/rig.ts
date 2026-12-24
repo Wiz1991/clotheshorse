@@ -20,9 +20,9 @@ export async function rig() {
   delete process.env.ANTHROPIC_AUTH_TOKEN;
   delete process.env.DRESSER_MONTHLY_BUDGET_USD;
   const { build } = await import('../../server/app.ts');
-  const { core } = await import('../../server/routes/core.ts');
-  const { imports } = await import('../../server/routes/imports.ts');
-  const { capture } = await import('../../server/routes/capture.ts');
+  const { core } = await import('../../server/modules/wardrobe/wardrobe.routes.ts');
+  const { imports } = await import('../../server/modules/imports/imports.routes.ts');
+  const { capture } = await import('../../server/modules/capture/capture.routes.ts');
   const r = await build({ db: ':memory:', dir, quiet: true, modules: [core, imports, capture] });
   let cookie = '';
   const call = async (

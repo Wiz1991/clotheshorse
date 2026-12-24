@@ -1,6 +1,6 @@
 // The whole way from a mailbox to drafts, against a small IMAP server in this process.
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { hostFor, mailDue } from '../../server/lib/mail.ts';
+import { hostFor, mailDue } from '../../server/modules/imports/mail.ts';
 import { type FakeImap, LETTERS, startFakeImap } from '../fakes/imap.ts';
 import { type Rig, rig } from '../fakes/rig.ts';
 
@@ -51,7 +51,7 @@ test('connecting checks the details, keeps the password secret, and says what is
   expect((await mailState())?.state).toBe('off');
 });
 test('a password never travels without encryption to another machine', async () => {
-  const { testMail } = await import('../../server/lib/mail.ts');
+  const { testMail } = await import('../../server/modules/imports/mail.ts');
   process.env.DRESSER_ALLOW_PRIVATE_FETCH = '0';
   await expect(testMail(login())).rejects.toMatchObject({ code: 'mail_tls' });
   expect(box.commands.filter(c => /LOGIN|AUTH/.test(c))).toHaveLength(0);

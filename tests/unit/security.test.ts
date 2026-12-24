@@ -9,17 +9,17 @@ import { ZipArchive } from 'archiver';
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import type { Dresser } from '../../server/context.ts';
-import { ask, budget } from '../../server/lib/ai.ts';
-import { apart } from '../../server/lib/apart.ts';
-import { oneTime } from '../../server/lib/auth.ts';
-import { readCalendar } from '../../server/lib/calendar.ts';
-import { linkIn, receiptLines } from '../../server/lib/intake.ts';
-import { orderId, readOrder } from '../../server/lib/orders.ts';
-import { afford } from '../../server/lib/pictures.ts';
-import { parseProduct, shopOf } from '../../server/lib/product.ts';
-import { publicLookup, safeFetch } from '../../server/lib/safe-fetch.ts';
-import { readChart } from '../../server/lib/sizechart.ts';
+import { ask, budget } from '../../server/ai/language.ts';
+import { afford } from '../../server/ai/picture-models.ts';
+import type { Dresser } from '../../server/core/context.ts';
+import { apart } from '../../server/core/isolate.ts';
+import { publicLookup, safeFetch } from '../../server/core/safe-fetch.ts';
+import { linkIn, receiptLines } from '../../server/modules/imports/intake.ts';
+import { orderId, readOrder } from '../../server/modules/imports/orders.ts';
+import { parseProduct, shopOf } from '../../server/modules/imports/product.ts';
+import { readChart } from '../../server/modules/imports/size-chart.ts';
+import { readCalendar } from '../../server/modules/planning/calendar.ts';
+import { oneTime } from '../../server/modules/session/auth.ts';
 import type { State } from '../../shared/types.ts';
 import { startFakeClaude } from '../fakes/claude.ts';
 import { LETTERS, startFakeImap } from '../fakes/imap.ts';
@@ -579,7 +579,7 @@ test('one poisoned email does not keep the others from being read, now or later'
 test('one message cannot fill the wardrobe', async () => {
   const x = await rig();
   try {
-    const { addLines } = await import('../../server/lib/intake.ts');
+    const { addLines } = await import('../../server/modules/imports/intake.ts');
     const lines = Array.from({ length: 500 }, (_, i) => ({ name: `Oxford shirt ${i}`, qty: 20 }));
     expect(
       addLines(

@@ -6,7 +6,6 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import type { Dresser } from '../../server/context.ts';
 import {
   type Ask,
   costOf,
@@ -15,9 +14,10 @@ import {
   budget as left,
   ask as put,
   quoted,
-} from '../../server/lib/ai.ts';
-import { chosen } from '../../server/lib/models.ts';
-import { as, OWNER } from '../../server/lib/user.ts';
+} from '../../server/ai/language.ts';
+import { chosen } from '../../server/ai/models.ts';
+import type { Dresser } from '../../server/core/context.ts';
+import { as, OWNER } from '../../server/core/user.ts';
 import { type FakeAI, type Service, startFakeAI } from '../fakes/ai.ts';
 import { pdf } from '../fakes/rig.ts';
 

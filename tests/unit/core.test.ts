@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
+import type { Dresser } from '../../server/core/context.ts';
 import {
   after,
   answer,
@@ -38,7 +38,7 @@ beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'dresser-'));
   cookie = '';
   const { build } = await import('../../server/app.ts');
-  const { core } = await import('../../server/routes/core.ts');
+  const { core } = await import('../../server/modules/wardrobe/wardrobe.routes.ts');
   r = await build({ db: ':memory:', dir, quiet: true, modules: [core] });
   cookie = await signIn(r);
 });

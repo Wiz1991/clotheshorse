@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
+import type { Dresser } from '../../server/core/context.ts';
 import type { Deal, Item, State, TryOn } from '../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../fakes/ai.ts';
 import { figure, shirt } from '../fakes/drawn.ts';
@@ -12,7 +12,7 @@ import { type FakePictures, startFakePictures } from '../fakes/pictures.ts';
 import { startFakePrices } from '../fakes/prices.ts';
 import { signIn } from '../fakes/session.ts';
 
-const { runDeals } = await import('../../server/lib/deals.ts');
+const { runDeals } = await import('../../server/modules/shop/deals.ts');
 let r: Dresser;
 let dir: string;
 let cookie = '';
@@ -58,10 +58,10 @@ const state = async () => (await call('GET', '/api/state')).body as State;
 const start = async () => {
   const { build } = await import('../../server/app.ts');
   const m = await Promise.all([
-    import('../../server/routes/core.ts'),
-    import('../../server/routes/deals.ts'),
-    import('../../server/routes/images.ts'),
-    import('../../server/routes/system.ts'),
+    import('../../server/modules/wardrobe/wardrobe.routes.ts'),
+    import('../../server/modules/shop/shop.routes.ts'),
+    import('../../server/modules/pictures/pictures.routes.ts'),
+    import('../../server/modules/system/system.routes.ts'),
   ]);
   r = await build({
     db: join(dir, 'dresser.db'),
@@ -231,7 +231,7 @@ test('a new find is shown on the person with their own clothes around it, and pa
 test('a drawing cannot be worn: with one piece missing a photo the find is shown alone', async () => {
   await me();
   await photos();
-  const own = (await import('../../server/lib/deals.ts'))
+  const own = (await import('../../server/modules/shop/deals.ts'))
     .wants(r.store.all('item'), r.store.settings())
     .find(w => /trousers/i.test(w.item.name))!.with;
   r.store.change(() => r.store.put('item', { ...r.store.need('item', own[0]), photos: {} }));
@@ -343,7 +343,7 @@ test('one that failed is not ordered again unasked, and the money left decides h
   for (let i = 0; i < 4; i++) {
     await older('o' + i, now - (i + 1) * DAY);
   }
-  const { pickModel, priceOf, findItem } = await import('../../server/lib/tryon.ts');
+  const { pickModel, priceOf, findItem } = await import('../../server/modules/pictures/try-on.ts');
   const it = [findItem(r.store.need('deal', 'o0'))];
   const one = priceOf(pickModel(r, it)!, it);
   const spent = (

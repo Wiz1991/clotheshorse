@@ -5,8 +5,8 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
-import { as } from '../../server/lib/user.ts';
+import type { Dresser } from '../../server/core/context.ts';
+import { as } from '../../server/core/user.ts';
 import { pack, pieces, slot, upcoming } from '../../shared/logic.ts';
 import type { ChatMessage, State, Trip } from '../../shared/types.ts';
 import { type Call, type FakeAI, type Say, startFakeAI } from '../fakes/ai.ts';
@@ -200,9 +200,9 @@ beforeEach(async () => {
   Object.assign(sky.sky, { temp: 14, rain: 0, past: 15, pastRain: 0, down: false });
   const { build } = await import('../../server/app.ts');
   const [{ core }, { planner: p }, { chat }] = await Promise.all([
-    import('../../server/routes/core.ts'),
-    import('../../server/routes/planner.ts'),
-    import('../../server/routes/chat.ts'),
+    import('../../server/modules/wardrobe/wardrobe.routes.ts'),
+    import('../../server/modules/planning/planning.routes.ts'),
+    import('../../server/modules/assistant/assistant.routes.ts'),
   ]);
   r = await build({ db: ':memory:', dir, quiet: true, modules: [core, p, chat] });
   logged = [];

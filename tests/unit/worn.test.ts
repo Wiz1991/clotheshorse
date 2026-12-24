@@ -2,10 +2,10 @@
 
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, describe as group, test } from 'vitest';
-import { inColour, look, pick, siblings } from '../../server/lib/gallery.ts';
-import { liftPrompt } from '../../server/lib/lift.ts';
-import { garmentPicture } from '../../server/lib/product.ts';
-import { as, OWNER } from '../../server/lib/user.ts';
+import { as, OWNER } from '../../server/core/user.ts';
+import { inColour, look, pick, siblings } from '../../server/modules/imports/gallery.ts';
+import { garmentPicture } from '../../server/modules/imports/product.ts';
+import { liftPrompt } from '../../server/modules/pictures/lift.ts';
 import { figure, shirt } from '../fakes/drawn.ts';
 import { startFakePictures } from '../fakes/pictures.ts';
 import { type Rig, rig } from '../fakes/rig.ts';

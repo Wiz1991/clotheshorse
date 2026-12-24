@@ -2,8 +2,8 @@
 
 import sharp from 'sharp';
 import { expect, test } from 'vitest';
-import { checkPhoto, type ShotKind } from '../../server/lib/checks.ts';
-import type { Found } from '../../server/lib/cutout.ts';
+import type { Found } from '../../server/modules/capture/cutout.ts';
+import { checkPhoto, type ShotKind } from '../../server/modules/capture/photo-checks.ts';
 
 const W = 900;
 const H = 1100;

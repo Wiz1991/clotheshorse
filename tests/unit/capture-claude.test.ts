@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join as at } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
+import type { Dresser } from '../../server/core/context.ts';
 import type { Draft, Item } from '../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../fakes/ai.ts';
 import { signIn } from '../fakes/session.ts';
@@ -52,16 +52,16 @@ beforeEach(async () => {
   });
   cookie = '';
   const { build } = await import('../../server/app.ts');
-  const { core } = await import('../../server/routes/core.ts');
-  const { capture } = await import('../../server/routes/capture.ts');
+  const { core } = await import('../../server/modules/wardrobe/wardrobe.routes.ts');
+  const { capture } = await import('../../server/modules/capture/capture.routes.ts');
   r = await build({ db: ':memory:', dir, quiet: true, modules: [core, capture] });
   cookie = await signIn(r);
   r.jobs.start();
 });
 afterEach(async () => {
   const [{ stopCutout }, { stopLabel }] = await Promise.all([
-    import('../../server/lib/cutout.ts'),
-    import('../../server/lib/label.ts'),
+    import('../../server/modules/capture/cutout.ts'),
+    import('../../server/modules/capture/care-label.ts'),
   ]);
   stopCutout();
   await stopLabel();
