@@ -232,6 +232,8 @@ export interface Machine {
   step?: string;
   error?: string /** manuals to pick from */;
   found?: { title: string; url: string; exact: boolean }[];
+  /** what was typed is a series: its models, to choose from */
+  models?: string[];
   at: number;
 }
 
@@ -701,7 +703,15 @@ export interface State {
 export type ChatCard =
   | { kind: 'trip' | 'plan' | 'draft'; id: string }
   | { kind: 'items'; id: string; ids: string[] }
-  | { kind: 'looks'; id: string; looks: { style: Occasion; ids: string[] }[] };
+  | { kind: 'looks'; id: string; looks: { style: Occasion; ids: string[] }[] }
+  /** how to wash these together or apart, on the machine that is on file */
+  | { kind: 'wash'; id: string; ids: string[] }
+  /** buttons to answer with. `item`: the garment a choice is about */
+  | {
+      kind: 'choices';
+      id: string;
+      questions: { question: string; choices: { label: string; item?: string }[] }[];
+    };
 /** Something that was done, with the way back. `was`: garments that are gone, as they were. */
 export interface ChatDone {
   id: string /** "At home", "Laundry", "Deleted" */;

@@ -282,6 +282,8 @@ export const answersFor = (site: string) => ({
               language: 'English',
             },
           ],
+          series: false,
+          models: [],
         }
       : { brand: 'Norda', model: 'WX 840', kg: 8, washer: true },
   'machine:read': READING,
