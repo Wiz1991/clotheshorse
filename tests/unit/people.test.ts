@@ -175,6 +175,12 @@ const furnish = (p: Person, word: string) =>
         at: now + 36e5,
         source: 'you',
       });
+      store.put('outfit', {
+        id: n + '-outfit',
+        name: word,
+        ids: [n + '-item', n + '-shoes'],
+        created: now,
+      });
       store.put('trip', {
         id: n + '-trip',
         place: word,
@@ -264,6 +270,7 @@ const furnish = (p: Person, word: string) =>
       shoes: n + '-shoes',
       plan: n + '-plan',
       trip: n + '-trip',
+      outfit: n + '-outfit',
       draft: n + '-draft',
       flat: n + '-flat',
       tryon: n + '-try',
@@ -285,33 +292,35 @@ type Things = Awaited<ReturnType<typeof furnish>>;
 const inUrl = (url: string, x: Things): string[] =>
   url.includes('/items/')
     ? [x.item]
-    : url.includes('/plans/')
-      ? [x.plan]
-      : url.includes('/trips/')
-        ? [x.trip]
-        : url.includes('/drafts/')
-          ? [x.draft]
-          : url.includes('/flatlays/')
-            ? [x.flat]
-            : url.includes('/body/photos/')
-              ? [x.body]
-              : url.includes('/tryon/')
-                ? [x.tryon]
-                : url.includes('/deals/')
-                  ? [x.deal]
-                  : url.includes('/watches/')
-                    ? [x.watch]
-                    : url.includes('/notices/')
-                      ? [x.notice]
-                      : url.includes('/tablets/')
-                        ? [x.tabletId]
-                        : url.includes('/undo/')
-                          ? [x.undo]
-                          : url.startsWith('/media/')
-                            ? [x.front, x.label, x.body, x.tried, x.candidate]
-                            : url.includes('/integrations/')
-                              ? ['calendar', 'mail']
-                              : ['zz9'];
+    : url.includes('/outfits/')
+      ? [x.outfit]
+      : url.includes('/plans/')
+        ? [x.plan]
+        : url.includes('/trips/')
+          ? [x.trip]
+          : url.includes('/drafts/')
+            ? [x.draft]
+            : url.includes('/flatlays/')
+              ? [x.flat]
+              : url.includes('/body/photos/')
+                ? [x.body]
+                : url.includes('/tryon/')
+                  ? [x.tryon]
+                  : url.includes('/deals/')
+                    ? [x.deal]
+                    : url.includes('/watches/')
+                      ? [x.watch]
+                      : url.includes('/notices/')
+                        ? [x.notice]
+                        : url.includes('/tablets/')
+                          ? [x.tabletId]
+                          : url.includes('/undo/')
+                            ? [x.undo]
+                            : url.startsWith('/media/')
+                              ? [x.front, x.label, x.body, x.tried, x.candidate]
+                              : url.includes('/integrations/')
+                                ? ['calendar', 'mail']
+                                : ['zz9'];
 const inBody = (route: string, x: Things): unknown =>
   (
     ({
@@ -323,6 +332,8 @@ const inBody = (route: string, x: Things): unknown =>
       'POST /api/piece': { id: x.item, to: 'basket' },
       'POST /api/return': { to: { [x.item]: 'basket' } },
       'POST /api/home': { on: true },
+      'POST /api/outfits': { name: 'Mine', ids: [x.item, x.shoes] },
+      'PATCH /api/outfits/:id': { name: 'taken' },
       'POST /api/feedback': { ids: [x.item], like: 1 },
       'POST /api/laundry/basket': { ids: [x.item], on: true },
       'POST /api/laundry/start': { ids: [x.item] },
