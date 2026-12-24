@@ -156,7 +156,7 @@ Nothing about your clothes, unless you set up a service for it. By itself Dresse
 
 ## How finished is it?
 
-This is the first public version. The daily things are covered by more than 700 unit tests and by browser tests. Google, buckets and the AI services have so far been tested against stand-ins, not with every real account there is. If one of them does something odd, please [open an issue](https://github.com/Wiz1991/dresser/issues/new/choose). Keep a backup, as with anything young.
+This is a young project. The daily things are covered by more than 1,900 tests and by browser tests. Google, buckets and most of the AI have so far been tested against stand-ins, not with every real account there is. If one of them does something odd, please [open an issue](https://github.com/Wiz1991/dresser/issues/new/choose). Keep a backup, as with anything young.
 
 ## Built with
 

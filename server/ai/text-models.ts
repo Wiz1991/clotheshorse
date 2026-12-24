@@ -191,12 +191,29 @@ export function priceOf(from: TextProvider, model: string, url?: string): Price 
     return url && atHome(url) ? [0, 0, 0, 0] : HIGH;
   }
   if (from === 'openrouter') {
-    return onRouter(model)?.price ?? HIGH;
+    return onRouter(model)?.price ?? priceAtMaker(model);
   }
+  return listedPrice(from, model);
+}
+function listedPrice(from: TextProvider, model: string): Price {
   const match = PRICES[from]?.find(([name]) => name.test(model));
   if (!match) {
     return HIGH;
   }
   const [, ...price] = match;
   return price;
+}
+/** While OpenRouter's list is away: it asks the same as the maker of the model. */
+function priceAtMaker(model: string): Price {
+  const [maker, name = ''] = model.split('/');
+  switch (maker) {
+    case 'anthropic':
+      return listedPrice('anthropic', name.replaceAll('.', '-'));
+    case 'openai':
+      return listedPrice('openai', name);
+    case 'google':
+      return listedPrice('gemini', name);
+    default:
+      return HIGH;
+  }
 }

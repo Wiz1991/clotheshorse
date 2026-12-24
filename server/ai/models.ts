@@ -16,6 +16,8 @@ export * from './text-models.ts';
 export * from './voice-models.ts';
 
 /* ---------- who reads and thinks ---------- */
+/** What a model has to be able to do. */
+export type Need = Partial<Can>;
 export interface Chosen {
   from: TextProvider;
   model: string;
@@ -23,18 +25,22 @@ export interface Chosen {
   /** Only for "other". */
   own?: Own;
 }
-const describeModel = (from: TextProvider, model: string): Chosen => ({
+export const describeModel = (from: TextProvider, model: string): Chosen => ({
   from,
   model,
   can: can(from, model),
   ...(from === 'other' && { own: own('AI')! }),
 });
 
+/** Whether nothing that is needed is known to be missing. */
+export const canDo = (model: Chosen, need: Need) =>
+  (Object.keys(need) as (keyof Can)[]).every(ability => !need[ability] || model.can[ability]);
+
 /** To remember something about one model at one address. */
 export const idOf = ({ from, own, model }: Chosen) => `${from} ${own?.url ?? ''} ${model}`;
 
 /** The model for text, or null when this deployment has none. Without a named provider the first key that can do all of what is needed. */
-export function chosen(need: Partial<Can> = {}): Chosen | null {
+export function chosen(need: Need = {}): Chosen | null {
   const { bad, from, model } = wanted('AI');
   if (bad) {
     return null;
@@ -45,40 +51,7 @@ export function chosen(need: Partial<Can> = {}): Chosen | null {
   const available = TEXT.filter(provider => keyOf(provider)).map(provider =>
     describeModel(provider, PROVIDERS[provider].text!),
   );
-  const needed = (Object.keys(need) as (keyof Can)[]).filter(ability => need[ability]);
-  return (
-    available.find(candidate => needed.every(ability => candidate.can[ability])) ??
-    available[0] ??
-    null
-  );
-}
-
-/** Questions that a small model of the same service answers as well as the big one, by their `what`. Each was compared on a real garment on 24 Dec 2026; the cheapest one without a mistake was taken. For finds the search and the comparison were tried with a small wardrobe, and finds:style follows them untested. */
-const SMALLER: Partial<Record<TextProvider, Record<string, string>>> = {
-  openrouter: {
-    label: 'anthropic/claude-haiku-5.5',
-    look: 'google/gemini-3.5-flash-lite',
-    find: 'google/gemini-3.5-flash-lite',
-    'link:search': 'google/gemini-3.5-flash-lite',
-    'finds:style': 'google/gemini-3.5-flash-lite',
-    'finds:search': 'google/gemini-3.5-flash-lite',
-    'finds:compare': 'google/gemini-3.5-flash-lite',
-  },
-  anthropic: { label: 'claude-haiku-5-5' },
-  gemini: {
-    look: 'gemini-3.5-flash-lite',
-    find: 'gemini-3.5-flash-lite',
-    'link:search': 'gemini-3.5-flash-lite',
-    'finds:style': 'gemini-3.5-flash-lite',
-    'finds:search': 'gemini-3.5-flash-lite',
-    'finds:compare': 'gemini-3.5-flash-lite',
-  },
-};
-/** The model for one question. A model that is named in AI_MODEL answers everything. */
-export function chosenFor(what: string, need: Partial<Can> = {}): Chosen | null {
-  const usual = chosen(need);
-  const smaller = usual && SMALLER[usual.from]?.[what];
-  return smaller && !wanted('AI').model ? describeModel(usual.from, smaller) : usual;
+  return available.find(candidate => canDo(candidate, need)) ?? available[0] ?? null;
 }
 
 /** Before a question: what the services with a key say about their models. */

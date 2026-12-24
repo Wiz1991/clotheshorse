@@ -279,7 +279,9 @@ describe('with a model', () => {
         ]),
       );
       expect(x.raw).toContain('[DONE]');
-      expect(x.raw).not.toMatch(
+      // the ids are random letters, and those can spell "gpt"
+      const withoutIds = x.raw.replace(/"(?:id|messageId)":"[^"]*"/g, '');
+      expect(withoutIds).not.toMatch(
         /anthropic|openai|gemini|openrouter|llama|claude|gpt|merino|save_trip/i,
       );
       const spent = r.store.spent(0);

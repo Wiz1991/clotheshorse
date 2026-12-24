@@ -4,6 +4,7 @@ import type { Dresser } from '../core/context.ts';
 import { Fail } from '../core/store.ts';
 import { parseAnswer, withoutNulls } from './answer-json.ts';
 import {
+  type Around,
   askInWords,
   firstMessages,
   firstTurn,
@@ -12,8 +13,10 @@ import {
   type Turn,
 } from './ask-request.ts';
 import { type Reply, send } from './ask-service.ts';
-import { cannot, failure, NOT_HERE, refusal } from './failures.ts';
-import { type Chosen, chosenFor, learnTextModels } from './models.ts';
+import { cannot, failure, NOT_HERE, refusal, rootOf } from './failures.ts';
+import { chosenFor, type Job, jobOf } from './jobs.ts';
+import { type Chosen, learnTextModels } from './models.ts';
+import { toolsRefused } from './tool-use.ts';
 
 export interface Ask<T> {
   /** Tag for the spend log, e.g. 'label', 'mail'. A part after ':' is only for telling questions apart. */
@@ -24,6 +27,8 @@ export interface Ask<T> {
   /** PDF files, read page by page including pictures of text. A model that cannot open them gets the words on the pages. */
   pdfs?: Buffer[];
   schema: ZodType<T>;
+  /** Which kind of work it is, see jobs.ts. Without one the usual model answers. */
+  job?: Job;
   model?: 'read' | 'think';
   effort?: 'low' | 'medium' | 'high';
   maxTokens?: number;
@@ -40,15 +45,18 @@ export interface Ask<T> {
 const MOST_TRIES = 2;
 const MOST_PAUSES = 6;
 
-/** Throws Fail(409,'no_ai') when this deployment has no model, Fail(409,'ai_cannot') when its model lacks what is needed, Fail(402,'budget') at the monthly limit, Fail(502,'ai_down') when the service is away, Fail(409,'ai_off') when it turns this deployment down, Fail(422,'unreadable') when the answer never fits the schema. None of them names a service: that is in the log. */
-export async function ask<T>(r: Dresser, question: Ask<T>): Promise<T> {
+/** Throws Fail(409,'no_ai') when this deployment has no model, Fail(409,'ai_cannot') when its model lacks what is needed, Fail(402,'budget') at the monthly limit, Fail(502,'ai_down') when the service is away, Fail(409,'ai_off') when it turns this deployment down, Fail(422,'unreadable') when the answer never fits the schema. None of them names a service: that is in the log. With `around`, which is for agent.ts, also Fail(422,'too_much') at the limits of the run, and the reason of the signal when that stops it. */
+export async function ask<T>(r: Dresser, question: Ask<T>, around: Around = {}): Promise<T> {
+  around.signal?.throwIfAborted();
   await learnTextModels();
   const model = modelFor(r, question);
-  const request = await prepare(r, question, model);
+  const request = await prepare(r, question, model, around);
   try {
     return await askUntilItFits(request);
   } catch (error) {
-    throw error instanceof Fail ? error : failure(r, error, model, !!question.images?.length);
+    around.signal?.throwIfAborted();
+    const cause = rootOf(error);
+    throw cause instanceof Fail ? cause : failure(r, error, model, !!question.images?.length);
   }
 }
 
@@ -58,7 +66,7 @@ function modelFor(r: Dresser, question: Ask<unknown>): Chosen {
     pdf: !!question.pdfs?.length,
     web: !!question.web,
   };
-  const model = chosenFor(question.what, need);
+  const model = chosenFor(question.job ?? jobOf(question.what), need);
   if (!model) {
     throw new Fail(409, 'no_ai', NOT_HERE);
   }
@@ -73,23 +81,24 @@ function modelFor(r: Dresser, question: Ask<unknown>): Chosen {
 }
 
 async function askUntilItFits<T>(request: Request<T>): Promise<T> {
-  const { r, question, model } = request;
+  const { r, question, model, around, account } = request;
   const turn = firstTurn(request);
   let problem = '';
   let pauses = 0;
-  let usd = 0;
-  for (let tries = 0; tries < MOST_TRIES; ) {
+  for (let tries = 0; tries < MOST_TRIES && !account.isOutOfSteps(); ) {
     const reply = await sendWithin(request, turn);
     if (!reply) {
       askInWords(request, turn);
       continue;
     }
-    usd += reply.usd;
     if (reply.rawFinishReason === 'pause_turn' && pauses++ < MOST_PAUSES) {
-      turn.messages = [...turn.messages, ...reply.messages];
+      turn.messages = [...reply.asked, ...reply.messages];
       continue;
     }
     tries++;
+    if (reply.finishReason === 'tool-calls') {
+      throw account.tooMuch();
+    }
     if (reply.finishReason === 'content-filter') {
       throw new Fail(422, 'unreadable', 'This could not be read. Fill it in by hand.');
     }
@@ -98,19 +107,29 @@ async function askUntilItFits<T>(request: Request<T>): Promise<T> {
       if (reply.finishReason === 'length') {
         turn.maxTokens = Math.min(turn.maxTokens * 2, 20_000);
       }
-      turn.messages = firstMessages(request, turn.format);
+      // what the tools have done is not done again
+      turn.messages = around.tools ? reply.asked : firstMessages(request, turn.format);
       continue;
     }
     const checked = check(request, reply);
     if (checked.fits) {
       r.log.info(
-        { what: question.what, from: model.from, model: model.model, usd: +usd.toFixed(5) },
+        {
+          what: question.what,
+          from: model.from,
+          model: model.model,
+          ...(around.tools && { steps: account.finished }),
+          usd: +account.usd.toFixed(5),
+        },
         'ai',
       );
       return checked.data;
     }
     problem = checked.problem;
     askForCorrection(request, turn, reply, problem);
+  }
+  if (!problem) {
+    throw account.tooMuch();
   }
   r.log.warn(
     { what: question.what, model: model.model, bad: problem.slice(0, 300) },
@@ -125,11 +144,18 @@ async function askUntilItFits<T>(request: Request<T>): Promise<T> {
 
 /** The reply, or null when the service did not take the schema. */
 async function sendWithin<T>(request: Request<T>, turn: Turn): Promise<Reply | null> {
+  const { r, model, around, account } = request;
   try {
     return await send(request, turn);
   } catch (error) {
-    if (turn.format && isSchemaRefused(error)) {
+    // later on the tools may have changed something, so it does not start again
+    const mayStartAgain = !around.tools || !account.finished;
+    if (turn.format && mayStartAgain && isSchemaRefused(error)) {
       return null;
+    }
+    const noTools = around.tools && !account.finished && toolsRefused(r, error, model);
+    if (noTools) {
+      throw noTools;
     }
     throw error;
   }
@@ -145,15 +171,21 @@ function isSchemaRefused(error: unknown) {
 }
 /** Only the shape is wrong, so it does not search again. */
 function askForCorrection(request: Request<unknown>, turn: Turn, reply: Reply, problem: string) {
+  const { tools } = request.around;
   turn.messages = [
-    ...firstMessages(request, turn.format),
+    // the answer to a run with tools stands on what they returned
+    ...(tools ? reply.asked : firstMessages(request, turn.format)),
     { role: 'assistant', content: reply.lastText || reply.allText || '{}' },
     {
       role: 'user',
       content: `That answer could not be used: ${problem}. Send the whole corrected JSON again.`,
     },
   ];
-  turn.tools = undefined;
+  if (tools) {
+    turn.toolChoice = 'none';
+  } else {
+    turn.tools = undefined;
+  }
 }
 
 type Checked<T> = { fits: true; data: T } | { fits: false; problem: string };

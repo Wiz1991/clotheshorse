@@ -2,7 +2,20 @@
 
 What changed in each version, for people who use Dresser or run it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a new minor version may change how something is set up. That is then said here.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-24
+
+Everything looks new and has moved into four tabs. Your clothes, photos, plans and settings come along by themselves. Copy the data folder before you update all the same: an older version can't open the database after this one has.
+
+**Not tried with real AI models yet**, only against stand-ins:
+
+- **Finds**, a whole search from start to end. Its search and its comparison were each tried on their own.
+- **Try on** with the new models, and the check of its colours.
+- Making a flat lay from start to end. The picture models were compared by hand on real garments.
+- **Read my photos**, **Advice** and **Looks you like**.
+- Looking for a picture of the garment in other shops, and reading a whole care label of any brand but one. One real garment was found by its label.
+- What is new in the assistant since its first tests: remembered sentences, names for garments, your style profile.
+
+A search for clothes, a try-on and a flat lay only start when somebody asks for them. What you switched on yourself, such as the calendar, order emails and price alerts, can put small questions to the model on its own. All of it stops for the month at `DRESSER_MONTHLY_BUDGET_USD`.
 
 ### Changed
 
@@ -92,5 +105,6 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.2.0]: https://github.com/Wiz1991/dresser/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Wiz1991/dresser/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Wiz1991/dresser/releases/tag/v0.1.0
