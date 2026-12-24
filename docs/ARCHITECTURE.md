@@ -181,7 +181,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 ### Pictures from shops
 
 - `server/modules/imports/gallery.ts` finds every picture of a product on its page and picks the garment alone: first by image maths, and by asking a model only when that is not certain (never for order emails, `free`). A picture that the shop does not give for this colour must share its colour with the first one.
-- Which picture a garment gets, first to last: a shop's picture of it alone, also from another shop with the same product number and colour (`other-shops.ts`), the cut-out of the person's own photo, a made one (`needsDrawing()` in `capture.routes.ts`, job `draft.lift`).
+- Which picture a garment gets, first to last: a shop's picture of it alone, also from another shop with the same product number and colour (`other-shops.ts`), the cut-out of the person's own photo, a made one (`needsDrawing()` in `which-picture.ts`, job `draft.lift`).
 - When there is only somebody wearing it: `photos.shop` is cut to the garment, `photos.more` has the shop's other pictures, `photos.worn` says how far it is, and `server/modules/pictures/lift.ts` has the garment drawn alone (job `draft.lift`), two tries at most, checked for the colour measured on the shop's photo, for traces of the person and part by part. It becomes `photos.flat`, marked as made by AI. A person is never cut out as if they were a garment.
 
 ### The assistant

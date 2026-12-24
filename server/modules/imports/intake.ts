@@ -16,7 +16,7 @@ import { identify } from '../capture/identify.ts';
 import { canRead, readPrint } from '../capture/ocr.ts';
 import { type ProductLink, productLinkIn } from '../capture/product-link.ts';
 import { isSameColour, shade } from '../capture/shade.ts';
-import { rgb } from '../pictures/fidelity.ts';
+import { rgb } from '../pictures/fidelity/colour.ts';
 import { lift } from '../pictures/lift.ts';
 import { colourIn, describe, hexOf, moneyIn, typeOf, unkept } from '../wardrobe/garment-words.ts';
 import {

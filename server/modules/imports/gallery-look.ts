@@ -3,7 +3,8 @@ import sharp from 'sharp';
 import { slot } from '../../../shared/logic.ts';
 import { type Bounds, boundsOf } from '../../../shared/pose.ts';
 import type { GarmentType } from '../../../shared/types.ts';
-import { de2000, lab, maskOf } from '../pictures/fidelity.ts';
+import { de2000, lab } from '../pictures/fidelity/colour.ts';
+import { maskOf } from '../pictures/fidelity/plain-ground.ts';
 
 export type Lab = [number, number, number];
 export interface Look {

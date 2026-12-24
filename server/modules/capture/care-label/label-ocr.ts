@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { modelsDir } from '../../../core/paths.ts';
-import { blobs, boxBlur } from '../cutout.ts';
+import { blobs, boxBlur } from '../cutout/shapes.ts';
 import { type LabelFacts, parseLabel } from './label-text.ts';
 
 export const ocrDir = () => join(modelsDir(), 'ocr');

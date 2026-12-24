@@ -6,7 +6,7 @@ import { as, OWNER } from '../../../server/core/user.ts';
 import { inColour, look, pick, siblings } from '../../../server/modules/imports/gallery.ts';
 import { runLift } from '../../../server/modules/imports/intake.ts';
 import { garmentPicture, type Product } from '../../../server/modules/imports/product.ts';
-import { liftPrompt } from '../../../server/modules/pictures/lift.ts';
+import { liftPrompt } from '../../../server/modules/pictures/lift/lift.prompt.ts';
 import { Away } from '../../../server/storage/storage.ts';
 import type { Draft } from '../../../shared/types.ts';
 import type { Call } from '../../fakes/ai.ts';
