@@ -1,6 +1,7 @@
 // The second column: what was tapped in the list beside it. Without room for two columns the same thing is a sheet over the page.
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useWide } from '../lib/wide.ts';
+import { useTalk } from './chat/store.ts';
 import { Icon, InPlace, Sheet } from './kit.tsx';
 import { Button } from './shadcn/button.tsx';
 
@@ -12,6 +13,12 @@ export function Panel({ title, link, back, close, children, heading: Heading = '
 }) {
   const wide = useWide();
   const way = back && <Button variant="ghost" className="-ml-3 justify-self-start font-normal text-muted-foreground" onClick={back.go}><Icon k="back" size={18} />{back.name}</Button>;
+  // the assistant took the second column: what stood there closes instead of jumping over the page
+  const { open: isTalking } = useTalk();
+  const wasTalking = useRef(isTalking);
+  const isPushedOut = !wide && isTalking && !wasTalking.current;
+  useEffect(() => { wasTalking.current = isTalking; if (isPushedOut) close(); }, [isTalking]);
+  if (isPushedOut) return null;
   if (!wide) return <Sheet title={title} close={close}>{way}{children}</Sheet>;
   return <section aria-label={title} className="grid gap-4">
     {way}

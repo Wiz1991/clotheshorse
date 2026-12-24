@@ -80,7 +80,11 @@ Open a load for every step: what goes in, what to turn inside out or put in a me
 
 ## Plans and trips
 
-**Plan** lists what is coming up. Tap an event to see its outfit, shuffle it or swap a piece. **Plan something** opens the [assistant](#the-assistant), because plans are made by writing, the way you would to a friend: "Lisbon from the 3rd to the 7th, two days of hiking, one nice dinner, hand luggage only".
+**Plan** is a week: seven columns on a laptop, a list of days on a phone. The arrows go to other weeks, and past days show what you wore. A day can hold several outfits, each with its own time, such as one for work and one for dinner.
+
+Tap an outfit to see its pieces, change its time or swap a piece. **Different outfit** shows the next one, and what has to be washed first is said there. **Plan** adds an outfit to a day: pick what you want to wear.
+
+A trip is made by writing, the way you would to a friend. **Trip** opens the [assistant](#the-assistant) for that: "Lisbon from the 3rd to the 7th, two days of hiking, one nice dinner, hand luggage only".
 
 You get a trip with an outfit for each day, the weather there and a packing list, made from what you own and what is clean by then. Go on writing to change it: "no boots", "I'll sweat a lot on day 2", "can wash on day 3". **Change** on a trip or an event does the same. On the page of the trip you tick off what is in the bag and press **Done packing**.
 
