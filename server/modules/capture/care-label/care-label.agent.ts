@@ -1,5 +1,5 @@
 // Reads a care label from photos of its pages. The built-in reader and, where the deployment has one, a model look at it side by side.
-import { ask, hasAI } from '../../../ai/language.ts';
+import { defineAgent, hasAI } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { Fail } from '../../../core/store.ts';
 import { LABEL_PROMPT } from './care-label.prompt.ts';
@@ -7,6 +7,16 @@ import { type LabelAnswer, labelAnswer } from './care-label.schema.ts';
 import { ocrLabel } from './label-ocr.ts';
 import type { LabelFacts } from './label-text.ts';
 import { type LabelRead, merge } from './merge-readings.ts';
+
+const labelReader = defineAgent({
+  name: 'label',
+  job: 'label',
+  // the whole question goes with the pictures: that is how the models were compared
+  instructions: '',
+  prompt: (pages: Buffer[]) => ({ text: LABEL_PROMPT, images: pages }),
+  output: labelAnswer,
+  limits: { usd: 0.5, steps: 2 },
+});
 
 export async function readLabel(dresser: Dresser, pages: Buffer[]): Promise<LabelRead> {
   const asking = askModel(dresser, pages);
@@ -49,14 +59,7 @@ async function askModel(
     return { answer: null };
   }
   try {
-    const answer = await ask(dresser, {
-      what: 'label',
-      model: 'read',
-      text: LABEL_PROMPT,
-      images: pages,
-      schema: labelAnswer,
-    });
-    return { answer };
+    return { answer: await labelReader.run(dresser, pages) };
   } catch (error) {
     if (!(error instanceof Fail)) {
       throw error;
