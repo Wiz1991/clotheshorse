@@ -560,10 +560,10 @@ describe('with a model', () => {
     expect(ai.calls).toHaveLength(0);
     expect(x.text).toBe('Planned.');
     expect((await state()).plans).toHaveLength(1);
-    process.env.DRESSER_MONTHLY_BUDGET_USD = '0.05';
+    process.env.DRESSER_MONTHLY_BUDGET_USD = '0.1';
     r.store.spend('chat', 0.02);
     script(c => {
-      r.store.spend('chat', 0.03);
+      r.store.spend('chat', 0.08);
       return planner(c);
     });
     const y = await say('Lisbon');

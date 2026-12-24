@@ -2,6 +2,7 @@
 import { ai } from '../ai/ai.routes.ts';
 import type { Module } from '../core/context.ts';
 import { chat } from './assistant/assistant.routes.ts';
+import { memory } from './assistant/memory.routes.ts';
 import { voice } from './assistant/voice.routes.ts';
 import { capture } from './capture/capture.routes.ts';
 import { imports } from './imports/imports.routes.ts';
@@ -24,6 +25,7 @@ export const MODULES = {
   images,
   imports,
   machine,
+  memory,
   planner,
   style,
   system,

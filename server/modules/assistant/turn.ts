@@ -42,7 +42,13 @@ export interface Turn {
     d: Omit<ChatDone, 'at'>,
   ) => void /** pictures to tap; the deed waits on the server until then */;
   ask: (a: ChatAsk, deed: Deed) => void;
-  /** what the person writes about: a trip, an event or a garment */ about?: string /** places looked up in this turn */;
+  /** what the person writes about: a trip, an event or a garment */
+  about?: string;
+  /** the page that is open, one word */
+  page?: string;
+  /** the last message of the person, in their own words */
+  message: string;
+  /** places looked up in this turn */
   found: Map<string, Place>;
   deleted: number;
 }

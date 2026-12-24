@@ -28,6 +28,7 @@ import { webUrl } from '../../core/safe-fetch.ts';
 import { Fail, id } from '../../core/store.ts';
 import { linkIn, newDraft } from '../imports/intake.ts';
 import { looksWith, names, type Outcome, type Piece, propose, wash } from './deeds.ts';
+import { describeItem, placeOf, weatherToday, wornNow } from './garment-facts.ts';
 import {
   at,
   type Kit,
@@ -43,66 +44,8 @@ import {
   usable,
 } from './turn.ts';
 
-/** A garment in the words a model needs to tell it from the others. */
-const about = (i: Item) => ({
-  id: i.id,
-  name: i.name.slice(0, 60),
-  kind: TYPES[i.type].label,
-  colour: i.colour.slice(0, 30),
-  ...(i.brand && { brand: i.brand.slice(0, 40) }),
-  look: lookOf(i).slice(0, 200),
-  styles: stylesOf(i).map(x => OCC[x].label),
-  ...(i.pattern !== 'plain' && { pattern: i.pattern }),
-  ...(i.tags.length && { tags: i.tags.slice(0, 8) }),
-  ...(i.notes && { notes: i.notes.slice(0, 120) }),
-  ...(i.home && { only_at_home: true }),
-});
-const now = (s: State, i: Item) => {
-  const w = where(i, s.now, s.settings).k;
-  return w === 'ready'
-    ? i.wears
-      ? 'worn, not in the laundry'
-      : 'clean'
-    : w === 'basket'
-      ? 'in the laundry'
-      : w === 'away'
-        ? i.status === 'packed'
-          ? 'in the suitcase'
-          : i.status === 'repair'
-            ? 'in repair'
-            : 'lent or stored'
-        : w;
-};
-/** What is on, at home or out. */
-const wornNow = (s: State) => {
-  const o = s.day.findLast(x => !x.end);
-  return o
-    ? {
-        at: o.home ? 'home' : 'out',
-        items: o.ids.flatMap(x => s.items.find(i => i.id === x) ?? []),
-      }
-    : null;
-};
-const weather = (s: State) => {
-  const f = s.forecast;
-  if (!f) {
-    return null;
-  }
-  const end = new Date(s.now).setHours(23, 0, 0, 0);
-  const h = f.hours.filter(x => x.at + HOUR > s.now && x.at <= end);
-  const wet = h.filter(x => x.rain >= 0.3);
-  const clock = (t: number) => `${new Date(t).getHours()}:00`;
-  return {
-    place: f.place,
-    now: Math.round(f.now.temp),
-    feels: Math.round(f.now.feels),
-    low: Math.round(Math.min(...h.map(x => x.temp), f.now.temp)),
-    high: Math.round(Math.max(...h.map(x => x.temp), f.now.temp)),
-    rain: wet.length ? `from ${clock(wet[0].at)} to ${clock(wet.at(-1)!.at + HOUR)}` : 'none',
-  };
-};
 /** Something new goes the way every new thing goes: looked up in the background, then shown before it is in the wardrobe. */
-function add(t: Turn, words: string) {
+export function addNew(t: Turn, words: string) {
   const link = linkIn(words);
   if (link) {
     webUrl(link);
@@ -126,7 +69,7 @@ const Pieces = z
   )
   .min(1)
   .max(12);
-const WHICH = (n: number) => (n > 1 ? 'Which one?' : 'This one?');
+export const WHICH = (n: number) => (n > 1 ? 'Which one?' : 'This one?');
 /** What a model hears about a deed. It never learns that something was done before it was. */
 const told = (o: Outcome) =>
   'unkept' in o
@@ -171,7 +114,7 @@ export const clothesKit: Kit = t => {
           const a = can(x);
           const w = where(x, s.now, s.settings);
           return {
-            ...about(x),
+            ...describeItem(x),
             ...(x.comp.length && {
               material: x.comp
                 .slice(0, 3)
@@ -240,7 +183,9 @@ export const clothesKit: Kit = t => {
         const f = find(words, s.items);
         return {
           certain: f.sure,
-          garments: f.hits.slice(0, 8).map(h => ({ ...about(h.item), now: now(s, h.item) })),
+          garments: f.hits
+            .slice(0, 8)
+            .map(h => ({ ...describeItem(h.item), now: placeOf(s, h.item) })),
           ...(f.missed.length && { words_that_fit_nothing: f.missed }),
           ...(!f.sure && {
             all_of_this_kind: s.items
@@ -250,7 +195,7 @@ export const clothesKit: Kit = t => {
                   : true,
               )
               .slice(0, 60)
-              .map(about),
+              .map(describeItem),
           }),
         };
       },
@@ -272,7 +217,7 @@ export const clothesKit: Kit = t => {
       const s = state(t);
       const w = wornNow(s);
       return w
-        ? { at: w.at, garments: w.items.map(about) }
+        ? { at: w.at, garments: w.items.map(describeItem) }
         : {
             at: 'unknown',
             usually_at_home: s.settings.homeSet.flatMap(x => {
@@ -423,7 +368,7 @@ export const clothesKit: Kit = t => {
           return UNKEPT;
         }
         t.step('Looking it up');
-        add(t, i.text);
+        addNew(t, i.text);
         return {
           started: true,
           note: 'It appears under the answer and waits for the person to check it.',
@@ -436,7 +381,7 @@ export const clothesKit: Kit = t => {
       z.object({}),
       () => {
         t.step('Checking the weather');
-        return weather(state(t)) ?? { error: 'No town is set. It is chosen in the settings.' };
+        return weatherToday(state(t)) ?? { error: 'No town is set. It is chosen in the settings.' };
       },
     ),
     outfits_with: make(
@@ -464,96 +409,3 @@ export const clothesKit: Kit = t => {
     ),
   };
 };
-
-/* ---------- without a model ---------- */
-const WORDS: Partial<Record<Deed['do'], string>> = {
-  wear: 'Noted.',
-  delete: 'Deleted.',
-  set: 'Changed.',
-};
-/** What the rules make of a message about clothes, or null when it is about something else. */
-export function clothesRules(t: Turn, message: string): { text: string } | null {
-  const o = order(message);
-  if (!o) {
-    return null;
-  }
-  const s = state(t);
-  const kept = o.pieces.filter(p => !namesUnkept(p));
-  if ((o.add && !linkIn(o.add) && namesUnkept(o.add)) || (o.pieces.length && !kept.length)) {
-    return { text: NOT_KEPT };
-  }
-  o.pieces = kept;
-  if (o.add) {
-    t.step('Looking it up');
-    add(t, o.add);
-    return { text: 'Looking it up.' };
-  }
-  if (o.ask === 'worn') {
-    const w = wornNow(s);
-    if (!w?.items.length) {
-      return { text: 'Nothing is noted for today.' };
-    }
-    t.card({ kind: 'items', id: id('l'), ids: w.items.map(i => i.id) });
-    return { text: w.at === 'home' ? 'At home:' : 'Out:' };
-  }
-  if (o.ask === 'weather') {
-    const w = weather(s);
-    return {
-      text: w
-        ? `${w.place}: ${w.now}° now, ${w.low}° to ${w.high}° today. ${w.rain === 'none' ? 'Dry.' : `Rain ${w.rain}.`}`
-        : 'No town is set. Choose one in Settings.',
-    };
-  }
-  if (o.ask === 'with') {
-    const x = propose(t, { do: 'with' }, [{ words: o.pieces[0] }]);
-    return {
-      text:
-        'unkept' in x
-          ? NOT_KEPT
-          : 'missing' in x
-            ? quote(x.missing, 'Not found')
-            : 'asked' in x
-              ? WHICH(x.asked)
-              : x.looks!.length
-                ? `With the ${names(x.items)[0]}:`
-                : `No outfit with the ${kindOf(x.items[0])} right now.`,
-    };
-  }
-  if (o.load) {
-    t.step('Checking the laundry');
-    const x = wash(t, o.load);
-    return {
-      text:
-        'which' in x ? `Which load? In the laundry: ${list(x.which)}.` : `${x.w.name}: ${x.how}.`,
-    };
-  }
-  // "remove the boots" about a trip leaves them at home, and "delete it" means whatever is being talked about
-  const garment = s.items.some(i => i.id === t.about);
-  const other = !garment && [...s.trips, ...s.plans].some(x => x.id === t.about);
-  if (
-    !o.deed ||
-    !o.pieces.length ||
-    (other && /^\W*(?:delete|remove)\b/i.test(message)) ||
-    (o.pieces.every(p => POINTS.test(p)) && !garment) ||
-    (o.deed.do === 'delete' && o.pieces.some(p => /\b(?:trip|event|plan)\b/i.test(p)))
-  ) {
-    return null;
-  }
-  t.step('Looking for it');
-  const going = o.deed.do === 'wear' && o.deed.home === false && styleIn(message);
-  const x = propose(
-    t,
-    going ? ({ ...o.deed, style: going } as Deed) : o.deed,
-    o.pieces.map(words => ({ words })),
-  );
-  return {
-    text:
-      'did' in x
-        ? (WORDS[o.deed.do] ?? 'Done.')
-        : 'asked' in x
-          ? WHICH(x.asked)
-          : 'unkept' in x
-            ? NOT_KEPT
-            : quote(x.missing, 'Not found'),
-  };
-}

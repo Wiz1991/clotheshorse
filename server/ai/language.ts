@@ -719,7 +719,10 @@ export async function* talk(r: Dresser, q: Talk): AsyncGenerator<{ id: string; t
               cacheControl: { type: 'ephemeral' } /* every step sends everything again */,
             },
           }
-        : it.options,
+        : m.from === 'openrouter' && m.model.startsWith('anthropic/')
+          ? /* the same for Claude behind OpenRouter, which only keeps what it is told to keep */
+            { ...it.options, openrouter: { cache_control: { type: 'ephemeral' } } }
+          : it.options,
     prepareStep: ({ messages }) => {
       step++;
       about = cost(priceOf(m.from, m.model, m.own?.url), {
