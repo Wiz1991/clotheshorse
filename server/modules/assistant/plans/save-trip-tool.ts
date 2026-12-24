@@ -117,7 +117,7 @@ function startOf(request: Request, before: Trip | null, now: number): number | u
     return usable(at(request.from, leave), now, 'from');
   }
   if (before && request.leave) {
-    return at(iso(before.from), request.leave);
+    return usable(at(iso(before.from), request.leave), now, 'leave');
   }
   return before?.from;
 }
@@ -166,7 +166,7 @@ function whatStaysHome(turn: Turn, { leave_at_home: said }: Request) {
   if (!said) {
     return null;
   }
-  const isKnown = (word: string) => word in TYPES || !!turn.r.store.get('item', word);
+  const isKnown = (word: string) => Object.hasOwn(TYPES, word) || !!turn.r.store.get('item', word);
   return {
     known: said.filter(isKnown),
     notDone: said

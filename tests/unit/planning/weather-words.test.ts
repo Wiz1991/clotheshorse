@@ -36,6 +36,7 @@ describe('rain on Today', () => {
     ['the start', 'rain that lasts until midnight', [20, 21, 22, 23], 'Rain from 20:00'],
     ['the whole day', 'rain that does not stop', restOfTheDay, 'Rain for the rest of the day'],
     ['the first spell', 'a day with two', [14, 15, 19], 'Rain 14:00 to 16:00'],
+    ['the first spell', 'two long ones', [14, 15, 19, 20], 'Rain 14:00 to 16:00'],
     ['nothing', 'rain tomorrow', [26], ''],
     ['nothing', 'rain that is over', [7], ''],
   ])('says %s for %s', (_says, _day, wetHours, text) => {

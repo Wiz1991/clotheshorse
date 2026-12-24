@@ -50,7 +50,10 @@ const isSectionName = (id: string): id is SectionName =>
 
 /** What #you-<id> opens. */
 export function findSection(id: string): SectionAddress {
-  return isSectionName(id) ? { section: id } : (SHORTCUTS[id] ?? {});
+  if (isSectionName(id)) {
+    return { section: id };
+  }
+  return Object.hasOwn(SHORTCUTS, id) ? SHORTCUTS[id] : {};
 }
 
 function summariseSizes({ settings: { sizes } }: State) {

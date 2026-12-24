@@ -33,8 +33,8 @@ function useShopList(saved: string[]) {
     if (!shop || isListed) {
       return shops;
     }
-    const longer = [...shops, shop];
-    setShops(longer.slice(0, MOST_SHOPS));
+    const longer = [...shops, shop].slice(0, MOST_SHOPS);
+    setShops(longer);
     return longer;
   };
   const remove = (shop: string) => setShops(shops.filter(other => other !== shop));

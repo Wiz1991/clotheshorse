@@ -37,7 +37,7 @@ interface BackupData {
   version: number;
   settings: Record<string, unknown>;
   dryer?: unknown;
-  docs: { item: Record<string, unknown>[]; outfit?: unknown[] };
+  docs: { item: Record<string, unknown>[]; outfit?: unknown[]; trip?: unknown[] };
   skips?: unknown;
   memories?: unknown;
   media: { bytes: number }[];
@@ -364,6 +364,16 @@ describe('a zip that is not a good backup', () => {
       good =>
         withData(good, data => {
           data.docs.item[0].url = 'javascript:alert(1)';
+        }),
+    ],
+    [
+      'has a trip that is nowhere on earth',
+      /in this backup do not look right/,
+      good =>
+        withData(good, data => {
+          data.docs.trip = [
+            { id: 't1', place: 'Lisbon', from: 1, days: 1, acts: [], packed: [], lat: 'north' },
+          ];
         }),
     ],
     ['misses a picture', /missing/, ({ json }) => zipOf(['dresser.json', json])],

@@ -1,6 +1,8 @@
 // What a shared text and a web address give away before anything is opened.
+
 import { cap } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
+import { decodeAddress } from '../../../core/decode-address.ts';
 import { describe, typeOf } from '../../wardrobe/garment-words.ts';
 import { codeIn, tidyUrl } from '../product/product-address.ts';
 import { shopOf } from '../product/shops.ts';
@@ -23,7 +25,7 @@ export function linkIn(text: string): string | null {
 
 /** The words in the path of a web address. */
 export const wordsInPath = (url: string) =>
-  decodeURIComponent(new URL(url).pathname)
+  decodeAddress(new URL(url).pathname)
     .split('/')
     .map(part =>
       part

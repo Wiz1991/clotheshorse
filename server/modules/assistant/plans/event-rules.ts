@@ -25,7 +25,7 @@ export function changeEvent(turn: Turn, plan: Plan, said: Said, message: string)
 }
 
 const NAMES_DAY =
-  /\b(today|tonight|tomorrow|mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d+(st|nd|rd|th)|in \d+ days?)/i;
+  /\b(today|tonight|tomorrow|mon(day)?|tue(s|sday)?|wed(nesday)?|thu(r|rs|rsday)?|fri(day)?|sat(urday)?|sun(day)?|jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?|\d+(st|nd|rd|th)|in \d+ days?)s?\b/i;
 /** Only a new hour, or only a new day: the other half stays. */
 function timeAfter(plan: Plan, saidTime: number, saysHour: boolean, message: string): number {
   const before = new Date(plan.at);

@@ -2,6 +2,20 @@
 
 What changed in each version, for people who use Dresser or run it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a new minor version may change how something is set up. That is then said here.
 
+## [0.2.1] - 2026-12-25
+
+Most of this version cannot be seen: the code of the screens and of the server was put in order. Nothing has to be set up again, and the data stays as it is.
+
+### Fixed
+
+- **Weather:** with two long spells of rain on one day, Today said that it rains from the first to the last hour.
+- **Town:** when a search failed, Save could take a town of the search before.
+- A link, a picture address or an ntfy address with a stray "%" is read instead of failing.
+- "White shirt" from a shop without a brand kept the name of the shop behind it.
+- **Assistant:** a first message that got lost on the way can be sent again. "at 9 next to Monica" is no longer taken for a Monday, and a trip is never left without a time.
+- A backup with a trip that has no real place on the map is refused, instead of stopping the server later.
+- **Budget and shops:** a 41st shop is no longer sent without being shown.
+
 ## [0.2.0] - 2026-12-24
 
 Everything looks new and has moved into four tabs. Your clothes, photos, plans and settings come along by themselves. Copy the data folder before you update all the same: an older version can't open the database after this one has.
@@ -106,6 +120,7 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.2.1]: https://github.com/Wiz1991/dresser/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Wiz1991/dresser/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Wiz1991/dresser/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Wiz1991/dresser/releases/tag/v0.1.0

@@ -27,11 +27,11 @@ export function tidyName(name: string, brand?: string, shop?: string, colour?: s
 
 /** "Oxford shirt - White - Men - ARKET GB": the first part that is not about the brand, the shop, the colour or who it is for. */
 function firstRealPart(name: string, brand?: string, shop?: string, colour?: string) {
-  const known = [brand, shop, colour]
-    .filter((word): word is string => !!word)
-    .map(word => flatten(word));
+  const flattenAll = (words: (string | undefined)[]) =>
+    words.filter(word => !!word).map(word => flatten(word!));
+  const known = flattenAll([brand, shop, colour]);
   /** "ARKET GB" */
-  const mayHaveCountryBehind = known.slice(0, 2);
+  const mayHaveCountryBehind = flattenAll([brand, shop]);
   const isNoise = (part: string) => {
     const flat = flatten(part);
     return (

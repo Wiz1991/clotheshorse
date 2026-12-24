@@ -150,6 +150,12 @@ describe('What does not fit', () => {
     expect((await say('  ')).status).toBe(400);
   });
 
+  it('answers a message that never arrived, also when it is the first', async () => {
+    const answer = await dresser.post('/api/chat', { again: true, text: 'hello' });
+
+    expect(answer.status).toBe(200);
+  });
+
   it('is refused when there is nothing to try again', async () => {
     expect((await dresser.post('/api/chat', { again: true })).body.code).toBe('empty');
   });

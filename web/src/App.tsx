@@ -47,7 +47,7 @@ function chooseScreen(wanted: string, state: State) {
   if (state.role === 'tablet') {
     return 'wall';
   }
-  if (!SCREENS[wanted]) {
+  if (!Object.hasOwn(SCREENS, wanted)) {
     return 'today';
   }
   const isNew = !state.settings.onboarded && !state.items.length;

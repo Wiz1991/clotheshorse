@@ -1,5 +1,7 @@
 // An ntfy topic. Its address may be on the home network, that is where many people run ntfy. It can hold a user and password. Never logged.
+
 import type { Dresser } from '../../core/context.ts';
+import { decodeAddress } from '../../core/decode-address.ts';
 import { mark } from '../../core/integrations.ts';
 
 /** Whether ntfy took the message, null when there is no topic to send to. */
@@ -62,7 +64,7 @@ function addressOf(setting: string | undefined): URL | null {
 /** The last part of the path is the topic, what comes before it is where the server is. */
 function readAddress(address: URL) {
   const path = address.pathname.split('/').filter(Boolean);
-  const topic = decodeURIComponent(path.pop() ?? '');
+  const topic = decodeAddress(path.pop() ?? '');
   const folders = path.map(folder => folder + '/').join('');
   return { topic, server: address.origin + '/' + folders + address.search };
 }
@@ -70,7 +72,7 @@ function authorizationOf({ username, password }: URL) {
   if (!username) {
     return undefined;
   }
-  const login = `${decodeURIComponent(username)}:${decodeURIComponent(password)}`;
+  const login = `${decodeAddress(username)}:${decodeAddress(password)}`;
   return 'Basic ' + Buffer.from(login).toString('base64');
 }
 const refusal = (status: number) =>

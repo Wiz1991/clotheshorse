@@ -1,6 +1,6 @@
 // What the names, web addresses and codes of shops say before a page is opened.
 import { describe, expect, it } from 'vitest';
-import { linkIn } from '../../../server/modules/imports/intake/shared-link.ts';
+import { factsInAddress, linkIn } from '../../../server/modules/imports/intake/shared-link.ts';
 import { tidyName } from '../../../server/modules/imports/product/names.ts';
 import { codeIn, tidyUrl } from '../../../server/modules/imports/product/product-address.ts';
 import {
@@ -16,6 +16,10 @@ describe('the name of a product', () => {
 
     expect(tidyName(title, 'Arket', 'Arket', 'White')).toBe('Oxford shirt');
     expect(tidyName("Men's Heavyweight Tee | Gap", 'Gap', 'Gap')).toBe('Heavyweight Tee');
+  });
+
+  it('keeps a first word that is the colour, also without a brand', () => {
+    expect(tidyName('White shirt - Arket', undefined, 'Arket', 'White')).toBe('White shirt');
   });
 });
 
@@ -34,6 +38,12 @@ describe('the address of a product', () => {
 });
 
 describe('a link in what somebody shares', () => {
+  it('is read as it stands when a "%" in it means nothing', () => {
+    const facts = factsInAddress('https://www.arket.com/men/100%-linen-shirt');
+
+    expect(facts).toMatchObject({ type: 'shirt', store: 'Arket' });
+  });
+
   it('may come without https', () => {
     expect(linkIn('zara.com/uk/en/x-p07545300.html')).toContain('https://zara.com/');
   });
