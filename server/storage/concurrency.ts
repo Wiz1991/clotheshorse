@@ -1,6 +1,6 @@
 // A few things at a time: going through a list, and waiting for a free place.
 
-/** Runs through a list, a few at a time. The first error stops it. */
+/** Runs through a list, a few at a time. The first error stops it, and is thrown once nothing is running any more. */
 export async function each<T>(
   items: Iterable<T>,
   atOnce: number,
@@ -18,7 +18,11 @@ export async function each<T>(
       }
     }
   };
-  await Promise.all(Array.from({ length: atOnce }, worker));
+  const ends = await Promise.allSettled(Array.from({ length: atOnce }, worker));
+  const failed = ends.find(end => end.status === 'rejected');
+  if (failed) {
+    throw failed.reason;
+  }
 }
 
 /** Gives a function that runs at most this many at the same time. The others wait in line. */

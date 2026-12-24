@@ -2,9 +2,10 @@
 import { z } from 'zod';
 import { cap, NOT_KEPT, TYPES } from '../../../shared/logic.ts';
 import type { Draft, GarmentType, Item, Pattern, Texture } from '../../../shared/types.ts';
-import { ask, hasAI } from '../../ai/language.ts';
+import { ask, hasAI, quoted } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
+import { shade } from './shade.ts';
 
 const PATTERNS = ['plain', 'stripe', 'check', 'print', 'colourblock'] as [Pattern, ...Pattern[]];
 const TEXTURES = [
@@ -65,6 +66,18 @@ const FIBRE =
   /\b(?:organic |pure |supima |lambs?)?(?:cotton|wool(?:len)?|merino|cashmere|silk|linen|polyester|nylon|viscose|acrylic|alpaca|mohair)(?:[- ](?:blend|mix|rich))?\b\s*/gi;
 const strong = (s?: string) => !!s && s !== 'photo' && s !== 'guess';
 
+/** What the label or the shop said helps to see the rest: a lamp turns olive into brown. */
+function knownFacts({ name, brand, colour, src }: Partial<Item>) {
+  const known = [
+    strong(src?.brand) && brand && `brand ${brand}`,
+    strong(src?.name) && name && `name ${name}`,
+    strong(src?.colour) && colour && `colour ${colour}`,
+  ].filter(Boolean);
+  return known.length
+    ? ` Its label or shop page says: ${quoted('known', known.join(', '))} Compare with that.`
+    : '';
+}
+
 /** Returns {} without a key. Facts that came from a label, a shop, an order or the person are kept as they are. Throws when it is worth trying again, and 'not_kept' for socks and underwear. */
 export async function identify(r: Dresser, d: Draft): Promise<Partial<Draft>> {
   const p = d.item.photos ?? {};
@@ -82,7 +95,7 @@ export async function identify(r: Dresser, d: Draft): Promise<Partial<Draft>> {
     a = await ask(r, {
       what: 'identify',
       system: HOW,
-      text: `${have.map(([n], i) => `Picture ${i + 1} shows ${n}.`).join(' ')} Identify the garment.`,
+      text: `${have.map(([n], i) => `Picture ${i + 1} shows ${n}.`).join(' ')}${knownFacts(d.item)} Identify the garment.`,
       images: await Promise.all(have.map(([, m]) => r.media.read(m))),
       schema: seen,
     });
@@ -126,6 +139,10 @@ export async function identify(r: Dresser, d: Draft): Promise<Partial<Draft>> {
   );
   put('colour', a.colour && cap(a.colour));
   put('brand', a.brand && !/^(?:none|unknown|n\/a|no brand|null)$/i.test(a.brand) ? a.brand : null);
+  // a lamp changes what was measured, so it has to fit the name of the colour
+  if (item.hex && !colourKnown && item.colour) {
+    item.hex = shade(item.colour, { hex: item.hex, name: '' }).hex;
+  }
   // image maths elsewhere measures the shade better than a model, so this only fills a gap
   if (!item.hex && !colourKnown && /^#[0-9a-f]{6}$/i.test(a.hex ?? '')) {
     item.hex = a.hex!.toLowerCase();

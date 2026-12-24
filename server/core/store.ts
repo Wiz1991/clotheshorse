@@ -119,6 +119,7 @@ const forTablet = ({
   code: _o,
   bought: _b,
   notes: _n,
+  calls: _a,
   ...i
 }: Item): Item => ({
   ...i,

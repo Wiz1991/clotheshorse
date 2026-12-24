@@ -1,5 +1,6 @@
 import type { Item, Settings, State } from '../../../shared/types.ts';
 import { care, cap, dryClean, dryText, after, isWorn, where } from '../../../shared/logic.ts';
+import { heatOf } from '../../../shared/washing.ts';
 const DAY = 864e5, at0 = (t: number) => new Date(t).setHours(0, 0, 0, 0);
 export const daysTo = (t: number) => Math.round((at0(t) - at0(Date.now())) / DAY);
 const F = (t: number, o: Intl.DateTimeFormatOptions) => new Date(t).toLocaleString('en-GB', o);
@@ -12,8 +13,8 @@ export const money = (v: number | undefined, c = 'GBP') => v === undefined ? '' 
 export function careWords(i: Item) {
   const c = care(i), out: string[] = [];
   out.push(c.wash === 'dryclean' ? 'Dry clean only' : c.wash === 'wipe' ? 'Wipe clean, do not wash' : c.wash === 'wool' ? `Wool wash at ${c.temp ?? 30}°` : c.wash === 'hand' ? 'Hand wash' : `Machine wash at ${c.temp ?? 30}°${c.mild ? ', gentle' : ''}`);
-  if (c.wash !== 'wipe' && c.wash !== 'dryclean') out.push(c.tumble ? c.heat === 2 ? 'Tumble dry' : 'Tumble dry low' : c.wash === 'wool' ? 'Dry flat' : 'Line dry');
-  if (c.iron) out.push(c.iron > 1 ? 'Iron on medium' : 'Iron cool'); if (!c.bleach && c.wash !== 'wipe') out.push('Do not bleach'); return out;
+  if (c.wash !== 'wipe' && c.wash !== 'dryclean') out.push(heatOf(i) ? c.heat === 2 ? 'Tumble dry' : 'Tumble dry low' : i.careRules?.some(rule => rule === 'dry-flat' || rule === 'line-dry') ? '' : c.wash === 'wool' ? 'Dry flat' : 'Line dry');
+  if (c.iron) out.push(c.iron > 1 ? 'Iron on medium' : 'Iron cool'); if (!c.bleach && c.wash !== 'wipe') out.push('Do not bleach'); return out.filter(Boolean);
 }
 /** "14:00" today, "Thu 14:00" after that. */
 export const soon = (t: number) => daysTo(t) <= 0 ? time(t) : daysTo(t) < 7 ? F(t, { weekday: 'short', hour: '2-digit', minute: '2-digit' }).replace(',', '') : day(t);

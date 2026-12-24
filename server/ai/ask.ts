@@ -13,7 +13,7 @@ import {
 } from './ask-request.ts';
 import { type Reply, send } from './ask-service.ts';
 import { cannot, failure, NOT_HERE, refusal } from './failures.ts';
-import { type Chosen, chosen, learnTextModels } from './models.ts';
+import { type Chosen, chosenFor, learnTextModels } from './models.ts';
 
 export interface Ask<T> {
   /** Tag for the spend log, e.g. 'label', 'mail'. A part after ':' is only for telling questions apart. */
@@ -58,7 +58,7 @@ function modelFor(r: Dresser, question: Ask<unknown>): Chosen {
     pdf: !!question.pdfs?.length,
     web: !!question.web,
   };
-  const model = chosen(need);
+  const model = chosenFor(question.what, need);
   if (!model) {
     throw new Fail(409, 'no_ai', NOT_HERE);
   }

@@ -80,7 +80,7 @@ export function Settings({ id }: { id: string }) {
       <Theme />
       <Row title="Country"><Choose label="Country" value={t.country} set={v => save({ country: v, currency: currencyOf(v) ?? t.currency })} options={countries(t.country)} /></Row>
       <Row title="Currency"><Choose label="Currency" value={t.currency} set={v => save({ currency: v })} options={currencies(t.currency)} /></Row>
-      {able(s, 'pictures') && <Row title="Flat lays" note="Redraws your photos of new clothes"><Flip label="Flat lays" on={t.flatAuto} set={v => save({ flatAuto: v })} /></Row>}
+      {able(s, 'pictures') && <Row title="Flat lays" note="Redraws new clothes when there is no shop picture"><Flip label="Flat lays" on={t.flatAuto} set={v => save({ flatAuto: v })} /></Row>}
     </Rows>,
     <Rows>
       <Row icon={<GmailMark />} title="Gmail" note={google?.mail ? short(mail) ?? google.user ?? 'Connected' : none ?? 'Finds clothes you bought online'}>{!google?.mail ? <Connect part="mail" ready={!!google?.ready} /> : mail?.state === 'error' ? <Connect part="mail" again /> : <Small name="Gmail options" onClick={() => setOpen('mail')}>Options</Small>}</Row>
