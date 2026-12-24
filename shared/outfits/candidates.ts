@@ -2,7 +2,7 @@
 import { warmth } from '../clothes/cloth.ts';
 import { slot } from '../clothes/kinds.ts';
 import type { Avail } from '../laundry/where.ts';
-import { suit } from '../stylist.ts';
+import { suit } from '../stylist/suit.ts';
 import type { Item, Slot } from '../types.ts';
 import { type Ctx, cloFor } from './context.ts';
 import type { Outfit } from './outfit.ts';

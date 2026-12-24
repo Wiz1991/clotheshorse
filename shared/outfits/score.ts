@@ -4,7 +4,7 @@
 import { hsl, isNeutral } from '../clothes/colour.ts';
 import { SLOTS } from '../clothes/kinds.ts';
 import { clash } from '../colour-harmony.ts';
-import { together } from '../stylist.ts';
+import { together } from '../stylist/suit.ts';
 import type { Item } from '../types.ts';
 import { type Ctx, cloFor, styleWanted } from './context.ts';
 import { type Outfit, upper } from './outfit.ts';

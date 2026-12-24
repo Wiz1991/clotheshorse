@@ -1,6 +1,6 @@
 // The weather to dress for at a moment, and the question that makes for an outfit.
 import type { Ctx } from '../outfits/context.ts';
-import { person } from '../stylist.ts';
+import { person } from '../stylist/person.ts';
 import { HOUR } from '../time.ts';
 import type { Occasion, State, Weather } from '../types.ts';
 

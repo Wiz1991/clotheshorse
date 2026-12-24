@@ -1,6 +1,9 @@
 // What to buy next: which new piece makes the most good outfits with what is already owned.
 import { dressy, slot } from '../clothes/kinds.ts';
-import { judge, person, sameColour, tailored, type Verdict, whyNotes } from '../stylist.ts';
+import { judge, type Verdict, whyNotes } from '../stylist/judge.ts';
+import { person } from '../stylist/person.ts';
+import { tailored } from '../stylist/tailored.ts';
+import { sameColour } from '../stylist/tones.ts';
 import type { Item, Occasion, State, Weather } from '../types.ts';
 import { candidatesFor, forEachCombination } from './candidates.ts';
 import { outfits } from './choose.ts';

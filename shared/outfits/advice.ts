@@ -1,5 +1,5 @@
 // What to say about an outfit: why it suits somebody, and how to wear it.
-import { judge } from '../stylist.ts';
+import { judge } from '../stylist/judge.ts';
 import type { Item } from '../types.ts';
 import { type Ctx, styleWanted } from './context.ts';
 import { type Outfit, pieces, upper } from './outfit.ts';

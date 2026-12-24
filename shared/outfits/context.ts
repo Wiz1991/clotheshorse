@@ -1,7 +1,7 @@
 // The question an outfit answers: for which style, when, in what weather, and for whom.
 
 import { OCC } from '../clothes/occasions.ts';
-import type { Person } from '../stylist.ts';
+import { type Person } from '../stylist/person.ts';
 import type { Occasion, Settings, WearLog, Weather } from '../types.ts';
 
 export interface Ctx extends Weather {

@@ -5,7 +5,7 @@ import { isNeutral } from '../clothes/colour.ts';
 import { dressy, slot } from '../clothes/kinds.ts';
 import { visibleColours } from '../colour-harmony.ts';
 import { isWorn } from '../laundry/where.ts';
-import { suit } from '../stylist.ts';
+import { suit } from '../stylist/suit.ts';
 import { DAY } from '../time.ts';
 import type { Item } from '../types.ts';
 import { type Ctx, styleWanted } from './context.ts';
