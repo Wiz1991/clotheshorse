@@ -10,7 +10,10 @@ import { moneyIn, notClothes, tidySize } from '../wardrobe/garment-words.ts';
 import { dateIn } from './order-number.ts';
 import { type OrderShop, squash, tidy } from './order-tidy.ts';
 import type { Line, Message, Order, OrderKind } from './order-types.ts';
-import { looksLikePicture, pageText, shopNamed, tidyColour } from './product.ts';
+import { tidyColour } from './product/names.ts';
+import { pageText } from './product/page-text.ts';
+import { looksLikePicture } from './product/shop-pictures.ts';
+import { shopNamed } from './product/shops.ts';
 
 const LONGEST_TEXT = 40_000;
 
@@ -177,7 +180,7 @@ export async function askReceipt(
 
 function shopSaid(name: string | null): OrderShop {
   const known = name ? shopNamed(name) : undefined;
-  return known ? { name: known[0], own: known[2] } : { name: name ?? '', own: false };
+  return known ? { name: known.name, own: known.own } : { name: name ?? '', own: false };
 }
 
 /** From a picture there is no text to compare an answer with. */

@@ -2,7 +2,8 @@
 import type { CheerioAPI } from 'cheerio';
 import { colourIn, moneyIn, sizeIn, tidySize } from '../wardrobe/garment-words.ts';
 import type { Line, Message, Order } from './order-types.ts';
-import { jsonLd, microdata, tidyColour } from './product.ts';
+import { tidyColour } from './product/names.ts';
+import { jsonLd, microdata } from './product/structured-data.ts';
 
 /** Whatever a shop wrote there. */
 type Node = Record<string, any>;

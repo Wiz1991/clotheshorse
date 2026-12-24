@@ -1,7 +1,8 @@
 // Lines of an order as Dresser goes on with them: only things to wear, with names in sentence case.
 import { notClothes } from '../wardrobe/garment-words.ts';
 import type { Line } from './order-types.ts';
-import { shopNamed, tidyName } from './product.ts';
+import { tidyName } from './product/names.ts';
+import { shopNamed } from './product/shops.ts';
 
 export interface OrderShop {
   name: string;
@@ -17,7 +18,7 @@ export const wearable = (lines: Line[], shop: OrderShop) =>
 
 /** Lines as they go on: only things to wear, names in sentence case. */
 export const clean = (lines: Line[], shop = '') =>
-  wearable(lines, { name: shop, own: !!shopNamed(shop)?.[2] });
+  wearable(lines, { name: shop, own: !!shopNamed(shop)?.own });
 
 export function tidy(line: Line, shop: OrderShop): Line {
   const brand = line.brand ?? (shop.own ? shop.name : undefined) ?? brandInName(line.name);
@@ -42,6 +43,6 @@ function brandInName(name: string) {
     return asosLine;
   }
   const shop = shopNamed(name);
-  return shop?.[2] ? shop[0] : undefined;
+  return shop?.own ? shop.name : undefined;
 }
 const isAddress = (text?: string) => !!text && /^(?:https?|cid):/i.test(text);

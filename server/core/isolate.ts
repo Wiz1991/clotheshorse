@@ -3,7 +3,7 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 import { Fail } from './store.ts';
 
 type Orders = typeof import('../modules/imports/orders.ts');
-type Product = typeof import('../modules/imports/product.ts');
+type Product = typeof import('../modules/imports/product/parse-product.ts');
 type SizeChart = typeof import('../modules/imports/size-chart.ts');
 type Calendar = typeof import('../modules/planning/calendar.ts');
 
@@ -14,7 +14,7 @@ const READERS = {
   letter: async (...args: Parameters<Orders['forModel']>) =>
     (await import('../modules/imports/orders.ts')).forModel(...args),
   page: async (...args: Parameters<Product['readPage']>) =>
-    (await import('../modules/imports/product.ts')).readPage(...args),
+    (await import('../modules/imports/product/parse-product.ts')).readPage(...args),
   chart: async (...args: Parameters<SizeChart['readChart']>) =>
     (await import('../modules/imports/size-chart.ts')).readChart(...args),
   calendar: async (...args: Parameters<Calendar['readCalendar']>) =>

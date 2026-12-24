@@ -18,7 +18,7 @@ import {
 } from './chart-measures.ts';
 import { looksLikeSize, sizeMatch } from './chart-sizes.ts';
 import { type Table, tablesIn } from './chart-tables.ts';
-import { pageText } from './product.ts';
+import { pageText } from './product/page-text.ts';
 
 export interface Chart {
   fit: GarmentFit;

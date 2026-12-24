@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { shade } from '../../../server/modules/capture/shade.ts';
-import { linkIn, receiptLines, sameGarment } from '../../../server/modules/imports/intake.ts';
+import { isSameGarment } from '../../../server/modules/imports/intake/order-line-job.ts';
+import { receiptLines } from '../../../server/modules/imports/intake/receipt-lines.ts';
+import { linkIn } from '../../../server/modules/imports/intake/shared-link.ts';
 import { eml, LETTERS } from '../../fakes/imap.ts';
 import { pdf, type Rig, rig } from '../../fakes/rig.ts';
 
@@ -156,7 +158,7 @@ test('codes and words: without a key there is a clear answer, with one there are
   expect(picked.candidates).toBeUndefined();
 });
 test('pictures nobody uses any more are cleared after a day, the rest stay', async () => {
-  const { tidyMedia } = await import('../../../server/modules/imports/intake.ts');
+  const { tidyMedia } = await import('../../../server/modules/imports/intake/uploads.ts');
   const d = await look(`${x.shop.url}/boots`);
   const stray = await x.r.media.save(await x.r.media.read(d.item.photos!.shop!), 'receipt');
   await tidyMedia(x.r);
@@ -417,12 +419,12 @@ test('naming a garment from photos: no fibre, doubts marked, facts from a label 
 
 test('a page about another garment is not taken for the one that was ordered', () => {
   const knit = { name: 'Merino crew neck jumper', type: 'knit' as const };
-  expect(sameGarment(knit, 'Leather belt')).toBe(false);
-  expect(sameGarment(knit, 'Slim fit jeans')).toBe(false);
-  expect(sameGarment(knit, '100% Merino Crew Neck Jumper')).toBe(true);
-  expect(sameGarment(knit, 'Merino polo shirt')).toBe(true);
-  expect(sameGarment(knit, 'Something unknown')).toBe(true);
-  expect(sameGarment({ name: 'Basic' }, 'Leather belt')).toBe(true);
+  expect(isSameGarment(knit, 'Leather belt')).toBe(false);
+  expect(isSameGarment(knit, 'Slim fit jeans')).toBe(false);
+  expect(isSameGarment(knit, '100% Merino Crew Neck Jumper')).toBe(true);
+  expect(isSameGarment(knit, 'Merino polo shirt')).toBe(true);
+  expect(isSameGarment(knit, 'Something unknown')).toBe(true);
+  expect(isSameGarment({ name: 'Basic' }, 'Leather belt')).toBe(true);
 });
 test('the swatch follows the named colour when the picture shows a whole outfit', () => {
   expect(shade('Dark green', { hex: '#152122', name: 'black' })).toEqual({

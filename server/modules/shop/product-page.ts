@@ -1,7 +1,10 @@
 // What the page of a shop says about one product: price, the wanted size, pictures. Whatever a search claims, this has the last word.
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
-import { codeIn, type Product, readProduct, shopPicture } from '../imports/product.ts';
+import { codeIn } from '../imports/product/product-address.ts';
+import type { Product } from '../imports/product/product-types.ts';
+import { readProduct } from '../imports/product/read-product.ts';
+import { shopPicture } from '../imports/product/shop-pictures.ts';
 import { tidySize } from '../wardrobe/garment-words.ts';
 
 export const money = (amount: number, currency = 'GBP') => {

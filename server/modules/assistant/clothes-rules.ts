@@ -3,7 +3,7 @@ import { namesUnkept } from '../../../shared/find.ts';
 import { kindOf, NOT_KEPT, styleIn } from '../../../shared/logic.ts';
 import { type Deed, order, POINTS } from '../../../shared/orders.ts';
 import { id } from '../../core/store.ts';
-import { linkIn } from '../imports/intake.ts';
+import { linkIn } from '../imports/intake/shared-link.ts';
 import { addNew, WHICH } from './clothes-tools.ts';
 import { names, propose, wash } from './deeds.ts';
 import { weatherToday, wornNow } from './garment-facts.ts';

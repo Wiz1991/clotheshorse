@@ -11,7 +11,7 @@ import {
 import { chooseName, takeDetailsOutOfName } from './order-name.ts';
 import type { Line } from './order-types.ts';
 import { CODE, LABEL, labelKind, TOTAL } from './order-words.ts';
-import { tidyColour } from './product.ts';
+import { tidyColour } from './product/names.ts';
 
 const MOST_OF_ONE = 20;
 

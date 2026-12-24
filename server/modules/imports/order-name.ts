@@ -3,7 +3,7 @@ import { TYPES } from '../../../shared/logic.ts';
 import { hexOf, isSize, tidySize, typeOf } from '../wardrobe/garment-words.ts';
 import type { Line } from './order-types.ts';
 import { CODE } from './order-words.ts';
-import { tidyColour } from './product.ts';
+import { tidyColour } from './product/names.ts';
 
 /** The first one that names a kind of garment, else (not when `strict`) the first that is short enough to be a name. */
 export function chooseName(names: string[], strict: boolean) {

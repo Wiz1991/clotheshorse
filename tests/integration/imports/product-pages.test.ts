@@ -3,21 +3,19 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, describe as group, test } from 'vitest';
 import type { Dresser } from '../../../server/core/context.ts';
+import { picturesOf } from '../../../server/modules/imports/product/garment-pictures.ts';
+import { tidyName } from '../../../server/modules/imports/product/names.ts';
+import { parseProduct } from '../../../server/modules/imports/product/parse-product.ts';
+import { codeIn, tidyUrl } from '../../../server/modules/imports/product/product-address.ts';
+import { productFromText } from '../../../server/modules/imports/product/product-in-text.ts';
+import { readProduct } from '../../../server/modules/imports/product/read-product.ts';
 import {
-  codeIn,
-  larger,
+  largerAddresses,
   looksLikePicture,
-  parseProduct,
-  picturesOf,
-  productFromText,
-  readProduct,
-  shopNamed,
-  shopOf,
   shopPicture,
-  tidyName,
-  tidyUrl,
-  toItem,
-} from '../../../server/modules/imports/product.ts';
+} from '../../../server/modules/imports/product/shop-pictures.ts';
+import { shopNamed, shopOf } from '../../../server/modules/imports/product/shops.ts';
+import { toItem } from '../../../server/modules/imports/product/to-item.ts';
 import { codeOf } from '../../../server/modules/imports/product-code.ts';
 import { findProducts } from '../../../server/modules/imports/product-finder/product-finder.agent.ts';
 import {
@@ -231,7 +229,7 @@ group('pages', () => {
     expect(shopOf('order.mail.zara.com').name).toBe('Zara');
     expect(shopOf('www.zalando.co.uk')).toMatchObject({ name: 'Zalando', own: false });
     expect(shopOf('www.fine-knits.co.uk').name).toBe('Fine knits');
-    expect(shopNamed('zara oxford shirt')?.[0]).toBe('Zara');
+    expect(shopNamed('zara oxford shirt')?.name).toBe('Zara');
     expect(shopNamed('the next gap')).toBeUndefined();
   });
 });
@@ -354,7 +352,7 @@ group('fetching', () => {
   test('tracking pixels, blanks and logos are never taken for a garment', async () => {
     expect(looksLikePicture('https://a.com/open.gif?u=1')).toBe(false);
     expect(looksLikePicture('https://a.com/img/logo.png')).toBe(false);
-    expect(larger('https://a.com/i.jpg?imwidth=120')).toEqual([
+    expect(largerAddresses('https://a.com/i.jpg?imwidth=120')).toEqual([
       'https://a.com/i.jpg?imwidth=1200',
       'https://a.com/i.jpg?imwidth=120',
     ]);
