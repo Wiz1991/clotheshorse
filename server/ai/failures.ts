@@ -2,6 +2,7 @@
 import { APICallError, RetryError } from 'ai';
 import type { Dresser } from '../core/context.ts';
 import { Fail } from '../core/store.ts';
+import { IN_FLIGHT } from './in-flight.ts';
 import type { Chosen } from './models.ts';
 
 /** Said to people wherever something needs a service that this deployment does not have. */
@@ -96,6 +97,9 @@ const explainSilence = (error: unknown) =>
   away(isLate(error) ? 'the AI service took too long' : 'the AI service could not be reached');
 
 function explainRefusal(refused: Refusal, model: Chosen, hadImages: boolean): Explanation {
+  if (refused.status === 402 && refused.text.includes(IN_FLIGHT)) {
+    return away('too many questions at once for the credit at the AI service');
+  }
   if (isOutOfCredit(refused)) {
     return turnedDown('the account at the AI service has no credit left');
   }

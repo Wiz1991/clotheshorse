@@ -5,10 +5,20 @@ import type { Dresser } from '../core/context.ts';
 import { hasFreeKeys, type JsonSchema, strictSchema } from './answer-json.ts';
 import type { Ask } from './ask.ts';
 import { pdfParts, pictureParts, wordsOf } from './attachments.ts';
-import { estimate, isFree, needBudget } from './budget.ts';
-import { type Connection, claudeVersion, connect } from './connect.ts';
+import { isFree, needBudget } from './budget.ts';
+import { type Connection, claudeVersion, connect, optionsWithCache } from './connect.ts';
 import { cannot } from './failures.ts';
 import { type Chosen, idOf, SEARCH } from './models.ts';
+import { type Expected, type Limits, openAccount, type StepAccount } from './step-account.ts';
+import { needTools } from './tool-use.ts';
+
+/** What an agent adds to a question. */
+export interface Around {
+  /** Tools of the app that the model may use before it answers. */
+  tools?: ToolSet;
+  limits?: Limits;
+  signal?: AbortSignal;
+}
 
 /** What stays the same while one question is asked, however many tries it takes. */
 export interface Request<T> {
@@ -20,8 +30,10 @@ export interface Request<T> {
   /** The question itself, with the words of PDFs that the model cannot open. */
   text: string;
   files: FilePart[];
-  /** Roughly what one answer costs, in USD. */
-  estimatedCost: number;
+  around: Around;
+  /** Roughly what one answer takes. */
+  expected: Expected;
+  account: StepAccount;
 }
 /** What is sent, and changes from one try to the next. */
 export interface Turn {
@@ -29,18 +41,31 @@ export interface Turn {
   /** The schema the service holds the model to. Without it the model is told in words. */
   format?: JsonSchema;
   tools?: ToolSet;
+  /** The tools were enough, now an answer is wanted. */
+  toolChoice?: 'none';
   maxTokens: number;
 }
 
 /** Models that turned down a schema. They are asked in words from then on. */
 const refusesSchemas = new Set<string>();
 
-export async function prepare<T>(r: Dresser, question: Ask<T>, model: Chosen): Promise<Request<T>> {
+export async function prepare<T>(
+  r: Dresser,
+  question: Ask<T>,
+  model: Chosen,
+  around: Around,
+): Promise<Request<T>> {
+  if (around.tools) {
+    needTools(r, model);
+  }
   const { text, pdfs } = await readable(r, question, model);
   if (!isFree(model)) {
     needBudget(r);
   }
   const service = connect(model, question);
+  if (around.tools) {
+    service.options = optionsWithCache(model, service.options);
+  }
   const schema = z.toJSONSchema(question.schema, {
     io: 'input',
     unrepresentable: 'any',
@@ -54,7 +79,9 @@ export async function prepare<T>(r: Dresser, question: Ask<T>, model: Chosen): P
     schema,
     text,
     files: [...(await pictureParts(question.images ?? [])), ...pdfParts(pdfs)],
-    estimatedCost: estimateCost(question, model, text, pdfs.length),
+    around,
+    expected: expectedFor(question, model, text, pdfs.length),
+    account: openAccount(r, question.what.split(':')[0], model, around.limits),
   };
 }
 async function readable(r: Dresser, question: Ask<unknown>, model: Chosen) {
@@ -68,7 +95,12 @@ async function readable(r: Dresser, question: Ask<unknown>, model: Chosen) {
   }
   return { text: `${words}\n\n${question.text}`, pdfs: [] };
 }
-function estimateCost(question: Ask<unknown>, model: Chosen, text: string, pdfCount: number) {
+function expectedFor(
+  question: Ask<unknown>,
+  model: Chosen,
+  text: string,
+  pdfCount: number,
+): Expected {
   const searches = question.web?.maxUses ?? 0;
   const input =
     (text.length + (question.system?.length ?? 0)) / 3 +
@@ -76,26 +108,30 @@ function estimateCost(question: Ask<unknown>, model: Chosen, text: string, pdfCo
     pdfCount * 20_000 +
     1500 +
     searches * 8000;
-  const output = Math.min(maxTokensOf(question), 3000);
-  return estimate(model, { input, output }) + searches * SEARCH[model.from];
+  return {
+    input,
+    output: Math.min(maxTokensOf(question), 3000),
+    searches: searches * SEARCH[model.from],
+  };
 }
 const maxTokensOf = (question: Ask<unknown>) => question.maxTokens ?? 12_000;
 
 /** What is sent first. */
 export function firstTurn(request: Request<unknown>): Turn {
   const format = formatFor(request);
+  const { service, around } = request;
   return {
     messages: firstMessages(request, format),
     format,
-    tools: request.service.tools,
+    tools: around.tools ? { ...around.tools, ...service.tools } : service.tools,
     maxTokens: maxTokensOf(request.question),
   };
 }
 /** After the service did not take the schema. */
 export function askInWords(request: Request<unknown>, turn: Turn) {
   turn.format = undefined;
-  // with a search it may only be the two together that are refused
-  if (!request.question.web) {
+  // with a search or tools it may only be the two together that are refused
+  if (!request.question.web && !request.around.tools) {
     refusesSchemas.add(idOf(request.model));
   }
   turn.messages = firstMessages(request);

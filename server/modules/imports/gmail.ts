@@ -2,57 +2,88 @@
 import type { Dresser } from '../../core/context.ts';
 import { connected, googleGet, leaveGoogle } from '../session/google.ts';
 
-const base = () =>
+const MOST_MESSAGES = 5000;
+const AT_ONCE = 10;
+
+const apiAddress = () =>
   (process.env.GMAIL_BASE_URL || 'https://gmail.googleapis.com').replace(/\/+$/, '') +
   '/gmail/v1/users/me';
-const ask = <T>(r: Dresser, path: string) => googleGet<T>(r, 'mail', base() + path);
-export const hasGmail = (r: Dresser) => connected(r, 'mail'),
-  leaveGmail = (r: Dresser) => leaveGoogle(r, 'mail');
+const getFromGmail = <T>(dresser: Dresser, path: string) =>
+  googleGet<T>(dresser, 'mail', apiAddress() + path);
+
+export const hasGmail = (dresser: Dresser) => connected(dresser, 'mail');
+export const leaveGmail = (dresser: Dresser) => leaveGoogle(dresser, 'mail');
+
 /** The address of the mailbox. */
-export const gmailAddress = (r: Dresser) =>
-  ask<{ emailAddress: string; messagesTotal?: number }>(r, '/profile');
+export const gmailAddress = (dresser: Dresser) =>
+  getFromGmail<{ emailAddress: string; messagesTotal?: number }>(dresser, '/profile');
+
+/** What to type into Gmail's own search to see the messages of these shops since a day. */
+export function gmailQuery(shops: string[], since: number) {
+  const day = new Date(since);
+  const senders = shops.map(shop => (/\s/.test(shop) ? `"${shop}"` : shop)).join(' OR ');
+  return `from:(${senders}) after:${day.getFullYear()}/${day.getMonth() + 1}/${day.getDate()}`;
+}
+
+export interface GmailMessage {
+  id: string;
+  subject: string;
+  at: number;
+  size: number;
+}
 /** The messages of these shops since a day, newest first, with what is needed to judge them. */
 export async function gmailList(
-  r: Dresser,
+  dresser: Dresser,
   shops: string[],
   since: number,
   skip: (id: string) => boolean,
-) {
-  const day = new Date(since);
-  const q = `from:(${shops.map(s => (/\s/.test(s) ? `"${s}"` : s)).join(' OR ')}) after:${day.getFullYear()}/${day.getMonth() + 1}/${day.getDate()}`;
-  const ids: string[] = [];
-  let page = '';
-  do {
-    const x = await ask<{ messages?: { id: string }[]; nextPageToken?: string }>(
-      r,
-      `/messages?${new URLSearchParams({ q, maxResults: '500', ...(page && { pageToken: page }) })}`,
-    );
-    ids.push(...(x.messages ?? []).map(m => m.id));
-    page = x.nextPageToken ?? '';
-  } while (page && ids.length < 5000);
-  const out: { id: string; subject: string; at: number; size: number }[] = [];
-  const open = ids.filter(i => !skip(i));
-  for (let i = 0; i < open.length; i += 10) {
-    out.push(
-      ...(await Promise.all(
-        open.slice(i, i + 10).map(async id => {
-          const m = await ask<{
-            internalDate: string;
-            sizeEstimate?: number;
-            payload?: { headers?: { name: string; value: string }[] };
-          }>(r, `/messages/${id}?format=metadata&metadataHeaders=Subject`);
-          return {
-            id,
-            subject: m.payload?.headers?.find(h => /^subject$/i.test(h.name))?.value ?? '',
-            at: +m.internalDate,
-            size: m.sizeEstimate ?? 0,
-          };
-        }),
-      )),
-    );
+): Promise<GmailMessage[]> {
+  const ids = await messageIds(dresser, gmailQuery(shops, since));
+  const unread = ids.filter(id => !skip(id));
+  const messages: GmailMessage[] = [];
+  for (let i = 0; i < unread.length; i += AT_ONCE) {
+    const some = unread.slice(i, i + AT_ONCE);
+    messages.push(...(await Promise.all(some.map(id => describeMessage(dresser, id)))));
   }
-  return out;
+  return messages;
 }
+
+async function messageIds(dresser: Dresser, query: string) {
+  const ids: string[] = [];
+  let pageToken = '';
+  do {
+    const search = new URLSearchParams({
+      q: query,
+      maxResults: '500',
+      ...(pageToken && { pageToken }),
+    });
+    const page = await getFromGmail<{ messages?: { id: string }[]; nextPageToken?: string }>(
+      dresser,
+      `/messages?${search}`,
+    );
+    ids.push(...(page.messages ?? []).map(message => message.id));
+    pageToken = page.nextPageToken ?? '';
+  } while (pageToken && ids.length < MOST_MESSAGES);
+  return ids;
+}
+
+async function describeMessage(dresser: Dresser, id: string): Promise<GmailMessage> {
+  const message = await getFromGmail<{
+    internalDate: string;
+    sizeEstimate?: number;
+    payload?: { headers?: { name: string; value: string }[] };
+  }>(dresser, `/messages/${id}?format=metadata&metadataHeaders=Subject`);
+  const subject = message.payload?.headers?.find(header => /^subject$/i.test(header.name));
+  return {
+    id,
+    subject: subject?.value ?? '',
+    at: +message.internalDate,
+    size: message.sizeEstimate ?? 0,
+  };
+}
+
 /** One message as it was sent. */
-export const gmailRaw = async (r: Dresser, id: string) =>
-  Buffer.from((await ask<{ raw: string }>(r, `/messages/${id}?format=raw`)).raw, 'base64url');
+export async function gmailRaw(dresser: Dresser, id: string) {
+  const { raw } = await getFromGmail<{ raw: string }>(dresser, `/messages/${id}?format=raw`);
+  return Buffer.from(raw, 'base64url');
+}

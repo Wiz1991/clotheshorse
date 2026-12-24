@@ -25,10 +25,6 @@ const usdFor = ({ from, model, own }: Priced, tokens: Tokens) => {
     1e6
   );
 };
-/** Roughly what an answer will cost, before anybody was asked. */
-export const estimate = (model: Priced, tokens: { input: number; output: number }) =>
-  usdFor(model, { ...tokens, cacheRead: 0, cacheWrite: 0 });
-
 /** Very long questions cost more at some services. */
 const longQuestionFactor = (from: TextProvider, model: string, tokens: Tokens) => {
   const sent = tokens.input + tokens.cacheRead + tokens.cacheWrite;
@@ -37,6 +33,24 @@ const longQuestionFactor = (from: TextProvider, model: string, tokens: Tokens) =
   }
   return from === 'openai' && sent > 272_000 ? 2 : 1;
 };
+const priceTokens = (priced: Priced, tokens: Tokens) =>
+  usdFor(priced, tokens) * longQuestionFactor(priced.from, priced.model, tokens);
+
+const withoutCache = (tokens: { input: number; output: number }): Tokens => ({
+  input: tokens.input,
+  output: tokens.output,
+  cacheRead: 0,
+  cacheWrite: 0,
+});
+/** Roughly what an answer will cost, before anybody was asked. */
+export const estimate = (model: Priced, tokens: { input: number; output: number }) =>
+  priceTokens(model, withoutCache(tokens));
+/** How many tokens an answer to a question of this size may have, for this much money. */
+export function outputFor(model: Priced, input: number, usd: number): number {
+  const question = estimate(model, { input, output: 0 });
+  const perToken = estimate(model, { input, output: 1 }) - question;
+  return perToken > 0 ? Math.floor((usd - question) / perToken) : Number.POSITIVE_INFINITY;
+}
 
 interface Answer {
   usage: {
@@ -74,9 +88,6 @@ export function costOf(model: Priced, answer: Answer): number {
   return costOfTokens(model, answer.usage, raw) + searches * SEARCH[model.from];
 }
 function costOfTokens(asked: Priced, usage: Answer['usage'], raw: RawUsage): number {
-  const priceTokens = (model: string, tokens: Tokens) =>
-    usdFor({ ...asked, model }, tokens) * longQuestionFactor(asked.from, model, tokens);
-
   // when a second model answered after a refusal, each part has its own price
   const iterations = raw.iterations ?? [];
   if (iterations.some(part => part.type === 'fallback_message')) {
@@ -85,19 +96,22 @@ function costOfTokens(asked: Priced, usage: Answer['usage'], raw: RawUsage): num
       .reduce(
         (sum, part) =>
           sum +
-          priceTokens(part.model || asked.model, {
-            input: part.input_tokens,
-            output: part.output_tokens,
-            cacheRead: part.cache_read_input_tokens ?? 0,
-            cacheWrite: part.cache_creation_input_tokens ?? 0,
-          }),
+          priceTokens(
+            { ...asked, model: part.model || asked.model },
+            {
+              input: part.input_tokens,
+              output: part.output_tokens,
+              cacheRead: part.cache_read_input_tokens ?? 0,
+              cacheWrite: part.cache_creation_input_tokens ?? 0,
+            },
+          ),
         0,
       );
   }
 
   const cacheRead = usage.inputTokenDetails?.cacheReadTokens ?? 0;
   const cacheWrite = usage.inputTokenDetails?.cacheWriteTokens ?? 0;
-  return priceTokens(asked.model, {
+  return priceTokens(asked, {
     input: Math.max(0, (usage.inputTokens ?? 0) - cacheRead - cacheWrite),
     output: usage.outputTokens ?? 0,
     cacheRead,

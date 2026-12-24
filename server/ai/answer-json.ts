@@ -61,15 +61,15 @@ export function withoutNulls(schema: JsonSchema | undefined, value: unknown): un
   if (!schema || value === null || typeof value !== 'object') {
     return value;
   }
+  const shape = shapeOf(schema, value);
   if (Array.isArray(value)) {
-    return value.map(entry => withoutNulls(schema.items, entry));
+    return value.map(entry => withoutNulls(shape?.items, entry));
   }
-  const options = schema.anyOf ?? schema.oneOf ?? [];
-  const properties = schema.properties ?? options.find(option => option.properties)?.properties;
+  const properties = shape?.properties;
   if (!properties) {
     return value;
   }
-  const required = new Set(schema.required ?? []);
+  const required = new Set(shape.required ?? []);
   const isLeftOut = (name: string, field: unknown) =>
     field === null && properties[name] && !required.has(name);
   return Object.fromEntries(
@@ -78,6 +78,22 @@ export function withoutNulls(schema: JsonSchema | undefined, value: unknown): un
       .map(([name, field]) => [name, withoutNulls(properties[name], field)]),
   );
 }
+/** The part of the schema that describes this object or list. One that may be null, or be one of several things, has its shapes a level deeper. */
+function shapeOf(schema: JsonSchema, value: object): JsonSchema | undefined {
+  const keyword = Array.isArray(value) ? 'items' : 'properties';
+  const shapes = optionsOf(schema).filter(option => option[keyword]);
+  return shapes.find(shape => hasItsConstants(shape, value)) ?? shapes[0];
+}
+const optionsOf = (schema: JsonSchema): JsonSchema[] => {
+  const options = schema.anyOf ?? schema.oneOf;
+  return options ? options.flatMap(optionsOf) : [schema];
+};
+/** Whether the fixed values that tell one shape from another are there, such as kind: "trip". */
+const hasItsConstants = (shape: JsonSchema, value: object) =>
+  Object.entries(shape.properties ?? {}).every(
+    ([name, field]) =>
+      field.const === undefined || field.const === (value as Record<string, unknown>)[name],
+  );
 
 /** Free-form keys cannot be described to the structured output feature. */
 export function hasFreeKeys(schema: unknown): boolean {

@@ -7,6 +7,7 @@ import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import type { LanguageModel, ProviderMetadata, ToolSet } from 'ai';
 import { safeFetch } from '../core/safe-fetch.ts';
 import type { Ask } from './ask.ts';
+import { fetchInTurn } from './in-flight.ts';
 import { BASE, type Chosen, keyOf, type Own, type TextProvider } from './models.ts';
 
 // what a model does not support is decided in text-models.ts
@@ -32,9 +33,10 @@ interface Search {
 
 export function connect(
   chosen: Chosen,
-  question: Pick<Ask<unknown>, 'effort' | 'model' | 'web'>,
+  question: Pick<Ask<unknown>, 'effort' | 'job' | 'model' | 'web'>,
 ): Connection {
-  const effort = question.effort ?? (question.model === 'think' ? 'medium' : 'low');
+  const isThinking = question.model === 'think' || question.job === 'think';
+  const effort = question.effort ?? (isThinking ? 'medium' : 'low');
   const search = question.web && searchSettings(question.web);
   switch (chosen.from) {
     case 'anthropic':
@@ -134,7 +136,11 @@ const geminiSearchWords = ({ maxUses, sites, country }: Search) =>
     .join(' ');
 
 function connectOpenRouter(model: string, effort: Effort, search?: Search): Connection {
-  const provider = createOpenRouter({ apiKey: keyOf('openrouter'), baseURL: BASE.openrouter() });
+  const provider = createOpenRouter({
+    apiKey: keyOf('openrouter'),
+    baseURL: BASE.openrouter(),
+    fetch: fetchInTurn,
+  });
   // not everything OpenRouter takes is in the type of its package
   const settings = search && {
     parameters: {
@@ -155,6 +161,26 @@ function connectOpenRouter(model: string, effort: Effort, search?: Search): Conn
     },
     words: search && `Search at most ${search.maxUses} times.`,
   };
+}
+
+/** For a run of several steps: each one sends everything again, and Claude only keeps it when asked to. */
+export function optionsWithCache(
+  { from, model }: Chosen,
+  options: Connection['options'],
+): Connection['options'] {
+  if (from === 'anthropic') {
+    return {
+      ...options,
+      anthropic: { ...options?.anthropic, cacheControl: { type: 'ephemeral' } },
+    };
+  }
+  if (from === 'openrouter' && model.startsWith('anthropic/')) {
+    return {
+      ...options,
+      openrouter: { ...options?.openrouter, cache_control: { type: 'ephemeral' } },
+    };
+  }
+  return options;
 }
 
 /* ---------- a server of one's own ---------- */
