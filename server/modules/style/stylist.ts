@@ -21,6 +21,8 @@ import type { Advice, Item, Look, Occasion } from '../../../shared/types.ts';
 import { ask, quoted } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
+import { mostWorn, numberedSheet, readPicture } from '../shop/finds/style-from-pictures.ts';
+import { readNewPhotos } from './read-photos.ts';
 
 /* ---------- colours from a photo ---------- */
 export type Spot = [x: number, y: number]; // shares of width and height
@@ -115,7 +117,11 @@ export async function findSpots(r: Dresser, photo: Buffer): Promise<{ at: Spots;
     s && s.x >= 0 && s.x <= 1 && s.y >= 0 && s.y <= 1 ? [s.x, s.y] : undefined;
   const skin = p(a.skin);
   if (!skin) {
-    throw new Fail(422, 'no_face', 'No face was found in this photo. Tap the places yourself.');
+    throw new Fail(
+      422,
+      'no_face',
+      'No face was found in your selfie. Take a new one in even light.',
+    );
   }
   return {
     at: { skin, hair: a.bald ? undefined : p(a.hair), eyes: p(a.eye), white: p(a.white) },
@@ -142,6 +148,11 @@ const TEXTURES = [
 ] as const;
 const Reply = z.object({
   sum: z.string(),
+  suits: z.array(z.string()).optional(),
+  avoid: z.array(z.string()).optional(),
+  pieces: z
+    .array(z.object({ number: z.number().int(), works: z.boolean(), text: z.string() }))
+    .optional(),
   ideas: z.array(
     z.object({
       type: z.enum(Object.keys(TYPES) as [keyof typeof TYPES]),
@@ -161,7 +172,8 @@ const Reply = z.object({
 const HOW = `You are a professional personal stylist who dresses one private client from their own wardrobe. Judge what suits this person: proportions, colouring next to the face, the age they come across as, the life they lead, and above all what they already like to wear.
 Suggest single pieces to buy only when they earn their place: each must suit this person, go with at least three things they own, and be something they would really put on. Never fill a category because it is empty. Never repeat something they own. Stay near their own style and take one small step at most.
 When they come across as young, keep it clean, current and well fitted: nothing that belongs on somebody twenty years older, and nothing childish.
-Write plainly to the person. Never guess at ethnicity, health or weight, never judge looks, and never flatter. sum is at most 60 words: what works on them, and why. why is at most 14 words, about this person and this piece, not general praise. hex is the exact colour of the cloth. dressiness runs from 1, the sofa, to 5, black tie. cut is null for shoes and accessories. Give up to six ideas, best first, or fewer.`;
+Write plainly to the person. Never guess at ethnicity, health or weight, never judge looks, and never flatter. sum is at most 60 words: what works on them, and why. suits and avoid are up to five phrases each, at most six words, about cut, length, cloth and colour on this person. What they said they like comes before convention: then say how to wear it, not that they should not.
+pieces is about the numbered pictures of their own clothes, when there are any: up to three that work best on them, and up to three that work less, with how to wear those better. Its text is at most 14 words, about this piece on this person. why is at most 14 words, about this person and this piece, not general praise. hex is the exact colour of the cloth. dressiness runs from 1, the sofa, to 5, black tie. cut is null for shoes and accessories. Give up to six ideas, best first, or fewer.`;
 const words = (n?: number, a = '') => (n ? `${a}${Math.round(n)} cm` : '');
 /** Everything about the person and the wardrobe that goes with the question: no name, no brands, no prices. */
 export function profileText(r: Dresser): string {
@@ -231,6 +243,11 @@ export function profileText(r: Dresser): string {
       out.push(`${w}: ${x.join(', ').toLowerCase()}.`);
     }
   }
+  if (l.liked) {
+    out.push(
+      `Pictures of looks they like show: ${quoted('liked', tidy([l.liked.words, ...l.liked.onYou].join('. '), 700))}`,
+    );
+  }
   if (l.note) {
     out.push(`In their own words: ${quoted('note', tidy(l.note, 400))}`);
   }
@@ -256,21 +273,60 @@ export function profileText(r: Dresser): string {
   return out.join('\n');
 }
 const HEX = /^#[0-9a-f]{6}$/i;
+const phrases = (list: string[] = []) =>
+  list
+    .map(words => words.trim().replace(/\.$/, '').slice(0, 60))
+    .filter(Boolean)
+    .slice(0, 5);
+/** What was said about their own clothes, tied to the piece behind each number. */
+function aboutPieces(
+  said: NonNullable<z.infer<typeof Reply>['pieces']>,
+  shown: Item[],
+): NonNullable<Advice['pieces']> {
+  const seen = new Set<string>();
+  return said
+    .flatMap(({ number, works, text }) => {
+      const id = shown[number - 1]?.id;
+      const words = text.trim().replace(/\.$/, '').slice(0, 120);
+      if (!id || !words || seen.has(id)) {
+        return [];
+      }
+      seen.add(id);
+      return [{ id, works, text: words }];
+    })
+    .slice(0, 6);
+}
+/** Advice goes on without it when it does not work. */
+async function readWhatIsMissing(r: Dresser): Promise<void> {
+  try {
+    await readNewPhotos(r);
+  } catch (error) {
+    r.log.warn({ err: error }, 'the photos of the person were not read');
+  }
+}
 /** Ask for advice and keep it. The rules have the last word on every idea. `photos` only when the person asked for that. */
 export async function advise(r: Dresser, o: { photos?: boolean } = {}): Promise<Advice> {
   const { store } = r;
+  if (o.photos) {
+    await readWhatIsMissing(r);
+  }
   const items = store.all('item');
   const s = store.settings();
-  const who = person(items, s);
   const had = store.kv<Advice>('advice');
   const images: Buffer[] = [];
   if (o.photos) {
     for (const k of ['face', 'front'] as const) {
       const p = store.all('bodyphoto').find(x => x.kind === k);
-      if (p) {
-        images.push(await r.media.read(p.id));
+      const picture = p && (await readPicture(r, p.id));
+      if (picture) {
+        images.push(picture);
       }
     }
+  }
+  const ofPerson = images.length;
+  const clothes = await numberedSheet(r, mostWorn(items));
+  if (clothes) {
+    images.push(clothes.sheet);
   }
   const a = await ask(r, {
     what: 'style',
@@ -279,8 +335,9 @@ export async function advise(r: Dresser, o: { photos?: boolean } = {}): Promise<
     images,
     schema: Reply,
     maxTokens: 10_000,
-    text: `${profileText(r)}${images.length ? '\n\nThe pictures show this person.' : had?.sum ? `\n\nWhat was seen in their photos before: ${quoted('before', had.sum)}` : ''}\n\nWhat suits this person, and what is worth buying?`,
+    text: `${profileText(r)}${ofPerson ? `\n\nThe first ${ofPerson === 1 ? 'picture shows' : 'two pictures show'} this person.` : had?.sum ? `\n\nWhat was seen in their photos before: ${quoted('before', had.sum)}` : ''}${clothes ? '\n\nThe last picture shows the clothes they wear most, numbered.' : ''}\n\nWhat suits this person, and what is worth buying?`,
   });
+  const who = person(items, store.settings());
   const now = Date.now();
   const why: Record<string, string> = {};
   const ideas: Item[] = [];
@@ -328,6 +385,9 @@ export async function advise(r: Dresser, o: { photos?: boolean } = {}): Promise<
     at: now,
     ideas,
     why,
+    suits: phrases(a.suits),
+    avoid: phrases(a.avoid),
+    pieces: clothes ? aboutPieces(a.pieces ?? [], clothes.shown) : [],
     ...(a.sum.trim() && { sum: a.sum.trim().slice(0, 600) }),
   };
   store.change(() => store.setKv('advice', advice));

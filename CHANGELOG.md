@@ -36,6 +36,10 @@ What changed in each version, for people who use Dresser or run it. The format f
 
 - **Finds** looks at the pictures of the clothes you wear most, searches shops for similar ones in your size, and compares the pictures before it shows you anything. You can stop it. **Not this** asks why, and after two answers with the same reason it looks less for such things.
 - **Your style**, at the top of You > Style, says how Dresser would describe what you wear. **Correct** replaces it with your own words.
+- **Advice** looks at your clothes too, and says which of them work on you and which work less. Finds are compared with all of that in mind.
+- **Read my photos**, at the first start and under You > Style, finds your skin, hair and eye colour in your selfie and your build in your full-length photo. The screen names the service that gets them before you press. Nobody has to pick their own skin colour any more; **Change** is there to correct it.
+- **Looks you like**, under You > Style: add pictures, and Dresser says what they have in common and how to wear that. The pictures are read once and not kept.
+- The first start has a step for what you like to wear. You can skip it, like the others.
 - **The assistant** knows more: the laundry and its deadlines, every programme of your machine, its manual page by page, what you wore, your sizes, and what a garment cost. It also knows which page you are on.
 - Garments are found by what stands on them, such as "the Google shirt".
 - Tell the assistant what you call a garment, "I call the black tee my concert shirt", and it is found by that name. The names are under **Edit**.

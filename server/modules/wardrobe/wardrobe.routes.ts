@@ -754,6 +754,7 @@ export const core: Module = r => {
           skin: z.enum(['photo', 'you']),
           hair: z.enum(['photo', 'you']),
           eyes: z.enum(['photo', 'you']),
+          build: z.enum(['photo', 'you']),
         })
         .partial(),
       rules: z
@@ -768,6 +769,7 @@ export const core: Module = r => {
               cut: z.enum(['slim', 'straight', 'wide']).optional(),
               pattern: z.enum(['plain', 'stripe', 'check', 'print', 'colourblock']).optional(),
               at: num,
+              from: z.literal('pictures').optional(),
             })
             .refine(
               x => x.slot || x.type || x.tone || x.cut || x.pattern,
