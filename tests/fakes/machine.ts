@@ -1,7 +1,7 @@
 // A washer-dryer that does not exist, for tests. The figures are made up, in the shape manuals print them.
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { Read } from '../../server/modules/laundry/machine.ts';
+import type { Read } from '../../server/modules/laundry/manual-reader/manual-reader.schema.ts';
 import type { Machine, Programme } from '../../shared/types.ts';
 
 const p = (name: string, o: Partial<Programme>): Programme => ({
@@ -271,20 +271,18 @@ export async function startMaker() {
 }
 /** Answers for the stand-in for Claude. */
 export const answersFor = (site: string) => ({
-  machine: (c: { web: unknown }) =>
-    c.web
-      ? {
-          manuals: [
-            {
-              title: 'Norda WX 840 instruction manual',
-              url: site + '/support/wx840',
-              exact: true,
-              language: 'English',
-            },
-          ],
-          series: false,
-          models: [],
-        }
-      : { brand: 'Norda', model: 'WX 840', kg: 8, washer: true },
-  'machine:read': READING,
+  'identify-machine': { brand: 'Norda', model: 'WX 840', kg: 8, washer: true },
+  'find-manual': {
+    manuals: [
+      {
+        title: 'Norda WX 840 instruction manual',
+        url: site + '/support/wx840',
+        exact: true,
+        language: 'English',
+      },
+    ],
+    series: false,
+    models: [],
+  },
+  'read-manual': READING,
 });
