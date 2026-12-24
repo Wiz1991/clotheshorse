@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { upcoming } from '../../shared/logic.ts';
-import { sample } from '../../shared/sample.ts';
-import type { State } from '../../shared/types.ts';
+import { upcoming } from '../../../shared/logic.ts';
+import { sample } from '../../../shared/sample.ts';
+import type { State } from '../../../shared/types.ts';
 import {
   outfitsOn,
   timeFor,
@@ -9,7 +9,7 @@ import {
   weekName,
   weekOf,
   weeksTo,
-} from '../../web/src/lib/week.ts';
+} from '../../../web/src/lib/week.ts';
 
 const THURSDAY = new Date(2026, 11, 24, 15).getTime();
 const HOUR = 36e5;
@@ -50,6 +50,9 @@ describe('the days of a week', () => {
   it('still shows the evening before at two in the morning', () => {
     const night = new Date(2026, 11, 28, 2).getTime();
     expect(weekOf(night).map(dateOf)[0]).toBe(21);
+  });
+  it('finds the week of a plan in the small hours by its date', () => {
+    expect(weeksTo(THURSDAY, new Date(2026, 11, 28, 2).getTime())).toBe(1);
   });
   it('has seven days when the clocks change', () => {
     const march = new Date(2027, 2, 26, 12).getTime();

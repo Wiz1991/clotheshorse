@@ -7,7 +7,7 @@ import { Button } from './shadcn/button.tsx';
 
 export const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_380px] grid-rows-[auto_1fr] items-start gap-x-10';
 /** Beside the list, in sight while it scrolls. */
-export const SIDE = 'sticky top-16 col-start-2 row-start-1 row-span-2 -my-1 max-h-[calc(100dvh-4rem)] overflow-y-auto py-1 [scrollbar-width:none]';
+export const SIDE = 'sticky top-16 col-start-2 row-start-1 row-span-2 -my-1 max-h-[calc(100dvh-4rem)] -mr-3 overflow-y-auto py-1 pr-3 [scrollbar-width:none]';
 export function Panel({ title, link, back, close, children, heading: Heading = 'h2' }: {
   title: string; /** stands beside the title */ link?: ReactNode; /** what it was opened from */ back?: { name: string; go: () => void }; close: () => void; children: ReactNode; heading?: 'h1' | 'h2';
 }) {

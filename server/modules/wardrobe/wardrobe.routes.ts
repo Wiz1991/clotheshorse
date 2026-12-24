@@ -569,16 +569,21 @@ export const core: Module = r => {
       return { n: set.length };
     }, 'Wash started');
   });
-  /** Taken out of the machine. The clock says when a wash is over, but not whether somebody was there. `load` is the id of the run. */
+  /** Taken out of the machine. The clock says when a wash is over, but not whether somebody was there. Taken out early, it dries from now on. `load` is the id of the run. */
   app.post('/api/laundry/empty', T, async req => {
     const b = z.object({ load: z.string().max(40) }).parse(req.body);
     return store.change(() => {
-      if (
-        !store
-          .all('item')
-          .some(i => i.status === 'washing' && (i.load ?? String(i.washAt)) === b.load)
-      ) {
+      const taken = store
+        .all('item')
+        .filter(i => i.status === 'washing' && (i.load ?? String(i.washAt)) === b.load);
+      if (!taken.length) {
         throw new Fail(409, 'empty', 'There is nothing in that load.');
+      }
+      const now = Date.now();
+      for (const i of taken) {
+        if (where(i, now, store.settings()).k === 'washing') {
+          save({ ...i, washMin: Math.floor((now - i.washAt!) / 6e4) });
+        }
       }
       store.setKv(
         'emptied',
