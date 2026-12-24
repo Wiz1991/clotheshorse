@@ -114,7 +114,8 @@ async function describeAll(dresser: Dresser, isClosing: () => boolean) {
       if (!(error instanceof Fail) || error.code === 'ai_down') {
         throw error;
       }
-      if (error.code !== 'unreadable') {
+      const isTooMany = error.code === 'too_much' && garments.length > 1;
+      if (error.code !== 'unreadable' && !isTooMany) {
         return; // no money left or no model that sees: later is soon enough
       }
       // one of them cannot be described: one by one, and the one it was is not asked about again

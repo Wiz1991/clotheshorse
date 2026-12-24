@@ -7,10 +7,6 @@ export type Job = 'label' | 'look' | 'find' | 'search' | 'think';
 
 /** The kind of work of questions that are asked without defineAgent(), by their `what`. finds:style follows the others of finds untested. */
 const JOBS: Record<string, Job> = {
-  label: 'label',
-  look: 'look',
-  find: 'find',
-  'link:search': 'search',
   'finds:style': 'look',
   'finds:search': 'search',
   'finds:compare': 'look',
