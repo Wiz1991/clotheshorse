@@ -66,7 +66,7 @@ export const stage = (p: Page) => p.getByRole('region', { name: W.styles, exact:
 /** Go out: tap a style, then wear what it shows. */
 export const dress = async (p: Page, style: keyof typeof W.style = 'casual') => { await card(p, style).click(); await p.getByRole('button', { name: W.wearThis, exact: true }).click(); };
 /** Keep a finger on the clock of a paired tablet until it asks what to do. */
-export const hold = async (p: Page) => { const b = (await p.getByRole('button', { name: W.people.clock }).boundingBox())!, d = p.getByRole('dialog'); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await expect(d).toBeVisible(); await p.mouse.up(); return d; };
+export const openTablet = async (p: Page) => { await p.getByRole('button', { name: W.people.clock }).click(); const d = p.getByRole('dialog', { name: 'This tablet' }); await expect(d).toBeVisible(); return d; };
 /** The outfits of today that somebody went out in. The clothes for at home are in the same list. */
 export const outs = (s: State) => s.day.filter(o => !o.home);
 /** Choose from a list that opens on a button, such as Currency or Sort. */

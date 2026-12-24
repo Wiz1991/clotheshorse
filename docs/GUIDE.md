@@ -168,9 +168,9 @@ A try-on picture shows style, not fit. The fit stands beside it: from measuremen
 A tablet in the bathroom or bedroom shows Today and the laundry in large, and nothing else.
 
 - **On the tablet itself:** sign in, then You, Tablet, **This device**.
-- **From your phone or laptop:** You, Tablet, **Another device**, and scan the code with the tablet. A code works for ten minutes.
-- **Several people:** hold the clock on the tablet, then **Add person**, and type the code from **You, Tablet** of the other person. Their names stand at the top, and a tap changes over.
-- **To leave:** hold the clock, then **Disconnect**. You can also remove the tablet in You, Tablet on another device.
+- **From your phone or laptop:** You, Tablet, **Another device**, and scan the code with the tablet or type its six digits there. Then give the tablet a name. A code works for ten minutes.
+- **Several people:** tap the clock on the tablet, then **Add person**, and type the code from **You, Tablet** of the other person. Their names stand at the top, and a tap changes over.
+- **To leave:** tap the clock, then **Leave tablet view**. You can also remove the tablet in You, Tablet on another device.
 
 It hangs either way, wide or upright. It works like Today: the same row of icons, **Wear this**, **Different outfit** and **Back home**, and a tap on a piece changes it. When you come home, a tap on a piece changes between **Keep** and **Laundry**.
 
@@ -180,7 +180,7 @@ One wash is always in sight. While it waits, you see what to select on the machi
 
 ![The tablet, upright: an outfit, coming home, and a wash that is finished](images/tablet-upright.webp)
 
-Between 22:00 and 6:00 the screen is dark and only shows the time. Touch it to wake it.
+Between 22:00 and 6:00 the screen is dark and only shows the time. Touch it to wake it. **Night**, behind the clock, makes it dark at any hour.
 
 A tablet does not get prices, shops, notes, measurements or photos of you. The screen only stays on over [HTTPS](DEPLOY.md#why-https).
 

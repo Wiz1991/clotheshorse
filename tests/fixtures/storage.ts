@@ -1,6 +1,7 @@
 // The parts of Dresser that have to do with files, without the rest of the app: a store, the pictures, the queue, and a folder or a stand-in bucket under them.
 // Everything started here is stopped and deleted after each test.
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -30,7 +31,8 @@ afterEach(async () => {
     await stop();
   }
   for (const folder of folders.splice(0)) {
-    rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+    // a small size may still be on its way to the disk. rmSync would block that write, and fail
+    await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 });
   }
 });
 
