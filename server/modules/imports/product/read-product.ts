@@ -1,0 +1,103 @@
+// Reading the product at an address: the page itself first, then a web search by a model when the shop does not let servers in.
+import { hasSearch } from '../../../ai/language.ts';
+import type { Dresser } from '../../../core/context.ts';
+import { apart } from '../../../core/isolate.ts';
+import { safeFetch, webUrl } from '../../../core/safe-fetch.ts';
+import { Fail } from '../../../core/store.ts';
+import { searchProductAt } from './ask-product.ts';
+import { tidyUrl } from './product-address.ts';
+import type { Found, MissedPage } from './product-types.ts';
+import { addShopifyData } from './shopify.ts';
+import { shopOf } from './shops.ts';
+
+const LARGEST_PAGE = 12 * 2 ** 20;
+/** Walls in front of a page are smaller than this. */
+const SMALL_PAGE = 60_000;
+
+/** `web: false` never pays for a search. Private or malformed addresses throw. */
+export async function readProduct(
+  dresser: Dresser,
+  address: string,
+  options: { web?: boolean } = {},
+): Promise<Found> {
+  const url = tidyUrl(address);
+  const page = await openPage(address, url);
+  const isWorthASearch = page.state !== 'ok' && page.state !== 'gone';
+  if (!isWorthASearch || options.web === false || !hasSearch()) {
+    return page;
+  }
+  return searchInstead(dresser, page);
+}
+
+async function openPage(address: string, url: string): Promise<Found> {
+  const shop = shopOf(webUrl(url).hostname).name;
+  try {
+    const response = await safeFetch(address.trim(), {
+      accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5',
+      max: LARGEST_PAGE,
+    });
+    const { status, type, body } = response;
+    if (status === 404 || status === 410) {
+      return { state: 'gone', message: `${shop} no longer has this page.`, url };
+    }
+    const html = decoded(body, type);
+    const { parsed, isWall } = await apart(
+      'page',
+      html,
+      response.url,
+      status < 400 && /html|xml|^$/i.test(type),
+      body.length < SMALL_PAGE,
+    );
+    if (parsed && !(isWall && !parsed.product.price)) {
+      const { product, text } = parsed;
+      await addShopifyData(product, html, response.url);
+      return { state: 'ok', product, html, text };
+    }
+    return missedPage(shop, url, status, isWall);
+  } catch (error) {
+    if (!(error instanceof Fail) || ['bad_url', 'private_url'].includes(error.code)) {
+      throw error;
+    }
+    return { state: 'down', message: error.message, url };
+  }
+}
+
+function decoded(body: Buffer, type: string) {
+  const start = body.subarray(0, 2000).toString('latin1');
+  const isLatin = /charset=["']?(?:iso-8859-1|windows-1252|latin1)/i.test(type + start);
+  return body.toString(isLatin ? 'latin1' : 'utf8');
+}
+
+function missedPage(shop: string, url: string, status: number, isWall: boolean): MissedPage {
+  if (status >= 500 && !isWall) {
+    return { state: 'down', message: `${shop} is not answering right now.`, url };
+  }
+  if (status >= 400 || isWall) {
+    return {
+      state: 'blocked',
+      message: `${shop} does not let this server read its pages. The link is kept. Open the page yourself, copy its text and paste it here, or send a screenshot.`,
+      url,
+    };
+  }
+  return {
+    state: 'other',
+    message:
+      'No single product was found on that page. Open the product itself and share that link.',
+    url,
+  };
+}
+
+async function searchInstead(dresser: Dresser, missed: MissedPage): Promise<Found> {
+  try {
+    const product = await searchProductAt(dresser, missed.url);
+    return product ? { state: 'ok', product, text: '' } : missed;
+  } catch (error) {
+    if (!(error instanceof Fail)) {
+      throw error;
+    }
+    dresser.log.info({ code: error.code }, 'product search failed');
+    return error.code === 'budget'
+      ? { ...missed, message: `${missed.message} ${error.message}` }
+      : missed;
+  }
+}

@@ -4,7 +4,9 @@ import { judge, type Person, toneOf, whyNotes } from '../../../../shared/stylist
 import type { Deal, Item, Settings } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { Fail, id } from '../../../core/store.ts';
-import { codeIn, cutShop, picturesOf, shopOf, tidyUrl } from '../../imports/product.ts';
+import { cutShop, picturesOf } from '../../imports/product/garment-pictures.ts';
+import { codeIn, tidyUrl } from '../../imports/product/product-address.ts';
+import { shopOf } from '../../imports/product/shops.ts';
 import { describe } from '../../wardrobe/garment-words.ts';
 import {
   copyPicture,

@@ -6,7 +6,7 @@ import type { Advice, Deal, Forecast, Item, Settings } from '../../../../shared/
 import { ask, hasSearch, NOT_HERE } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { Fail } from '../../../core/store.ts';
-import { tidyUrl } from '../../imports/product.ts';
+import { tidyUrl } from '../../imports/product/product-address.ts';
 import { notify, unnotify } from '../../notifications/notifications.ts';
 import { dayKey } from '../../planning/calendar.ts';
 import { dropPicture, money } from '../product-page.ts';

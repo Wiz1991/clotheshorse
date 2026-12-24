@@ -2,7 +2,7 @@
 import { dressy, TYPES } from '../../../../shared/logic.ts';
 import { cutOf, lab } from '../../../../shared/stylist.ts';
 import type { Item } from '../../../../shared/types.ts';
-import type { Product } from '../../imports/product.ts';
+import type { Product } from '../../imports/product/product-types.ts';
 import { describe, hexOf } from '../../wardrobe/garment-words.ts';
 
 type Known = Partial<Pick<Product, 'brand' | 'colour' | 'comp'>> & { name: string };

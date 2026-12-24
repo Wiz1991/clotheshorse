@@ -1,6 +1,6 @@
 // Product codes as they stand on tags and labels: what kind each one is, whose it is, and the page it may lead to.
 import { validEan } from '../capture/codes.ts';
-import { shopNamed } from './product.ts';
+import { shopNamed } from './product/shops.ts';
 
 export type Code = {
   kind: 'uniqlo' | 'zara' | 'hm' | 'nike' | 'adidas' | 'ean';
@@ -44,10 +44,10 @@ export function codeOf(text: string, country = 'GB'): Code | null {
   }
   return !s ||
     !c.shop ||
-    s[0] === c.shop ||
-    c.domains?.some(d => new RegExp(`^(?:${s[1]})\\.`).test(d))
-    ? { ...c, ...(s && { shop: s[0] }), ...(s && c.shop && s[0] !== c.shop && { urls: [] }) }
-    : { kind: c.kind, code: c.code, shop: s[0], urls: [] };
+    s.name === c.shop ||
+    c.domains?.some(d => new RegExp(`^(?:${s.hosts})\\.`).test(d))
+    ? { ...c, ...(s && { shop: s.name }), ...(s && c.shop && s.name !== c.shop && { urls: [] }) }
+    : { kind: c.kind, code: c.code, shop: s.name, urls: [] };
 }
 function exact(text: string, country: string): Code | null {
   const t = text

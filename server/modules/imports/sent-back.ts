@@ -1,7 +1,8 @@
 // What went back to a shop or was cancelled: drafts get a note, things already in the wardrobe get a notice, and orders read later skip those lines.
 import type { Dresser } from '../../core/context.ts';
 import { notify } from '../notifications/notifications.ts';
-import { lineKey, matching, patch } from './intake.ts';
+import { changeDraft } from './intake/drafts.ts';
+import { lineKey, matching } from './intake/order-drafts.ts';
 import type { Line, Order } from './orders.ts';
 
 const DAY = 864e5;
@@ -88,6 +89,6 @@ async function markLine(dresser: Dresser, order: Order, line: Line, note: string
 }
 
 const addNote = (dresser: Dresser, draftId: string, note: string) =>
-  patch(dresser, draftId, draft =>
+  changeDraft(dresser, draftId, draft =>
     draft.notes?.includes(note) ? {} : { notes: [note, ...(draft.notes ?? [])] },
   );

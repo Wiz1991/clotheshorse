@@ -3,7 +3,9 @@ import type { Draft, Fibre, Item, ItemPhotos } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { aloneElsewhere } from '../imports/other-shops.ts';
-import { garmentPicture, type Product, toItem } from '../imports/product.ts';
+import { garmentPicture } from '../imports/product/garment-pictures.ts';
+import type { Product } from '../imports/product/product-types.ts';
+import { toItem } from '../imports/product/to-item.ts';
 import { findByLabel, type LabelClues } from '../imports/product-finder/product-finder.agent.ts';
 import { isSameColour, shade } from './shade.ts';
 
