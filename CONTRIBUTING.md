@@ -53,8 +53,8 @@ The data is in `data/`, which git ignores. To start afresh, delete `data/dresser
 npm run types        # the compiler
 npm run format       # layout and imports, done for you
 npm run lint         # the same, only checked
-npm test             # unit tests, against the stand-ins
-npx vitest run tests/unit/day.test.ts     # one file
+npm test             # unit and integration tests, against the stand-ins
+npx vitest run tests/integration/wardrobe/day.test.ts     # one file
 scripts/e2e.sh       # builds the image, then runs every scenario on a laptop, a phone and a tablet
 ```
 

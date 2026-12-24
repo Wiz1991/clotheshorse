@@ -19,7 +19,7 @@ test('prices are shown in the currency that is chosen, with what was paid beside
 });
 
 test('connect a calendar and its plans get outfits', async ({ page, dresser }) => {
-  // from a link that was saved before; Google's own calendar is tested in tests/unit/google.test.ts
+  // from a link that was saved before; Google's own calendar is tested in tests/integration/session/google.test.ts
   await dresser.call('PATCH', '/api/settings', { calendars: [inside(fakes().urls.calendar) + '/private.ics'] });
   const plan = await dresser.until(s => s.plans.find(p => /kiln/i.test(p.title)), 25_000); expect(plan).toMatchObject({ source: 'calendar', occ: 'smartcasual' }); await open(page, 'setup'); await expect(page.locator('main#view'), 'the private address is not shown').not.toContainText('private.ics');
   const s = await dresser.state(); expect(s.plans.some(p => /cancelled/i.test(p.title))).toBe(false); expect(s.plans.some(p => p.title === 'Client meeting' && p.occ === 'smartcasual')).toBe(true);

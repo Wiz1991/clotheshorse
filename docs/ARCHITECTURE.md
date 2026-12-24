@@ -20,7 +20,9 @@ Dresser is a self-hosted wardrobe for one person or a household, each with a war
 | `web/src/screens/` | One file for each screen |
 | `web/src/ui/` | What the screens are made of. `kit.tsx` and `Pieces.tsx` first, `Stage.tsx` for Today and the tablet, `chat/` for the assistant, `shadcn/` for the basic controls |
 | `web/src/lib/` | The state in the browser, dates, prices, the camera, alerts, installing |
-| `tests/unit/` | Vitest |
+| `tests/unit/` | Vitest: rules and small functions, a folder for each module |
+| `tests/integration/` | Vitest: the real app in memory, against the stand-ins, a folder for each module |
+| `tests/fixtures/` | `startDresser()` starts the app for a test, `anItem()` and the like make what it needs |
 | `tests/e2e/` | Playwright, against the built image |
 | `tests/fakes/` | Stand-ins for every outside service |
 
@@ -56,7 +58,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 - A rule about clothes: `shared/logic.ts`, `washing.ts` or `stylist.ts`, with a unit test.
 - A new kind of request: a `<name>.routes.ts` in the module it belongs to. It exports a `Module`; add it to `server/modules/index.ts`.
 - A new table or column: `server/core/schema.ts` and the type in `shared/types.ts`. See [The database](#the-database).
-- A new outside service: a file in `server/lib/`, a base address in the environment, a stand-in in `tests/fakes/`, and a row in [Which addresses it calls](DEPLOY.md#which-addresses-it-calls).
+- A new outside service: a file in the module that needs it, a base address in the environment, a stand-in in `tests/fakes/`, and a row in [Which addresses it calls](DEPLOY.md#which-addresses-it-calls).
 - Something the assistant can do: a tool in one of its kits, and the same by rules when that is possible. See [The assistant](#the-assistant).
 
 ## Writing code
@@ -97,7 +99,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 - Money: one limit for everybody (`DRESSER_MONTHLY_BUDGET_USD`). `budget(r)`, `needBudget(r)`, `hold(r, usd)` and `afford(r, usd)`; every paid call ends in `store.spend(what, usd)`. People read "Not available until the 1st.", the amounts are only in the log.
 - `State.who` is the person a state belongs to, `State.me` who is signed in, `State.wall` whose walls a tablet can show. In the browser `lib/who.ts` clears everything of the person before when it changes. Anything new that is kept in the browser starts with `dresser`, or it is not cleared; what belongs to the device goes in its `DEVICE` list.
 - Everything but reading needs the header `x-dresser: 1`, which another site cannot send along. Changes from the web app also carry `x-dresser-who`. It can only get a request refused (a page left open by somebody else), never let in.
-- `tests/unit/people.test.ts` calls every registered route with the ids of somebody else. A new route is included by itself; add its body to `inBody` when it takes ids. In other unit tests `pretend()` stands in for a signed-in owner.
+- `tests/integration/session/people.test.ts` calls every registered route with the ids of somebody else. A new route is included by itself; add its body to `inBody` when it takes ids. In other unit tests `pretend()` stands in for a signed-in owner.
 
 ### Styles
 
