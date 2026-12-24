@@ -2,18 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, describe as group, test } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
-import {
-  careIn,
-  colourIn,
-  describe,
-  fibresIn,
-  hexOf,
-  moneyIn,
-  notClothes,
-  sizeIn,
-  typeOf,
-} from '../../server/lib/garments.ts';
+import type { Dresser } from '../../server/core/context.ts';
 import {
   codeIn,
   codeOf,
@@ -30,7 +19,18 @@ import {
   tidyName,
   tidyUrl,
   toItem,
-} from '../../server/lib/product.ts';
+} from '../../server/modules/imports/product.ts';
+import {
+  careIn,
+  colourIn,
+  describe,
+  fibresIn,
+  hexOf,
+  moneyIn,
+  notClothes,
+  sizeIn,
+  typeOf,
+} from '../../server/modules/wardrobe/garment-words.ts';
 import { type FakeAI, startFakeAI } from '../fakes/ai.ts';
 import { type FakeShop, GROUP, LISTING, MICRO, STATE, startFakeShop } from '../fakes/shop.ts';
 

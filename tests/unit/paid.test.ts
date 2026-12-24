@@ -38,14 +38,12 @@ async function rig(
   const x: any = { claude, f, shop, dir, key };
   x.start = async () => {
     const { build } = await imp('server/app.ts');
-    const m = await Promise.all(
-      ['core', 'deals', 'images', 'style', 'system'].map(n => imp(`server/routes/${n}.ts`)),
-    );
+    const { MODULES: m } = await imp('server/modules/index.ts');
     x.r = await build({
       db: join(dir, 'dresser.db'),
       dir,
       quiet: true,
-      modules: [m[0].core, m[1].deals, m[2].images, m[3].style, m[4].system],
+      modules: [m.core, m.deals, m.images, m.style, m.system],
     });
   };
   x.call = async (method: any, url: string, body?: unknown, ck = cookie) => {

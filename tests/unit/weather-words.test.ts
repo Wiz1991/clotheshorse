@@ -1,6 +1,6 @@
 // What Today says about the weather, from forecasts with and without the details.
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { fetchForecast } from '../../server/lib/weather.ts';
+import { fetchForecast } from '../../server/modules/planning/weather.ts';
 import type { Forecast, Hour } from '../../shared/types.ts';
 import { rainText, skyWord } from '../../web/src/ui/WeatherBits.tsx';
 import { startFakeWeather } from '../fakes/weather.ts';

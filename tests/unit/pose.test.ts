@@ -2,7 +2,7 @@
 
 import sharp from 'sharp';
 import { expect, test } from 'vitest';
-import { framePhoto, photoFaults, photoProblems } from '../../server/lib/tryon.ts';
+import { framePhoto, photoFaults, photoProblems } from '../../server/modules/pictures/try-on.ts';
 import { FAULTS } from '../../shared/pose.ts';
 import type { Px } from '../../web/src/lib/photo.ts';
 import {

@@ -1,8 +1,8 @@
 // Says where pictures and other files are kept, and tries it: writes a small file, reads it back, lists it, copies it and deletes it.
 //   docker compose exec dresser node server/storage-check.ts
-import { DATA } from './db.ts';
-import { openFiles } from './lib/moving.ts';
-import type { Away } from './lib/storage.ts';
+import { DATA } from './core/db.ts';
+import { openFiles } from './storage/moving.ts';
+import type { Away } from './storage/storage.ts';
 
 try {
   const f = await openFiles(DATA);

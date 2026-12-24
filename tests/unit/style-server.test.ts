@@ -3,14 +3,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
+import type { Dresser } from '../../server/core/context.ts';
 import { ctxOf, outfits } from '../../shared/logic.ts';
 import { lab } from '../../shared/stylist.ts';
 import type { State } from '../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../fakes/ai.ts';
 import { signIn } from '../fakes/session.ts';
 
-const { advise, coloursAt, freshAdvice, profileText } = await import('../../server/lib/stylist.ts');
+const { advise, coloursAt, freshAdvice, profileText } = await import(
+  '../../server/modules/style/stylist.ts'
+);
 let r: Dresser;
 let dir: string;
 let cookie = '';
@@ -37,8 +39,8 @@ beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'dresser-'));
   cookie = '';
   const { build } = await import('../../server/app.ts');
-  const { core } = await import('../../server/routes/core.ts');
-  const { style } = await import('../../server/routes/style.ts');
+  const { core } = await import('../../server/modules/wardrobe/wardrobe.routes.ts');
+  const { style } = await import('../../server/modules/style/style.routes.ts');
   r = await build({ db: ':memory:', dir, quiet: true, modules: [core, style] });
   cookie = await signIn(r);
   await call('POST', '/api/sample');

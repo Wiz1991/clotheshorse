@@ -7,10 +7,10 @@ import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import type { Dresser } from '../../server/context.ts';
-import { ask, budget, hold, needBudget } from '../../server/lib/ai.ts';
-import { as, OWNER, pretend } from '../../server/lib/user.ts';
-import * as schema from '../../server/schema.ts';
+import { ask, budget, hold, needBudget } from '../../server/ai/language.ts';
+import type { Dresser } from '../../server/core/context.ts';
+import * as schema from '../../server/core/schema.ts';
+import { as, OWNER, pretend } from '../../server/core/user.ts';
 import type { State } from '../../shared/types.ts';
 import { startFakeAI } from '../fakes/ai.ts';
 import { MACHINE } from '../fakes/machine.ts';
@@ -646,7 +646,7 @@ test('a new OWNER_EMAIL hands over the wardrobe and shuts the old address out', 
   await boot();
 });
 test('a link from the server works once and only for an address on the list; nobody can ask for one from outside', async () => {
-  const { oneTime } = await import('../../server/lib/auth.ts');
+  const { oneTime } = await import('../../server/modules/session/auth.ts');
   const token = await oneTime(r.auth, OWNER_EMAIL);
   const go = () => call('GET', `/api/auth/magic-link/verify?token=${token}&callbackURL=%2F`);
   expect((await go()).set.some(c => c.startsWith('dresser.session_token='))).toBe(true);

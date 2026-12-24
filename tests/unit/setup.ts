@@ -1,5 +1,5 @@
 // Most tests look into the store of the owner directly. The two about who may see what (people, security) switch this off again.
-import { OWNER, pretend } from '../../server/lib/user.ts';
+import { OWNER, pretend } from '../../server/core/user.ts';
 import { OWNER_EMAIL } from '../fakes/session.ts';
 
 process.env.OWNER_EMAIL = OWNER_EMAIL;

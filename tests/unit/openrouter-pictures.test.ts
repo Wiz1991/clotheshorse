@@ -7,7 +7,7 @@ import {
   learnPictures,
   modelOf,
   type Shot,
-} from '../../server/lib/pictures.ts';
+} from '../../server/ai/picture-models.ts';
 import { startFakePictures } from '../fakes/pictures.ts';
 
 let f: Awaited<ReturnType<typeof startFakePictures>>;

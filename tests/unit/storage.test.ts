@@ -14,18 +14,24 @@ import Database from 'better-sqlite3';
 import Fastify from 'fastify';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
-import { openDb } from '../../server/db.ts';
-import { Jobs } from '../../server/jobs.ts';
-import { copies, exportZip, nightly, openCopy, restoreZip } from '../../server/lib/backup.ts';
-import { Moving, openFiles } from '../../server/lib/moving.ts';
-import { bucketFrom, pace, sign } from '../../server/lib/s3.ts';
-import { serve, spanOf } from '../../server/lib/serve.ts';
-import { check, home, isAway, retire } from '../../server/lib/storage.ts';
-import { as, OWNER } from '../../server/lib/user.ts';
-import { Media } from '../../server/media.ts';
-import { users } from '../../server/schema.ts';
-import { Store } from '../../server/store.ts';
+import type { Dresser } from '../../server/core/context.ts';
+import { openDb } from '../../server/core/db.ts';
+import { Jobs } from '../../server/core/jobs.ts';
+import { Media } from '../../server/core/media.ts';
+import { users } from '../../server/core/schema.ts';
+import { Store } from '../../server/core/store.ts';
+import { as, OWNER } from '../../server/core/user.ts';
+import {
+  copies,
+  exportZip,
+  nightly,
+  openCopy,
+  restoreZip,
+} from '../../server/modules/system/backup.ts';
+import { Moving, openFiles } from '../../server/storage/moving.ts';
+import { bucketFrom, pace, sign } from '../../server/storage/s3.ts';
+import { serve, spanOf } from '../../server/storage/serve.ts';
+import { check, home, isAway, retire } from '../../server/storage/storage.ts';
 import { type FakeS3, startS3 } from '../fakes/s3.ts';
 import { signIn } from '../fakes/session.ts';
 
@@ -692,8 +698,8 @@ test('through the app: pictures come out of the bucket, and the copies of everyb
     }
   });
   const { build } = await import('../../server/app.ts');
-  const { core } = await import('../../server/routes/core.ts');
-  const { system } = await import('../../server/routes/system.ts');
+  const { core } = await import('../../server/modules/wardrobe/wardrobe.routes.ts');
+  const { system } = await import('../../server/modules/system/system.routes.ts');
   const r = await build({ db: ':memory:', dir, quiet: true, modules: [core, system] });
   open.push(() => r.app.close());
   const sam = await signIn(r);

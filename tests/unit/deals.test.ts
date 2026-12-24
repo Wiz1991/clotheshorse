@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
+import type { Dresser } from '../../server/core/context.ts';
 import type { State } from '../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../fakes/ai.ts';
 import { startFakePrices } from '../fakes/prices.ts';
@@ -19,7 +19,7 @@ const {
   single,
   sizeFor,
   wants,
-} = await import('../../server/lib/deals.ts');
+} = await import('../../server/modules/shop/deals.ts');
 let r: Dresser;
 let dir: string;
 let cookie = '';
@@ -57,8 +57,8 @@ beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'dresser-'));
   cookie = '';
   const { build } = await import('../../server/app.ts');
-  const { core } = await import('../../server/routes/core.ts');
-  const { deals } = await import('../../server/routes/deals.ts');
+  const { core } = await import('../../server/modules/wardrobe/wardrobe.routes.ts');
+  const { deals } = await import('../../server/modules/shop/shop.routes.ts');
   r = await build({ db: ':memory:', dir, quiet: true, modules: [core, deals] });
   cookie = await signIn(r);
   await call('POST', '/api/sample');

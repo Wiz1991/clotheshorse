@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
+import type { Dresser } from '../../server/core/context.ts';
 import type { State } from '../../shared/types.ts';
 import { family, hexOf } from '../../web/src/lib/colour.ts';
 import { signIn } from '../fakes/session.ts';
@@ -26,7 +26,7 @@ const get = async (id: string) => (await state()).items.find(i => i.id === id)!;
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'dresser-'));
   const { build } = await import('../../server/app.ts');
-  const { core } = await import('../../server/routes/core.ts');
+  const { core } = await import('../../server/modules/wardrobe/wardrobe.routes.ts');
   r = await build({ db: ':memory:', dir, quiet: true, modules: [core] });
   cookie = await signIn(r);
   await call('POST', '/api/sample');

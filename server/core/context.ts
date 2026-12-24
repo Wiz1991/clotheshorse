@@ -1,0 +1,31 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { Auth } from '../modules/session/auth.ts';
+import type { People } from '../modules/session/people.ts';
+import type { Jobs } from './jobs.ts';
+import type { Media } from './media.ts';
+import type { Secrets } from './secrets.ts';
+import type { Store } from './store.ts';
+/** What every route module receives. Modules register routes, job handlers and timers; they never import each other's internals. */
+export interface Dresser {
+  app: FastifyInstance;
+  store: Store;
+  jobs: Jobs;
+  media: Media;
+  secrets: Secrets;
+  log: FastifyInstance['log'] /** who may come in */;
+  people: People;
+  auth: Auth;
+}
+export type Module = (r: Dresser) => void | Promise<void>;
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** whose data this request works on */ me: string | null;
+    role: 'owner' | 'tablet' | null /** the sign-in of a tablet, see modules/session/people.ts */;
+    wall?: string;
+  }
+  interface FastifyContextConfig {
+    open?: boolean;
+    tablet?: boolean;
+  }
+}
+export type Req = FastifyRequest;

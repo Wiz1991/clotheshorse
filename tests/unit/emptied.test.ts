@@ -1,6 +1,6 @@
 // The clock knows when a wash is over, a person says that the machine is empty.
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
+import type { Dresser } from '../../server/core/context.ts';
 import type { State } from '../../shared/types.ts';
 import { runsOf } from '../../web/src/ui/suggest.ts';
 import { signIn } from '../fakes/session.ts';
@@ -19,7 +19,7 @@ const call = async (method: any, url: string, body?: unknown) => {
 const state = async (): Promise<State> => (await call('GET', '/api/state')).body;
 beforeEach(async () => {
   const { build } = await import('../../server/app.ts');
-  const { core } = await import('../../server/routes/core.ts');
+  const { core } = await import('../../server/modules/wardrobe/wardrobe.routes.ts');
   r = await build({ db: ':memory:', dir: '/tmp', quiet: true, modules: [core] });
   cookie = await signIn(r);
 });

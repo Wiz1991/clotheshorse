@@ -4,9 +4,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
-import { as, OWNER, pretend } from '../../server/lib/user.ts';
-import * as schema from '../../server/schema.ts';
+import type { Dresser } from '../../server/core/context.ts';
+import * as schema from '../../server/core/schema.ts';
+import { as, OWNER, pretend } from '../../server/core/user.ts';
 import type { State } from '../../shared/types.ts';
 import { type Account, startGoogle } from '../fakes/google.ts';
 import { OWNER_EMAIL } from '../fakes/session.ts';
@@ -155,10 +155,10 @@ beforeEach(async () => {
     GEOCODE_BASE_URL: 'http://127.0.0.1:9',
   });
   const { build } = await import('../../server/app.ts');
-  const { core } = await import('../../server/routes/core.ts');
-  const { imports } = await import('../../server/routes/imports.ts');
-  const { system } = await import('../../server/routes/system.ts');
-  const { planner } = await import('../../server/routes/planner.ts');
+  const { core } = await import('../../server/modules/wardrobe/wardrobe.routes.ts');
+  const { imports } = await import('../../server/modules/imports/imports.routes.ts');
+  const { system } = await import('../../server/modules/system/system.routes.ts');
+  const { planner } = await import('../../server/modules/planning/planning.routes.ts');
   r = await build({ db: ':memory:', dir, quiet: true, modules: [core, imports, system, planner] });
   r.jobs.start();
 });

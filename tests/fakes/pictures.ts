@@ -4,7 +4,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import sharp, { type OverlayOptions } from 'sharp';
-import { boundsOf, maskOf, plainCut } from '../../server/lib/fidelity.ts';
+import { boundsOf, maskOf, plainCut } from '../../server/modules/pictures/fidelity.ts';
 
 export interface Order {
   service: 'fal' | 'gemini' | 'fashn' | 'openai' | 'openrouter' | 'other';
