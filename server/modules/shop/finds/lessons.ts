@@ -4,6 +4,8 @@ import { cutOf, ruleName, toneOf } from '../../../../shared/stylist.ts';
 import type { Cut, Deal, GarmentType, Item, Refusal, Tone } from '../../../../shared/types.ts';
 import { money } from '../product-page.ts';
 
+/** Where the lessons that were taken back are kept. */
+export const FORGOTTEN = 'finds:forgotten';
 const TIMES = 2;
 
 export interface Lesson {

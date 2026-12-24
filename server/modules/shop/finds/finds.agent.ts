@@ -14,12 +14,11 @@ import { type Compared, chooseFinds } from './choose-finds.ts';
 import { comparePictures } from './compare-pictures.ts';
 import { SEARCH_SHOPS, searchText } from './finds.prompt.ts';
 import { SearchReply } from './finds.schema.ts';
-import { type Forgotten, lessonsFrom, refusedProducts } from './lessons.ts';
+import { FORGOTTEN, type Forgotten, lessonsFrom, refusedProducts } from './lessons.ts';
 import { mostWorn, readStyle, type SeenStyle, wardrobeSheet } from './style-from-pictures.ts';
 import { inWords, type Want, whatToLookFor } from './what-to-look-for.ts';
 
 export const RUNNING = 'deals:running';
-export const FORGOTTEN = 'finds:forgotten';
 const TURN = 'deals:turn';
 const LAST_RUN = 'finds:last';
 const STOPPED = 'finds:stopped';
@@ -28,7 +27,6 @@ const MOST_SEARCHES = 6;
 
 export interface LastRun {
   at: number;
-  usd: number;
   /** Missing when it was stopped or failed. */
   found?: number;
 }
@@ -42,8 +40,10 @@ export function stopFinding(dresser: Dresser) {
   dresser.jobs.cancel('deals.run');
   unnotify(dresser, RUNNING);
 }
-const goOn = (dresser: Dresser, startedAt: number) => {
-  if ((dresser.store.kv<number>(STOPPED) ?? 0) >= startedAt) {
+const isStopped = (dresser: Dresser, askedAt: number) =>
+  (dresser.store.kv<number>(STOPPED) ?? 0) >= askedAt;
+const goOn = (dresser: Dresser, askedAt: number) => {
+  if (isStopped(dresser, askedAt)) {
     throw new Stopped();
   }
 };
@@ -109,8 +109,10 @@ async function compareWithWardrobe(
   }
   const pictures = new Map<Candidate, Buffer>();
   for (const candidate of candidates) {
-    if (candidate.deal.image) {
-      pictures.set(candidate, await dresser.media.read(candidate.deal.image));
+    const { image } = candidate.deal;
+    const picture = image && (await dresser.media.read(image).catch(() => null));
+    if (picture) {
+      pictures.set(candidate, picture);
     }
   }
   const words = style?.corrected ?? style?.summary;
@@ -171,11 +173,20 @@ async function tellResult(dresser: Dresser, deals: Deal[]) {
 }
 
 /* ---------- a run ---------- */
+/** The search is paid for by now, so whatever goes wrong from here on must not start it again. */
+async function withoutPayingTwice<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    throw error instanceof Error ? Object.assign(error, { final: true }) : error;
+  }
+}
+
 async function lookThroughShops(
   dresser: Dresser,
   wants: Want[],
   items: Item[],
-  startedAt: number,
+  askedAt: number,
 ): Promise<Deal[]> {
   const { store } = dresser;
   const settings = store.settings();
@@ -184,10 +195,10 @@ async function lookThroughShops(
   const worn = mostWorn(items);
   const sheet = await wardrobeSheet(dresser, worn);
   const style = await readStyle(dresser, worn, sheet);
-  goOn(dresser, startedAt);
+  goOn(dresser, askedAt);
   const text = searchText(wants, { settings, items, style, lessons });
   const { offers, listed } = await searchShops(dresser, text, settings.country);
-  goOn(dresser, startedAt);
+  goOn(dresser, askedAt);
   const checking: Checking = {
     dresser,
     settings,
@@ -199,29 +210,42 @@ async function lookThroughShops(
     listed,
     known: knownAddresses(dresser, items),
   };
-  const candidates = await checkOffers(checking, offers);
-  let chosen: Compared[] = [];
-  try {
-    goOn(dresser, startedAt);
-    const compared = await compareWithWardrobe(dresser, sheet, style, candidates);
-    goOn(dresser, startedAt);
-    chosen = chooseFinds(compared);
-  } finally {
-    const kept = new Set(chosen.map(({ deal }) => deal.id));
-    candidates
-      .filter(({ deal }) => !kept.has(deal.id))
-      .forEach(({ deal }) => dropPicture(dresser, deal));
-  }
-  return keepFinds(dresser, chosen);
+  return withoutPayingTwice(async () => {
+    const candidates = await checkOffers(checking, offers);
+    let chosen: Compared[] = [];
+    try {
+      goOn(dresser, askedAt);
+      const compared = await compareWithWardrobe(dresser, sheet, style, candidates);
+      goOn(dresser, askedAt);
+      chosen = chooseFinds(compared);
+    } finally {
+      const kept = new Set(chosen.map(({ deal }) => deal.id));
+      candidates
+        .filter(({ deal }) => !kept.has(deal.id))
+        .forEach(({ deal }) => dropPicture(dresser, deal));
+    }
+    return keepFinds(dresser, chosen);
+  });
 }
 
-/** Answers with how many finds there are. `only`: the key of one idea, or again-<item id>. */
-export async function findClothes(dresser: Dresser, { only }: { only?: string } = {}) {
+export interface FindOptions {
+  /** The key of one idea, or again-<item id>. */
+  only?: string;
+  /** When the person pressed Find. A second try keeps this moment, so a Stop after it still counts. */
+  askedAt?: number;
+}
+/** Answers with how many finds there are. */
+export async function findClothes(
+  dresser: Dresser,
+  { only, askedAt = Date.now() }: FindOptions = {},
+) {
   const { store } = dresser;
   if (!hasSearch()) {
     throw new Fail(409, 'no_ai', NOT_HERE);
   }
-  const startedAt = Date.now();
+  if (isStopped(dresser, askedAt)) {
+    return 0;
+  }
   const items = store.all('item').filter(item => item.status !== 'away');
   const wants = decideWhatToLookFor(dresser, items, store.settings(), only);
   if (!wants.length) {
@@ -241,17 +265,16 @@ export async function findClothes(dresser: Dresser, { only }: { only?: string } 
   });
   let found: number | undefined;
   try {
-    const deals = await lookThroughShops(dresser, wants, items, startedAt);
+    const deals = await lookThroughShops(dresser, wants, items, askedAt);
     found = deals.length;
     store.setKv(TURN, (store.kv<number>(TURN) ?? 0) + 1);
     await tellResult(dresser, deals);
   } catch (error) {
-    if (!(error instanceof Stopped)) {
+    if (!isStopped(dresser, askedAt)) {
       throw error;
     }
   } finally {
-    const usd = store.spent(startedAt, 'finds');
-    store.setKv(LAST_RUN, { at: startedAt, usd, found } satisfies LastRun);
+    store.setKv(LAST_RUN, { at: askedAt, found } satisfies LastRun);
     unnotify(dresser, RUNNING);
   }
   return found ?? 0;

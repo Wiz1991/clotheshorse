@@ -13,6 +13,7 @@ const MINUTE = 60_000;
 export interface SearchJob {
   /** Asked for by a person. */
   manual?: boolean;
+  askedAt?: number;
   only?: string;
 }
 
@@ -24,12 +25,12 @@ function onSearch(dresser: Dresser) {
   // Its own lane: a search takes minutes, and a photo that someone is waiting for must not stand behind it.
   dresser.jobs.on(
     'deals.run',
-    async ({ manual, only }: SearchJob) => {
+    async ({ manual, only, askedAt }: SearchJob) => {
       if (!manual) {
         return; // queued by a version that searched by itself
       }
       try {
-        await findClothes(dresser, { only });
+        await findClothes(dresser, { only, askedAt });
       } catch (error) {
         throw asFinal(error);
       }

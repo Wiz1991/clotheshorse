@@ -28,10 +28,12 @@ function Sym({ k, item }: { k: 'wash' | 'dry' | 'iron' | 'bleach'; item: Item })
 }
 const symOf = (t: string, k: number) => k === 0 ? 'wash' : /iron/i.test(t) ? 'iron' : /bleach/i.test(t) ? 'bleach' : 'dry';
 export function CareLabel({ item: i, children }: { item: Item; children?: ReactNode }) {
-  const fibres = [...i.comp].sort((a, b) => b.pct - a.pct), from = i.care ? i.src.care : 'guess', src = (s?: Source) => s && FROM[s] && <p className="text-[13px] text-muted-foreground">{FROM[s]}</p>;
-  return <section className="grid gap-5 text-sm" aria-label="Care label">
-    {fibres.length > 0 && <div className="grid gap-1"><p>{fibres.map(f => `${f.pct}% ${f.fibre}`).join(', ')}</p>{i.src.comp !== from && src(i.src.comp)}</div>}
-    <div className="grid gap-2"><ul className="grid gap-2">{careWords(i).map((t, k) => <li key={t} className="flex items-center gap-3"><Sym k={symOf(t, k)} item={i} />{cap(t)}</li>)}</ul>{src(from)}</div>
+  const fibres = [...i.comp].sort((a, b) => b.pct - a.pct), from = i.care ? i.src.care : 'guess', said = (s?: Source) => s ? FROM[s] : '';
+  const head = (title: string, note: string) => <div className="flex min-h-8 items-end justify-between gap-3"><h2 className="text-[15px] font-medium">{title}</h2>{note && <span className="text-[13px] text-muted-foreground">{note}</span>}</div>;
+  return <section className="grid gap-3 text-sm" aria-label="Materials and care" id="part-care">
+    {fibres.length > 0 && <>{head('Materials', said(i.src.comp))}<dl className="divide-y border-y">{fibres.map(f => <div key={f.fibre} className="flex min-h-9 items-center justify-between gap-4"><dt className="text-muted-foreground">{cap(f.fibre)}</dt><dd>{f.pct}%</dd></div>)}</dl></>}
+    {head('Care', said(from) === said(i.src.comp) && fibres.length ? '' : said(from))}
+    <ul className="divide-y border-y">{careWords(i).map((t, k) => <li key={t} className="flex min-h-10 items-center gap-3"><Sym k={symOf(t, k)} item={i} />{cap(t)}</li>)}</ul>
     {children}
   </section>;
 }

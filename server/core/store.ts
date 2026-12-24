@@ -365,14 +365,11 @@ export class Store extends EventEmitter {
       this.db.insert(spend).values({ userId: me(), at: Date.now(), what, usd }).run();
     }
   }
-  /** What this person has cost since a moment, altogether or for one kind of question. */
-  spent(since: number, what?: string) {
+  spent(since: number) {
     return this.db
       .select({ s: sql<number>`coalesce(sum(${spend.usd}),0)` })
       .from(spend)
-      .where(
-        and(eq(spend.userId, me()), gte(spend.at, since), what ? eq(spend.what, what) : undefined),
-      )
+      .where(and(eq(spend.userId, me()), gte(spend.at, since)))
       .get()!.s;
   }
 
@@ -538,6 +535,12 @@ export class Store extends EventEmitter {
       items: owner ? items : items.map(forTablet),
       plans: this.all('plan').filter(p => p.at > now - 2 * DAY),
       trips: this.all('trip'),
+      outfits: owner
+        ? this.all('outfit')
+            .map(o => ({ ...o, ids: on(o.ids) }))
+            .sort((a, b) => b.created - a.created)
+        : [],
+      skips: this.kv<Record<string, number[]>>('skips') ?? {},
       day,
       again: on(this.kv<string[]>('again') ?? []),
       emptied: this.kv<string[]>('emptied') ?? [],

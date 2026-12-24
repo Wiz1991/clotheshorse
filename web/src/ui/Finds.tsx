@@ -46,7 +46,7 @@ export function Finds() {
       <div className="mb-3 flex min-h-11 items-center gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-medium">Finds</h2>
-          {info?.last && <p className="text-[13px] text-muted-foreground">{lastSearch(info.last)}</p>}
+          {info?.last && <p className="text-[13px] text-muted-foreground">Last search {when(info.last.at)}</p>}
         </div>
         {canSearch && (
           <Button variant="ghost" size="icon" aria-label="Budget and shops" title="Budget and shops" onClick={() => setPrefs(true)}>
@@ -82,10 +82,6 @@ export function Finds() {
   );
 }
 
-const lastSearch = ({ at, usd }: NonNullable<FindsInfo['last']>) => {
-  const cost = usd >= 0.01 ? `$${usd.toFixed(2)}` : 'under $0.01';
-  return `Last search ${when(at)}, ${cost}`;
-};
 function emptyText(info: FindsInfo | null) {
   if (info?.last?.found === 0) return 'Nothing new in your size that goes with your clothes';
   if (info?.last?.found) return 'You went through them all';

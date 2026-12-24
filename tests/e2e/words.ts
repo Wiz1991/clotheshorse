@@ -6,9 +6,10 @@ export const W = {
   outfits: 'Outfits', description: 'Description', itemStyles: 'Styles', currency: 'Currency',
   // coming home: every piece is already sorted, and one tap changes it
   keep: 'Keep', toBasket: 'Laundry', cold: 'Too cold', warm: 'Too warm',
+  wearToday: 'Wear today', saveOutfit: 'Save outfit', saved: 'Saved', rename: 'Rename', goesWith: 'Goes with', wornWith: 'Worn with', filter: 'Filter', kind: 'Kind', clothes: 'Clothes', clearFilters: 'Clear filters',
   search: 'Search', status: 'Status', colour: 'Colour', sort: 'Sort', select: 'Select', done: 'Done', clear: 'Clear', selected: 'Selected', all: 'All', kinds: { knit: 'Knitwear', shoes: 'Shoes' }, statuses: { wash: 'Laundry', home: 'At home' }, sorts: { most: 'Most worn' },
   edit: 'Edit', duplicate: 'Duplicate', replace: 'Replace', away: 'Lent or stored', back: 'Back', repair: 'In repair', delete: 'Delete', save: 'Save', remove: 'Remove', startWash: 'Start wash', clean: 'Clean',
-  care: 'Materials and care', fit: 'Fit', details: 'Details', notes: 'Tags and notes', addTag: 'Add tag', notesBox: 'Notes', toLaundry: /^Laundry$/, scanLabel: 'Scan label', offline: /offline/i, update: /update ready/i,
+  actions: 'Actions', care: 'Materials and care', fit: 'Fit', bought: 'Bought', details: 'Details', addTag: 'Add tag', notesBox: 'Notes', toLaundry: /^Laundry$/, scanLabel: 'Scan label', offline: /offline/i, update: /update ready/i,
   add: 'Add', close: 'Close', cancel: 'Cancel', confirm: 'Confirm', shuffled: 'Shuffled', main: 'Main',
   laundry: { loads: 'Loads', add: 'Add to laundry', clothes: 'Add clothes', washing: 'Washing', started: 'Started', settings: 'Laundry settings', addMachine: 'Add washing machine', editMachine: 'Edit washing machine', addDryer: 'Add tumble dryer', dryer: 'Tumble dryer', days: 'Wash days', anyDay: 'Any day', programmes: 'Programmes', drying: 'Drying programmes' },
   plan: { talk: 'Assistant', new: 'Plan something', message: 'Message', send: 'Send', stop: 'Stop', change: 'Change', clear: 'Clear', back: 'Back', when: 'When?', examples: 'Examples', worn: 'Worn again', none: 'None of these' },

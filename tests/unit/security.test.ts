@@ -137,6 +137,7 @@ const TABLET = [
   'POST /api/home',
   'POST /api/piece',
   'POST /api/feedback',
+  'POST /api/skip',
   'POST /api/laundry/basket',
   'POST /api/laundry/start',
   'POST /api/laundry/dry',

@@ -7,6 +7,7 @@ import type {
   Occasion,
   Plan,
   Programme,
+  SavedOutfit,
   Settings,
   State,
   Texture,
@@ -1068,6 +1069,7 @@ export function sample(now = Date.now()): {
   items: Item[];
   plans: Plan[];
   trips: Trip[];
+  outfits: SavedOutfit[];
   settings: Partial<Settings>;
 } {
   const at = (days: number, h: number, m = 0) => {
@@ -1116,6 +1118,12 @@ export function sample(now = Date.now()): {
         at: at(3, 19, 30),
         source: 'you',
       },
+    ],
+    outfits: [
+      { id: 'sample-o1', name: 'Office', ids: ['s12', 's6', 's16', 's19'], created: now },
+      { id: 'sample-o2', name: 'Dinner', ids: ['s12', 's6', 's15', 's19'], created: now - 1 },
+      { id: 'sample-o3', name: 'Weekend', ids: ['s11', 's3', 's14', 's18'], created: now - 2 },
+      { id: 'sample-o4', name: 'Rain', ids: ['s13', 's10', 's1', 's14', 's18'], created: now - 3 },
     ],
     trips: [
       {
