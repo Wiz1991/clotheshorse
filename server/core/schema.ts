@@ -26,6 +26,7 @@ import type {
   ItemPhotos,
   Notice,
   Plan,
+  SavedOutfit,
   Tablet,
   Trip,
   TryOn,
@@ -199,6 +200,16 @@ export const plans = sqliteTable(
     source: word<Plan['source']>('source').notNull(),
     uid: text('uid'),
     hidden: flag('hidden'),
+  },
+  key,
+);
+export const outfits = sqliteTable(
+  'outfits',
+  {
+    ...own(),
+    name: text('name').notNull(),
+    ids: json<string[]>('ids').notNull(),
+    created: time('created').notNull(),
   },
   key,
 );
@@ -467,6 +478,7 @@ export const spend = sqliteTable(
 export const TABLES = {
   item: items,
   plan: plans,
+  outfit: outfits,
   trip: trips,
   draft: drafts,
   flatlay: flatLays,
@@ -481,6 +493,7 @@ export const TABLES = {
 export interface Kinds {
   item: Item;
   plan: Plan;
+  outfit: SavedOutfit;
   trip: Trip;
   draft: Draft;
   flatlay: FlatLay;

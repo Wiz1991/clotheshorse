@@ -31,7 +31,7 @@ test('a piece to replace is on the list until it is taken off', async ({ page, d
 });
 test('addresses of the version before lead to the screens that took over', async ({ page }) => {
   for (const [from, to] of [['shop', 'wardrobe-wanted'], ['fit-s7', 'item-s7/fit'], ['fit', 'you-size'], ['fit-style', 'you-style'], ['fit-tryon', 'you-photos'], ['setup', 'you-settings']]) { await open(page, from); await expect(page, from).toHaveURL(new RegExp(`#${to}$`)); }
-  await open(page, 'fit-s7'); await expect(page.getByRole('button', { name: W.fit, exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await open(page, 'fit-s7'); await expect(page.getByRole('region', { name: W.fit, exact: true })).toBeInViewport();
 });
 test('without a search nothing offers one', async ({ page }) => { await open(page, 'wardrobe-wanted'); await expect(page.getByRole('region', { name: L.forYou })).toHaveCount(0); });
 test.describe('with Claude', () => {

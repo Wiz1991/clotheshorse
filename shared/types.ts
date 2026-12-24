@@ -293,6 +293,13 @@ export interface Plan {
   uid?: string;
   hidden?: boolean;
 }
+/** Clothes somebody wants to find again as one outfit. */
+export interface SavedOutfit {
+  id: string;
+  name: string;
+  ids: string[];
+  created: number;
+}
 export interface Trip {
   id: string;
   place: string;
@@ -692,6 +699,8 @@ export interface State {
   homeAt: number | null;
   log: WearLog[];
   rates?: Rates; // day: today's outfits; again: to wear again next; wearing: what is on now, out of `day`; log: last 60 days
+  outfits: SavedOutfit[] /** when an outfit was passed over, by `look()` */;
+  skips?: Record<string, number[]>;
   settings: Settings;
   forecast: Forecast | null;
   drafts: Draft[];

@@ -595,6 +595,21 @@ export const wearingOf = (day: Outing[]): Wearing | null => {
 };
 export const pieces = (o: Outfit) => SLOTS.map(s => o[s]).filter((x): x is Item => !!x);
 export const upper = (o: Outfit) => o.mid ?? o.full ?? o.top;
+/** What one sees of an outfit first. Two with the same look count as the same outfit. */
+export const look = (o: Outfit) => [upper(o)?.id, o.bottom?.id].join();
+export const outfitOf = (items: Item[]): Outfit => Object.fromEntries(items.map(i => [slot(i), i]));
+/** Passed over on two days of the last 30: not offered until 30 days after the last time. */
+export const resting = (s: Pick<State, 'skips' | 'now'>) => {
+  const off = new Set(
+    Object.entries(s.skips ?? {})
+      .filter(([, l]) => {
+        const [a, b] = l.slice(-2);
+        return b !== undefined && b - a < 30 * DAY && s.now - b < 30 * DAY;
+      })
+      .map(x => x[0]),
+  );
+  return (o: Outfit) => off.has(look(o));
+};
 const target = (ctx: Ctx) => OCC[ctx.occ] ?? OCC.casual;
 // a good coat goes over jeans, a rain jacket does not go over a suit
 const formal = (i: Item, ctx: Ctx) => {
@@ -1354,6 +1369,7 @@ function lineFor(s: State, days: number): Line {
   const used: { item: Item; plan: Plan }[] = [];
   const out: Planned[] = [];
   const uses = onToday(s);
+  const refused = resting(s);
   const started = new Set((s.day ?? []).map(o => o.planId));
   const trips = s.trips
     .filter(t => t.state !== 'done' && (t.state === 'away' || t.from + t.days * DAY > s.now))
@@ -1427,8 +1443,15 @@ function lineFor(s: State, days: number): Line {
     let a = answer(
       left.filter(i => !worn.has(i.id)),
       ctx,
-      { n: 8, ban: o => near.some(x => x.item.id === upper(o)?.id) },
+      { n: 8, ban: o => near.some(x => x.item.id === upper(o)?.id) || refused(o) },
     );
+    if (!a.ready.length) {
+      a = answer(
+        left.filter(i => !worn.has(i.id)),
+        ctx,
+        { n: 8, ban: o => near.some(x => x.item.id === upper(o)?.id) },
+      );
+    }
     if (!a.ready.length && (near.length || spent.size || worn.size)) {
       // a small wardrobe repeats itself, then washes in between, rather than giving up
       let b = answer(left, ctx, { n: 8 });

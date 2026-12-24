@@ -34,7 +34,8 @@ interface BackupData {
   version: number;
   settings: Record<string, unknown>;
   dryer?: unknown;
-  docs: { item: Record<string, unknown>[] };
+  docs: { item: Record<string, unknown>[]; outfit?: unknown[] };
+  skips?: unknown;
   media: { bytes: number }[];
 }
 
@@ -102,6 +103,7 @@ const furnish = async (): Promise<MediaRow> => {
     ntfy: 'https://ntfy.sh/my-secret-topic',
   });
   secrets.set('mail', JSON.stringify({ user: 'sam', pass: 'gem-secret-value-1' }));
+  store.change(() => store.setKv('skips', { 's6,s16': [1, 2] }));
   store.firstTime('mail:order-1');
   store.spend('label', 0.04);
   return picture;
@@ -160,6 +162,15 @@ describe('a backup', () => {
       expect(dresser.server.store.firstTime('mail:order-1'), 'an order is not read twice').toBe(
         false,
       );
+    });
+
+    it('brings back saved outfits, and which ones were passed over', async () => {
+      await restore(backup);
+
+      const after = await dresser.state();
+      expect(after.outfits.length).toBeGreaterThan(0);
+      expect(after.outfits).toEqual(before.outfits);
+      expect(after.skips).toEqual({ 's6,s16': [1, 2] });
     });
 
     it('brings back the settings, but keeps the private addresses of this server', async () => {
@@ -248,6 +259,8 @@ describe('a backup of an earlier version', () => {
     await furnish();
     const backup = await takeApart(await exportBackup());
     const oldBackup = await withData(backup, data => {
+      delete data.docs.outfit;
+      delete data.skips;
       delete data.settings.washDays;
       data.settings.washDay = 6;
       data.dryer = DRYER;
@@ -267,6 +280,10 @@ describe('a backup of an earlier version', () => {
 
   it('comes back without the socks, which are not kept', () => {
     expect(restored.items).toHaveLength(itemCount);
+  });
+
+  it('comes back without outfits, which it did not have yet', () => {
+    expect(restored.outfits).toEqual([]);
   });
 
   it('brings back both machines', () => {

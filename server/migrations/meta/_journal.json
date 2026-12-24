@@ -26,8 +26,15 @@
     {
       "idx": 3,
       "version": "6",
-      "when": 1798129315612,
-      "tag": "0003_garment_labels",
+      "when": 1798129038839,
+      "tag": "0003_saved_outfits",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798132869171,
+      "tag": "0004_garment_labels",
       "breakpoints": true
     }
   ]

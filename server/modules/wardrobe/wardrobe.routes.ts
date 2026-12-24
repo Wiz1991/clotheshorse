@@ -896,6 +896,11 @@ export const core: Module = r => {
           store.put('trip', t);
         }
       }
+      for (const o of s.outfits) {
+        if (!store.get('outfit', o.id)) {
+          store.put('outfit', o);
+        }
+      }
       if (!machine(r)) {
         putMachine(r, 'machine', { ...MACHINE, at: Date.now() });
       }
@@ -915,9 +920,11 @@ export const core: Module = r => {
   );
   app.delete('/api/sample', async () =>
     store.change(() => {
+      const gone = new Set<string>();
       for (const i of [...store.all('item'), ...store.unkept()]) {
         if (i.sample) {
           store.del('item', i.id);
+          gone.add(i.id);
         }
       }
       for (const p of store.all('plan')) {
@@ -930,6 +937,12 @@ export const core: Module = r => {
           store.del('trip', t.id);
         }
       }
+      for (const o of store.all('outfit')) {
+        if (o.id.startsWith('sample-')) {
+          store.del('outfit', o.id);
+        }
+      }
+      day.forget(gone);
       if (machine(r)?.sample) {
         putMachine(r, 'machine', null);
       }

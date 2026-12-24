@@ -536,6 +536,12 @@ export class Store extends EventEmitter {
       items: owner ? items : items.map(forTablet),
       plans: this.all('plan').filter(p => p.at > now - 2 * DAY),
       trips: this.all('trip'),
+      outfits: owner
+        ? this.all('outfit')
+            .map(o => ({ ...o, ids: on(o.ids) }))
+            .sort((a, b) => b.created - a.created)
+        : [],
+      skips: this.kv<Record<string, number[]>>('skips') ?? {},
       day,
       again: on(this.kv<string[]>('again') ?? []),
       emptied: this.kv<string[]>('emptied') ?? [],

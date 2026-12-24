@@ -33,3 +33,11 @@ export const costPerWear = (i: Item) => i.price === undefined ? undefined : i.pr
 export { cap };
 /** What this server can do with AI. A control for something it cannot do is left out. */
 export const able = (s: State, k: keyof NonNullable<State['can']>) => !!s.can?.[k];
+/** The care label in a few words: "30°, tumble dry". */
+export function careShort(i: Item): string {
+  const c = care(i);
+  if (c.wash === 'dryclean') return 'Dry clean';
+  if (c.wash === 'wipe') return 'Wipe clean';
+  const wash = c.wash === 'hand' ? 'Hand wash' : `${c.temp ?? 30}°${c.wash === 'wool' ? ' wool' : c.mild ? ' gentle' : ''}`;
+  return `${wash}, ${c.tumble ? 'tumble dry' : c.wash === 'wool' ? 'dry flat' : 'line dry'}`;
+}

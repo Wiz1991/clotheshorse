@@ -58,7 +58,9 @@ You can set this for one piece on its own page, under **After wearing**. If you 
 
 **What comes next** is below the clothes, or beside them on a laptop: the wash that is needed first, and the next plan with its outfit. A second plan on the same day is named after it. Everything else is under Laundry and Plan.
 
-**The page of a garment** shows outfits with it for each style it belongs to. They are only there to look at. You change its styles under **Edit**, **More**.
+**Clothes, in Wardrobe.** Tap a piece to see it, on a laptop beside the list. **Wear today** puts it on over what you have on, **Laundry** puts it in the basket. **Goes with** has up to four outfits: first what you really wore it with, then new ones. Tap one to wear it or save it. **Details** has the materials, the care label, the fit if you measured it, what it cost and your notes. You change its styles under **Edit**, **More**.
+
+**Saved outfits.** **Save outfit** on Today, or on an outfit under **Goes with**, keeps it under a name in Wardrobe, **Outfits**. There you see which are all clean and wear one with a tap. If you press **Different outfit** past the same outfit on two days, it is not offered again for a month.
 
 **Prices** are shown in the currency you choose in Settings, General. One in another currency is converted with the daily reference rates of the European Central Bank, and the page of the garment also says what you paid.
 
