@@ -52,8 +52,10 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 ## Where things belong
 
 - The server: who may sign in, Google, AI, storage, limits. Only in `.env`, never on a screen.
-- Settings (`#setup`): what belongs to the person or this device: name, theme, currency, connections, alerts, tablets, backup.
-- Sizes and measurements in Fit, the washing machine, dryer and wash days in Laundry, shops and budget in Shop.
+- Four places: Today, Wardrobe, Laundry, Plan. What is not owned yet is Wanted, a tab of Wardrobe (`#wardrobe-wanted`): checking something from a shop, finds, price alerts, pieces to replace.
+- You (`#you`), the button at the top right: sizes and measurements, style, photos and try-ons, and the settings (`#you-settings`): name, theme, country, currency, connections, alerts, tablets, backup.
+- The washing machine, dryer and wash days in Laundry.
+- An address that is no longer used gets a line in `moved()` in `web/src/lib/route.ts`. Alerts and bookmarks keep pointing at it.
 - What Google lets Dresser read is in `server/modules/session/google.ts`: one account row per person, a scope per part. Connecting one more asks for all that are in use, so none is lost and none that was taken back returns.
 - A rule about clothes: `shared/logic.ts`, `washing.ts` or `stylist.ts`, with a unit test.
 - A new kind of request: a `<name>.routes.ts` in the module it belongs to. It exports a `Module`; add it to `server/modules/index.ts`.
@@ -190,14 +192,15 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 
 ### The stylist
 
-- `shared/stylist.ts` holds every rule. `settings.look` is what is known about the person (colouring, build, birth year, colours compared, likes and nevers); measurements come from `settings.body`. `judge(item, person)` gives a value, the reasons in words, and `no` when a piece must not be suggested. `gaps`, `outfits` and the shop all go through it.
+- `shared/stylist.ts` holds every rule. `settings.look` is what is known about the person (colouring, build, birth year, colours compared, likes and nevers); measurements come from `settings.body`. `judge(item, person)` gives a value, the reasons in words, and `no` when a piece must not be suggested. `gaps`, `outfits` and the search for clothes all go through it.
+- `shared/colour-harmony.ts` says how much two pieces fight in colour, and `score` in `shared/logic.ts` uses it for every pair. `shared/goes-with.ts` makes the outfits on the page of a piece: at most two that were really worn, from the log, then new ones that repeat as little as possible. No model is asked.
 - `look.rules` starts empty. Only what the person says themselves is absolute; everything else is weighed.
 - Evidence: eye colour and lightness contrast have some support, seasonal colour types have none and are not used, rules about proportions are convention and weigh little.
 - `State.advice` is a round of advice by a model (owner only). Its ideas pass through `judge` like any other. A tablet gets `look.derived` (tall, average or short, and so on) and never the measurements, birth year or notes.
 
 ### Photos of the person
 
-- `ui/BodyCamera.tsx` is the only camera for people: first run, Fit > Try on, Fit > Style. One tap, then it counts down and goes through the poses (`MAIN` in `web/src/lib/pose.ts`: front, half turned, face) by itself. A pose with a fault is taken once more, then it goes on and the fault is named on the last screen, so nobody standing alone gets stuck.
+- `ui/BodyCamera.tsx` is the only camera for people: first run, You > Photos, You > Style. One tap, then it counts down and goes through the poses (`MAIN` in `web/src/lib/pose.ts`: front, half turned, face) by itself. A pose with a fault is taken once more, then it goes on and the fault is named on the last screen, so nobody standing alone gets stuck.
 - The outline, the frame (2:3, a shape the try-on takes untrimmed) and the live hints belong together in `lib/pose.ts`. `shared/pose.ts` finds the person, for the live picture and for the finished one. It says nothing when the room is too lively to tell, and nothing about where a face is or which way somebody is turned.
 - Nothing is stored before "Save" and the one confirmation behind it (`ui/Confirm.tsx`). Without a camera, permission or https the same screen takes files.
 - The first run (`screens/Welcome.tsx`) is photos, fit, location, clothes. Every step can be skipped; the step and what was typed stay in `sessionStorage`. No measurement is estimated from a photo.

@@ -1,46 +1,45 @@
 // The storage everything uses. Files that still lie in the data folder although they belong in the bucket (or in the folders of an earlier version) are moved behind the scenes, and until its turn comes each is served from where it is.
 // What is left to do is what is left on the disk, so a restart simply goes on.
 import { readdir, readFile, rm, rmdir } from 'node:fs/promises';
-import { basename, join } from 'node:path';
-import { OWNER } from '../core/user.ts';
-import { bucketFrom, type S3 } from './s3.ts';
-import {
-  Away,
-  type Body,
-  check,
-  Disk,
-  each,
-  type Files,
-  home,
-  type Obj,
-  openFile,
-  type Span,
-  same,
-  sumOf,
-} from './storage.ts';
+import { join } from 'node:path';
+import { arrivedWhole, check } from './check.ts';
+import { checksumOf, Disk, openFile } from './disk.ts';
+import { findMisplaced, type Misplaced } from './misplaced.ts';
+import type { S3 } from './s3.ts';
+import { bucketFrom } from './s3-settings.ts';
+import { Away, byKey, type Content, each, type Files, isAway, type Span } from './storage.ts';
 
-type Log = { info: (o: object, m: string) => void; error: (o: object, m: string) => void };
+export { isCopy } from './misplaced.ts';
+
+type Log = {
+  info: (details: object, message: string) => void;
+  error: (details: object, message: string) => void;
+};
 const HOUR = 36e5;
-const gone = (e: any) => {
-  if (e?.code === 'ENOENT') {
+const MINUTE = 60_000;
+const ignore = () => {};
+const nullWhenGone = (error: unknown) => {
+  if ((error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT') {
     return null;
   }
-  throw e;
+  throw error;
 };
-/** Whether a database copy is one of ours. Anything else in that folder was put there by hand and stays. */
-export const isCopy = (name: string) => /^(dresser|before-restore)-[\w-]+\.db$/.test(name);
+
 export class Moving implements Files {
   to: S3 | Disk;
-  root: string; /** how far it is, for Settings */
+  root: string;
+  /** how far it is, for Settings */
   total = 0;
-  done = 0; /** why it stands still */
+  done = 0;
+  /** why it stands still */
   error?: string;
-  #left = new Map<string, Obj & { path: string }>();
+  #left = new Map<string, Misplaced>();
   #waste: string[] = [];
-  #line = new Map<string, Promise<unknown>>();
-  #busy?: Promise<void>;
-  #looked = 0;
-  #stop = false;
+  /** The last thing that waits or runs for each file. */
+  #lines = new Map<string, Promise<unknown>>();
+  #running?: Promise<void>;
+  #lookedAt = 0;
+  #isStopped = false;
   #timer?: NodeJS.Timeout;
   constructor(to: S3 | Disk, root: string) {
     this.to = to;
@@ -58,78 +57,76 @@ export class Moving implements Files {
 
   /* ---- the same calls as any storage, looking on the disk first ---- */
   /** One thing at a time for each file, so that a move can never put back what was just deleted or replaced. */
-  #one<T>(key: string, fn: () => Promise<T>): Promise<T> {
-    const p = (this.#line.get(key) ?? Promise.resolve()).then(fn, fn);
-    const end = p
-      .then(
-        () => {},
-        () => {},
-      )
-      .then(() => {
-        if (this.#line.get(key) === end) {
-          this.#line.delete(key);
-        }
-      });
-    this.#line.set(key, end);
-    return p;
+  #inLine<T>(key: string, work: () => Promise<T>): Promise<T> {
+    const before = this.#lines.get(key) ?? Promise.resolve();
+    const result = before.then(work, work);
+    const end = result.then(ignore, ignore).then(() => {
+      if (this.#lines.get(key) === end) {
+        this.#lines.delete(key);
+      }
+    });
+    this.#lines.set(key, end);
+    return result;
   }
-  async #drop(key: string) {
-    const f = this.#left.get(key);
-    if (f) {
-      await rm(f.path, { force: true });
+  async #dropFromDisk(key: string) {
+    const file = this.#left.get(key);
+    if (file) {
+      await rm(file.path, { force: true });
       this.#left.delete(key);
       this.done++;
     }
   }
-  put(key: string, body: Body, type?: string) {
-    return this.#one(key, async () => {
-      const r = await this.to.put(key, body, type);
-      await this.#drop(key);
-      return r;
+  put(key: string, content: Content, type?: string) {
+    return this.#inLine(key, async () => {
+      const stored = await this.to.put(key, content, type);
+      await this.#dropFromDisk(key);
+      return stored;
     });
   }
   async get(key: string) {
-    const f = this.#left.get(key);
-    return (f && (await readFile(f.path).catch(gone))) || this.to.get(key);
+    const file = this.#left.get(key);
+    const onDisk = file && (await readFile(file.path).catch(nullWhenGone));
+    return onDisk || this.to.get(key);
   }
   async open(key: string, span?: Span) {
-    const f = this.#left.get(key);
-    return (f && (await openFile(f.path, span))) || this.to.open(key, span);
+    const file = this.#left.get(key);
+    const onDisk = file && (await openFile(file.path, span));
+    return onDisk || this.to.open(key, span);
   }
   async head(key: string) {
-    const f = this.#left.get(key);
-    return f ? { key, bytes: f.bytes, at: f.at } : this.to.head(key);
+    const file = this.#left.get(key);
+    return file ? { key, bytes: file.bytes, at: file.at } : this.to.head(key);
   }
   async remove(keys: string[]) {
     if (!keys.length) {
       return;
     }
-    for (const k of keys) {
-      if (this.#left.has(k) || this.#line.has(k)) {
-        await this.#one(k, () => this.#drop(k));
+    for (const key of keys) {
+      if (this.#left.has(key) || this.#lines.has(key)) {
+        await this.#inLine(key, () => this.#dropFromDisk(key));
       }
     }
     await this.to.remove(keys);
   }
   async list(prefix: string) {
-    const all = new Map((await this.to.list(prefix)).map(o => [o.key, o]));
-    for (const { path: _, ...o } of this.#left.values()) {
-      if (o.key.startsWith(prefix)) {
-        all.set(o.key, o);
+    const found = new Map((await this.to.list(prefix)).map(file => [file.key, file]));
+    for (const { path: _, ...file } of this.#left.values()) {
+      if (file.key.startsWith(prefix)) {
+        found.set(file.key, file);
       }
     }
-    return [...all.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
+    return [...found.values()].sort(byKey);
   }
   async copy(from: string, to: string) {
-    const f = this.#left.get(from);
-    if (f) {
-      await this.put(to, { file: f.path });
+    const file = this.#left.get(from);
+    if (file) {
+      await this.put(to, { file: file.path });
     } else {
       await this.to.copy(from, to);
     }
   }
   /** Still on the disk, waiting for its turn. */
-  here(key: string) {
+  isWaiting(key: string) {
     return this.#left.has(key);
   }
   /** Whether it can be written, read and deleted right now. */
@@ -139,164 +136,131 @@ export class Moving implements Files {
   }
 
   /* ---- moving ---- */
-  /** Finds what lies in the wrong place. Before there were users everything belonged to the one who runs the server. */
   async look() {
-    this.#looked = Date.now();
-    const found: (Obj & { path: string })[] = [];
-    const waste: string[] = [];
-    const old = new Disk(this.root);
-    const mine = home(OWNER);
-    const add = (o: Obj, key: string) => {
-      const path = old.path(o.key);
-      if (/^u\/[\w-]+\/sized\//.test(key)) {
-        waste.push(path); /* made again when somebody looks */
-      } else {
-        found.push({ ...o, key, path });
-      }
-    };
-    for (const o of await old.list('media/')) {
-      const n = basename(o.key);
-      if (o.key.startsWith('media/inbox/')) {
-        add(o, `${mine}files/inbox/${n}`);
-      } else if (o.key.startsWith('media/sized/')) {
-        add(o, `${mine}sized/${n}`);
-      } else if (/^m[\w-]{6,40}\.(jpg|png|webp)$/.test(n)) {
-        add(o, `${mine}media/${n}`);
-      }
-    }
-    for (const o of await old.list('machine/')) {
-      if (o.key === 'machine/manual.pdf') {
-        add(o, `${mine}files/manual.pdf`);
-      } else if (o.key === 'machine/manual.pdf.new') {
-        add(o, `${mine}files/manual-new.pdf`);
-      }
-    }
-    if (this.to.kind === 'bucket') {
-      for (const dir of ['u/', 'removed/']) {
-        for (const o of await old.list(dir)) {
-          if (basename(o.key) !== 'secret.key') {
-            add(o, o.key);
-          }
-        }
-      }
-      for (const o of await old.list('backups/')) {
-        if (isCopy(o.key.slice(8))) {
-          add(o, o.key);
-        }
-      }
-      const was = await old.head('dresser-before-users.db');
-      if (was) {
-        add(was, 'backups/before-users.db'); /* set aside by db.ts */
-      }
-    }
-    for (const f of found) {
-      this.#left.set(f.key, f);
+    this.#lookedAt = Date.now();
+    const { files, waste } = await findMisplaced(this.root, this.to.kind === 'bucket');
+    for (const file of files) {
+      this.#left.set(file.key, file);
     }
     this.#waste = waste;
-    this.total = found.length;
+    this.total = files.length;
     this.done = 0;
     return this;
   }
-  async #move(key: string) {
-    const f = this.#left.get(key);
-    if (!f) {
+
+  /** Moves everything that is left. A file that does not arrive as it was stays where it is, and the others go on. */
+  run(log?: Log): Promise<void> {
+    this.#running ??= this.#moveAll(log)
+      .catch(error => this.#standStill(error, log))
+      .finally(() => {
+        this.#running = undefined;
+      });
+    return this.#running;
+  }
+  async #moveAll(log?: Log) {
+    if (!this.#left.size) {
+      await this.look();
+    }
+    if (!this.#left.size && !this.#waste.length) {
+      this.error = undefined;
       return;
     }
-    const was = await sumOf(f.path).catch(gone);
-    if (!was) {
+    const damaged = await this.#moveFiles();
+    this.error = damaged?.message;
+    if (this.#left.size || this.#isStopped) {
+      if (damaged) {
+        log?.error({ left: this.#left.size }, 'some files did not arrive whole');
+      }
+      return;
+    }
+    await this.#tidyDisk();
+    if (this.done) {
+      log?.info({ files: this.done, to: this.name }, 'files moved');
+    }
+  }
+  /** Gives the reason when a file did not arrive whole. Any other error stops it. */
+  async #moveFiles() {
+    let damaged: Away | undefined;
+    await each([...this.#left.keys()], 4, async key => {
+      if (this.#isStopped) {
+        return;
+      }
+      try {
+        await this.#inLine(key, () => this.#moveOne(key));
+      } catch (error) {
+        const isOnlyThisFile = isAway(error) && error.why === key;
+        if (!isOnlyThisFile) {
+          throw error;
+        }
+        damaged = error;
+      }
+    });
+    return damaged;
+  }
+  async #moveOne(key: string) {
+    const file = this.#left.get(key);
+    if (!file) {
+      return;
+    }
+    const checksum = await checksumOf(file.path).catch(nullWhenGone);
+    if (!checksum) {
       this.#left.delete(key);
       return;
     }
-    await this.to.put(key, { file: f.path });
-    if (!(await same(this.to, key, was))) {
+    await this.to.put(key, { file: file.path });
+    if (!(await arrivedWhole(this.to, key, checksum))) {
       throw new Away('A file did not arrive whole. It stays on this server for now', key);
     }
-    await this.#drop(key);
+    await this.#dropFromDisk(key);
   }
-  /** Moves everything that is left. A file that does not arrive as it was stays where it is, and the others go on. */
-  run(log?: Log): Promise<void> {
-    return (this.#busy ??= (async () => {
-      let hurt: Away | undefined;
-      try {
-        if (!this.#left.size) {
-          await this.look();
-        }
-        if (!this.#left.size && !this.#waste.length) {
-          return void (this.error = undefined);
-        }
-        await each([...this.#left.keys()], 4, async k => {
-          if (this.#stop) {
-            return;
-          }
-          try {
-            await this.#one(k, () => this.#move(k));
-          } catch (e) {
-            if (e instanceof Away && e.why === k) {
-              hurt = e;
-            } else {
-              throw e;
-            }
-          }
-        });
-        this.error = hurt?.message;
-        if (this.#left.size || this.#stop) {
-          return void (
-            hurt && log?.error({ left: this.#left.size }, 'some files did not arrive whole')
-          );
-        }
-        for (const p of this.#waste.splice(0)) {
-          await rm(p, { force: true });
-        }
-        for (const d of [
-          'media',
-          'machine',
-          ...(this.to.kind === 'bucket' ? ['u', 'removed', 'backups'] : []),
-        ]) {
-          await empty(join(this.root, d));
-        }
-        if (this.done) {
-          log?.info({ files: this.done, to: this.name }, 'files moved');
-        }
-      } catch (e) {
-        this.error = e instanceof Away ? e.message : 'A file cannot be moved. The log says why';
-        if (!this.#stop) {
-          log?.error(
-            {
-              err: String((e as Error)?.message ?? e),
-              why: (e as Away)?.why,
-              left: this.#left.size,
-            },
-            'moving files stopped',
-          );
-        }
-      } finally {
-        this.#busy = undefined;
-      }
-    })());
+  async #tidyDisk() {
+    for (const path of this.#waste.splice(0)) {
+      await rm(path, { force: true });
+    }
+    const folders = ['media', 'machine'];
+    if (this.to.kind === 'bucket') {
+      folders.push('u', 'removed', 'backups');
+    }
+    for (const folder of folders) {
+      await removeEmptyFolders(join(this.root, folder));
+    }
   }
+  #standStill(error: unknown, log?: Log) {
+    this.error = isAway(error) ? error.message : 'A file cannot be moved. The log says why';
+    if (this.#isStopped) {
+      return;
+    }
+    const details = {
+      err: String((error as Error)?.message ?? error),
+      why: (error as Away)?.why,
+      left: this.#left.size,
+    };
+    log?.error(details, 'moving files stopped');
+  }
+
   /** Now, and every minute while something is left. */
   start(log?: Log) {
     void this.run(log);
     this.#timer ??= setInterval(() => {
-      if (this.#left.size || Date.now() - this.#looked > HOUR) {
+      if (this.#left.size || Date.now() - this.#lookedAt > HOUR) {
         void this.run(log);
       }
-    }, 60_000).unref();
+    }, MINUTE).unref();
   }
   async stop() {
-    this.#stop = true;
+    this.#isStopped = true;
     clearInterval(this.#timer);
-    await this.#busy;
+    await this.#running;
   }
 }
-/** Takes away folders with nothing in them. */
-async function empty(dir: string) {
-  for (const d of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
-    if (d.isDirectory()) {
-      await empty(join(dir, d.name));
+
+async function removeEmptyFolders(dir: string) {
+  for (const entry of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+    if (entry.isDirectory()) {
+      await removeEmptyFolders(join(dir, entry.name));
     }
   }
-  await rmdir(dir).catch(() => {});
+  await rmdir(dir).catch(ignore);
 }
 
 /** The bucket when one is set, else the data folder. Starts even when the bucket is out of reach. */

@@ -228,3 +228,18 @@ describe('Cards under an answer', () => {
     expect((await dresser.item('navy')).status).toBe('ready');
   });
 });
+
+describe('What an answer costs', () => {
+  it('asks Claude behind OpenRouter to keep the instructions, which are the same every time', async () => {
+    withEnv({ ANTHROPIC_API_KEY: undefined, OPENROUTER_API_KEY: 'fake' });
+    ai.answers.chat = 'Fine.';
+
+    await say(dresser, 'hello');
+    vi.setSystemTime(NOW + 36e5);
+    await say(dresser, 'hello again');
+
+    const [first, second] = ai.calls;
+    expect(first.body.cache_control).toEqual({ type: 'ephemeral' });
+    expect(second.system).toBe(first.system);
+  });
+});

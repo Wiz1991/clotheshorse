@@ -6,9 +6,12 @@ What changed in each version, for people who use Dresser or run it. The format f
 
 ### Changed
 
+- **Four tabs** instead of six: Today, Wardrobe, Laundry and Plan. **You**, the person at the top right, has your sizes, style, photos and settings. On a phone the assistant is in the middle of the bar at the bottom. Old links and alerts still open the right place.
+- **Wanted**, a tab of the wardrobe, takes the place of Shop: check a piece from a shop link, watch its price, and keep a list of what to replace. **Bought it** adds it to your clothes. The search for clothes that go with yours is there too, under **For you**. It starts when you press **Find**, never by itself, and a find is tried on when you ask for it.
 - **Today** is one screen: what you wear or could wear, the weather in one line, the next wash and the next plan. On a laptop the clothes are on the left and everything else is on the right.
-- **Back home** asks once, with every piece already sorted into **Keep** or **Laundry**. The four buttons under each piece are gone.
+- **Back home** asks once, with every piece already sorted into **Keep** or **Laundry**. Coats, shoes and accessories stay in the wardrobe without a question. The four buttons under each piece are gone.
 - A tap on a piece changes it.
+- Outfits look at colours together: strong colours that fight are kept apart, hats, scarves and second colours count, and a big print stays out of smart outfits.
 - **The tablet** has a new layout, wide and upright. The clock, the weather and one wash are always in sight, and the buttons are larger.
 
 ### Added
@@ -17,6 +20,8 @@ What changed in each version, for people who use Dresser or run it. The format f
 - Garments are found by what stands on them, such as "the Google shirt".
 - The assistant can remember a short sentence about you when you tell it. Every one can be undone or deleted.
 - A series such as "PerfectCare 600" is not one washing machine. Dresser now shows its models and asks which one is yours.
+- **Try on** starts from an outfit on Today and from a single piece as well.
+- The filter **Does not fit** in the wardrobe.
 - The tablet says when the machine is done, what goes in the dryer and what to hang. **Emptied** tells Dresser that somebody took it out.
 
 ### Fixed

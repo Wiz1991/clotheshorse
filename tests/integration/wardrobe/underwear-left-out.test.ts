@@ -1,62 +1,83 @@
 // Socks and underwear are not kept: nothing takes them in, and what is there from before is never seen and never lost.
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import sharp from 'sharp';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { items } from '../../../server/core/schema.ts';
+import { identify } from '../../../server/modules/capture/identify.ts';
 import { notClothes, typeOf, unkept } from '../../../server/modules/wardrobe/garment-words.ts';
 import { namesUnkept } from '../../../shared/find.ts';
 import { NOT_KEPT, TYPES } from '../../../shared/logic.ts';
 import { sample } from '../../../shared/sample.ts';
-import type { Item, State } from '../../../shared/types.ts';
-import { type Rig, rig } from '../../fakes/rig.ts';
+import type { GarmentType, Item } from '../../../shared/types.ts';
+import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
+import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';
+import { withEnv } from '../../fixtures/environment.ts';
+import { anItem } from '../../fixtures/wardrobe.ts';
 
-let x: Rig;
+let dresser: TestDresser;
+let ai: FakeAI;
 beforeEach(async () => {
-  x = await rig();
+  ai = await startFakeAI();
+  withEnv({
+    DRESSER_ALLOW_PRIVATE_FETCH: 'only',
+    ANTHROPIC_BASE_URL: ai.url,
+    ANTHROPIC_API_KEY: undefined,
+    ANTHROPIC_AUTH_TOKEN: undefined,
+    DRESSER_MONTHLY_BUDGET_USD: undefined,
+    MODELS_DIR: '/no-models-here',
+  });
+  dresser = await startDresser({ modules: ['imports', 'capture'], jobs: true });
 });
 afterEach(async () => {
-  await x.close();
+  await dresser.close();
+  await ai.close();
 });
-const old = (id: string, type: string, o: object = {}) =>
-  ({
+
+/** Something black in the laundry, saved by an earlier version, which still knew socks and underwear. */
+const anOldItem = (
+  id: string,
+  type: GarmentType | 'socks' | 'underwear',
+  details: Partial<Item> = {},
+): Item =>
+  anItem({
     id,
-    type,
+    type: type as GarmentType,
     name: id,
-    brand: '',
     colour: 'Black',
     hex: '#222222',
-    pattern: 'plain',
-    texture: 'jersey',
-    size: 'M',
     comp: [],
-    tags: [],
     status: 'basket',
     wears: 1,
     total: 3,
-    photos: {},
-    src: {},
     created: 1,
     updated: 1,
-    ...o,
-  }) as unknown as Item;
-const put = (...l: Item[]) =>
-  x.r.store.change(() => {
-    for (const i of l) {
-      x.r.store.put('item', i);
+    ...details,
+  });
+
+const saveDirectly = (...saved: Item[]) => {
+  const { store } = dresser.server;
+  store.change(() => {
+    for (const item of saved) {
+      store.put('item', item);
     }
   });
-const rows = () =>
-  x.r.store.db
-    .select({ id: items.id, type: items.type })
-    .from(items)
-    .all()
-    .map(i => i.id)
-    .sort();
-const look = async (text: string) => {
-  const a = await x.call('POST', '/api/lookup', { text });
-  return a.status === 200 ? (await x.drafts()).find(d => d.id === a.body.data.id)! : a;
 };
 
-it('knows them by name, in any shop, and nothing else with them', () => {
-  for (const n of [
+/** What the database holds, also what the app does not show. */
+const idsInDatabase = () =>
+  dresser.server.store.db
+    .select({ id: items.id })
+    .from(items)
+    .all()
+    .map(row => row.id)
+    .sort();
+
+const draftsWhenDone = async () => {
+  await dresser.jobsDone();
+  return (await dresser.state()).drafts;
+};
+
+describe('the name', () => {
+  it.each([
     'Ankle socks 3 pack',
     'Boxer briefs',
     '3-pack trunks',
@@ -66,112 +87,180 @@ it('knows them by name, in any shop, and nothing else with them', () => {
     'Chaussettes en coton',
     'Calzoncillos',
     'Unterhemd',
-  ]) {
-    expect(unkept(n), n).toBe(true);
-    expect(typeOf(n), n).toBeNull();
-    expect(notClothes(n), n).toBe(true);
-  }
-  for (const n of [
+  ])('"%s" in a shop is one of them', name => {
+    expect(unkept(name)).toBe(true);
+    expect(typeOf(name)).toBeNull();
+    expect(notClothes(name)).toBe(true);
+  });
+
+  it.each([
     'Swim trunks',
     'Modal pyjamas',
     'Slim fit jeans',
     'Slip dress',
     'Running shorts',
     'Sock boots',
-  ]) {
-    expect(unkept(n), n).toBe(false);
-    expect(typeOf(n), n).toBeTruthy();
-  }
-  for (const n of ['my black socks', 'boxer shorts', 'underwear', 'new undies']) {
-    expect(namesUnkept(n), n).toBe(true);
-  }
-  for (const n of ['the shorts', 'sock boots', 'black jeans', 'swim shorts', 'it']) {
-    expect(namesUnkept(n), n).toBe(false);
-  }
-  expect(Object.keys(TYPES)).not.toContain('socks');
-});
-it('what is there from before stays in the database and is seen nowhere', async () => {
-  put(old('tee', 'tee'), old('sock', 'socks'), old('brief', 'underwear'));
-  x.r.store.change(() => {
-    x.r.store.setSettings({ homeSet: ['tee', 'sock'] });
-    x.r.store.setKv('day', [
-      { id: 'o', at: Date.now(), occ: 'casual', home: true, ids: ['tee', 'sock'], did: {} },
-    ]);
-    x.r.store.setKv('again', ['sock']);
+  ])('"%s" in a shop is something to keep', name => {
+    expect(unkept(name)).toBe(false);
+    expect(typeOf(name)).toBeTruthy();
   });
-  const s = await x.state();
-  expect(s.items.map(i => i.id)).toEqual(['tee']);
-  expect(s.settings.homeSet).toEqual(['tee']);
-  expect(s.day[0].ids).toEqual(['tee']);
-  expect(s.again).toEqual([]);
-  expect(x.r.store.get('item', 'sock')).toBeUndefined();
-  expect((await x.call('DELETE', '/api/items/sock')).status).toBe(404);
-  expect(rows()).toEqual(['brief', 'sock', 'tee']);
-  expect((await x.call('POST', '/api/laundry/start', { load: 'dark' })).body.data).toEqual({
-    n: 1,
-  });
-});
-it('those of the sample wardrobe go when it is asked for again, and when it is removed', async () => {
-  put(old('s26', 'socks', { sample: true }), old('mine', 'socks'));
-  await x.call('POST', '/api/sample');
-  expect((await x.state()).items).toHaveLength(sample().items.length);
-  expect(rows()).not.toContain('s26');
-  expect(rows()).toContain('mine');
-  put(old('s27', 'underwear', { sample: true }));
-  await x.call('DELETE', '/api/sample');
-  expect(rows()).toEqual(['mine']);
-});
-it('adding some on purpose gets one sentence', async () => {
-  expect(
-    (await x.call('POST', '/api/items', { name: 'Black socks', type: 'socks' })).body.error,
-  ).toBe(NOT_KEPT);
-  expect((await look('black cotton socks')) as unknown).toMatchObject({
-    status: 422,
-    body: { error: NOT_KEPT },
-  });
-  expect(((await x.state()) as State).drafts).toEqual([]);
-  // the text of a shop page
-  const page = await look(
-    `Cotton ankle socks\nHollin Knit\n£12.00\nColour: Black\nComposition: 80% cotton, 20% nylon\n${'Free delivery over fifty pounds. '.repeat(10)}`,
+
+  it.each(['my black socks', 'boxer shorts', 'underwear', 'new undies'])(
+    '"%s" is one of them when somebody says it',
+    words => {
+      expect(namesUnkept(words)).toBe(true);
+    },
   );
-  expect(page).toMatchObject({ state: 'failed', error: NOT_KEPT });
-  // a photo, where only a model can tell
-  x.key();
-  x.claude.answers.identify = {
-    type: 'socks_or_underwear',
-    name: 'Socks',
-    colour: null,
-    hex: null,
-    pattern: null,
-    texture: null,
-    brand: null,
-    dressiness: null,
-    warmth: null,
-    rain: null,
-    unsure: [],
-  };
-  const { identify } = await import('../../../server/modules/capture/identify.ts');
-  const sharp = (await import('sharp')).default;
-  const m = await x.r.media.save(
-    await sharp({ create: { width: 600, height: 800, channels: 3, background: '#444' } })
+
+  it.each(['the shorts', 'sock boots', 'black jeans', 'swim shorts', 'it'])(
+    '"%s" is something else when somebody says it',
+    words => {
+      expect(namesUnkept(words)).toBe(false);
+    },
+  );
+
+  it('is not among the kinds of garments', () => {
+    expect(Object.keys(TYPES)).not.toContain('socks');
+  });
+});
+
+describe('what is there from before', () => {
+  beforeEach(() => {
+    saveDirectly(
+      anOldItem('tee', 'tee'),
+      anOldItem('sock', 'socks'),
+      anOldItem('brief', 'underwear'),
+    );
+  });
+
+  it('is seen nowhere', async () => {
+    const { store } = dresser.server;
+    const ids = ['tee', 'sock'];
+    store.change(() => {
+      store.setSettings({ homeSet: ids });
+      store.setKv('day', [{ id: 'o', at: Date.now(), occ: 'casual', home: true, ids, did: {} }]);
+      store.setKv('again', ['sock']);
+    });
+
+    const state = await dresser.state();
+
+    expect(state.items.map(item => item.id)).toEqual(['tee']);
+    expect(state.settings.homeSet).toEqual(['tee']);
+    expect(state.day[0].ids).toEqual(['tee']);
+    expect(state.again).toEqual([]);
+    expect(store.get('item', 'sock')).toBeUndefined();
+  });
+
+  it('stays in the database, and cannot be deleted by accident', async () => {
+    const answer = await dresser.delete('/api/items/sock');
+
+    expect(answer.status).toBe(404);
+    expect(idsInDatabase()).toEqual(['brief', 'sock', 'tee']);
+  });
+
+  it('is not counted in a wash', async () => {
+    const wash = await dresser.post('/api/laundry/start', { load: 'dark' });
+
+    expect(wash.body.data).toEqual({ n: 1 });
+  });
+});
+
+describe('those of the sample wardrobe', () => {
+  beforeEach(() => {
+    saveDirectly(anOldItem('s26', 'socks', { sample: true }), anOldItem('mine', 'socks'));
+  });
+
+  it('go when it is asked for again', async () => {
+    await dresser.post('/api/sample');
+
+    expect((await dresser.state()).items).toHaveLength(sample().items.length);
+    expect(idsInDatabase()).not.toContain('s26');
+    expect(idsInDatabase()).toContain('mine');
+  });
+
+  it('go when it is removed', async () => {
+    await dresser.post('/api/sample');
+    saveDirectly(anOldItem('s27', 'underwear', { sample: true }));
+
+    await dresser.delete('/api/sample');
+
+    expect(idsInDatabase()).toEqual(['mine']);
+  });
+});
+
+describe('adding some on purpose gets one sentence', () => {
+  const lookUp = (text: string) => dresser.post('/api/lookup', { text });
+
+  it('by hand', async () => {
+    const answer = await dresser.post('/api/items', { name: 'Black socks', type: 'socks' });
+
+    expect(answer.body.error).toBe(NOT_KEPT);
+  });
+
+  it('by a few words', async () => {
+    const answer = await lookUp('black cotton socks');
+
+    expect(answer).toMatchObject({ status: 422, body: { error: NOT_KEPT } });
+    expect((await dresser.state()).drafts).toEqual([]);
+  });
+
+  it('with the text of a shop page', async () => {
+    const page = [
+      'Cotton ankle socks',
+      'Hollin Knit',
+      '£12.00',
+      'Colour: Black',
+      'Composition: 80% cotton, 20% nylon',
+      'Free delivery over fifty pounds. '.repeat(10),
+    ].join('\n');
+
+    const answer = await lookUp(page);
+
+    expect(answer.status).toBe(200);
+    const draft = (await draftsWhenDone()).find(one => one.id === answer.body.data.id);
+    expect(draft).toMatchObject({ state: 'failed', error: NOT_KEPT });
+  });
+
+  it('with a photo, where only a model can tell', async () => {
+    withEnv({ ANTHROPIC_API_KEY: 'fake' });
+    ai.answers.identify = {
+      type: 'socks_or_underwear',
+      name: 'Socks',
+      colour: null,
+      hex: null,
+      pattern: null,
+      texture: null,
+      brand: null,
+      dressiness: null,
+      warmth: null,
+      rain: null,
+      unsure: [],
+    };
+    const photo = await sharp({
+      create: { width: 600, height: 800, channels: 3, background: '#444' },
+    })
       .jpeg()
-      .toBuffer(),
-    'front',
-  );
-  await expect(
-    identify(x.r, {
+      .toBuffer();
+    const { id: front } = await dresser.server.media.save(photo, 'front');
+
+    const identified = identify(dresser.server, {
       id: 'd',
       from: 'photos',
       state: 'working',
-      item: { photos: { front: m.id } },
+      item: { photos: { front } },
       unsure: [],
       created: 1,
-    }),
-  ).rejects.toMatchObject({ code: 'not_kept', message: NOT_KEPT });
-});
-it('a receipt with nothing else says why nothing came of it', async () => {
-  await x.call('POST', '/api/receipts', {
-    text: ['UNIQLO', '02/11/2026 14:31', 'Ankle socks 3 pack  5.90', 'Total  5.90'].join('\n'),
+    });
+
+    await expect(identified).rejects.toMatchObject({ code: 'not_kept', message: NOT_KEPT });
   });
-  expect((await x.drafts())[0]).toMatchObject({ state: 'failed', error: NOT_KEPT });
+
+  it('on a receipt with nothing else', async () => {
+    const receipt = ['UNIQLO', '02/11/2026 14:31', 'Ankle socks 3 pack  5.90', 'Total  5.90'];
+
+    await dresser.post('/api/receipts', { text: receipt.join('\n') });
+
+    const [draft] = await draftsWhenDone();
+    expect(draft).toMatchObject({ state: 'failed', error: NOT_KEPT });
+  });
 });

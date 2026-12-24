@@ -1,9 +1,9 @@
-// Talking to the assistant in a scenario. It is one sidebar for every page, opened by the button at the top: beside the page on a laptop, over it on anything narrower.
+// Talking to the assistant in a scenario. It is one sidebar for every page, opened by the button at the top, on a phone by the one at the bottom: beside the page on a laptop, over it on anything narrower.
 import type { Page } from '@playwright/test';
 import { button, expect, W } from './test.ts';
 export const talk = (p: Page) => p.locator(`section[aria-label="${W.plan.talk}"]`);
-/** The way in, in the bar at the top. */
-export const opener = (p: Page) => p.locator('#bar').getByRole('button', { name: W.plan.talk, exact: true });
+/** The way in: only one of the two is there. */
+export const opener = (p: Page) => p.locator('#bar, nav').getByRole('button', { name: W.plan.talk, exact: true });
 /** What the person wrote, in the conversation. */
 export const said = (p: Page, text: string) => talk(p).locator('[data-mine]').filter({ hasText: text }).last();
 /** Opens it unless it is open. On a phone it is there again by itself after a reload, like any page one can go back from. */

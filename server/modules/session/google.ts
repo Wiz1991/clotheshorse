@@ -7,124 +7,156 @@ import { Fail } from '../../core/store.ts';
 import { me } from '../../core/user.ts';
 
 export type Part = 'mail' | 'calendar';
-export const SCOPE: Record<Part, string> = {
+const SCOPES: Record<Part, string> = {
   mail: 'https://www.googleapis.com/auth/gmail.readonly',
   calendar: 'https://www.googleapis.com/auth/calendar.events.readonly',
 };
-const NAME: Record<Part, { it: string; api: string; error: string }> = {
-  mail: { it: 'Gmail', api: 'Gmail API', error: 'mail' },
-  calendar: { it: 'Google Calendar', api: 'Google Calendar API', error: 'calendar' },
+const PARTS = Object.keys(SCOPES) as Part[];
+const NAMES: Record<Part, { service: string; api: string }> = {
+  mail: { service: 'Gmail', api: 'Gmail API' },
+  calendar: { service: 'Google Calendar', api: 'Google Calendar API' },
 };
+const MAX_EVENTS = 3000;
+
 export const hasGoogle = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
-const words = (s: string | null) => (s ?? '').split(/[\s,]+/).filter(Boolean);
-/** The Google account that carries a permission. */
-const holder = (db: Db, part: Part) =>
+
+/* ---------- which permissions there are ---------- */
+const splitScopes = (scope?: string | null) => (scope ?? '').split(/[\s,]+/).filter(Boolean);
+
+export const partsIn = (scope?: string | null): Part[] => {
+  const granted = splitScopes(scope);
+  return PARTS.filter(part => granted.includes(SCOPES[part]));
+};
+
+/** The Google account of the current person that carries a permission. */
+const accountWith = (db: Db, part: Part) =>
   db
     .select({ id: accounts.id, scope: accounts.scope })
     .from(accounts)
     .where(and(eq(accounts.userId, me()), eq(accounts.providerId, 'google')))
     .all()
-    .find(a => words(a.scope).includes(SCOPE[part]));
-export const connected = (r: Dresser, part: Part) => !!holder(r.store.db, part);
-export const partsOf = (scope?: string | null) =>
-  (Object.keys(SCOPE) as Part[]).filter(p => words(scope ?? '').includes(SCOPE[p]));
+    .find(account => partsIn(account.scope).includes(part));
+
+export const connected = (dresser: Dresser, part: Part) => !!accountWith(dresser.store.db, part);
+
 /** Everything to ask for when one more is connected, so that the ones in use go on working and one that was taken back does not return. */
-export const wanted = (db: Db, part: Part) =>
-  [...new Set([...(Object.keys(SCOPE) as Part[]).filter(p => holder(db, p)), part])].map(
-    p => SCOPE[p],
+export function scopesToAskFor(db: Db, part: Part): string[] {
+  const inUse = PARTS.filter(other => accountWith(db, other));
+  return [...new Set([...inUse, part])].map(one => SCOPES[one]);
+}
+
+/* ---------- asking Google ---------- */
+const connectAgain = (part: Part) =>
+  new Fail(
+    409,
+    `${part}_login`,
+    `Google no longer lets Dresser read this. Connect ${NAMES[part].service} again.`,
   );
 
-/** One question to a Google service with the permission of the current person. */
-export async function googleGet<T>(r: Dresser, part: Part, url: string): Promise<T> {
-  const a = holder(r.store.db, part);
-  const n = NAME[part];
-  const again = () =>
-    new Fail(
-      409,
-      n.error + '_login',
-      `Google no longer lets Dresser read this. Connect ${n.it} again.`,
+async function fetchWithToken(part: Part, url: string, token?: string): Promise<Response> {
+  if (!token) {
+    throw connectAgain(part);
+  }
+  try {
+    return await fetch(url, {
+      headers: { authorization: 'Bearer ' + token },
+      signal: AbortSignal.timeout(60_000),
+      redirect: 'error',
+    });
+  } catch {
+    throw new Fail(
+      502,
+      `${part}_down`,
+      `${NAMES[part].service} did not answer. It will be tried again.`,
     );
-  if (!a) {
-    throw new Fail(409, 'no_' + n.error, `Connect ${n.it} in Settings first.`);
   }
-  // Better Auth renews a token that has run out. One that Google refuses before its time is renewed once as well
-  const body = { accountId: a.id, userId: me() };
-  const call = async (token?: string) => {
-    if (!token) {
-      throw again();
-    }
-    try {
-      return await fetch(url, {
-        headers: { authorization: 'Bearer ' + token },
-        signal: AbortSignal.timeout(60_000),
-        redirect: 'error',
-      });
-    } catch {
-      throw new Fail(502, n.error + '_down', `${n.it} did not answer. It will be tried again.`);
-    }
-  };
-  let x = await call((await r.auth.api.getAccessToken({ body }).catch(() => null))?.accessToken);
-  if (x.status === 401) {
-    x = await call((await r.auth.api.refreshToken({ body }).catch(() => null))?.accessToken);
-  }
-  if (x.ok) {
-    return (await x.json()) as T;
-  }
-  const text = (await x.text().catch(() => '')).slice(0, 2000);
+}
+
+/** Google's refusal in words that say what to do about it. */
+function refusal(part: Part, status: number, text: string): Fail {
+  const { service, api } = NAMES[part];
   if (
-    x.status === 401 ||
+    status === 401 ||
     /invalid_grant|ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficientPermissions/.test(text)
   ) {
-    throw again();
+    return connectAgain(part);
   }
   if (/accessNotConfigured|SERVICE_DISABLED|has not been used in project/i.test(text)) {
-    throw new Fail(
+    return new Fail(
       409,
-      n.error + '_off',
-      `The ${n.api} is switched off in the Google Cloud project of this server.`,
+      `${part}_off`,
+      `The ${api} is switched off in the Google Cloud project of this server.`,
     );
   }
-  if (x.status === 404) {
-    throw new Fail(404, 'gone', 'That is not there any more.');
+  if (status === 404) {
+    return new Fail(404, 'gone', 'That is not there any more.');
   }
-  if (x.status === 429 || x.status >= 500 || /rateLimitExceeded/i.test(text)) {
-    throw new Fail(502, n.error + '_down', `${n.it} is busy. It will be tried again.`);
+  if (status === 429 || status >= 500 || /rateLimitExceeded/i.test(text)) {
+    return new Fail(502, `${part}_down`, `${service} is busy. It will be tried again.`);
   }
-  throw new Fail(502, n.error + '_search', `${n.it} did not accept the question.`);
+  return new Fail(502, `${part}_search`, `${service} did not accept the question.`);
 }
-/** Stops reading one of them. When it was the last one, the permission is given back at Google as well. Signing in goes on working. */
-export async function leaveGoogle(r: Dresser, part: Part) {
-  const a = holder(r.store.db, part);
-  if (!a) {
+
+/** One question to a Google service with the permission of the current person. */
+export async function googleGet<T>(dresser: Dresser, part: Part, url: string): Promise<T> {
+  const account = accountWith(dresser.store.db, part);
+  if (!account) {
+    throw new Fail(409, `no_${part}`, `Connect ${NAMES[part].service} in Settings first.`);
+  }
+  // Better Auth renews a token that has run out. One that Google refuses before its time is renewed once as well
+  const { api } = dresser.auth;
+  const body = { accountId: account.id, userId: me() };
+  const current = await api.getAccessToken({ body }).catch(() => null);
+  let response = await fetchWithToken(part, url, current?.accessToken);
+  if (response.status === 401) {
+    const renewed = await api.refreshToken({ body }).catch(() => null);
+    response = await fetchWithToken(part, url, renewed?.accessToken);
+  }
+  if (response.ok) {
+    return (await response.json()) as T;
+  }
+  const text = (await response.text().catch(() => '')).slice(0, 2000);
+  throw refusal(part, response.status, text);
+}
+
+/* ---------- taking it back ---------- */
+async function revokeAtGoogle(dresser: Dresser, accountId: string) {
+  const token = await dresser.auth.api
+    .getAccessToken({ body: { accountId, userId: me() } })
+    .catch(() => null);
+  if (!token?.accessToken) {
     return;
   }
-  const left = words(a.scope).filter(s => s !== SCOPE[part]);
-  const more = partsOf(left.join(' ')).length > 0;
-  if (!more) {
-    const t = await r.auth.api
-      .getAccessToken({ body: { accountId: a.id, userId: me() } })
-      .catch(() => null);
-    if (t?.accessToken) {
-      await fetch(
-        (process.env.GOOGLE_REVOKE_URL || 'https://oauth2.googleapis.com/revoke') +
-          '?token=' +
-          encodeURIComponent(t.accessToken),
-        { method: 'POST', signal: AbortSignal.timeout(10_000) },
-      ).catch(() => {});
-    }
+  const address = process.env.GOOGLE_REVOKE_URL || 'https://oauth2.googleapis.com/revoke';
+  await fetch(`${address}?token=${encodeURIComponent(token.accessToken)}`, {
+    method: 'POST',
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => {});
+}
+
+/** Stops reading one of them. When it was the last one, the permission is given back at Google as well. Signing in goes on working. */
+export async function leaveGoogle(dresser: Dresser, part: Part) {
+  const { db } = dresser.store;
+  const account = accountWith(db, part);
+  if (!account) {
+    return;
   }
-  r.store.db
-    .update(accounts)
-    .set({
-      scope: left.join(','),
-      ...(!more && {
-        accessToken: null,
-        refreshToken: null,
-        idToken: null,
-        accessTokenExpiresAt: null,
-      }),
-    })
-    .where(and(eq(accounts.id, a.id), eq(accounts.userId, me())))
+  const scope = splitScopes(account.scope)
+    .filter(one => one !== SCOPES[part])
+    .join(',');
+  const isLast = partsIn(scope).length === 0;
+  if (isLast) {
+    await revokeAtGoogle(dresser, account.id);
+  }
+  const noTokens = {
+    accessToken: null,
+    refreshToken: null,
+    idToken: null,
+    accessTokenExpiresAt: null,
+  };
+  db.update(accounts)
+    .set({ scope, ...(isLast && noTokens) })
+    .where(and(eq(accounts.id, account.id), eq(accounts.userId, me())))
     .run();
 }
 
@@ -145,13 +177,22 @@ export interface GoogleEvent {
   end?: When;
   attendees?: { self?: boolean; responseStatus?: string }[];
 }
+interface EventsPage {
+  items?: GoogleEvent[];
+  nextPageToken?: string;
+}
+
 /** The events of the main calendar between two moments, every repeat on its own. */
-export async function googleEvents(r: Dresser, from: number, to: number): Promise<GoogleEvent[]> {
-  const out: GoogleEvent[] = [];
+export async function googleEvents(
+  dresser: Dresser,
+  from: number,
+  to: number,
+): Promise<GoogleEvent[]> {
   const base = (process.env.GCAL_BASE_URL || 'https://www.googleapis.com').replace(/\/+$/, '');
-  let page = '';
+  const events: GoogleEvent[] = [];
+  let pageToken = '';
   do {
-    const q = new URLSearchParams({
+    const query = new URLSearchParams({
       singleEvents: 'true',
       orderBy: 'startTime',
       timeMin: new Date(from).toISOString(),
@@ -159,15 +200,15 @@ export async function googleEvents(r: Dresser, from: number, to: number): Promis
       maxResults: '500',
       fields:
         'nextPageToken,items(id,status,summary,location,eventType,recurringEventId,originalStartTime,start,end,attendees(self,responseStatus))',
-      ...(page && { pageToken: page }),
+      ...(pageToken && { pageToken }),
     });
-    const x = await googleGet<{ items?: GoogleEvent[]; nextPageToken?: string }>(
-      r,
+    const page = await googleGet<EventsPage>(
+      dresser,
       'calendar',
-      `${base}/calendar/v3/calendars/primary/events?${q}`,
+      `${base}/calendar/v3/calendars/primary/events?${query}`,
     );
-    out.push(...(x.items ?? []));
-    page = x.nextPageToken ?? '';
-  } while (page && out.length < 3000);
-  return out;
+    events.push(...(page.items ?? []));
+    pageToken = page.nextPageToken ?? '';
+  } while (pageToken && events.length < MAX_EVENTS);
+  return events;
 }

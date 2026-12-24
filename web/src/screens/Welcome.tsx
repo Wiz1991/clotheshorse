@@ -9,7 +9,7 @@ import { go } from '../lib/route.ts';
 import { currencyOf } from '../lib/world.ts';
 import { BodyCamera } from '../ui/BodyCamera.tsx';
 import { RANGE } from '../ui/BodyForm.tsx';
-import { BOX, TALL } from '../ui/DealCard.tsx';
+import { BOX, TALL } from '../ui/ShopBits.tsx';
 import { UnitSwitch, useUnit } from '../ui/FitReport.tsx';
 import { NumberInput } from '../ui/ItemForm.tsx';
 import { Field, Icon, Seg, mediaUrl, type IconName } from '../ui/kit.tsx';
@@ -44,7 +44,7 @@ export function Welcome(_: { id: string }) {
   };
   return <div className="relative mx-auto w-full max-w-md px-4 pt-5 pb-16 lg:pt-[12vh]">
     <p className="mb-10"><Logo size={36} title="Dresser" /></p>
-    {s.settings.onboarded && <Button asChild variant="ghost" size="icon" title="Close" className="absolute top-3 right-2 lg:top-[calc(12vh-.5rem)]"><a href="#setup" aria-label="Close"><Icon k="close" /></a></Button>}
+    {s.settings.onboarded && <Button asChild variant="ghost" size="icon" title="Close" className="absolute top-3 right-2 lg:top-[calc(12vh-.5rem)]"><a href="#you-settings" aria-label="Close"><Icon k="close" /></a></Button>}
     <div className="mb-5 flex items-baseline justify-between gap-4"><h1 ref={head} tabIndex={-1} className="text-2xl font-medium outline-none">{body[step][0]}</h1><span className="text-[13px] text-muted-foreground">{step} of {STEPS}</span></div>
     <div className="grid gap-3">{body[step][1]}</div>
     <div className="mt-8 flex items-center justify-between">{step > 1 ? <Button type="button" variant="ghost" className="-ml-4 px-4" disabled={!!busy} onClick={() => set({ step: step - 1 })}>Back</Button> : <span />}

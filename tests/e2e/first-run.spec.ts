@@ -24,14 +24,14 @@ test.describe('a new server', () => {
     });
     test('Connect Gmail is one press', async ({ page, dresser }) => {
       let to = ''; await dresser.setUp(); await dresser.call('PATCH', '/api/settings', { onboarded: true }); await page.goto(await dresser.link()); await expect(page.locator('main#view')).toBeVisible(); await page.route('https://accounts.google.com/**', r => { to = r.request().url(); return r.fulfill({ contentType: 'text/html', body: '<h1>Google</h1>' }); });
-      await open(page, 'setup'); await button(page, W.mail.gmail).click(); await expect(page.getByRole('heading', { name: 'Google', exact: true }), 'not the row for Google Calendar').toBeVisible(); expect(new URL(to).searchParams.get('scope')).toContain('gmail.readonly'); expect(new URL(to).searchParams.get('access_type')).toBe('offline');
+      await open(page, 'you-settings'); await button(page, W.mail.gmail).click(); await expect(page.getByRole('heading', { name: 'Google', exact: true }), 'not the row for Google Calendar').toBeVisible(); expect(new URL(to).searchParams.get('scope')).toContain('gmail.readonly'); expect(new URL(to).searchParams.get('access_type')).toBe('offline');
     });
   });
 });
 
 test('signing out ends the session on the server', async ({ page, dresser, problems }) => {
   problems.allow(/\b401\b/); // a request that was on its way is refused
-  await open(page, 'today'); await open(page, 'setup'); await button(page, W.setup.signOut).click(); await sure(page, /sign out/i);
+  await open(page, 'today'); await open(page, 'you-settings'); await button(page, W.setup.signOut).click(); await sure(page, /sign out/i);
   await expect(page.getByText(L.none)).toBeVisible(); await page.goBack().catch(() => null); await expect(page.locator('main#view')).toHaveCount(0); await expect(dresser.state()).rejects.toMatchObject({ status: 401 });
 });
 
@@ -39,7 +39,7 @@ test.describe('someone starting from nothing', () => {
   test.use({ begin: 'empty' });
   test('every step can be skipped, and every screen offers what to do next', async ({ page, dresser }) => {
     const bad: string[] = []; await open(page, 'today'); for (let i = 0; i < 4; i++) { await expect(page.locator('main#view')).toContainText(`${i + 1} of 4`); bad.push(...await sound(page, `step ${i + 1}`)); await button(page, L.skip).click(); } expect(bad).toEqual([]); await dresser.until(s => s.settings.onboarded);
-    for (const s of ['today', 'wardrobe', 'laundry', 'plan', 'shop', 'fit', 'add', 'setup']) { await open(page, s); const v = page.locator('main#view'); await expect.poll(async () => (await v.innerText()).trim().length, s).toBeGreaterThan(8); await expect(v.getByRole('button').or(v.getByRole('link')).filter({ visible: true }).first(), `${s} offers something to do`).toBeVisible(); }
+    for (const s of ['today', 'wardrobe', 'laundry', 'plan', 'wardrobe-wanted', 'you', 'add', 'you-settings']) { await open(page, s); const v = page.locator('main#view'); await expect.poll(async () => (await v.innerText()).trim().length, s).toBeGreaterThan(8); await expect(v.getByRole('button').or(v.getByRole('link')).filter({ visible: true }).first(), `${s} offers something to do`).toBeVisible(); }
   });
   test('without a camera the photos are chosen, agreed to once and kept, and nothing typed is lost', async ({ page, dresser }) => {
     await page.addInitScript(() => { const m = navigator.mediaDevices; if (m) m.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError')); });
@@ -50,6 +50,6 @@ test.describe('someone starting from nothing', () => {
     await page.getByLabel(B.height).fill('168'); await page.getByLabel(B.born).fill('1991'); await page.getByLabel(B.shoes, { exact: true }).fill('39'); await page.reload(); await expect(h).toContainText(B.fit); await expect(page.getByLabel(B.height)).toHaveValue('168'); await button(page, B.back).click(); await expect(page.locator('main#view img')).toHaveCount(1); await button(page, B.next).click(); await expect(page.getByLabel(B.shoes, { exact: true })).toHaveValue('39');
     await button(page, B.next).click(); await expect(h).toContainText('Location'); const t = (await dresser.state()).settings; expect([t.body.height, t.look.born, t.sizes.shoes]).toEqual([168, 1991, '39']); for (let i = 0; i < 2; i++) await button(page, L.skip).click(); await expect(page.getByRole('navigation', { name: W.main })).toBeVisible(); expect((await dresser.state()).settings.onboarded).toBe(true);
     // the steps can be opened again, and closed
-    await open(page, 'welcome'); await expect(page.locator('main#view')).toContainText('1 of 4'); await page.getByRole('link', { name: W.close }).click(); await expect(page).toHaveURL(/#setup$/);
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('dresser.welcome')), 'the last step is through').toBeNull(); await open(page, 'welcome'); await expect(page.locator('main#view')).toContainText('1 of 4'); await page.getByRole('link', { name: W.close }).click(); await expect(page).toHaveURL(/#you-settings$/);
   });
 });
