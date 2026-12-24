@@ -17,6 +17,20 @@ const of =
   (...s: Slot[]) =>
   (t: GarmentType) =>
     s.includes(slot({ type: t }));
+/** What the pictures say about a piece, and what the person calls it. The format is agreed with adding clothes; both are missing on older pieces. */
+export interface Described {
+  labels?: {
+    says?: { text: string; where?: string }[];
+    logos?: string[];
+    shows?: string[];
+    shade?: string[];
+    surface?: string[];
+    wear?: string[];
+    details?: string[];
+    kinds?: string[];
+  };
+  calls?: string[];
+}
 type Is = GarmentType[] | ((t: GarmentType) => boolean);
 /** How people call things: what it says, and what they often mean by it as well. Longer names first. */
 const KINDS: [RegExp, Is, GarmentType[]?][] = [
@@ -94,7 +108,7 @@ const TONE: Record<string, [Tone[], Tone[]]> = {
 };
 /** Said without saying which one. Words about age or love still count where somebody wrote them down. */
 const FILL = new Set(
-  'the my that this those these a an of i im ive am is are was be it its one ones with on in at to for from and or also always usually often wear wearing wore worn have had got get just really some pair which who where when has text written something thing kind like home house now again still only'.split(
+  'the my that this those these a an of i im ive am is are was be it its one ones with on in at to for from and or also always usually often wear wearing wore worn have had got get just really some pair which who where when has text written something thing kind like home home house now again still only say says said saying remember called named know reads'.split(
     ' ',
   ),
 );
@@ -174,6 +188,28 @@ function near(a: string, b: string) {
 }
 const stem = (w: string) => w.replace(/s$/, '');
 const parts = new WeakMap<Item, { t: string; v: number }[]>();
+/** Words from the labels with their weight: what is printed on a piece says more than how worn it looks. */
+const labelTexts = (item: Item & Described): [string, number][] => {
+  const labels = item.labels ?? {};
+  const join = (words: string[] = []) => words.join(' ');
+  return [
+    [join(item.calls), 1],
+    [join(labels.says?.map(print => print.text)), 1],
+    [join(labels.logos), 1],
+    [join(labels.shows), 0.95],
+    [join(labels.shade), 0.95],
+    [join(labels.kinds), 0.95],
+    [join(labels.details), 0.9],
+    [join(labels.surface), 0.85],
+    [join(labels.wear), 0.85],
+  ];
+};
+/** They used the name they gave it: "my concert shirt". A name that is only a kind, "my shirt", points at nothing. */
+const isCalled = (item: Item & Described, said: string[]) =>
+  (item.calls ?? []).some(call => {
+    const words = plainly(call);
+    return words.some(word => !namesKind(word)) && words.every(word => said.includes(word));
+  });
 const textOf = (i: Item) => {
   let p = parts.get(i);
   if (!p) {
@@ -182,6 +218,7 @@ const textOf = (i: Item) => {
       (p = (
         [
           [i.brand, 1],
+          ...labelTexts(i),
           [i.name, 1],
           [(i.tags ?? []).join(' '), 1],
           [lookOf(i), 0.95],
@@ -216,6 +253,8 @@ function word(w: string, i: Item): number {
     best || (s.length > 4 && textOf(i).some(({ t }) => t.replaceAll(' ', '').includes(s)) ? 0.7 : 0)
   ); // "uni qlo" written in one word, or the other way round
 }
+/** From here on a word counts as really standing on a piece, not only as similar to something. */
+const CLEARLY = 0.85;
 /** `home`: they said it is what they wear at home, which speaks for the clothes for there (the ids of the usual ones). */
 export function find(words: string, items: Item[], o: { home?: string[] } = {}): Found {
   let rest = ` ${plainly(words).join(' ')} `;
@@ -235,14 +274,27 @@ export function find(words: string, items: Item[], o: { home?: string[] } = {}):
   if (!kinds.length && !tones.length && !hard.length) {
     return { hits: [], sure: false, missed: [] };
   }
+  const said = plainly(words);
+  const called = new Set(items.filter(item => isCalled(item, said)));
+  const explains = (item: Item) =>
+    called.has(item) || (hard.length > 0 && hard.every(w => word(w, item) >= CLEARLY));
+  // people say shirt for a tee. That counts as right when the other words fit it, unless a real shirt fits them as well
+  const hasExactFit =
+    kinds.length > 0 && items.some(item => is(kinds[0][0], item.type) && explains(item));
   const all: Hit[] = [];
   const met = new Set<string>();
   for (const i of items) {
+    if (called.has(i)) {
+      [...hard, ...tones].forEach(w => met.add(w));
+      all.push({ item: i, score: 1 });
+      continue;
+    }
     let got = 0;
     let max = 0;
     if (kinds.length) {
       const [k, also] = kinds[0];
-      const v = is(k, i.type) ? 1 : also.includes(i.type) ? 0.55 : 0;
+      const loosely = !hasExactFit && explains(i) ? 0.95 : 0.55;
+      const v = is(k, i.type) ? 1 : also.includes(i.type) ? loosely : 0;
       if (!v) {
         continue;
       }
@@ -295,6 +347,12 @@ export function find(words: string, items: Item[], o: { home?: string[] } = {}):
     }
     if (max && got / max >= 0.4) {
       all.push({ item: i, score: got / max });
+    }
+  }
+  // "the Google shirt": a shirt without Google on it is no equal of the tee that has it
+  if (all.some(h => explains(h.item))) {
+    for (const h of all) {
+      h.score -= explains(h.item) ? 0 : 0.3;
     }
   }
   const usual = (i: Item) => (i.status === 'away' ? -1e4 : 0) + (i.total || 0);
