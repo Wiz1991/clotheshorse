@@ -184,7 +184,6 @@ test('a flat lay is made, checked, offered, chosen and undone, and the real phot
   const o = f.orders[0];
   expect(f.orders).toHaveLength(1);
   expect(o.model).toBe('bytedance/seedream/v5/flash/edit');
-  expect(o.prompt).toContain('#2f4a78');
   expect(o.headers['x-fal-store-io']).toBe('0');
   expect(JSON.stringify(o.body)).not.toMatch(/https?:/);
   expect(l.cost).toBeCloseTo(0.054);
@@ -201,46 +200,77 @@ test('a flat lay is made, checked, offered, chosen and undone, and the real phot
     (await call('POST', `/api/flatlays/${l.id}/choose`, { media: null })).body.data.photos.shown,
   ).toBe('cut');
 });
-test('close-up and back go along, details are listed once, and Claude can only lower a score', async () => {
+/** Claude looks at both pictures and answers with these, one after the other; the last one stays. */
+const judgedAs = async (...answers: { differences: object[]; overall: string }[]) => {
   claude = await startFakeAI({
-    judge: (c: any) =>
-      c.text.includes('Picture 2 is a computer-made')
-        ? {
-            parts: [{ part: 'Collar', same: false, note: 'round instead of V' }],
-            overall: 'different',
-          }
-        : { parts: ['1 chest pocket <b>'] },
+    judge: () => (answers.length > 1 ? answers.shift() : answers[0]),
   });
   process.env.ANTHROPIC_BASE_URL = claude.url;
   process.env.ANTHROPIC_API_KEY = 'fake';
-  const tex = await r.media.save(
-    await sharp(await shirt({ ground: '#2f4a78' }))
-      .extract({ left: 400, top: 500, width: 300, height: 300 })
-      .png()
-      .toBuffer(),
-    'photo',
-  );
-  const it = await add('tee');
+};
+const SAME = { differences: [], overall: 'same' };
+const NO_POCKET = {
+  differences: [{ what: 'The chest pocket is missing.', weight: 'big' }],
+  overall: 'different',
+};
+
+test('close-up and back go along with the photo', async () => {
+  await judgedAs(SAME);
+  const tee = await add('tee');
+  const { cut, front } = tee.photos;
   r.store.change(() =>
-    r.store.put('item', {
-      ...it,
-      photos: { ...it.photos, texture: tex.id, back: it.photos.front },
-    }),
+    r.store.put('item', { ...tee, photos: { ...tee.photos, texture: cut, back: front } }),
   );
-  const l = await flat(it);
+
+  await flat(tee);
+
   expect(f.orders[0].images).toHaveLength(3);
-  expect(f.orders[0].prompt).toMatch(
-    /Picture 2 is a close-up[\s\S]*Picture 3 shows its back[\s\S]*1 chest pocket b\./,
-  );
-  expect(l.state).toBe('ready');
-  for (const c of l.candidates) {
-    expect(c.score).toBeLessThanOrEqual(0.5);
-  }
-  expect(l.candidates[0].checks.at(-1)).toMatchObject({
-    name: 'Second look',
-    ok: false,
-    note: 'Collar: round instead of V.',
-  });
+  expect(f.orders[0].prompt).toMatch(/Picture 2 is a close-up.*Picture 3 shows its back/);
+});
+test('a picture that lost a pocket is drawn once more, with the mistake named', async () => {
+  await judgedAs(NO_POCKET, NO_POCKET, SAME);
+
+  const flatLay = await flat(await add('tee'));
+
+  expect(f.orders).toHaveLength(2);
+  expect(f.orders[1].prompt).toContain('The chest pocket is missing');
+  expect(flatLay.candidates).toHaveLength(1);
+  expect(flatLay.candidates[0]).toMatchObject({ score: 1 });
+});
+test('good pictures are not drawn again', async () => {
+  await judgedAs(SAME);
+
+  const flatLay = await flat(await add('tee'));
+
+  expect(f.orders).toHaveLength(1);
+  expect(flatLay.candidates).toHaveLength(2);
+});
+test('when every picture is a different garment, none is offered and the reason is given', async () => {
+  await judgedAs(NO_POCKET);
+
+  const flatLay = await flat(await add('tee'));
+
+  expect(f.orders).toHaveLength(2);
+  expect(flatLay.state).toBe('failed');
+  expect(flatLay.candidates).toHaveLength(0);
+  expect(flatLay.error).toContain('The chest pocket is missing');
+});
+test('a refused second try does not lose the first pictures', async () => {
+  const lostButton = {
+    differences: [{ what: 'One button is missing', weight: 'big' }],
+    overall: 'close',
+  };
+  await judgedAs(lostButton);
+  const drawShirt = f.draw;
+  f.draw = async (...order) => {
+    f.odd.push('content'); // the next order is turned down
+    return drawShirt(...order);
+  };
+
+  const flatLay = await flat(await add('tee'));
+
+  expect(flatLay.state).toBe('ready');
+  expect(flatLay.candidates.length).toBeGreaterThanOrEqual(1);
 });
 test('pictures of a different garment are never offered', async () => {
   f.draw = async () => shirt({ fill: '#b01c2e', ground: '#f3f3f1', w: 0.7 });

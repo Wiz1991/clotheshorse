@@ -9,6 +9,8 @@ What changed in each version, for people who use Dresser or run it. The format f
 - **Today** is one screen: what you wear or could wear, the weather in one line, the next wash and the next plan. On a laptop the clothes are on the left and everything else is on the right.
 - **Back home** asks once, with every piece already sorted into **Keep** or **Laundry**. The four buttons under each piece are gone.
 - A tap on a piece changes it.
+- **Flat lays** keep the garment's colour, cloth and details much better. On OpenRouter they use Seedream 5.0 Flash when `IMAGE_MODEL` is empty, so remove that line from your `.env`. A picture that got something wrong is made once more with the mistake named.
+- A lamp or window that makes one side of a photo brighter is evened out in the cut-out.
 - **The tablet** has a new layout, wide and upright. The clock, the weather and one wash are always in sight, and the buttons are larger.
 
 ### Added

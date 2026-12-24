@@ -1,7 +1,7 @@
 // Draws a clean product picture from a photo of the garment, puts its colour right and keeps only what is still the same garment.
 
 import type { FlatLay, Item } from '../../../shared/types.ts';
-import { type Book, type Model, make } from '../../ai/picture-models.ts';
+import { type Book, Gone, type Model, make } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { matchColour } from './cloth-colour.ts';
 import type { Known } from './fidelity.ts';
@@ -97,6 +97,21 @@ async function drawRound(
   return checked;
 }
 
+/** One more, told what was wrong. When it is refused or there is no money left, the first ones still count. */
+async function drawBetterOne(dresser: Dresser, order: ProductPictureOrder, mistakes: string[]) {
+  order.tell('Making a better one');
+  try {
+    return await drawRound(dresser, order, { key: 'again', count: 1, mistakes });
+  } catch (error) {
+    const isOver = (error as { final?: boolean })?.final && !(error instanceof Gone);
+    if (!isOver) {
+      throw error; // the queue tries again, or the person threw it away
+    }
+    dresser.log.warn({ err: String((error as Error).message) }, 'no better picture');
+    return [];
+  }
+}
+
 const bestFirst = (versions: Checked[]) => [...versions].sort((a, b) => b.score - a.score);
 
 /** The versions worth offering, best first. When there is none, `problem` says what was wrong with them. */
@@ -108,12 +123,7 @@ export async function drawProductPicture(
   let versions = await drawRound(dresser, order, { key: 'flat', count: FIRST_ROUND });
   const best = bestFirst(versions)[0];
   if (best && best.score < GOOD && best.mistakes.length) {
-    order.tell('Making a better one');
-    const mistakes = best.mistakes.slice(0, 5);
-    versions = [
-      ...versions,
-      ...(await drawRound(dresser, order, { key: 'again', count: 1, mistakes })),
-    ];
+    versions = [...versions, ...(await drawBetterOne(dresser, order, best.mistakes.slice(0, 5)))];
   }
   const candidates = bestFirst(versions)
     .filter(version => version.media)
