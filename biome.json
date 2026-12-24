@@ -10,14 +10,7 @@
     "includes": [
       "**/*.{ts,tsx,js,json}",
       "!server/migrations",
-      "!web/**",
-      "web/src/components/**",
-      "web/src/features/**",
-      "web/src/lib/*/**",
-      "web/src/lib/cn.ts",
-      "web/src/lib/garment.ts",
-      "web/src/lib/drawing-bitmaps.ts",
-      "!tests/e2e"
+      "!web/public", "!web/src/screens", "!web/src/ui", "!web/src/*.ts", "!web/src/*.tsx", "!web/src/lib/*.ts", "!web/src/lib/*.tsx", "!web/*.js", "!web/*.json", "!tests/e2e"
     ]
   },
   "formatter": {
