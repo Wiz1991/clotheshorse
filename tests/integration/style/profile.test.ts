@@ -1,5 +1,6 @@
 import sharp from 'sharp';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mostWorn } from '../../../server/modules/shop/finds/style-from-pictures.ts';
 import type { Look } from '../../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
 import { garment } from '../../fakes/shop.ts';
@@ -49,6 +50,7 @@ beforeEach(async () => {
   };
 });
 afterEach(async () => {
+  vi.restoreAllMocks();
   await dresser.close();
   await ai.close();
 });
@@ -98,6 +100,28 @@ describe('advice from photos of the person', () => {
 
     expect(await look()).toMatchObject({ skin: '#604134', build: 'slim' });
   });
+  it('goes on without the colours when they cannot be measured', async () => {
+    ai.answers['style:spots'] = { odd: 'answer' };
+
+    await getAdvice(true);
+
+    expect((await dresser.state()).advice?.sum).toBe(ADVICE.sum);
+    expect((await look()).skin).toBeUndefined();
+  });
+  it('goes on without a face photo that is damaged', async () => {
+    const { store } = dresser.server;
+    const face = store.all('bodyphoto').find(photo => photo.kind === 'face')!;
+    const read = dresser.server.media.read.bind(dresser.server.media);
+    vi.spyOn(dresser.server.media, 'read').mockImplementation(async id =>
+      id === face.id ? Buffer.from('damaged') : read(id),
+    );
+
+    await getAdvice(true);
+
+    expect(questions('style:spots')).toEqual([]);
+    expect(questions('style')[0].images).toBe(1);
+    expect((await dresser.state()).advice?.sum).toBe(ADVICE.sum);
+  });
   it('sends no photo and changes nothing about the person unless asked', async () => {
     await getAdvice(false);
 
@@ -133,6 +157,40 @@ describe('advice about the clothes they own', () => {
       pieces: [{ works: true, text: 'The straight cut balances your shoulders' }],
     });
     expect(items.map(item => item.id)).toContain(advice!.pieces![0].id);
+  });
+});
+
+describe('a garment picture that cannot be read', () => {
+  it.each(['missing', 'damaged'])('does not shift the advice when it is %s', async how => {
+    const { store, media } = dresser.server;
+    const data = await garment('#4b4f3a');
+    for (const item of store.all('item')) {
+      const photo = await media.save(data, 'cut');
+      store.change(() => store.put('item', { ...item, photos: { cut: photo.id } }));
+    }
+    const [first, second, third] = mostWorn(store.all('item'));
+    const read = media.read.bind(media);
+    vi.spyOn(media, 'read').mockImplementation(async id => {
+      if (id !== second.photos.cut) {
+        return read(id);
+      }
+      if (how === 'missing') {
+        throw new Error('gone');
+      }
+      return Buffer.from('damaged');
+    });
+    ai.answers.style = {
+      ...ADVICE,
+      pieces: [
+        { number: 1, works: true, text: 'One' },
+        { number: 2, works: false, text: 'Two' },
+      ],
+    };
+
+    await getAdvice(false);
+
+    const said = (await dresser.state()).advice!.pieces!;
+    expect(said.map(({ id }) => id)).toEqual([first.id, third.id]);
   });
 });
 

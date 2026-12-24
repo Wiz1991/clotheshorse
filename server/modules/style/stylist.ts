@@ -21,7 +21,7 @@ import type { Advice, Item, Look, Occasion } from '../../../shared/types.ts';
 import { ask, quoted } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
-import { mostWorn, wardrobeSheet } from '../shop/finds/style-from-pictures.ts';
+import { mostWorn, numberedSheet, readPicture } from '../shop/finds/style-from-pictures.ts';
 
 /* ---------- colours from a photo ---------- */
 export type Spot = [x: number, y: number]; // shares of width and height
@@ -278,12 +278,12 @@ const phrases = (list: string[] = []) =>
 /** What was said about their own clothes, tied to the piece behind each number. */
 function aboutPieces(
   said: NonNullable<z.infer<typeof Reply>['pieces']>,
-  worn: Item[],
+  shown: Item[],
 ): NonNullable<Advice['pieces']> {
   const seen = new Set<string>();
   return said
     .flatMap(({ number, works, text }) => {
-      const id = worn[number - 1]?.id;
+      const id = shown[number - 1]?.id;
       const words = text.trim().replace(/\.$/, '').slice(0, 120);
       if (!id || !words || seen.has(id)) {
         return [];
@@ -301,7 +301,10 @@ async function fillColouring(r: Dresser): Promise<void> {
   if (!face || (look.skin && look.eyes && (look.hair || look.bald))) {
     return;
   }
-  const photo = await r.media.read(face.id);
+  const photo = await readPicture(r, face.id);
+  if (!photo) {
+    return;
+  }
   try {
     const found = await findSpots(r, photo);
     const seen = await coloursAt(photo, found.at);
@@ -320,9 +323,7 @@ async function fillColouring(r: Dresser): Promise<void> {
       store.setSettings({ look: next });
     });
   } catch (error) {
-    if (!(error instanceof Fail) || error.code !== 'no_face') {
-      throw error;
-    }
+    r.log.warn({ err: error }, 'the colours in the face photo were not measured');
   }
 }
 /** Ask for advice and keep it. The rules have the last word on every idea. `photos` only when the person asked for that. */
@@ -338,16 +339,16 @@ export async function advise(r: Dresser, o: { photos?: boolean } = {}): Promise<
   if (o.photos) {
     for (const k of ['face', 'front'] as const) {
       const p = store.all('bodyphoto').find(x => x.kind === k);
-      if (p) {
-        images.push(await r.media.read(p.id));
+      const picture = p && (await readPicture(r, p.id));
+      if (picture) {
+        images.push(picture);
       }
     }
   }
   const ofPerson = images.length;
-  const worn = mostWorn(items);
-  const sheet = await wardrobeSheet(r, worn);
-  if (sheet) {
-    images.push(sheet);
+  const clothes = await numberedSheet(r, mostWorn(items));
+  if (clothes) {
+    images.push(clothes.sheet);
   }
   const a = await ask(r, {
     what: 'style',
@@ -356,7 +357,7 @@ export async function advise(r: Dresser, o: { photos?: boolean } = {}): Promise<
     images,
     schema: Reply,
     maxTokens: 10_000,
-    text: `${profileText(r)}${ofPerson ? `\n\nThe first ${ofPerson === 1 ? 'picture shows' : 'two pictures show'} this person.` : had?.sum ? `\n\nWhat was seen in their photos before: ${quoted('before', had.sum)}` : ''}${sheet ? '\n\nThe last picture shows the clothes they wear most, numbered.' : ''}\n\nWhat suits this person, and what is worth buying?`,
+    text: `${profileText(r)}${ofPerson ? `\n\nThe first ${ofPerson === 1 ? 'picture shows' : 'two pictures show'} this person.` : had?.sum ? `\n\nWhat was seen in their photos before: ${quoted('before', had.sum)}` : ''}${clothes ? '\n\nThe last picture shows the clothes they wear most, numbered.' : ''}\n\nWhat suits this person, and what is worth buying?`,
   });
   if (ofPerson && a.build && !shapeOf(s).build) {
     store.change(() => {
@@ -414,7 +415,7 @@ export async function advise(r: Dresser, o: { photos?: boolean } = {}): Promise<
     why,
     suits: phrases(a.suits),
     avoid: phrases(a.avoid),
-    pieces: sheet ? aboutPieces(a.pieces ?? [], worn) : [],
+    pieces: clothes ? aboutPieces(a.pieces ?? [], clothes.shown) : [],
     ...(a.sum.trim() && { sum: a.sum.trim().slice(0, 600) }),
   };
   store.change(() => store.setKv('advice', advice));

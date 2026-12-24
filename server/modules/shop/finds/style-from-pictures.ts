@@ -1,4 +1,5 @@
 // What somebody's style looks like, read from the pictures of the clothes they wear most, and kept until those clothes change.
+import sharp from 'sharp';
 import { slot } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
 import { ask } from '../../../ai/language.ts';
@@ -37,16 +38,39 @@ export function mostWorn(items: Item[]): Item[] {
     .slice(0, MOST_PIECES);
 }
 
-export async function wardrobeSheet(dresser: Dresser, pieces: Item[]): Promise<Buffer | null> {
+/** A picture that is there and can be opened, or null. One damaged file must not stop everything else. */
+export async function readPicture(dresser: Dresser, id: string): Promise<Buffer | null> {
+  try {
+    const picture = await dresser.media.read(id);
+    await sharp(picture).resize(8).toBuffer();
+    return picture;
+  } catch {
+    return null;
+  }
+}
+
+export interface NumberedSheet {
+  sheet: Buffer;
+  /** The pieces on the sheet: number 1 is the first. Those without a readable picture are missing. */
+  shown: Item[];
+}
+export async function numberedSheet(
+  dresser: Dresser,
+  pieces: Item[],
+): Promise<NumberedSheet | null> {
   const pictures: Buffer[] = [];
+  const shown: Item[] = [];
   for (const piece of pieces) {
-    const picture = await dresser.media.read(pictureOf(piece)!).catch(() => null);
+    const picture = await readPicture(dresser, pictureOf(piece)!);
     if (picture) {
       pictures.push(picture);
+      shown.push(piece);
     }
   }
-  return pictures.length < FEWEST_PIECES ? null : contactSheet(pictures);
+  return pictures.length < FEWEST_PIECES ? null : { sheet: await contactSheet(pictures), shown };
 }
+export const wardrobeSheet = async (dresser: Dresser, pieces: Item[]) =>
+  (await numberedSheet(dresser, pieces))?.sheet ?? null;
 
 export const savedStyle = (dresser: Dresser) => dresser.store.kv<SeenStyle>(KEY);
 
