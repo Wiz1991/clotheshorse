@@ -15,7 +15,7 @@ test('start a wash, and it moves on by the clock', async ({ page, dresser }) => 
   await open(page, 'item-' + wet.id); await expect(main).toContainText(/drying|dry /i);
   // and long enough ago that everything is dry: clean without anyone ticking it off
   const tee = darks.find(d => d.type === 'tee')!; await dresser.call('POST', '/api/laundry/basket', { ids, on: true }); await dresser.call('POST', '/api/laundry/start', { ids, minutesAgo: Math.min(1440, (dryHours(tee) + 3) * HOUR / 6e4) });
-  await open(page, 'item-' + tee.id); await expect(main).toContainText(/clean/i); await expect(main).not.toContainText(/drying/i);
+  await open(page, 'item-' + tee.id); await expect(button(page, W.wearToday)).toBeVisible(); await expect(main).not.toContainText(/drying/i);
 });
 
 test('a wash that finished early is clean with one tap', async ({ page, dresser }) => {

@@ -45,7 +45,7 @@ export function PieceActions({ item }: { item: Item }) {
     if (state === 'away') return <Button onClick={() => act('PATCH', `/api/items/${item.id}`, { status: 'ready' }, 'Back')}>Back</Button>;
     return <><Button onClick={wear}><Icon k="ok" />Wear today</Button>{after(item) !== 'wardrobe' && <Button variant="outline" onClick={toLaundry}><Icon k="basket" size={18} />Laundry</Button>}</>;
   };
-  return <div className="grid gap-2">
+  return <div role="group" aria-label="Actions" className="grid gap-2">
     <div className="flex gap-2 *:flex-1 empty:hidden">{buttons()}</div>
     {able(s, 'tryon') && slot(item) !== 'base' && <Button asChild variant="outline"><a href={tryOn([item])}><Icon k="person" size={18} />Try on</a></Button>}
   </div>;

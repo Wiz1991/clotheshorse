@@ -20,7 +20,7 @@ export function Outfits() {
   const items = shown && itemsOf(shown);
   return <>
     {wide ? <ul className="mt-4 grid grid-cols-2 gap-x-2 gap-y-6 xl:grid-cols-3">{s.outfits.map(outfit => <li key={outfit.id}><button type="button" aria-pressed={outfit === shown} onClick={() => setOpen(outfit.id)} className="group w-full text-left">
-      <span className="relative mb-2.5 block aspect-square bg-tile outline-offset-2 outline-foreground group-aria-pressed:outline-2"><Collage o={outfitOf(itemsOf(outfit))} w={320} /></span>
+      <span aria-hidden="true" className="relative mb-2.5 block aspect-square bg-tile outline-offset-2 outline-foreground group-aria-pressed:outline-2"><Collage o={outfitOf(itemsOf(outfit))} w={320} /></span>
       <span className="block truncate text-[15px]">{outfit.name}</span><span className="block truncate text-sm text-muted-foreground">{lookState(itemsOf(outfit), s)}</span></button></li>)}</ul>
       : <ul className="divide-y">{s.outfits.map(outfit => { const own = pieces(outfitOf(itemsOf(outfit))), off = notReady(own, s); return <li key={outfit.id}><button type="button" onClick={() => setOpen(outfit.id)} className="w-full py-4 text-left">
         <span className="mb-2 flex items-baseline justify-between gap-3"><span className="truncate text-[15px] font-medium">{outfit.name}</span><span className="shrink-0 text-[13px] text-muted-foreground">{lookState(own, s)}</span></span>
