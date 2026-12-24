@@ -12,8 +12,6 @@ import {
 import { answerLookup, publicAddressesOf } from './network-address.ts';
 import { Fail } from './store.ts';
 
-export { isPublic, privateOk, publicLookup } from './network-address.ts';
-
 export interface Fetched {
   status: number;
   type: string;

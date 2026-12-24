@@ -4,7 +4,7 @@ import { Agent } from 'node:https';
 import * as webpush from 'web-push';
 import type { Dresser } from '../../core/context.ts';
 import { mark } from '../../core/integrations.ts';
-import { publicLookup } from '../../core/safe-fetch.ts';
+import { publicLookup } from '../../core/network-address.ts';
 import { Fail } from '../../core/store.ts';
 
 export interface PhoneSubscription {

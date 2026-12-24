@@ -23,7 +23,7 @@ export interface MediaRow {
   bytes: number;
   created: number;
 }
-export const EXT: Record<string, string> = {
+export const FILE_ENDINGS: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
@@ -101,7 +101,7 @@ export class Media {
 
   /* ---- where a file is ---- */
   key(row: Pick<MediaRow, 'id' | 'mime'>) {
-    return `${home(me())}media/${row.id}.${EXT[row.mime]}`;
+    return `${home(me())}media/${row.id}.${FILE_ENDINGS[row.mime]}`;
   }
   #sizeKey(id: string, width: number) {
     return `${home(me())}sized/${id}-${width}.webp`;

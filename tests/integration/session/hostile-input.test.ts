@@ -10,7 +10,8 @@ import {
 import { ZipArchive } from 'archiver';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { apart } from '../../../server/core/isolate.ts';
-import { publicLookup, safeFetch } from '../../../server/core/safe-fetch.ts';
+import { publicLookup } from '../../../server/core/network-address.ts';
+import { safeFetch } from '../../../server/core/safe-fetch.ts';
 import { addLines, linkIn, receiptLines } from '../../../server/modules/imports/intake.ts';
 import { orderId, readOrder } from '../../../server/modules/imports/orders.ts';
 import { parseProduct, shopOf } from '../../../server/modules/imports/product.ts';
