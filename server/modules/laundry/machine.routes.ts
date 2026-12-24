@@ -138,6 +138,7 @@ export const machine: Module = r => {
         state: 'working',
         step: 'Starting',
         error: undefined,
+        models: undefined,
       });
       jobs.cancel(JOB[of]);
       jobs.add(JOB[of], { ...w, of, at });

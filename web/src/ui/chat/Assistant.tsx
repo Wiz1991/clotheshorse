@@ -55,7 +55,7 @@ function Panel({ close, plan = false }: { close?: () => void; plan?: boolean }) 
       {messages.length > 0 ? <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label="More" title="More"><Icon k="more" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="z-[60]"><DropdownMenuItem className={ROW} onSelect={() => { clear().catch(e => toast((e as Error).message, { bad: true })); }}>Clear</DropdownMenuItem></DropdownMenuContent></DropdownMenu> : close && <span className="w-11 lg:hidden" />}{close && <Button type="button" variant="ghost" size="icon" className="max-lg:hidden" aria-label="Close" title="Close" onClick={close}><Icon k="close" /></Button>}</div>
     <Conversation busy={busy} mine={messages.filter(m => m.role === 'user').length}>
       {t.loaded && !messages.length && !busy && <ul className="grid justify-items-start gap-2" aria-label="Examples">{list.map(x => <li key={x.text + x.name} className="max-w-full"><button type="button" onClick={() => choose(x)} className="min-h-11 rounded-md border px-4 py-2 text-left text-sm hover:bg-accent">{x.name && <span className="text-muted-foreground">{x.name} </span>}{x.text}</button></li>)}</ul>}
-      {messages.map((m, j) => <Bubble key={m.id} m={m} shown={id => shown.get(id) === j} />)}
+      {messages.map((m, j) => <Bubble key={m.id} m={m} shown={id => shown.get(id) === j} isLast={!busy && m === last} />)}
       {waiting && <Step>{t.step || 'Working'}</Step>}
       {(error || missed) && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm" role={error ? 'alert' : undefined}><span className={error ? 'text-destructive' : 'text-muted-foreground'}>{error ? error.message : 'No answer'}</span><Button type="button" variant="outline" size="sm" onClick={() => void again()}><Icon k="refresh" />Try again</Button></div>}
     </Conversation>
@@ -64,8 +64,8 @@ function Panel({ close, plan = false }: { close?: () => void; plan?: boolean }) 
       {t.deaf && <p className="mb-2 text-sm text-destructive" role="alert">{t.deaf}</p>}
       <PromptInput field={field} value={t.text} set={text => { if (t.voice !== 'off') cancel(); /* somebody who types is not speaking */ put({ text, deaf: '' }); }} submit={send} stop={() => void stop()} busy={busy} ear={ear ? { on: listening, reading: t.voice === 'reading', press: () => void toggle() } : undefined} placeholder={listening ? 'Listening' : t.voice === 'reading' ? 'One moment' : about ? thing ? 'A bit small now' : 'No boots' : plan ? 'Lisbon, 3 to 7 January' : "I'm wearing the grey jumper"} /></div></>;
 }
-function Bubble({ m, shown }: { m: Msg; shown: (id: string) => boolean }) {
+function Bubble({ m, shown, isLast }: { m: Msg; shown: (id: string) => boolean; isLast: boolean }) {
   const { s, byId } = useApp(), text = m.parts.flatMap(p => p.type === 'text' && p.text.trim() ? [plain(p.text)] : []).join('\n'), about = m.metadata?.about, name = m.role === 'user' && about ? byId(about)?.name ?? s.trips.find(t => t.id === about)?.place ?? s.plans.find(p => p.id === about)?.title : undefined, cards = m.parts.flatMap(p => p.type === 'data-done' || p.type === 'data-ask' || p.type === 'data-card' && shown(p.data.id) ? [p] : []);
   if (!text && !cards.length) return null;
-  return <Message from={m.role === 'user' ? 'user' : 'assistant'}>{name && <span className="block text-[13px] text-muted-foreground">{name}</span>}{text && (m.role === 'user' ? text : <p className="whitespace-pre-line">{text}</p>)}{cards.map(p => <Card key={p.type + p.data.id} p={p} />)}</Message>;
+  return <Message from={m.role === 'user' ? 'user' : 'assistant'}>{name && <span className="block text-[13px] text-muted-foreground">{name}</span>}{text && (m.role === 'user' ? text : <p className="whitespace-pre-line">{text}</p>)}{cards.map(p => <Card key={p.type + p.data.id} p={p} isLast={isLast} />)}</Message>;
 }

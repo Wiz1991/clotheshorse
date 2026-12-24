@@ -25,12 +25,22 @@ What changed in each version, for people who use Dresser or run it. The format f
 
 ### Added
 
+- **The assistant** knows more: the laundry and its deadlines, every programme of your machine, its manual page by page, what you wore, your sizes, and what a garment cost. It also knows which page you are on.
+- Garments are found by what stands on them, such as "the Google shirt".
+- The assistant can remember a short sentence about you when you tell it. Every one can be undone, and they are listed in **You > Settings**.
+- Its answers can have buttons to tap, and show how to wash something on your machine as a card.
+- A series such as "PerfectCare 600" is not one washing machine. Dresser now shows its models and asks which one is yours.
 - **Saved outfits**, a tab of the wardrobe. **Save outfit** on Today, or from what a piece goes with. Each one says whether everything in it is clean. They are in the backup too.
 - What a piece goes with opens as an outfit to wear, save or try on. What you really wore comes first.
 - **Try on** starts from an outfit on Today and from a single piece as well.
 - The filter **Does not fit** in the wardrobe.
 - A try-on says when a garment came out in another colour. **Try again** then goes to another picture model.
 - The tablet says when the machine is done, what goes in the dryer and what to hang. **Emptied** tells Dresser that somebody took it out.
+
+### Fixed
+
+- With an OpenRouter key, some manuals that the search had found were thrown away, and the machine said **No manual found**.
+- Answers of the assistant through OpenRouter cost less: the instructions are no longer charged in full at every step.
 
 ## [0.1.1] - 2026-12-22
 
