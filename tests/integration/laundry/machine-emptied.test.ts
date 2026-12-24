@@ -46,3 +46,12 @@ test('a run is full from the end of the programme until it is emptied, and Undo 
   expect((await later()).full).toBe(true);
   expect((await call('POST', '/api/laundry/empty', { load: 'nothing' })).status).toBe(409);
 });
+test('a wash that is taken out before the clock says so dries from then on', async () => {
+  await call('POST', '/api/sample');
+  await call('POST', '/api/laundry/start', { load: 'dark', minutes: 90 });
+  const [run] = runsOf(await state());
+  expect((await call('POST', '/api/laundry/empty', { load: run.id })).status).toBe(200);
+  const s = await state();
+  expect(runsOf(s).find(r => r.id === run.id)).toMatchObject({ k: 'drying', full: false });
+  expect(s.items.find(i => i.id === run.items[0].id)!.washMin).toBe(0);
+});

@@ -18,6 +18,8 @@ What changed in each version, for people who use Dresser or run it. The format f
 - A lamp or window that makes one side of a photo brighter is evened out in the cut-out.
 - **Wardrobe** shows a piece beside the list on a laptop and in a sheet on a phone, with **Wear today**, **Laundry** and what it goes with. **Details** has the rest: materials and care first, then fit, price and notes. Filters are buttons, and colours are picked by eye.
 - **Plan** is a week, and a day can hold several outfits, each with its own time. Past days show what you wore. **Plan** adds an outfit by hand, **Trip** starts a trip with the assistant.
+- **Laundry** opens the load that is needed first, with everything to set on the machine in one list and what to do with each piece. **Emptied** and **Put away** say how far it is, also when you are earlier than the clock. While the machine runs, the other loads say when it is free.
+- **Machine** is a page: the washing machine, the dryer, wash days and all programmes. A figure that is not certain has **Right** and **Change** beside it.
 - **A trip** shows every day in pictures with the packing list beside it, and what has to be washed before you go.
 - **Edit** is a page of its own.
 - An outfit that you skipped with **Different outfit** on two days is not offered again for a month.

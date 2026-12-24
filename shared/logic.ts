@@ -295,7 +295,8 @@ const WASH = 2 * HOUR;
 const CLEANER = 4 * DAY;
 /** When the machine is done: after the time its manual gives, else two hours. */
 export const washEnd = (i: Item, now = Date.now()) =>
-  (i.washAt ?? now) + (dryClean(i) ? CLEANER : i.washMin ? i.washMin * 6e4 : WASH);
+  (i.washAt ?? now) +
+  (dryClean(i) ? CLEANER : typeof i.washMin === 'number' ? i.washMin * 6e4 : WASH);
 /** Hours until it is dry. In the dryer as long as its programme runs, with half an hour to move it over and let it cool; else on a rack. */
 export function dryHours(i: Item, s?: Dry) {
   if (wipes(i)) {

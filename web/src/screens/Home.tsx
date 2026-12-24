@@ -15,7 +15,6 @@ import { HomePick, HomeSheet, SwapSheet } from '../ui/OutfitPanel.tsx';
 import { SaveOutfit } from '../ui/LookPanel.tsx';
 import { DOTS, Deadline, LoadLines, startIcon, startWord } from '../ui/PlanBits.tsx';
 import { Fit, More, Say, StyleTabs, Tile, onNow, picked, show, tabsOf } from '../ui/Stage.tsx';
-import { LoadSheet } from '../ui/WashBits.tsx';
 import { Button } from '../ui/shadcn/button.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/shadcn/dropdown-menu.tsx';
 import { passOver, another, atHome, done, dues, loadsOf, runsOf, startLoad, swap, useSuggestion, whyNothing } from '../ui/suggest.ts';
@@ -65,10 +64,10 @@ function Left({ o, open }: { o: Outing; open: () => void }) { const { s, byId } 
 const low = (t: string) => t[0].toLowerCase() + t.slice(1);
 /** The load that something needs soonest. Without one, what is in the machine or drying. Everything else is on Laundry. */
 function Wash({ g }: { g: G }) {
-  const { s, act } = useApp(), due = useMemo(() => dues(s, g.up), [s, g.up]), first = useMemo(() => loadsOf(s, due).find(l => l.due), [s, due]), run = useMemo(() => runsOf(s)[0], [s]), [open, setOpen] = useState(false);
-  if (first) { const { w, due: d } = first; return <li className="py-4"><Row words={<button type="button" className="group w-full text-left" onClick={() => setOpen(true)}><span className={NAME + ' underline-offset-4 group-hover:underline'}>{w.name}<Icon k="next" size={16} /></span><LoadLines w={w} /><Deadline w={w} by={d!.by} why={d!.for} /></button>} items={w.items}><Button variant="outline" aria-label={`${startWord(w.k)}, ${w.name}`} onClick={() => startLoad(act, w)}><Icon k={startIcon(w.k)} />{startWord(w.k)}</Button></Row>{open && <LoadSheet key={w.id} load={w} due={due} close={() => setOpen(false)} />}</li>; }
+  const { s, act } = useApp(), due = useMemo(() => dues(s, g.up), [s, g.up]), first = useMemo(() => loadsOf(s, due).find(l => l.due), [s, due]), run = useMemo(() => runsOf(s)[0], [s]);
+  if (first) { const { w, due: d } = first; return <li className="py-4"><Row words={<a href={'#laundry-' + w.id} className="group block no-underline"><span className={NAME + ' underline-offset-4 group-hover:underline'}>{w.name}<Icon k="next" size={16} /></span><LoadLines w={w} /><Deadline w={w} by={d!.by} why={d!.for} /></a>} items={w.items}><Button variant="outline" aria-label={`${startWord(w.k)}, ${w.name}`} onClick={() => startLoad(act, w)}><Icon k={startIcon(w.k)} />{startWord(w.k)}</Button></Row></li>; }
   if (!run) return null;
-  return <li className="py-4"><Row words={<a href="#laundry" className="group block no-underline"><span className={NAME + ' underline-offset-4 group-hover:underline'}>{run.name}<Icon k="next" size={16} /></span>{run.k === 'washing' ? 'Washing' : 'Drying'}, {low(dryText(run.items, s.now, s.settings))}</a>} items={run.items}><Button variant="outline" aria-label={`Clean, ${run.name}`} onClick={() => act('POST', '/api/laundry/dry', { ids: run.items.map(i => i.id) }, 'Clean')}><Icon k="clean" />Clean</Button></Row></li>;
+  return <li className="py-4"><Row words={<a href={'#laundry-' + run.id} className="group block no-underline"><span className={NAME + ' underline-offset-4 group-hover:underline'}>{run.name}<Icon k="next" size={16} /></span>{run.k === 'washing' ? 'Washing' : 'Drying'}, {low(dryText(run.items, s.now, s.settings))}</a>} items={run.items}><Button variant="outline" aria-label={`Clean, ${run.name}`} onClick={() => act('POST', '/api/laundry/dry', { ids: run.items.map(i => i.id) }, 'Clean')}><Icon k="clean" />Clean</Button></Row></li>;
 }
 /** The next plan or trip, whichever comes first. */
 function Soon({ g }: { g: G }) {

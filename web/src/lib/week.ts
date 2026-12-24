@@ -35,9 +35,9 @@ export function weekOf(now: number, offset = 0): number[] {
   const monday = noon(today, -((new Date(today).getDay() + 6) % 7) + offset * 7);
   return Array.from({ length: 7 }, (_, index) => noon(monday, index));
 }
-/** How many weeks a moment is from this one. */
+/** How many weeks a moment is from this one. A plan stands on the date in the calendar, also at two in the morning. */
 export const weeksTo = (now: number, at: number) =>
-  Math.round((weekOf(at)[0] - weekOf(now)[0]) / (7 * DAY));
+  Math.round((weekOf(noon(at))[0] - weekOf(now)[0]) / (7 * DAY));
 export const isSameDay = (one: number, other: number) =>
   new Date(one).toDateString() === new Date(other).toDateString();
 export const isToday = (day: number, now: number) => isSameDay(day, dayOf(now));
