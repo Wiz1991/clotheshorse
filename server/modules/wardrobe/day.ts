@@ -2,7 +2,7 @@
 // Nobody dresses up for a day at home, so that is what the app assumes: the home outfit stays on, day after day, until somebody changes it or goes out.
 // Everything here writes, so it belongs inside store.change().
 
-import { after, DAY, slot, wday, where } from '../../../shared/logic.ts';
+import { after, DAY, look, outfitOf, slot, wday, where } from '../../../shared/logic.ts';
 import type { Did, Item, Occasion, Outing, Slot, WearLog } from '../../../shared/types.ts';
 import { id, type Store } from '../../core/store.ts';
 
@@ -264,12 +264,31 @@ export function dayOf(store: Store) {
     const last = today().findLast(o => o.home && !o.end);
     home([...keep.filter(y => ready(y) && !last?.did[y]), x], [...keep, x]);
   };
+  const lookOf = (ids: string[]) => look(outfitOf(ids.flatMap(x => store.get('item', x) ?? [])));
+  const skips = () => store.kv<Record<string, number[]>>('skips') ?? {};
+  const setSkips = (s: Record<string, number[]>) =>
+    store.setKv('skips', Object.keys(s).length ? s : null);
+  /** Passed over. The same outfit counts once a day, however often it comes round. */
+  const skip = (ids: string[], now = Date.now()) => {
+    const k = lookOf(ids);
+    const s = Object.fromEntries(
+      Object.entries(skips()).filter(([, l]) => now - l.at(-1)! < 60 * DAY),
+    );
+    const l = s[k] ?? [];
+    if (k.length > 1 && !l.some(t => wday(t) === wday(now))) {
+      setSkips({ ...s, [k]: [...l, now].slice(-2) });
+    }
+  };
   const wear = (ids: string[], occ: Occasion, planId?: string) => {
     if (stale()) {
       close();
     }
     start({ ids, occ, planId });
     store.setKv('homeAt', null);
+    const { [lookOf(ids)]: had, ...left } = skips();
+    if (had) {
+      setSkips(left);
+    }
   };
   /** Another piece in what is on now, without a new outfit. */
   const change = (ids: string[]) => {
@@ -373,8 +392,21 @@ export function dayOf(store: Store) {
       home();
     });
   };
-  /** Deleted things leave today's outfits and the clothes for at home too. */
+  /** Deleted things leave today's outfits, the clothes for at home and the saved outfits too. One piece alone is no outfit. */
   const forget = (gone: Set<string>) => {
+    for (const o of store.all('outfit')) {
+      const ids = o.ids.filter(x => !gone.has(x));
+      if (ids.length < 2) {
+        store.del('outfit', o.id);
+      } else if (ids.length < o.ids.length) {
+        store.put('outfit', { ...o, ids });
+      }
+    }
+    const s = Object.entries(skips());
+    const kept = s.filter(([k]) => !k.split(',').some(x => gone.has(x)));
+    if (kept.length < s.length) {
+      setSkips(Object.fromEntries(kept));
+    }
     const d = today();
     const set = store.settings().homeSet;
     if (d.some(o => o.ids.some(x => gone.has(x)))) {
@@ -397,6 +429,7 @@ export function dayOf(store: Store) {
     put,
     rest,
     finish,
+    skip,
     wear,
     change,
     cancel,
