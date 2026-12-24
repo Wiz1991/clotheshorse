@@ -10,15 +10,21 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { modelsDir } from '../../core/paths.ts';
 import { clothDist, deltaE, type Lab, palette, type Swatch, toLab } from './colour.ts';
+import { evenOut, findLight } from './even-light.ts';
 
 export interface Cutout {
   image: Buffer;
   share: number;
   confident: boolean;
-  method: 'model' | 'plain' /** what made it unsure, in plain words */;
-  why?: string /** degrees it was straightened by */;
-  turned?: number /** white balance applied, red green blue */;
+  method: 'model' | 'plain';
+  /** what made it unsure, in plain words */
+  why?: string;
+  /** degrees it was straightened by */
+  turned?: number;
+  /** white balance applied, red green blue */
   gain?: number[];
+  /** uneven light was taken out */
+  evened?: boolean;
 }
 /** Where the garment is, on a small copy of the photo. `paper` is a white or grey sheet lying beside it. */
 export interface Found {
@@ -866,7 +872,7 @@ async function render(
   w: number,
   h: number,
   m: Mask,
-): Promise<Pick<Cutout, 'image' | 'turned' | 'gain'>> {
+): Promise<Pick<Cutout, 'image' | 'turned' | 'gain' | 'evened'>> {
   const on = bin(m.p);
   const k = w / m.w;
   const turn = tilt(on, m.w, m.h);
@@ -935,6 +941,24 @@ async function render(
     .resize(W, H, { fit: 'fill', kernel: 'lanczos3' })
     .raw()
     .toBuffer();
+  const margin = Math.round(Math.min(m.w, m.h) * 0.02);
+  const beyond = reach(on, m.w, m.h, margin, true);
+  const small = await sharp(rgb, { raw: { width: w, height: h, channels: 3 } })
+    .resize(m.w, m.h, { fit: 'fill' })
+    .raw()
+    .toBuffer();
+  const light = m.confident
+    ? findLight(
+        small,
+        m.w,
+        m.h,
+        reach(on, m.w, m.h, margin, false),
+        beyond.map(v => 1 - v),
+      )
+    : null;
+  if (light) {
+    evenOut(img, W, H, light, (x, y) => [(left + (x / W) * cw) / w, (top + (y / H) * ch) / h]);
+  }
   const part = new Float32Array((X1 - X0) * (Y1 - Y0));
   for (let y = Y0; y < Y1; y++) {
     for (let x = X0; x < X1; x++) {
@@ -1024,21 +1048,7 @@ async function render(
   const bc = ch3.map(q => boxBlur(q, W, H, R));
   const bw2 = boxBlur(wt, W, H, R2);
   const bc2 = ch3.map(q => boxBlur(q, W, H, R2));
-  const far = reach(on, m.w, m.h, Math.round(Math.min(m.w, m.h) * 0.02), true);
-  const sl = m.confident
-    ? palette(
-        toLab(
-          await sharp(rgb, { raw: { width: w, height: h, channels: 3 } })
-            .resize(m.w, m.h, { fit: 'fill' })
-            .raw()
-            .toBuffer(),
-          m.w * m.h,
-        ),
-        i => !far[i],
-        9,
-        3,
-      )[0]
-    : undefined;
+  const sl = m.confident ? palette(toLab(small, m.w * m.h), i => !beyond[i], 9, 3)[0] : undefined;
   const gain = balance(m.paper, sl && sl.share > 0.6 ? sl.lab : undefined);
   const lut = (gain ?? [1, 1, 1]).map(curve);
   const out = Buffer.alloc(N * 4);
@@ -1087,6 +1097,7 @@ async function render(
     image,
     ...(turn && { turned: turn }),
     ...(gain && { gain: gain.map(v => +v.toFixed(3)) }),
+    ...(light && { evened: true }),
   };
 }
 

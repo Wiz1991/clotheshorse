@@ -1158,6 +1158,8 @@ export function answer(items: Item[], ctx: Ctx, opts: Opts = {}): Answer {
 }
 
 const low = (s: string) => (s && !/^T-/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+/** The shop shows just the garment. Then its picture is the product picture, and none is ever drawn. */
+export const hasShopPicture = ({ photos }: Pick<Item, 'photos'>) => !!photos.shop && !photos.worn;
 export const kindOf = (i: Pick<Item, 'type'>) => low(info(i).label);
 export const shortName = (i: Item) => `${low(i.colour ?? '')} ${kindOf(i)}`.trim();
 /** What it looks like, in words to find it by. Written from the picture when there is a model for that, else put together from what is known. */

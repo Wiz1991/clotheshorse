@@ -11,6 +11,9 @@ What changed in each version, for people who use Dresser or run it. The format f
 - **Today** is one screen: what you wear or could wear, the weather in one line, the next wash and the next plan. On a laptop the clothes are on the left and everything else is on the right.
 - **Back home** asks once, with every piece already sorted into **Keep** or **Laundry**. Coats, shoes and accessories stay in the wardrobe without a question. The four buttons under each piece are gone.
 - A tap on a piece changes it.
+- **Flat lays** keep the garment's colour, cloth and details much better. On OpenRouter they use Seedream 5.0 Flash when `IMAGE_MODEL` is empty, so remove that line from your `.env`. A picture that got something wrong is made once more with the mistake named.
+- A garment with a shop picture is never redrawn, and flat lays are no longer made by themselves unless you switch that on.
+- A lamp or window that makes one side of a photo brighter is evened out in the cut-out.
 - **Wardrobe** shows a piece beside the list on a laptop and in a sheet on a phone, with **Wear today**, **Laundry** and what it goes with. **Details** has the rest: materials and care first, then fit, price and notes. Filters are buttons, and colours are picked by eye.
 - **Plan** is a week, and a day can hold several outfits, each with its own time. Past days show what you wore. **Plan** adds an outfit by hand, **Trip** starts a trip with the assistant.
 - **Laundry** opens the load that is needed first, with everything to set on the machine in one list and what to do with each piece. **Emptied** and **Put away** say how far it is, also when you are earlier than the clock. While the machine runs, the other loads say when it is free.
@@ -23,11 +26,21 @@ What changed in each version, for people who use Dresser or run it. The format f
 
 ### Added
 
+- **The assistant** knows more: the laundry and its deadlines, every programme of your machine, its manual page by page, what you wore, your sizes, and what a garment cost. It also knows which page you are on.
+- Garments are found by what stands on them, such as "the Google shirt".
+- The assistant can remember a short sentence about you when you tell it. Every one can be undone, and they are listed in **You > Settings**.
+- Its answers can have buttons to tap, and show how to wash something on your machine as a card.
+- A series such as "PerfectCare 600" is not one washing machine. Dresser now shows its models and asks which one is yours.
 - **Saved outfits**, a tab of the wardrobe. **Save outfit** on Today, or from what a piece goes with. Each one says whether everything in it is clean. They are in the backup too.
 - What a piece goes with opens as an outfit to wear, save or try on. What you really wore comes first.
 - **Try on** starts from an outfit on Today and from a single piece as well.
 - The filter **Does not fit** in the wardrobe.
 - The tablet says when the machine is done, what goes in the dryer and what to hang. **Emptied** tells Dresser that somebody took it out.
+
+### Fixed
+
+- With an OpenRouter key, some manuals that the search had found were thrown away, and the machine said **No manual found**.
+- Answers of the assistant through OpenRouter cost less: the instructions are no longer charged in full at every step.
 
 ## [0.1.1] - 2026-12-22
 

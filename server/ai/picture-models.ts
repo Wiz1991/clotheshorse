@@ -368,17 +368,19 @@ export const MODELS: Record<string, Model> = Object.fromEntries(
         }),
       },
       routed('openai/gpt-image-2.5-sunburst', 'GPT Image 2.5 Sunburst'),
+      routed('bytedance-seed/seedream-5-0-flash', 'Seedream 5.0 Flash'),
     ] satisfies Bare[]
   )
     .map(m => ({ ...m, id: `${m.from}:${m.name}` }))
     .map(m => [m.id, m]),
 );
-/** Best first. Flat lays go by how often the garment stayed the same in Photoroom's test of 1 December 2026 (Seedream 5.0 Flash 46%, Nano Banana 2.1 32%, GPT Image 2.5 Sunburst 28%) and by price. For one garment on a person a model made for only that, then the best of the others in the same test (Sunburst 49%, Nano Banana 32%), which also takes the most pictures for an outfit.
+/** Best first. Flat lays go by how often the garment stayed the same in Photoroom's test of 1 December 2026 (Seedream 5.0 Flash 46%, Nano Banana 2.1 32%, GPT Image 2.5 Sunburst 28%), by price, and by our own test on 15 garments photographed at home (no big mistake by Seedream 5.0 Flash or Nano Banana 3). For one garment on a person a model made for only that, then the best of the others in the same test (Sunburst 49%, Nano Banana 32%), which also takes the most pictures for an outfit.
     https://www.photoroom.com/blog/which-ai-image-model-makes-the-least-ai-slop */
 const AUTO: Record<Use, string[]> = {
   flat: [
     'fal:bytedance/seedream/v5/flash/edit',
     'gemini:gemini-nano-banana-3',
+    'openrouter:bytedance-seed/seedream-5-0-flash',
     'openai:gpt-image-2.5-sunburst',
     'openrouter:openai/gpt-image-2.5-sunburst',
     'fashn:edit',
