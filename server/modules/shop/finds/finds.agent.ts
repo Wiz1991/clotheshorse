@@ -1,5 +1,6 @@
 // Finds clothes in shops that look as if they belong to this wardrobe. It looks at pictures of what is worn most, decides what to look for, searches, reads the pages of the shops, and compares the pictures. It runs only when somebody asks for it.
 import { DAY } from '../../../../shared/logic.ts';
+import { profileInWords } from '../../../../shared/profile.ts';
 import { person } from '../../../../shared/stylist.ts';
 import type { Advice, Deal, Forecast, Item, Settings } from '../../../../shared/types.ts';
 import { ask, hasSearch, NOT_HERE } from '../../../ai/language.ts';
@@ -114,7 +115,13 @@ async function compareWithWardrobe(
     }
   }
   const words = style?.corrected ?? style?.summary;
-  const answers = await comparePictures(dresser, sheet, [...pictures.values()], words);
+  const { store } = dresser;
+  const profile = profileInWords({
+    items: store.all('item'),
+    settings: store.settings(),
+    advice: store.kv<Advice>('advice') ?? undefined,
+  });
+  const answers = await comparePictures(dresser, sheet, [...pictures.values()], words, profile);
   const order = [...pictures.keys()];
   return candidates.map(candidate => ({
     ...candidate,

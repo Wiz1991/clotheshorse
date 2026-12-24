@@ -1,5 +1,5 @@
 // The Style tab: colouring from a photo or by hand, build and age, comparing colours, likes and dislikes, advice.
-import { FACE, face, file } from './pictures.ts';
+import { FACE, face, file, garment } from './pictures.ts';
 import { button, choose, expect, open, test, W } from './test.ts';
 const Y = W.colours, far = (a: string, b: string) => Math.max(...[1, 3, 5].map(i => Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16))));
 
@@ -24,7 +24,22 @@ test.describe('with a photo and a key', () => {
     await spot(.36, .58); await spot(.5, .2); await spot(.415, .475); await expect(d.getByRole('button', { name: Y.white })).toBeVisible(); await spot(.08, .1); await expect(d.locator('.spinner, [role=status]')).toHaveCount(0); await d.getByRole('button', { name: W.save, exact: true }).click(); await expect(d).toHaveCount(0);
     const l = (await dresser.state()).settings.look; expect(l.src).toEqual({ skin: 'photo', hair: 'photo', eyes: 'photo' }); for (const k of ['skin', 'hair', 'eyes'] as const) expect(far(l[k]!, FACE[k]), `${k}: ${l[k]} for ${FACE[k]}`).toBeLessThan(45);
     await button(page, Y.compare).click(); for (let n = 0; n < 14; n++) await d.locator('button:has(img)').first().click(); await d.getByRole('button', { name: W.save, exact: true }).click(); await expect(d).toHaveCount(0); expect(Object.keys((await dresser.state()).settings.look.tones ?? {}).length).toBeGreaterThan(8);
+    await expect(page.getByText(/^Goes to .*build and colouring/), 'the service is named before the photo is sent').toBeVisible();
     await button(page, Y.get).click(); const a = await dresser.until(s => s.advice, 40_000); expect(a.sum).toMatch(/mid blue/); await expect(page.getByText(a.sum!)).toBeVisible(); expect(a.ideas.length).toBeGreaterThan(0); await expect(button(page, Y.update)).toBeEnabled();
     await button(page, Y.del).click(); await expect(pic).toHaveCount(0); expect((await dresser.state()).bodyPhotos).toHaveLength(0);
+  });
+  test('pictures of looks I like become words and likes, and can be deleted', async ({ page, dresser }) => {
+    await open(page, 'you-style');
+    const looks = page.getByRole('region', { name: 'Looks you like' });
+    await expect(looks.getByText(/reads them once/), 'who reads them is said before').toBeVisible();
+
+    await looks.locator('input[type=file]').setInputFiles([await file('one', garment('#585b3b')), await file('two', garment('#54382a'))]);
+
+    await expect(looks.getByText(/Loose shapes in heavy cotton/)).toBeVisible();
+    await expect(looks.getByText('From 2 pictures')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove overshirts' })).toBeVisible();
+    await looks.getByRole('button', { name: W.colours.del }).click();
+    await expect(page.getByRole('button', { name: 'Remove overshirts' })).toHaveCount(0);
+    expect((await dresser.state()).settings.look.liked).toBeUndefined();
   });
 });

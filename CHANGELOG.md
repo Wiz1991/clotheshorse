@@ -18,6 +18,9 @@ What changed in each version, for people who use Dresser or run it. The format f
 
 - **Finds** looks at the pictures of the clothes you wear most, searches shops for similar ones in your size, and compares the pictures before it shows you anything. It says what the last search cost, and you can stop it. **Not this** asks why, and after two answers with the same reason it looks less for such things.
 - **Your style**, at the top of You > Style, says how Dresser would describe what you wear. **Correct** replaces it with your own words.
+- **Advice** looks at your clothes too, and says which of them work on you and which work less. With your photos it also fills in your build and colouring, where you have not set them. Finds are compared with all of that in mind.
+- **Looks you like**, under You > Style: add pictures, and Dresser says what they have in common and how to wear that. The pictures are read once and not kept.
+- The first start has a step for what you like to wear. You can skip it, like the others.
 - **Try on** starts from an outfit on Today and from a single piece as well.
 - The filter **Does not fit** in the wardrobe.
 - The tablet says when the machine is done, what goes in the dryer and what to hang. **Emptied** tells Dresser that somebody took it out.

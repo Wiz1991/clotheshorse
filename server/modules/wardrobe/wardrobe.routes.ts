@@ -753,6 +753,7 @@ export const core: Module = r => {
               cut: z.enum(['slim', 'straight', 'wide']).optional(),
               pattern: z.enum(['plain', 'stripe', 'check', 'print', 'colourblock']).optional(),
               at: num,
+              from: z.literal('pictures').optional(),
             })
             .refine(
               x => x.slot || x.type || x.tone || x.cut || x.pattern,

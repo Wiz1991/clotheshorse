@@ -113,6 +113,11 @@ const ANSWERS: Record<string, Answer> = {
     }
     return { say: 'Which dates?' };
   },
+  'style:liked': {
+    words: 'Loose shapes in heavy cotton and wool, in olive and brown, worn in layers.',
+    onYou: ['Keep the trousers straight', 'Leave the top layer open'],
+    loves: [{ type: 'overshirt', tone: null, cut: null, pattern: null }],
+  },
   identify: {
     type: 'shirt',
     name: 'Oxford shirt',

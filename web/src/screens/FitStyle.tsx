@@ -6,19 +6,21 @@ import { EYES, HAIRS, SKINS, TONES, guide, person, ruleName, shapeOf } from '../
 import { useApp } from '../lib/store.tsx';
 import { api, type ApiFail } from '../lib/api.ts';
 import { forUpload } from '../lib/photo.ts';
-import { able, date } from '../lib/words.ts';
-import { Icon, Seg, Sheet, Spinner, Toggle, mediaUrl } from '../ui/kit.tsx';
+import { able } from '../lib/words.ts';
+import { Icon, Seg, Sheet, Spinner, mediaUrl } from '../ui/kit.tsx';
 import { Head } from '../ui/Pieces.tsx';
 import { NumberInput } from '../ui/ItemForm.tsx';
 import { BOX } from '../ui/ShopBits.tsx';
 import { BodyCamera } from '../ui/BodyCamera.tsx';
 import { useConfirm } from '../ui/Confirm.tsx';
+import { LikedLooks } from '../ui/LikedLooks.tsx';
+import { LikeToWear } from '../ui/StyleStep.tsx';
+import { StylistAdvice } from '../ui/StylistAdvice.tsx';
 import { YourStyle } from '../ui/YourStyle.tsx';
 import { PosePicture } from '../ui/PoseOutline.tsx';
 import { Button } from '../ui/shadcn/button.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/shadcn/dropdown-menu.tsx';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '../ui/shadcn/select.tsx';
-import { Textarea } from '../ui/shadcn/textarea.tsx';
 
 const BUILDS: [Build, string][] = [['slim', 'Slim'], ['average', 'Average'], ['athletic', 'Athletic'], ['broad', 'Broad'], ['full', 'Full']];
 const SKIN_NAMES = ['Very fair', 'Fair', 'Fair, warm', 'Light', 'Light, golden', 'Medium', 'Tan', 'Brown', 'Dark brown', 'Very dark'];
@@ -27,7 +29,7 @@ const useLook = () => { const { s, act } = useApp(); return { look: s.settings.l
 
 export function Style({ measure }: { measure: () => void }) {
   const { s } = useApp(), { look, save } = useLook(), g = useMemo(() => guide(person(s.items, s.settings)), [s.items, s.settings]), face = s.bodyPhotos.find(p => p.kind === 'face'), [open, set] = useState<'points' | 'compare' | 'rule' | null>(null), shape = shapeOf({ ...s.settings, look: { ...look, build: undefined } });
-  const auto = BUILDS.find(b => b[0] === shape.build)?.[1];
+  const auto = BUILDS.find(b => b[0] === shape.build)?.[1], yes = s.advice?.suits?.length ? s.advice.suits : g.yes, no = s.advice?.avoid?.length ? s.advice.avoid : g.no;
   return <div className="grid items-start gap-12 lg:grid-cols-2 lg:gap-16">
     <div className="grid gap-12">
       <YourStyle />
@@ -43,14 +45,15 @@ export function Style({ measure }: { measure: () => void }) {
         <Born key={look.born} value={look.born} set={born => save({ born: born ?? null })} />
         <div className="col-span-full grid justify-items-start gap-1.5 text-sm"><span className="font-medium">People think I am</span><Seg label="People think I am" value={look.seems ?? 'same'} set={v => save({ seems: v === 'same' ? null : v })} options={[['younger', 'Younger'], ['same', 'My age'], ['older', 'Older']]} /></div>
       </div>{!shape.build && !look.build && <Button variant="outline" size="sm" className="mt-4" onClick={measure}>Add measurements</Button>}</section>
-      <Notes key={look.note} value={look.note ?? ''} set={note => save({ note: note || null })} />
+      <LikeToWear key={look.note} />
     </div>
     <div className="grid gap-12">
       <section><Head title="Colours">{face && <Button variant="outline" size="sm" onClick={() => set('compare')}>Compare</Button>}</Head>
         {g.best.length + g.worst.length ? <div className="grid gap-5"><Tones label="Suit you" list={g.best} /><Tones label="Avoid" list={g.worst} /></div> : <p className="text-sm text-muted-foreground">Pick your eye and skin colour</p>}</section>
-      {g.yes.length + g.no.length > 0 && <section><Head title="Shapes" /><div className="grid gap-5 sm:grid-cols-2"><Words label="Suit you" k="ok" list={g.yes} /><Words label="Avoid" k="bad" list={g.no} /></div></section>}
+      {yes.length + no.length > 0 && <section><Head title="Shapes" /><div className="grid gap-5 sm:grid-cols-2"><Words label="Suit you" k="ok" list={yes} /><Words label="Avoid" k="bad" list={no} /></div></section>}
+      <LikedLooks />
       <Rules add={() => set('rule')} />
-      <Tips />
+      <StylistAdvice />
     </div>
     {open === 'points' && face && <Points photo={face.id} close={() => set(null)} />}
     {open === 'compare' && face && <Compare photo={face.id} close={() => set(null)} />}
@@ -69,7 +72,6 @@ function Born({ value, set }: { value?: number; set: (v?: number) => void }) {
   const [v, put] = useState(value), year = new Date().getFullYear(), bad = v !== undefined && (v < 1920 || v > year - 13), done = () => { if (v !== value && !bad) set(v); };
   return <label className="grid content-start gap-1.5 text-sm">Birth year<NumberInput className={BOX + ' aria-invalid:border-destructive'} inputMode="numeric" value={v} set={put} onBlurCapture={done} onKeyDown={e => { if (e.key === 'Enter') done(); }} aria-invalid={bad} placeholder="1999" /></label>;
 }
-function Notes({ value, set }: { value: string; set: (v: string) => void }) { const [v, put] = useState(value); return <label className="grid gap-1.5 text-sm">Notes<Textarea value={v} maxLength={400} rows={3} placeholder="Heavy cotton, nothing tight, no logos" onChange={e => put(e.target.value)} onBlur={() => { if (v.trim() !== value) set(v.trim()); }} /></label>; }
 
 /** The photo of the face, or the place to add one. */
 function Face() {
@@ -125,12 +127,4 @@ function RuleSheet({ close }: { close: () => void }) {
       <label className="grid gap-1.5 text-sm">Cut<Pick label="Cut" value={cut} set={setCut} options={[['any', 'Any'], ['slim', 'Slim'], ['straight', 'Straight'], ['wide', 'Wide']]} /></label>
       <label className="grid gap-1.5 text-sm">Pattern<Pick label="Pattern" value={pattern} set={setPattern} options={[['any', 'Any'], ['plain', 'Plain'], ['stripe', 'Stripes'], ['check', 'Checks'], ['print', 'Prints'], ['colourblock', 'Colour block']]} /></label></div>
     <div className="flex items-center justify-between gap-4"><p className="text-sm text-muted-foreground">{name}</p><Button disabled={!name} onClick={async () => { if (await save({ rules: [...(look.rules ?? []).filter(x => ruleName(x) !== name), { id: crypto.randomUUID?.().slice(0, 12) ?? String(Date.now()), say, at: Date.now(), ...r }] }, 'Added')) close(); }}>Add</Button></div></Sheet>;
-}
-
-/* ---------- advice ---------- */
-function Tips() {
-  const { s, act } = useApp(), on = able(s, 'read'), busy = s.notices.some(n => n.key === 'style:running'), failed = s.notices.find(n => n.key === 'style'), pics = s.bodyPhotos.some(p => p.kind === 'face' || p.kind === 'front'), [send, setSend] = useState(false);
-  if (!on && !s.advice) return null;
-  return <section><Head title="Advice" note={s.advice && !busy ? date(s.advice.at) : undefined}>{on ? <Button variant="outline" size="sm" disabled={busy} onClick={() => act('POST', '/api/style/advice', { photos: send && pics })}>{busy ? <Spinner label="Working" /> : s.advice ? 'Update' : 'Get advice'}</Button> : null}</Head>
-    {s.advice?.sum && <p className="max-w-prose text-[15px] leading-relaxed">{s.advice.sum}</p>}{failed && !busy && <p className="text-sm text-destructive">{failed.body}</p>}{on && pics && <div className="mt-2"><Toggle on={send} set={setSend}><span className="text-sm">Send my photos along</span></Toggle></div>}</section>;
 }

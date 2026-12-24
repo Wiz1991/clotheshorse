@@ -4,6 +4,11 @@ import { hasAI, NOT_HERE, needBudget } from '../../ai/language.ts';
 import type { Module } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { notify, unnotify } from '../notifications/notifications.ts';
+import {
+  forgetLikedLooks,
+  MOST_PICTURES,
+  readLikedLooks,
+} from './liked-looks/liked-looks.agent.ts';
 import { advise, coloursAt, findSpots, type Spots } from './stylist.ts';
 
 const BUSY = 'style:running';
@@ -96,6 +101,29 @@ export const style: Module = r => {
       return { ok: true as const, rev: store.rev() };
     },
   );
+  /** Pictures of looks somebody likes: read once, never kept. */
+  app.post(
+    '/api/style/liked',
+    { config: { rateLimit: { max: 10, timeWindow: '10 minutes' } } },
+    async req => {
+      if (!hasAI()) {
+        throw new Fail(409, 'no_ai', KEY);
+      }
+      needBudget(r);
+      const pictures: Buffer[] = [];
+      for await (const file of req.files()) {
+        pictures.push(await file.toBuffer());
+      }
+      if (!pictures.length) {
+        throw new Fail(400, 'no_file', 'Choose a picture first.');
+      }
+      if (pictures.length > MOST_PICTURES) {
+        throw new Fail(400, 'too_many', `Choose up to ${MOST_PICTURES} pictures at a time.`);
+      }
+      return readLikedLooks(r, pictures);
+    },
+  );
+  app.delete('/api/style/liked', async () => forgetLikedLooks(r));
   app.delete('/api/style/advice', async () =>
     store.change(() => {
       store.setKv('advice', null);

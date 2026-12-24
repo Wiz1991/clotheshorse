@@ -374,6 +374,17 @@ export interface StyleRule {
   cut?: Cut;
   pattern?: Pattern;
   at: number;
+  /** Read from pictures of looks they like, not said by them. */
+  from?: 'pictures';
+}
+/** What pictures of looks somebody likes say about their taste. The pictures themselves are not kept. */
+export interface LikedLooks {
+  at: number;
+  /** How many pictures it was read from, all rounds together. */
+  pictures: number;
+  words: string;
+  /** How to wear that with this build and colouring. */
+  onYou: string[];
 }
 /** What a stylist would look at. Colours are hex. Everything is optional, set or confirmed by the person, and only used where it is known. */
 export interface Look {
@@ -387,6 +398,7 @@ export interface Look {
   tones?: Partial<Record<Tone, number>>; // -1 to 1, from comparing colours next to their own face
   rules?: StyleRule[];
   note?: string;
+  liked?: LikedLooks;
   src?: Partial<Record<'skin' | 'hair' | 'eyes', 'photo' | 'you'>>;
   derived?: {
     shape: {
@@ -404,6 +416,11 @@ export interface Advice {
   ideas: Item[];
   why: Record<string, string>;
   sum?: string;
+  /** Shapes, cloth and colours that work on this person, and those that do not, in a few words each. */
+  suits?: string[];
+  avoid?: string[];
+  /** What was said about single pieces they own. */
+  pieces?: { id: string; works: boolean; text: string }[];
 }
 export interface BodyPhoto {
   id: string;

@@ -102,7 +102,7 @@ type Before = {
 const BANDS = [16, 21, 27, 31, 33];
 /** The conclusions of the stylist without what they were drawn from. */
 const lookForTablet = (items: Item[], s: Settings): Look => {
-  const { note, born, src, seems, build, ...rest } = s.look;
+  const { note, born, src, seems, build, liked, ...rest } = s.look;
   const p = person(items, s);
   const age = dressAge(p);
   return {
