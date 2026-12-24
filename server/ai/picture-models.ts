@@ -369,6 +369,8 @@ export const MODELS: Record<string, Model> = Object.fromEntries(
       },
       routed('openai/gpt-image-2.5-sunburst', 'GPT Image 2.5 Sunburst'),
       routed('bytedance-seed/seedream-5-0-flash', 'Seedream 5.0 Flash'),
+      routed('google/gemini-nano-banana-3', 'Nano Banana 3'),
+      routed('meta/muse-image-2', 'Muse Image 2'),
     ] satisfies Bare[]
   )
     .map(m => ({ ...m, id: `${m.from}:${m.name}` }))
@@ -392,15 +394,19 @@ const AUTO: Record<Use, string[]> = {
     'gemini:gemini-nano-banana-3',
     'fal:google/nano-banana-3/edit',
     'openrouter:openai/gpt-image-2.5-sunburst',
+    'openrouter:google/gemini-nano-banana-3',
   ],
   outfit: [
     'openai:gpt-image-2.5-sunburst',
     'gemini:gemini-nano-banana-3',
     'fal:google/nano-banana-3/edit',
     'openrouter:openai/gpt-image-2.5-sunburst',
+    'openrouter:google/gemini-nano-banana-3',
     'fashn:tryon-max',
   ],
 };
+/** For a picture that is only looked at once: a cent each, and close to the best in our own test on 24 try-ons. */
+const QUICK = ['openrouter:meta/muse-image-2'];
 const BASE: Record<'fal' | 'gemini' | 'fashn', () => string> = {
   fal: () => process.env.FAL_BASE_URL || 'https://queue.fal.run',
   gemini: () => process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com',
@@ -418,14 +424,16 @@ export function modelOf(v: string): Model | undefined {
   }
   const { from, model: name } = i;
   const all = { name, label: name, use: ['flat', 'one', 'outfit'] as Use[], text: true };
-  const m: Model = known ?? {
+  // what OpenRouter says about a model is learned later, so its models are made anew each time
+  const fixed = from === 'openrouter' ? undefined : known;
+  const m: Model = fixed ?? {
     id,
     ...(from === 'openai'
       ? gpt(name, name)
       : from === 'gemini'
         ? google(name, name)
         : from === 'openrouter'
-          ? routed(name, name)
+          ? routed(name, known?.label ?? name)
           : from === 'fal'
             ? {
                 ...all,
@@ -461,28 +469,45 @@ export function modelOf(v: string): Model | undefined {
       : m;
 }
 export const NO_KEY = NOT_HERE;
-/** The model for a job. IMAGE_PROVIDER and IMAGE_MODEL decide; what that model cannot do goes to another one of the same service, never to a second service. Without them the best one whose key is there. `fits` leaves out models that cannot take this case. */
-export function choose(use: Use, fits: (m: Model) => boolean = () => true): Model | null {
+/** The model for a job. IMAGE_PROVIDER and IMAGE_MODEL decide; what that model cannot do goes to another one of the same service, never to a second service. Without them the best one whose key is there. `fits` leaves out models that cannot take this case. `quick` puts the cheap one first, and `avoid` is taken only when there is no other; both stay with the service of the usual model. */
+export function choose(
+  use: Use,
+  fits: (m: Model) => boolean = () => true,
+  { quick, avoid }: { quick?: boolean; avoid?: string } = {},
+): Model | null {
   const w = wanted('IMAGE');
   if (w.bad) {
     return null;
   }
   const ok = (m?: Model): m is Model => !!m && m.use.includes(use) && fits(m);
-  const auto = AUTO[use].map(i => modelOf(i)!);
   const mine = w.from && w.model ? modelOf(`${w.from}:${w.model}`) : undefined;
-  return ok(mine)
-    ? mine
-    : (auto.find(m => ok(m) && (w.from ? m.from === w.from : keyOf(m.from))) ?? null);
+  if (ok(mine)) {
+    return mine;
+  }
+  const usable = (ids: string[]) =>
+    ids.map(i => modelOf(i)!).filter(m => ok(m) && (w.from ? m.from === w.from : keyOf(m.from)));
+  const usual = usable(AUTO[use]);
+  // the person agreed to the service of the usual model, so no other one gets their photo
+  const agreed = [...(quick ? usable(QUICK) : []), ...usual].filter(m => m.from === usual[0]?.from);
+  return agreed.find(m => m.id !== avoid) ?? agreed[0] ?? null;
 }
 /** What is asked before the first order: the prices of the picture models in use. */
 export async function learnChosen() {
   await Promise.all(
     [
       ...new Set(
-        (['flat', 'one', 'outfit'] as const).flatMap(u => {
-          const m = choose(u);
-          return m?.from === 'openrouter' ? [m.name] : [];
-        }),
+        (['flat', 'one', 'outfit'] as const)
+          .flatMap(u => {
+            const usual = choose(u);
+            return u === 'flat'
+              ? [usual]
+              : [
+                  usual,
+                  choose(u, undefined, { quick: true }),
+                  choose(u, undefined, { avoid: usual?.id }),
+                ];
+          })
+          .flatMap(m => (m?.from === 'openrouter' ? [m.name] : [])),
       ),
     ].map(learnPictures),
   );

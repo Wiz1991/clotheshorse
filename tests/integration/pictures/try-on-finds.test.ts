@@ -196,7 +196,7 @@ test('a new find is shown on the person with their own clothes around it, and pa
     ids: expect.arrayContaining(d[0].with!),
   });
   expect(t.ids).toHaveLength(d[0].with!.length);
-  expect(t.checks!.map(c => c.name)).toEqual(['Face', 'Background', 'Body']);
+  expect(t.checks!.map(c => c.name)).toEqual(['Colour', 'Face', 'Background', 'Body']);
   expect(f.orders).toHaveLength(1);
   expect(f.orders[0].images).toHaveLength(d[0].with!.length + 2);
   expect(f.orders[0].prompt).toMatch(/charcoal tailored trousers|charcoal trousers/i);

@@ -1,20 +1,14 @@
 // Clothes on the person's own photo: which photo, which pictures, what to ask for, and what changed that should not have. The picture shows style; whether it fits is calculated elsewhere.
 import sharp from 'sharp';
-import { fit, info, kindOf, slot } from '../../../shared/logic.ts';
+import { fit, kindOf, slot } from '../../../shared/logic.ts';
 import { type Fault, standing } from '../../../shared/pose.ts';
 import type { Body, BodyPhoto, Deal, Item, TryOn } from '../../../shared/types.ts';
-import {
-  afford,
-  choose,
-  hasPictures,
-  type Model,
-  NO_KEY,
-  nearest,
-} from '../../ai/picture-models.ts';
+import { afford, hasPictures, NO_KEY, nearest } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
 import { describe } from '../wardrobe/garment-words.ts';
 import { type Check, de2000, lab } from './fidelity.ts';
+import { pickModel, priceOf } from './try-on-model.ts';
 
 /** Words from people, shops and labels, made harmless before they go into an instruction. */
 export const plainText = (s = '', n = 60) =>
@@ -76,10 +70,6 @@ export const bestPhoto = (all: BodyPhoto[]) =>
 const ORDER = ['base', 'bottom', 'full', 'top', 'mid', 'outer', 'shoes', 'extra'];
 export const layers = (items: Item[]) =>
   [...items].sort((a, b) => ORDER.indexOf(slot(a)) - ORDER.indexOf(slot(b)));
-export const category = (i: Item) =>
-  (({ top: 'tops', mid: 'tops', outer: 'tops', bottom: 'bottoms', full: 'one-pieces' }) as const)[
-    slot(i) as 'top'
-  ];
 
 /* ---------- the calculated fit, in words ---------- */
 /** Where a hem ends, from the garment's length and the person's height. Shares of body height: neck point 84.5%, natural waist 61%, knee 28%. */
@@ -550,9 +540,6 @@ export async function drift(
   }
   return out;
 }
-/** Which models can take this: a try-on model needs a body garment, and one picture must do for an outfit unless it takes many. */
-export const suits = (items: Item[]) => (m: Model) =>
-  m.text || (items.length === 1 && !!category(items[0]) && info(items[0]).slot !== 'extra');
 
 /* ---------- ordering one ---------- */
 export const NOT_YET = {
@@ -565,19 +552,6 @@ export const NOT_YET = {
   photo: () => new Fail(409, 'no_photo', 'Add a photo of yourself, head to toe, first.'),
   key: () => new Fail(409, 'no_images', NO_KEY),
 };
-export const pickModel = (r: Dresser, items: Item[]) =>
-  choose(items.length > 1 ? 'outfit' : 'one', suits(items));
-export const priceOf = (m: Model, items: Item[]) =>
-  m.price(
-    {
-      what: 'tryon',
-      prompt: '',
-      images: Array.from({ length: Math.min(m.refs, items.length + 1) }, () => Buffer.alloc(0)),
-      n: 1,
-      ratio: 2 / 3,
-    },
-    1,
-  );
 /** A shop find as a piece of clothing. Its only picture is the shop's. */
 export const findItem = (d: Deal): Item => {
   const x = { ...describe(d.title), ...d.item };
@@ -643,13 +617,14 @@ export async function tryFind(r: Dresser, key: string): Promise<TryOn> {
   if (no) {
     throw no;
   }
+  const order = { deal: key, photo: photo.id };
   const own = (d.with ?? []).map(i => store.get('item', i));
   const all =
     own.length && own.every(i => i && garmentPic(i)) ? layers([...(own as Item[]), it]) : null;
-  const big = all && !refuse(all) ? pickModel(r, all) : null;
+  const big = all && !refuse(all) ? pickModel(r, all, order) : null;
   const fits = !!big && big.refs > all!.length;
   const items = fits ? all! : [it];
-  const model = fits ? big : pickModel(r, items);
+  const model = fits ? big : pickModel(r, items, order);
   if (!model) {
     throw NOT_YET.key();
   }

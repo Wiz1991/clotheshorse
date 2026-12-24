@@ -569,6 +569,7 @@ test('one garment goes to a try-on model, and the result says what changed besid
   expect(t.state, t.error).toBe('ready');
   expect(t).toMatchObject({ photo, model: 'fal:fal-ai/fashn/tryon/v1.6', cost: 0.075 });
   expect(t.checks!.map(c => [c.name, c.ok])).toEqual([
+    ['Colour', true],
     ['Face', true],
     ['Background', true],
     ['Body', true],
