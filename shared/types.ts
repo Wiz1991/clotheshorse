@@ -406,7 +406,7 @@ export interface Look {
   rules?: StyleRule[];
   note?: string;
   liked?: LikedLooks;
-  src?: Partial<Record<'skin' | 'hair' | 'eyes', 'photo' | 'you'>>;
+  src?: Partial<Record<'skin' | 'hair' | 'eyes' | 'build', 'photo' | 'you'>>;
   derived?: {
     shape: {
       tall?: 'short' | 'average' | 'tall';

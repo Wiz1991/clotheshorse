@@ -1,6 +1,7 @@
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mostWorn } from '../../../server/modules/shop/finds/style-from-pictures.ts';
+import { shapeOf } from '../../../shared/stylist.ts';
 import type { Look } from '../../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
 import { garment } from '../../fakes/shop.ts';
@@ -16,7 +17,6 @@ const facePhoto = () =>
     .toBuffer();
 const ADVICE = {
   sum: 'Warm, deep colours suit you.',
-  build: 'athletic',
   suits: ['Straight trousers.', 'Warm colours near the face'],
   avoid: ['Skinny jeans'],
   pieces: [],
@@ -41,6 +41,7 @@ beforeEach(async () => {
   dresser = await startDresser({ modules: ['style'], sample: true });
   ai.answers.style = ADVICE;
   ai.answers['style:liked'] = LIKED;
+  ai.answers['style:build'] = { build: 'athletic' };
   ai.answers['style:spots'] = {
     skin: { x: 0.5, y: 0.5 },
     hair: null,
@@ -119,6 +120,7 @@ describe('advice from photos of the person', () => {
     await getAdvice(true);
 
     expect(questions('style:spots')).toEqual([]);
+    expect((await look()).build).toBe('athletic');
     expect(questions('style')[0].images).toBe(1);
     expect((await dresser.state()).advice?.sum).toBe(ADVICE.sum);
   });
@@ -128,6 +130,56 @@ describe('advice from photos of the person', () => {
     expect(questions('style:spots')).toEqual([]);
     expect(questions('style')[0].images).toBe(0);
     expect((await look()).build).toBeUndefined();
+  });
+});
+
+describe('reading the photos of the person', () => {
+  const read = () => dresser.post('/api/style/read');
+  beforeEach(() => dresser.patch('/api/settings', { body: {} }));
+
+  it('finds colouring and build with one press', async () => {
+    await addPhoto('face');
+    await addPhoto('front');
+
+    const answer = await read();
+
+    expect(answer.body.data.problem).toBeUndefined();
+    const saved = await look();
+    expect(saved.skin).toMatch(/^#c[78]9/);
+    expect(saved.build).toBe('athletic');
+    expect(saved.src).toMatchObject({ skin: 'photo', build: 'photo' });
+  });
+  it('keeps what one photo shows, and says what is wrong with the other', async () => {
+    await addPhoto('face');
+    await addPhoto('front');
+    ai.answers['style:build'] = { build: null };
+
+    const answer = await read();
+
+    expect(answer.body.data.problem).toMatch(/front photo/);
+    expect((await look()).skin).toBeDefined();
+  });
+  it('replaces an earlier reading, and never what was changed by hand', async () => {
+    await addPhoto('face');
+    await addPhoto('front');
+    await read();
+    await setLook({ skin: '#604134', src: { ...(await look()).src, skin: 'you' } });
+    ai.answers['style:build'] = { build: 'broad' };
+
+    await read();
+
+    expect(await look()).toMatchObject({ skin: '#604134', build: 'broad' });
+  });
+  it('asks for a photo when there is none', async () => {
+    expect((await read()).body.code).toBe('no_photo');
+    expect(ai.calls).toEqual([]);
+  });
+  it('is less sure of a build than measurements are', async () => {
+    await addPhoto('front');
+    await read();
+    await dresser.patch('/api/settings', { body: { height: 180, waist: 70 } });
+
+    expect(shapeOf((await dresser.state()).settings).build).toBe('slim');
   });
 });
 

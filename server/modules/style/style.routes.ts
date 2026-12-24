@@ -9,6 +9,7 @@ import {
   MOST_PICTURES,
   readLikedLooks,
 } from './liked-looks/liked-looks.agent.ts';
+import { readPhotos } from './read-photos.ts';
 import { advise, coloursAt, findSpots, type Spots } from './stylist.ts';
 
 const BUSY = 'style:running';
@@ -83,6 +84,18 @@ export const style: Module = r => {
           ...('bald' in found && { bald: true }),
         },
       };
+    },
+  );
+  /** One press: skin, hair, eyes and build, read from the photos of the person and saved. */
+  app.post(
+    '/api/style/read',
+    { config: { rateLimit: { max: 10, timeWindow: '10 minutes' } } },
+    async () => {
+      if (!hasAI()) {
+        throw new Fail(409, 'no_ai', KEY);
+      }
+      needBudget(r);
+      return readPhotos(r);
     },
   );
   app.post(

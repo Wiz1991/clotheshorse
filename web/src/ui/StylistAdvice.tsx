@@ -8,8 +8,7 @@ import { Icon, Pic, Spinner, Toggle } from './kit.tsx';
 import { Head, href } from './Pieces.tsx';
 import { Button } from './shadcn/button.tsx';
 
-/** `short`: only the button and the photos, for the first start. */
-export function StylistAdvice({ short = false }: { short?: boolean }) {
+export function StylistAdvice() {
   const { s, act } = useApp();
   const { advice } = s;
   const isOn = able(s, 'read');
@@ -20,7 +19,7 @@ export function StylistAdvice({ short = false }: { short?: boolean }) {
   const sendsPhotos = hasPhotos && (choice ?? !advice); // once is enough: what was seen is kept
   const service = useWhere(isOn && hasPhotos)?.read;
   if (!isOn && !advice) return null;
-  const about = short ? [] : (advice?.pieces ?? []).flatMap(said => {
+  const about = (advice?.pieces ?? []).flatMap(said => {
     const item = s.items.find(({ id }) => id === said.id);
     return item ? [{ ...said, item }] : [];
   });
@@ -38,7 +37,7 @@ export function StylistAdvice({ short = false }: { short?: boolean }) {
       {isOn && hasPhotos && (
         <div className="mt-2">
           <Toggle on={sendsPhotos} set={choose}><span className="text-sm">Send my photos along</span></Toggle>
-          {sendsPhotos && service && <p className="text-[13px] text-muted-foreground">Goes to {service}, to see your build and colouring</p>}
+          {sendsPhotos && service && <p className="text-[13px] text-muted-foreground">Your selfie and full-length photo go to {service}</p>}
         </div>
       )}
       {about.length > 0 && (

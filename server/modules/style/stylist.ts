@@ -22,6 +22,7 @@ import { ask, quoted } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { mostWorn, numberedSheet, readPicture } from '../shop/finds/style-from-pictures.ts';
+import { isRead, readPhotos } from './read-photos.ts';
 
 /* ---------- colours from a photo ---------- */
 export type Spot = [x: number, y: number]; // shares of width and height
@@ -116,7 +117,11 @@ export async function findSpots(r: Dresser, photo: Buffer): Promise<{ at: Spots;
     s && s.x >= 0 && s.x <= 1 && s.y >= 0 && s.y <= 1 ? [s.x, s.y] : undefined;
   const skin = p(a.skin);
   if (!skin) {
-    throw new Fail(422, 'no_face', 'No face was found in this photo. Tap the places yourself.');
+    throw new Fail(
+      422,
+      'no_face',
+      'No face was found in your selfie. Take a new one in even light.',
+    );
   }
   return {
     at: { skin, hair: a.bald ? undefined : p(a.hair), eyes: p(a.eye), white: p(a.white) },
@@ -141,10 +146,8 @@ const TEXTURES = [
   'satin',
   'linen',
 ] as const;
-const BUILDS = ['slim', 'average', 'athletic', 'broad', 'full'] as const;
 const Reply = z.object({
   sum: z.string(),
-  build: z.enum(BUILDS).optional(),
   suits: z.array(z.string()).optional(),
   avoid: z.array(z.string()).optional(),
   pieces: z
@@ -169,7 +172,7 @@ const Reply = z.object({
 const HOW = `You are a professional personal stylist who dresses one private client from their own wardrobe. Judge what suits this person: proportions, colouring next to the face, the age they come across as, the life they lead, and above all what they already like to wear.
 Suggest single pieces to buy only when they earn their place: each must suit this person, go with at least three things they own, and be something they would really put on. Never fill a category because it is empty. Never repeat something they own. Stay near their own style and take one small step at most.
 When they come across as young, keep it clean, current and well fitted: nothing that belongs on somebody twenty years older, and nothing childish.
-Write plainly to the person. Never guess at ethnicity, health or weight, never judge looks, and never flatter. sum is at most 60 words: what works on them, and why. suits and avoid are up to five phrases each, at most six words, about cut, length, cloth and colour on this person. What they said they like comes before convention: then say how to wear it, not that they should not. build is what the pictures of the person show, or null without such a picture.
+Write plainly to the person. Never guess at ethnicity, health or weight, never judge looks, and never flatter. sum is at most 60 words: what works on them, and why. suits and avoid are up to five phrases each, at most six words, about cut, length, cloth and colour on this person. What they said they like comes before convention: then say how to wear it, not that they should not.
 pieces is about the numbered pictures of their own clothes, when there are any: up to three that work best on them, and up to three that work less, with how to wear those better. Its text is at most 14 words, about this piece on this person. why is at most 14 words, about this person and this piece, not general praise. hex is the exact colour of the cloth. dressiness runs from 1, the sofa, to 5, black tie. cut is null for shoes and accessories. Give up to six ideas, best first, or fewer.`;
 const words = (n?: number, a = '') => (n ? `${a}${Math.round(n)} cm` : '');
 /** Everything about the person and the wardrobe that goes with the question: no name, no brands, no prices. */
@@ -293,44 +296,22 @@ function aboutPieces(
     })
     .slice(0, 6);
 }
-/** Measures skin, hair and eyes in the photo of the face, where the person has not set them. Advice goes on without when it does not work. */
-async function fillColouring(r: Dresser): Promise<void> {
-  const { store } = r;
-  const { look } = store.settings();
-  const face = store.all('bodyphoto').find(photo => photo.kind === 'face');
-  if (!face || (look.skin && look.eyes && (look.hair || look.bald))) {
-    return;
-  }
-  const photo = await readPicture(r, face.id);
-  if (!photo) {
+/** Advice goes on without it when it does not work. */
+async function readWhatIsMissing(r: Dresser): Promise<void> {
+  if (isRead(r.store.settings().look)) {
     return;
   }
   try {
-    const found = await findSpots(r, photo);
-    const seen = await coloursAt(photo, found.at);
-    store.change(() => {
-      const now = store.settings().look;
-      const next: Look = { ...now, src: { ...now.src } };
-      for (const part of ['skin', 'hair', 'eyes'] as const) {
-        if (!now[part] && seen[part] && !(part === 'hair' && now.bald)) {
-          next[part] = seen[part];
-          next.src![part] = 'photo';
-        }
-      }
-      if (found.bald && !now.hair) {
-        next.bald = true;
-      }
-      store.setSettings({ look: next });
-    });
+    await readPhotos(r);
   } catch (error) {
-    r.log.warn({ err: error }, 'the colours in the face photo were not measured');
+    r.log.warn({ err: error }, 'the photos of the person were not read');
   }
 }
 /** Ask for advice and keep it. The rules have the last word on every idea. `photos` only when the person asked for that. */
 export async function advise(r: Dresser, o: { photos?: boolean } = {}): Promise<Advice> {
   const { store } = r;
   if (o.photos) {
-    await fillColouring(r);
+    await readWhatIsMissing(r);
   }
   const items = store.all('item');
   const s = store.settings();
@@ -359,12 +340,6 @@ export async function advise(r: Dresser, o: { photos?: boolean } = {}): Promise<
     maxTokens: 10_000,
     text: `${profileText(r)}${ofPerson ? `\n\nThe first ${ofPerson === 1 ? 'picture shows' : 'two pictures show'} this person.` : had?.sum ? `\n\nWhat was seen in their photos before: ${quoted('before', had.sum)}` : ''}${clothes ? '\n\nThe last picture shows the clothes they wear most, numbered.' : ''}\n\nWhat suits this person, and what is worth buying?`,
   });
-  if (ofPerson && a.build && !shapeOf(s).build) {
-    store.change(() => {
-      const { look } = store.settings();
-      store.setSettings({ look: { ...look, build: look.build ?? a.build! } });
-    });
-  }
   const who = person(items, store.settings());
   const now = Date.now();
   const why: Record<string, string> = {};

@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useApp } from '../lib/store.tsx';
 import { LikedLooks } from './LikedLooks.tsx';
 import { Textarea } from './shadcn/textarea.tsx';
-import { StylistAdvice } from './StylistAdvice.tsx';
 
 const LONGEST_NOTE = 400;
 
@@ -13,7 +12,6 @@ export function StyleStep() {
     <div className="grid gap-8">
       <LikeToWear key={s.settings.look.note} />
       <LikedLooks />
-      {s.bodyPhotos.length > 0 && <StylistAdvice short />}
     </div>
   );
 }

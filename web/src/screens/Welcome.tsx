@@ -14,6 +14,8 @@ import { UnitSwitch, useUnit } from '../ui/FitReport.tsx';
 import { NumberInput } from '../ui/ItemForm.tsx';
 import { Field, Icon, Seg, mediaUrl, type IconName } from '../ui/kit.tsx';
 import { PlaceSearch, type Place } from '../ui/PlaceSearch.tsx';
+import { able } from '../lib/words.ts';
+import { LookReading } from '../ui/YourLook.tsx';
 import { PosePicture } from '../ui/PoseOutline.tsx';
 import { StyleStep } from '../ui/StyleStep.tsx';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/shadcn/accordion.tsx';
@@ -38,7 +40,7 @@ export function Welcome(_: { id: string }) {
   const have = MAIN.filter(k => s.bodyPhotos.some(p => p.kind === k)).length, done = step === 1 ? have > 0 : step === 4 && !!s.settings.place;
   const body: Record<number, [string, ReactNode]> = {
     1: ['Photos', <><ul className="mb-3 grid grid-cols-3 gap-2">{MAIN.map(k => { const p = s.bodyPhotos.find(p => p.kind === k); return <li key={k} className="text-sm"><span className="relative mb-1.5 block aspect-[2/3] overflow-hidden bg-tile">{p ? <img src={mediaUrl(p.id, 480)} alt="" className="absolute inset-0 size-full object-cover" /> : <PosePicture k={k} />}</span>{POSES[k].name}</li>; })}</ul>
-      <div className="flex flex-wrap gap-2"><Button type="button" variant={have ? 'outline' : 'default'} onClick={() => setCam('camera')}>{have ? 'Retake' : 'Take photos'}</Button><Button type="button" variant="outline" onClick={() => setCam('files')}>Choose photos</Button></div></>],
+      <div className="flex flex-wrap gap-2"><Button type="button" variant={have ? 'outline' : 'default'} onClick={() => setCam('camera')}>{have ? 'Retake' : 'Take photos'}</Button><Button type="button" variant="outline" onClick={() => setCam('files')}>Choose photos</Button></div>{have > 0 && <div className="mt-3"><LookReading /></div>}</>],
     2: ['Fit', <Fit typed={at.fit} type={fit => set({ fit })} next={() => set({ step: 3, fit: undefined })} />],
     3: ['Style', <StyleStep />],
     4: ['Location', <>{s.settings.place && <p className="flex items-center gap-2 text-sm"><Icon k="ok" size={16} />{s.settings.place.name}</p>}<PlaceSearch pick={place} suggest={!s.settings.place} />{isSecureContext && 'geolocation' in navigator && <Button type="button" variant="outline" size="sm" className="justify-self-start" disabled={!!busy} onClick={here}>{busy === 'here' ? 'Locating' : 'Use location'}</Button>}</>],
@@ -51,7 +53,7 @@ export function Welcome(_: { id: string }) {
     <div className="grid gap-3">{body[step][1]}</div>
     <div className="mt-8 flex items-center justify-between">{step > 1 ? <Button type="button" variant="ghost" className="-ml-4 px-4" disabled={!!busy} onClick={() => set({ step: step - 1 })}>Back</Button> : <span />}
       <div className="flex gap-2">{!done && <Button type="button" variant="ghost" className={'px-4' + (step === 2 || step === 3 ? '' : ' -mr-4')} disabled={!!busy} onClick={next}>Skip</Button>}{done && <Button type="button" onClick={next}>Next</Button>}{step === 2 && <Button form="fit-step">Next</Button>}{step === 3 && <Button type="button" onClick={next}>Next</Button>}</div></div>
-    {cam && <BodyCamera files={cam === 'files'} close={() => setCam(null)} done={() => { setCam(null); set({ step: 2 }); }} />}
+    {cam && <BodyCamera files={cam === 'files'} close={() => setCam(null)} done={() => { setCam(null); if (!able(s, 'read')) set({ step: 2 }); /* otherwise the photos can be read first */ }} />}
   </div>;
 }
 

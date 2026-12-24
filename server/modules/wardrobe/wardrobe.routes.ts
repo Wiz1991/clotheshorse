@@ -739,6 +739,7 @@ export const core: Module = r => {
           skin: z.enum(['photo', 'you']),
           hair: z.enum(['photo', 'you']),
           eyes: z.enum(['photo', 'you']),
+          build: z.enum(['photo', 'you']),
         })
         .partial(),
       rules: z

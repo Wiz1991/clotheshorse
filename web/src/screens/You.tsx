@@ -20,7 +20,7 @@ export function You({ id, part }: { id: string; part: string }) {
   return <Page><div className="mb-2 flex min-h-11 items-center"><h1 className="text-2xl font-medium">You</h1></div>
     <Tabs value={view} onValueChange={v => go('you-' + v)} className="gap-0"><TabBar tabs={[['size', 'Size'], ['style', 'Style'], ['photos', 'Photos'], ['settings', 'Settings']]} />
       <TabsContent value="size"><Size /></TabsContent>
-      <TabsContent value="style"><Style measure={() => go('you-size')} /></TabsContent>
+      <TabsContent value="style"><Style /></TabsContent>
       <TabsContent value="photos"><TryOn key={part} ids={part.split(',').filter(Boolean).map(decodeURIComponent)} /></TabsContent>
       <TabsContent value="settings"><Settings key={id} id={id} /></TabsContent></Tabs></Page>;
 }
