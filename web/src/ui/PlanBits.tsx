@@ -50,17 +50,6 @@ export function LoadLines({ w }: { w: Wash }) {
     {dry.length > 0 && <span className="flex flex-wrap gap-x-3 text-[13px] text-muted-foreground">{dry.map(t => <span key={t}>{tight(t)}</span>)}</span>}
     {w.none && <span className="block text-[13px] text-warn">{w.none}</span>}</>;
 }
-/** One load: what it is, what to select, by when, its pictures and the button that starts it. No button while it is still to be worn first. */
-export function LoadRow({ w, by, why, open, start }: { w: Wash; by?: number; why?: string; open?: () => void; start?: () => void }) {
-  const text = <><span className="flex items-center gap-1 text-sm font-medium group-hover:underline underline-offset-4">{w.name}{open && <Icon k="next" size={16} />}</span><LoadLines w={w} /><Deadline w={w} by={by} why={why} />{w.dye.length > 0 && <span className="block text-[13px] text-warn">Colours may run</span>}</>;
-  return <li className={LOAD}>
-    {open ? <button type="button" className="group flex min-h-11 flex-col justify-center text-left max-sm:col-span-2" onClick={open}>{text}</button> : <div className="max-sm:col-span-2">{text}</div>}
-    <Strip items={w.items} big className={LOAD_PICS} />
-    {start && <Button variant="outline" size="sm" aria-label={`${startWord(w.k)}, ${w.name}`} onClick={start}><Icon k={startIcon(w.k)} />{startWord(w.k)}</Button>}</li>;
-}
-export const LOAD_PICS = 'max-sm:[&>span]:h-14 max-sm:[&>span]:w-11';
-/** Words, pictures, button. On a phone the words get the whole width and the button stands beside the pictures. */
-export const LOAD = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-4 max-sm:items-end sm:grid-cols-[17rem_minmax(0,1fr)_auto] lg:grid-cols-[21rem_minmax(0,1fr)_auto]';
 /** The bar with the buttons at the bottom of a long dialog. It stays in sight. */
 export const FOOT = 'sticky -bottom-5 -mx-5 -mb-5 flex items-center justify-end gap-2 border-t bg-background px-5 py-3 max-sm:shadow-[0_3rem_0_var(--background)]';
 /** The three dots, lined up with the edge of the page, and menu rows a finger can hit. */
