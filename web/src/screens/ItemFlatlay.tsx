@@ -1,5 +1,6 @@
 // A flat lay made from the person's own photo. Nothing replaces the real picture until they have compared the two and said so.
 import { useEffect, useState, type ReactNode } from 'react';
+import { hasShopPicture } from '../../../shared/logic.ts';
 import type { Item } from '../../../shared/types.ts';
 import { useApp } from '../lib/store.tsx';
 import { able } from '../lib/words.ts';
@@ -10,7 +11,7 @@ import { viewsOf } from './ItemViews.tsx';
 function Clock({ from }: { from: number }) { const [t, set] = useState(Date.now()); useEffect(() => { const k = setInterval(() => set(Date.now()), 1000); return () => clearInterval(k); }, []); const s = Math.max(0, Math.round((t - from) / 1000)); return <>{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</>; }
 /** On a phone what is waiting stands right under the picture (top) and the rest at the end, so the buttons stay in sight. */
 export function FlatLays({ i, phone }: { i: Item; phone?: 'top' | 'end' }) {
-  const { s, act } = useApp(), real = viewsOf(i).find(v => v.k === 'cut' || v.k === 'front'), on = able(s, 'pictures'), [busy, wait] = useState(false), [open, setOpen] = useState(false);
+  const { s, act } = useApp(), real = viewsOf(i).find(v => v.k === 'cut' || v.k === 'front'), on = able(s, 'pictures') && !hasShopPicture(i), [busy, wait] = useState(false), [open, setOpen] = useState(false);
   const f = s.flatlays.filter(x => x.itemId === i.id).sort((a, b) => b.created - a.created)[0], done = f?.state === 'ready' && f.candidates.some(c => c.media === i.photos.flat);
   const make = async () => { wait(true); const ok = await act('POST', `/api/items/${i.id}/flatlay`, {}); wait(false); if (ok && phone) scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, choose = async (media: string | null) => { wait(true); await act('POST', `/api/flatlays/${f!.id}/choose`, { media }, media ? 'Main picture changed' : `${real!.name} kept`); wait(false); setOpen(false); };
   if (!real || phone && (phone === 'top') !== (f?.state === 'working' || f?.state === 'ready' && !done && !!f.candidates.length)) return null;

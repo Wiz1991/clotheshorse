@@ -237,6 +237,30 @@ test('a picture that lost a pocket is drawn once more, with the mistake named', 
   expect(flatLay.candidates).toHaveLength(1);
   expect(flatLay.candidates[0]).toMatchObject({ score: 1 });
 });
+test('a garment with a shop picture is never redrawn', async () => {
+  const tee = await add('tee');
+  const shop = tee.photos.front;
+  r.store.change(() => r.store.put('item', { ...tee, photos: { ...tee.photos, shop } }));
+
+  const asked = await call('POST', `/api/items/${tee.id}/flatlay`);
+  r.jobs.add('flatlay', { itemId: tee.id }); // as when it is asked for by another part of the app
+  await r.jobs.idle();
+
+  expect(asked.status).toBe(409);
+  expect(f.orders).toHaveLength(0);
+  expect(r.store.all('flatlay')).toHaveLength(0);
+});
+test('a garment the shop only shows on a model can still be drawn from your photo', async () => {
+  const tee = await add('tee');
+  const shop = tee.photos.front;
+  const photos = { ...tee.photos, shop, worn: 'done' as const };
+  r.store.change(() => r.store.put('item', { ...tee, photos }));
+
+  expect((await flat(tee)).state).toBe('ready');
+});
+test('nothing is drawn by itself until that is switched on', () => {
+  expect(r.store.settings().flatAuto).toBe(false);
+});
 test('good pictures are not drawn again', async () => {
   await judgedAs(SAME);
 
