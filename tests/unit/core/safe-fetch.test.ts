@@ -1,55 +1,73 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { gzipSync } from 'node:zlib';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { isPublic, safeFetch } from '../../../server/core/safe-fetch.ts';
+import { withEnv } from '../../fixtures/environment.ts';
 
-let s: http.Server;
+/** A web server on this machine. `requests` holds the headers of what reached it. */
+let server: http.Server;
 let url = '';
-let seen: http.IncomingHttpHeaders[] = [];
+let requests: http.IncomingHttpHeaders[] = [];
+
+type Page = (request: http.IncomingMessage, response: http.ServerResponse) => void;
+const PAGES: Record<string, Page> = {
+  '/zip': (_, response) => {
+    response.writeHead(200, { 'content-type': 'text/html', 'content-encoding': 'gzip' });
+    response.end(gzipSync('hello'));
+  },
+  '/bomb': (_, response) => {
+    response.writeHead(200, { 'content-encoding': 'gzip' });
+    response.end(gzipSync(Buffer.alloc(3e6)));
+  },
+  '/sets-cookie': (_, response) => {
+    response.writeHead(302, { location: '/shows-cookie', 'set-cookie': 'a=1; Path=/' });
+    response.end();
+  },
+  '/shows-cookie': (request, response) => {
+    response.writeHead(200, { 'content-type': 'text/plain' });
+    response.end(request.headers.cookie ?? 'no cookie');
+  },
+  '/loop': (_, response) => {
+    response.writeHead(302, { location: '/loop' });
+    response.end();
+  },
+  '/to-a-file': (_, response) => {
+    response.writeHead(302, { location: 'file:///etc/passwd' });
+    response.end();
+  },
+  '/never-ends': (_, response) => {
+    response.writeHead(200);
+    response.write('x');
+  },
+  '/gone': (_, response) => {
+    response.writeHead(404, { 'content-type': 'text/plain' });
+    response.end('gone');
+  },
+};
+const plainPage: Page = (_, response) => {
+  response.writeHead(200, { 'content-type': 'text/plain' });
+  response.end('ok');
+};
+
 beforeEach(async () => {
-  process.env.DRESSER_ALLOW_PRIVATE_FETCH = '1';
-  seen = [];
-  s = http.createServer((q, a) => {
-    seen.push(q.headers);
-    const p = q.url!;
-    if (p === '/zip') {
-      a.writeHead(200, { 'content-type': 'text/html', 'content-encoding': 'gzip' });
-      return a.end(gzipSync('hello'));
-    }
-    if (p === '/bomb') {
-      a.writeHead(200, { 'content-encoding': 'gzip' });
-      return a.end(gzipSync(Buffer.alloc(3e6)));
-    }
-    if (p === '/go') {
-      a.writeHead(302, { location: '/cookie', 'set-cookie': 'a=1; Path=/' });
-      return a.end();
-    }
-    if (p === '/loop') {
-      a.writeHead(302, { location: '/loop' });
-      return a.end();
-    }
-    if (p === '/file') {
-      a.writeHead(302, { location: 'file:///etc/passwd' });
-      return a.end();
-    }
-    if (p === '/slow') {
-      return void a.writeHead(200).write('x');
-    }
-    a.writeHead(p === '/gone' ? 404 : 200, { 'content-type': 'text/plain' });
-    a.end(q.headers.cookie ?? 'ok');
+  withEnv({ DRESSER_ALLOW_PRIVATE_FETCH: '1' });
+  requests = [];
+  server = http.createServer((request, response) => {
+    requests.push(request.headers);
+    const page = PAGES[request.url!] ?? plainPage;
+    page(request, response);
   });
-  await new Promise<void>(ok => s.listen(0, '127.0.0.1', ok));
-  url = `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 afterEach(() => {
-  delete process.env.DRESSER_ALLOW_PRIVATE_FETCH;
-  s.closeAllConnections();
-  s.close();
+  server.closeAllConnections();
+  server.close();
 });
 
-test('only public addresses count as public', () => {
-  for (const ip of [
+describe('which addresses are public', () => {
+  it.each([
     '127.0.0.1',
     '10.1.2.3',
     '172.20.0.1',
@@ -74,24 +92,34 @@ test('only public addresses count as public', () => {
     '2001:db8::1',
     'ff02::1',
     'nonsense',
-  ]) {
-    expect(isPublic(ip), ip).toBe(false);
-  }
-  for (const ip of [
+  ])('%s is not', ip => {
+    expect(isPublic(ip)).toBe(false);
+  });
+
+  it.each([
     '1.1.1.1',
     '8.8.8.8',
     '172.32.0.1',
     '100.63.0.1',
     '2606:4700:4700::1111',
     '2a00:1450:4009::200e',
-  ]) {
-    expect(isPublic(ip), ip).toBe(true);
-  }
+  ])('%s is', ip => {
+    expect(isPublic(ip)).toBe(true);
+  });
 });
-test('addresses inside the network are refused however they are written', async () => {
-  delete process.env.DRESSER_ALLOW_PRIVATE_FETCH;
-  for (const u of [
-    url,
+
+describe('an address that must not be opened', () => {
+  beforeEach(() => {
+    withEnv({ DRESSER_ALLOW_PRIVATE_FETCH: undefined });
+  });
+
+  it('is refused when it is this machine, and nothing is sent there', async () => {
+    await expect(safeFetch(url)).rejects.toMatchObject({ code: 'private_url' });
+
+    expect(requests).toHaveLength(0);
+  });
+
+  it.each([
     'http://localhost/',
     'http://2130706433/',
     'http://0x7f.1/',
@@ -102,30 +130,68 @@ test('addresses inside the network are refused however they are written', async 
     'http://printer.local/',
     'http://router/',
     'http://metadata.google.internal/',
-  ]) {
-    await expect(safeFetch(u), u).rejects.toMatchObject({ code: 'private_url' });
-  }
-  for (const u of ['file:///etc/passwd', 'ftp://example.com/', 'javascript:alert(1)', 'nope']) {
-    await expect(safeFetch(u), u).rejects.toMatchObject({ code: 'bad_url' });
-  }
-  expect(seen).toHaveLength(0);
-});
-test('redirects are followed with their cookies and checked each time', async () => {
-  const f = await safeFetch(url + '/go');
-  expect(f.body.toString()).toBe('a=1');
-  expect(f.url).toBe(url + '/cookie');
-  await expect(safeFetch(url + '/loop')).rejects.toMatchObject({ code: 'unreachable' });
-  await expect(safeFetch(url + '/file')).rejects.toMatchObject({ code: 'bad_url' });
-});
-test('compressed pages are read, oversized and slow ones are not', async () => {
-  expect((await safeFetch(url + '/zip')).body.toString()).toBe('hello');
-  await expect(safeFetch(url + '/bomb', { max: 1e6 })).rejects.toMatchObject({ code: 'too_big' });
-  await expect(safeFetch(url + '/slow', { timeout: 200 })).rejects.toMatchObject({
-    code: 'timeout',
+  ])('is refused when it is inside the network, however it is written: %s', async address => {
+    await expect(safeFetch(address)).rejects.toMatchObject({ code: 'private_url' });
+
+    expect(requests).toHaveLength(0);
   });
-  expect((await safeFetch(url + '/gone')).status).toBe(404);
+
+  it.each(['file:///etc/passwd', 'ftp://example.com/', 'javascript:alert(1)', 'nope'])(
+    'is refused when it is not one of the web: %s',
+    async address => {
+      await expect(safeFetch(address)).rejects.toMatchObject({ code: 'bad_url' });
+
+      expect(requests).toHaveLength(0);
+    },
+  );
 });
-test('a sign-in in the address is sent to that site only as a header', async () => {
-  await safeFetch(url.replace('http://', 'http://me:pw@'));
-  expect(seen[0].authorization).toBe('Basic ' + Buffer.from('me:pw').toString('base64'));
+
+describe('a page that points somewhere else', () => {
+  it('is followed with the cookies it set', async () => {
+    const page = await safeFetch(url + '/sets-cookie');
+
+    expect(page.body.toString()).toBe('a=1');
+    expect(page.url).toBe(url + '/shows-cookie');
+  });
+
+  it('is given up when it goes in circles', async () => {
+    await expect(safeFetch(url + '/loop')).rejects.toMatchObject({ code: 'unreachable' });
+  });
+
+  it('is checked again: it cannot lead to a file', async () => {
+    await expect(safeFetch(url + '/to-a-file')).rejects.toMatchObject({ code: 'bad_url' });
+  });
+});
+
+describe('reading a page', () => {
+  it('unpacks a compressed one', async () => {
+    const page = await safeFetch(url + '/zip');
+
+    expect(page.body.toString()).toBe('hello');
+  });
+
+  it('stops when it unpacks to more than is allowed', async () => {
+    const page = safeFetch(url + '/bomb', { max: 1e6 });
+
+    await expect(page).rejects.toMatchObject({ code: 'too_big' });
+  });
+
+  it('stops when it takes too long', async () => {
+    const page = safeFetch(url + '/never-ends', { timeout: 200 });
+
+    await expect(page).rejects.toMatchObject({ code: 'timeout' });
+  });
+
+  it('gives the status of the server as it is', async () => {
+    const page = await safeFetch(url + '/gone');
+
+    expect(page.status).toBe(404);
+  });
+
+  it('sends a sign-in in the address as a header', async () => {
+    await safeFetch(url.replace('http://', 'http://me:pw@'));
+
+    const expected = 'Basic ' + Buffer.from('me:pw').toString('base64');
+    expect(requests[0].authorization).toBe(expected);
+  });
 });

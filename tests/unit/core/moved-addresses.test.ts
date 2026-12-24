@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { moved } from '../../web/src/lib/route.ts';
+import { moved } from '../../../web/src/lib/route.ts';
 
 test('an address of version 0.1 leads to the screen that took over', () => {
   for (const [from, to] of [
