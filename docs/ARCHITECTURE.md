@@ -10,9 +10,9 @@ Dresser is a self-hosted wardrobe for one person or a household, each with a war
 
 | Folder | What is in it |
 |---|---|
-| `shared/` | Used by the server and the web app. `types.ts` describes all data, `logic.ts` has the rules of the wardrobe, `washing.ts` loads and programmes, `stylist.ts` what suits somebody, `talk.ts` and `orders.ts` what a sentence means, `find.ts` which garment is meant |
+| `shared/` | Used by the server and the web app. `types.ts` describes all data. The rules lie in folders: `clothes/`, `outfits/`, `laundry/` (loads and programmes), `planning/`, `stylist/` (what suits somebody) and `language/` (what a sentence means). `logic.ts`, `washing.ts` and `stylist.ts` only list what the rest imports, `talk.ts` and `orders.ts` read a whole sentence, `find.ts` says which garment is meant |
 | `server/` | `app.ts` puts the server together, `index.ts` starts it, `modules/index.ts` lists its parts |
-| `server/core/` | What every part stands on: `store.ts` reads and writes data, `schema.ts` has the tables, `jobs.ts` is the queue, `media.ts` keeps the pictures, `user.ts` says whose data it is, `paths.ts` where files lie |
+| `server/core/` | What every part stands on: `store/` reads and writes data, `schema/` has the tables (`store.ts` and `schema.ts` list what the rest imports), `jobs.ts` is the queue, `media.ts` keeps the pictures, `user.ts` says whose data it is, `paths.ts` where files lie |
 | `server/storage/` | Files on the disk or in a bucket |
 | `server/ai/` | The doors to language and picture models, and what this deployment can do |
 | `server/modules/` | One folder for each part of the app. `<name>.routes.ts` has the addresses and checks what comes in, the files beside it do the work |
@@ -28,7 +28,7 @@ Dresser is a self-hosted wardrobe for one person or a household, each with a war
 | `tests/e2e/` | Playwright, against the built image |
 | `tests/fakes/` | Stand-ins for every outside service |
 
-A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `server/modules/wardrobe/wardrobe.routes.ts` as the pattern for routes, and `web/src/lib/store.tsx`.
+A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store/store.ts`, `server/modules/wardrobe/garments.routes.ts` as the pattern for routes, and `web/src/lib/store.tsx`.
 
 ## From a tap to a change
 
@@ -61,9 +61,9 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 - The washing machine, dryer and wash days in Laundry.
 - An address that is no longer used gets a line in `moved()` in `web/src/lib/route.ts`. Alerts and bookmarks keep pointing at it.
 - What Google lets Dresser read is in `server/modules/session/google.ts`: one account row per person, a scope per part. Connecting one more asks for all that are in use, so none is lost and none that was taken back returns.
-- A rule about clothes: `shared/logic.ts`, `washing.ts` or `stylist.ts`, with a unit test.
+- A rule about clothes: the folder in `shared/` for its subject, exported through `logic.ts`, `washing.ts` or `stylist.ts`, with a unit test.
 - A new kind of request: a `<name>.routes.ts` in the module it belongs to. It exports a `Module`; add it to `server/modules/index.ts`.
-- A new table or column: `server/core/schema.ts` and the type in `shared/types.ts`. See [The database](#the-database).
+- A new table or column: `server/core/schema/` and the type in `shared/types.ts`. See [The database](#the-database).
 - A new outside service: a file in the module that needs it, a base address in the environment, a stand-in in `tests/fakes/`, and a row in [Which addresses it calls](DEPLOY.md#which-addresses-it-calls).
 - Something the assistant can do: a tool in one of its kits, and the same by rules when that is possible. See [The assistant](#the-assistant).
 
@@ -83,8 +83,8 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 
 ### The database
 
-- One SQLite file for everybody, through Drizzle. `server/core/schema.ts` has every table; after a change run `npm run db:generate -- --name <what>` and commit what it writes to `server/migrations/`. Migrations run at the start (`server/core/db.ts`). Never edit one that has been released.
-- `shared/types.ts` stays the shape everything works with. `server/core/store.ts` turns rows into it; a field without a column does not compile.
+- One SQLite file for everybody, through Drizzle. `server/core/schema/` has every table; after a change run `npm run db:generate -- --name <what>` and commit what it writes to `server/migrations/`. Migrations run at the start (`server/core/db.ts`). Never edit one that has been released.
+- `shared/types.ts` stays the shape everything works with. `server/core/store/` turns rows into it; a field without a column does not compile.
 - Every table with things of a person has `user_id`, and the store adds the current user to each read and write. Direct queries (`r.store.db`) must do so themselves, with `eq(table.userId, me())`.
 
 ### Files
@@ -139,7 +139,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 
 ### What is not kept
 
-- Socks and underwear are no kind of garment. `UNKEPT` in `shared/logic.ts` names them, and `store.all`, `store.get` and `store.state` never return one.
+- Socks and underwear are no kind of garment. `UNKEPT` in `shared/clothes/` names them, and `store.all`, `store.get` and `store.state` never return one.
 - Names are recognised so that they can be left out: `unkept()` in `server/modules/wardrobe/garment-words.ts` for shops, orders and receipts, where such lines are skipped without a word, and `namesUnkept()` in `shared/find.ts` for what people say. Somebody who adds one on purpose reads `NOT_KEPT`, one sentence.
 - The one place they appear is `Packing.basics`: one line, "5 underwear, 5 pairs of socks", one of each for every day. With a wash on the way it is the days until then and one more, eight at most. `basicText` puts it into words for the list, the printout and the assistant.
 
@@ -234,11 +234,11 @@ JSON unless noted. A change answers `Changed`: `{ok, rev, undo?, data?}`. `POST 
 
 | Routes file | Routes |
 |---|---|
-| `modules/wardrobe/wardrobe.routes.ts` | `GET /api/state` `GET /api/events` `POST /api/undo/:token` `GET /media/:id?w=` `POST /api/media` (file, kind → `{data: MediaRow}`) · `POST/PATCH/DELETE /api/items[/:id]` `POST /api/items/bulk {ids, set?, tag?, untag?, remove?}` `POST /api/items/:id/copy` · `POST /api/wear {ids,occ,planId?,change?}` `/api/wear/cancel` · `POST /api/piece {id,to,outing?}` · `POST /api/return {outing?, to?:{id:'again'\|'worn'\|'basket'\|'washing'}, feel?, like?}` · `POST /api/home {ids?, set?, add?, on?}` · `POST /api/feedback {ids,like}` · `POST /api/laundry/basket {ids,on}` `/start {load?\|ids?,minutesAgo?,minutes?}` `/dry {ids}` · `/api/plans[/:id]` `/api/trips[/:id]` · `PATCH /api/settings` · `POST/DELETE /api/sample` |
+| `modules/wardrobe/*.routes.ts` | `GET /api/state` `GET /api/events` `POST /api/undo/:token` `GET /media/:id?w=` `POST /api/media` (file, kind → `{data: MediaRow}`) · `POST/PATCH/DELETE /api/items[/:id]` `POST /api/items/bulk {ids, set?, tag?, untag?, remove?}` `POST /api/items/:id/copy` · `POST /api/wear {ids,occ,planId?,change?}` `/api/wear/cancel` · `POST /api/piece {id,to,outing?}` · `POST /api/return {outing?, to?:{id:'again'\|'worn'\|'basket'\|'washing'}, feel?, like?}` · `POST /api/home {ids?, set?, add?, on?}` · `POST /api/feedback {ids,like}` · `POST /api/laundry/basket {ids,on}` `/start {load?\|ids?,minutesAgo?,minutes?}` `/dry {ids}` · `/api/plans[/:id]` `/api/trips[/:id]` · `PATCH /api/settings` · `POST/DELETE /api/sample` |
 | `modules/wardrobe/outfits.routes.ts` | `POST /api/outfits {name,ids}` `PATCH /api/outfits/:id {name?,ids?}` `DELETE /api/outfits/:id` · `POST /api/skip {ids}` |
 | `modules/session/session.routes.ts` | Better Auth answers `/api/auth/*`: `POST /api/auth/sign-in/social {provider:'google',callbackURL,errorCallbackURL}` → `{url}`, `GET /api/auth/callback/google`, `GET /api/auth/magic-link/verify` (only for links printed on the server) · `GET /api/session` → `{role,google,owner,who?}` · `/api/logout` · `POST /api/google/:part` (mail, calendar) → `{data:{url}}` (asks Google for it), `DELETE /api/google/:part` · `/api/tablets/code` → `{code,minutes}` · `/api/tablets/pair {code,name?}` · `PATCH /api/tablets/:id {name}`, `DELETE /api/tablets/:id` · `/api/wall {person}` (tablet: show somebody else it is paired with) |
-| `modules/capture/capture.routes.ts` | `POST /api/capture/check` (multipart file, kind=front\|back\|texture\|label → `{data: PhotoCheck}`) · `POST /api/capture/code` (file → `{data:{text,format}\|null}`) · `POST /api/drafts {photos:{front?,back?,texture?,label?}}` (media ids) → `{data: Draft}` · `PATCH /api/drafts/:id {item?}` · `POST /api/drafts/:id/accept {item?, into?}` (into: existing item id to merge with) → `{data: Item}` · `DELETE /api/drafts/:id` · `POST /api/items/:id/label {media}` (read a label for an existing item) · `POST /api/items/:id/cutout` |
-| `modules/imports/imports.routes.ts` | `POST /api/lookup {text}` (a product link, a code from a tag, or words → drafts) · `POST /api/receipts` (multipart files and/or `text` field; photos, PDF, .eml) · `POST /api/mail/scan {months?}` (Gmail when connected, else the mailbox) · `GET/PUT/DELETE /api/mail` (`{host?,port?,user,pass,tls?}`, another mailbox than Gmail; no screen offers it) · `POST /api/fit/sizechart {text?,url?,type?,size?}`: `{url}` alone says what the product is → `{data:{type?, name?, sizes?, note?}}` (note: the page could not be read); with type and size what that size measures → `{data:{fit, note}}` |
+| `modules/capture/*.routes.ts` | `POST /api/capture/check` (multipart file, kind=front\|back\|texture\|label → `{data: PhotoCheck}`) · `POST /api/capture/code` (file → `{data:{text,format}\|null}`) · `POST /api/drafts {photos:{front?,back?,texture?,label?}}` (media ids) → `{data: Draft}` · `PATCH /api/drafts/:id {item?}` · `POST /api/drafts/:id/accept {item?, into?}` (into: existing item id to merge with) → `{data: Item}` · `DELETE /api/drafts/:id` · `POST /api/items/:id/label {media}` (read a label for an existing item) · `POST /api/items/:id/cutout` |
+| `modules/imports/*.routes.ts` | `POST /api/lookup {text}` (a product link, a code from a tag, or words → drafts) · `POST /api/receipts` (multipart files and/or `text` field; photos, PDF, .eml) · `POST /api/mail/scan {months?}` (Gmail when connected, else the mailbox) · `GET/PUT/DELETE /api/mail` (`{host?,port?,user,pass,tls?}`, another mailbox than Gmail; no screen offers it) · `POST /api/fit/sizechart {text?,url?,type?,size?}`: `{url}` alone says what the product is → `{data:{type?, name?, sizes?, note?}}` (note: the page could not be read); with type and size what that size measures → `{data:{fit, note}}` |
 | `modules/pictures/pictures.routes.ts` | `POST /api/items/:id/flatlay` · `POST /api/flatlays/:id/choose {media}` (or null to keep the real photo) · `DELETE /api/flatlays/:id` · `POST /api/body/check` (file, kind → `{data: Fault[]}`, keeps nothing) `POST /api/body/photos` (file, kind, `anyway`) `DELETE /api/body/photos/:id` · `POST /api/tryon {ids, photo?}` `PATCH /api/tryon/:id {keep}` `DELETE /api/tryon/:id` |
 | `modules/planning/planning.routes.ts` | `GET /api/places?q=` → `{data:[{name,lat,lon,country}]}` · `POST /api/weather/refresh` · `GET /api/weather/trip?lat&lon&from&days` → `{data:{temp,min,max,rain,kind:'forecast'\|'usual'}}` · `POST /api/calendar/sync` · `POST /api/ask {text}` → `{data:{occ,at,title,temp?}}` (`occ` is a style; rules first, a model only when the rules find none; no screen uses it at the moment) · `POST /api/notices/:id/dismiss` · `GET /api/push/key` `POST /api/push/subscribe` `DELETE /api/push/subscribe` `POST /api/push/test` |
 | `modules/assistant/assistant.routes.ts` | `POST /api/chat {text?, id?, about?, page?, again?}` → an event stream in the UI message format of the AI SDK (`text-…`, `data-card` (`ChatCard`), `data-done` (`ChatDone`), `data-ask` (`ChatAsk`), and `data-step {text}`, which is not kept) · `GET /api/chat` → `{data:{messages, busy}}` · `GET /api/chat/stream` (the answer that is being made, from its beginning; 204 when there is none) · `POST /api/chat/pick {ask, group, item?}` (a tap on a picture; without `item`: none of these) · `POST /api/chat/undo {done}` · `POST /api/chat/stop` · `DELETE /api/chat` |
@@ -247,7 +247,7 @@ JSON unless noted. A change answers `Changed`: `{ok, rev, undo?, data?}`. `POST 
 | `modules/style/style.routes.ts` | `POST /api/style/colours {photo, points?}` → `{data:{skin,hair?,eyes?,points,bald?}}` (measured in the photo; without points a model finds the spots) · `POST /api/style/read` (skin, hair, eyes and build from the saved selfie and front photo) → `{data:{problem?}}` · `POST /api/style/advice {photos?}` (job) · `DELETE /api/style/advice` · `POST /api/style/liked` (up to 9 pictures of looks somebody likes, read once and not kept) · `DELETE /api/style/liked` |
 | `modules/shop/finds.routes.ts` | `GET /api/finds` → `{data:{style?,lessons,last?}}` · `POST /api/deals/run {only?}` · `POST /api/deals/stop` · `PATCH /api/deals/:id {state,refused?}` · `POST /api/deals/:id/tryon` · `PATCH /api/finds/style {words}` · `DELETE /api/finds/lessons/:key` |
 | `modules/shop/watches.routes.ts` | `POST /api/watches {url,size?,target?}` `PATCH/DELETE /api/watches/:id` |
-| `modules/laundry/machine.routes.ts` | `POST /api/machine/photo` (files → `{data:{brand,model,kg?}}`, nothing saved) · `POST /api/machine {brand,model,kg?}` (saves; where the server can search the web the manual is looked for and read, job `machine.read`) · `POST /api/machine/manual` (`{url,title?}`, or a PDF, or photos of pages) · `GET /api/machine/manual` (the PDF) · `PATCH /api/machine {programmes?,spins?,kg?,dryKg?}` · `POST /api/machine/stop` · `GET/POST /api/machine/home` (machines other people on this server added, and taking one over with its programmes and manual) · `DELETE /api/machine` · all of them also with `?of=dryer` for the dryer beside the machine |
+| `modules/laundry/*.routes.ts` | `POST /api/machine/photo` (files → `{data:{brand,model,kg?}}`, nothing saved) · `POST /api/machine {brand,model,kg?}` (saves; where the server can search the web the manual is looked for and read, job `machine.read`) · `POST /api/machine/manual` (`{url,title?}`, or a PDF, or photos of pages) · `GET /api/machine/manual` (the PDF) · `PATCH /api/machine {programmes?,spins?,kg?,dryKg?}` · `POST /api/machine/stop` · `GET/POST /api/machine/home` (machines other people on this server added, and taking one over with its programmes and manual) · `DELETE /api/machine` · all of them also with `?of=dryer` for the dryer beside the machine |
 | `modules/system/system.routes.ts` | `GET /api/secrets` → which personal connections are set, never values · `POST /api/integrations/:id/test` · `GET /api/system` → `{data:{version, url, pictures:{n, bytes}}}` · `GET /api/export` (zip) · `POST /api/restore` (zip) |
 | `ai/ai.routes.ts` | `GET /api/ai/where` → `{data:{read?, tryon?}}`, the names of the services photos of a person go to, for the question before they are sent and for nothing else |
 
