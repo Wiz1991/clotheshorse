@@ -18,9 +18,13 @@ import {
 } from '../../../web/src/components/stage/style-tabs.ts';
 import { findLoadMates, listWashJobs } from '../../../web/src/features/laundry/loads.ts';
 import { findHomeOutfit } from '../../../web/src/features/today/home-outfit.ts';
-import { findKeptForPlans, findUsualOccasion } from '../../../web/src/features/today/suggestion.ts';
+import { explainNothing } from '../../../web/src/features/today/nothing-to-wear.ts';
+import {
+  findKeptForPlans,
+  findUsualOccasion,
+  suggest,
+} from '../../../web/src/features/today/suggestion.ts';
 import { startSession } from '../../../web/src/features/today/suggestion-session.ts';
-import { suggest, whyNothing } from '../../../web/src/ui/suggest.ts';
 import { FRIDAY, onDay, THURSDAY, TUESDAY, WEDNESDAY } from '../../fixtures/clock.ts';
 import { SAMPLE } from '../../fixtures/sample-clothes.ts';
 import { aState, someSettings } from '../../fixtures/state.ts';
@@ -61,7 +65,7 @@ const pinned = (outfit: Outfit, temp: number): SessionChoices['pin'] => ({
 
 describe('the suggestion for today', () => {
   it('is something that is ready, never from the basket', () => {
-    const { o: outfit } = suggestFor(sampleState());
+    const { outfit } = suggestFor(sampleState());
 
     expect(outfit).toBeTruthy();
     expect(pieces(outfit!).every(piece => piece.status === 'ready')).toBe(true);
@@ -93,11 +97,11 @@ describe('the suggestion for today', () => {
 
   it('does not repeat a look already seen', () => {
     const state = sampleState();
-    const firstLook = look(suggestFor(state).o!);
+    const firstLook = look(suggestFor(state).outfit!);
 
     const next = suggestFor(state, { seen: [firstLook] });
 
-    expect(look(next.o!)).not.toBe(firstLook);
+    expect(look(next.outfit!)).not.toBe(firstLook);
   });
 });
 
@@ -122,7 +126,7 @@ describe('pieces kept back for a plan in the next days', () => {
   });
 
   it('are suggested when nothing else is ready, with the plan they were for', () => {
-    const { o: outfit, kept } = suggestFor(sampleState({ items: clothesWithOneShirt, trips: [] }));
+    const { outfit, kept } = suggestFor(sampleState({ items: clothesWithOneShirt, trips: [] }));
 
     expect(outfit?.bottom?.id).toBe(SAMPLE.indigoJeans);
     expect(kept.get(outfit!.top!.id)?.title).toBe('Office day');
@@ -137,40 +141,40 @@ describe('pieces kept back for a plan in the next days', () => {
 
 describe('going out again', () => {
   const beforeGoingOut = sampleState();
-  const { o: worn, ctx } = suggestFor(beforeGoingOut);
+  const { outfit: worn, context } = suggestFor(beforeGoingOut);
   const outside: State = {
     ...beforeGoingOut,
     wearing: { ids: idsOf(pieces(worn!)), since: beforeGoingOut.now, occ: 'casual' },
   };
 
   it('does not start with what is on', () => {
-    expect(look(suggestFor(outside).o!)).not.toBe(look(worn!));
+    expect(look(suggestFor(outside).outfit!)).not.toBe(look(worn!));
   });
 
   it('does not start with what is on when that is still on the screen', () => {
-    const pin = pinned(worn!, ctx.temp);
+    const pin = pinned(worn!, context.temp);
 
-    expect(look(suggestFor(outside, { pin }).o!)).not.toBe(look(worn!));
+    expect(look(suggestFor(outside, { pin }).outfit!)).not.toBe(look(worn!));
   });
 });
 
 describe('the outfit on the screen', () => {
   const state = sampleState();
-  const { ready, ctx } = suggestFor(state);
+  const { ready, context } = suggestFor(state);
   const onScreen = ready[1].o;
-  const pin = pinned(onScreen, ctx.temp);
+  const pin = pinned(onScreen, context.temp);
 
   it('stays through a refresh', () => {
     const aMinuteLater = { ...state, now: state.now + 60_000 };
 
-    expect(look(suggestFor(aMinuteLater, { pin }).o!)).toBe(look(onScreen));
+    expect(look(suggestFor(aMinuteLater, { pin }).outfit!)).toBe(look(onScreen));
   });
 
   it('is dropped once a piece of it goes in the wash', () => {
     const topId = upper(onScreen)!.id;
     const topInBasket = { ...state, items: itemsWithStatus('basket', [topId]) };
 
-    expect(upper(suggestFor(topInBasket, { pin }).o!)?.id).not.toBe(topId);
+    expect(upper(suggestFor(topInBasket, { pin }).outfit!)?.id).not.toBe(topId);
   });
 });
 
@@ -187,7 +191,7 @@ describe('the suggestion on a trip', () => {
       trips: [{ ...lisbon, from: onDay(TUESDAY, 6), state: 'away', packed }],
     });
 
-    const { trip, o: outfit } = suggestFor(state);
+    const { trip, outfit } = suggestFor(state);
 
     expect(trip?.place).toBe('Lisbon');
     expect(outfit).toBeTruthy();
@@ -220,7 +224,7 @@ describe('the usual style of a weekday', () => {
 describe('the reason why there is no outfit', () => {
   const sayTime = (time: number) => new Date(time).toISOString();
   const reasonFor = (state: State, choices: SessionChoices = {}) =>
-    whyNothing(state, suggestFor(state, choices), sayTime);
+    explainNothing(state, suggestFor(state, choices), sayTime);
 
   it('sends somebody with an empty wardrobe to add clothes', () => {
     expect(reasonFor(sampleState({ items: [] })).link?.[0]).toBe('#add');
@@ -240,14 +244,14 @@ describe('the reason why there is no outfit', () => {
       trips: [],
     });
 
-    const { title, start } = reasonFor(state);
+    const { title, toWash } = reasonFor(state);
 
-    expect(suggestFor(state).o).toBeNull();
+    expect(suggestFor(state).outfit).toBeNull();
     const cleanAgain = title.match(/^Nothing clean until (.+)$/);
     expect(cleanAgain).toBeTruthy();
     expect(Date.parse(cleanAgain![1])).toBeGreaterThan(state.now + 10 * HOUR);
-    expect(start!.length).toBeGreaterThan(0);
-    expect(start!.every(item => item.status === 'basket')).toBe(true);
+    expect(toWash!.length).toBeGreaterThan(0);
+    expect(toWash!.every(item => item.status === 'basket')).toBe(true);
   });
 
   it('names the pieces that are lacking when nothing is dressy enough', () => {
@@ -376,8 +380,8 @@ describe('the row of tabs', () => {
   /** The suggestion as the screen gets it, with the plans and the session. */
   const onScreen = (state: State, choices: SessionChoices = {}) => ({
     ...suggestFor(state, choices),
-    up: upcoming(state),
-    c: sessionOf(state, choices),
+    coming: upcoming(state),
+    session: sessionOf(state, choices),
   });
 
   describe('at noon, at home', () => {
@@ -418,7 +422,7 @@ describe('the row of tabs', () => {
       const screen = onScreen(state, { planId: 'dinner' });
 
       expect(findChosenTab(state, screen, tabs).key).toBe('plan:dinner');
-      expect(screen.o!.shoes).toBeTruthy();
+      expect(screen.outfit!.shoes).toBeTruthy();
     });
   });
 

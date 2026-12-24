@@ -12,9 +12,9 @@ import { cn } from '../../lib/cn.ts';
 import { go } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
-import { useConfirm } from '../../ui/Confirm.tsx';
 import { sortCoatDown } from '../wardrobe/looks.ts';
 import { PiecePicker } from '../wardrobe/PiecePicker.tsx';
+import { usePhotoConsent } from '../you/use-photo-consent.tsx';
 import { ClothesToTry } from './ClothesToTry.tsx';
 import { EarlierTryOns } from './EarlierTryOns.tsx';
 import { SendTryOn } from './SendTryOn.tsx';
@@ -68,7 +68,7 @@ export interface TryOnScreenProps {
 export function TryOnScreen({ id, part }: TryOnScreenProps) {
   const { s: state } = useApp();
   const isWide = useWide();
-  const { first: confirmFirst, sheet: confirmSheet } = useConfirm();
+  const { askFirst, sheet: consentSheet } = usePhotoConsent();
   const [ids, setIds] = useState(() => (id ? id.split(',') : listClothesOfToday(state)));
   const [picking, setPicking] = useState<Slot | 'any' | null>(null);
   const { tried, chosenId, setChosenId, isSending, send } = useTryOn(part);
@@ -89,14 +89,14 @@ export function TryOnScreen({ id, part }: TryOnScreenProps) {
   };
   const sendClothes = (photo: string) => {
     const usable = items.filter(hasPhoto).map(item => item.id);
-    confirmFirst(() => send(usable, photo));
+    askFirst(() => send(usable, photo));
   };
   const title = <TryOnTitle items={items} onBack={goBack} />;
   const actions = tried && (
     <TryOnActions
       tried={tried}
       items={items}
-      onRetry={() => confirmFirst(() => send(tried.ids, tried.photo))}
+      onRetry={() => askFirst(() => send(tried.ids, tried.photo))}
       onDeleted={() => setChosenId('')}
       isSending={isSending}
     />
@@ -135,7 +135,7 @@ export function TryOnScreen({ id, part }: TryOnScreenProps) {
           <EarlierTryOns chosenId={chosenId} onChoose={setChosenId} />
         </section>
       </div>
-      {confirmSheet}
+      {consentSheet}
       {picking && (
         <PiecePicker
           title="Clothes"

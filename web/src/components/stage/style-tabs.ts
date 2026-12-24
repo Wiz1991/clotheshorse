@@ -2,10 +2,11 @@
 import { HOUR, OCC, OCCASIONS, wday } from '../../../../shared/logic.ts';
 import type { Occasion, Outing, Plan, State } from '../../../../shared/types.ts';
 import { askAgain } from '../../features/today/suggestion-session.ts';
+import type { CurrentSuggestion } from '../../features/today/use-suggestion.ts';
 import { time as formatTime } from '../../lib/words.ts';
-import { type useSuggestion } from '../../ui/suggest.ts';
 
-type Suggestion = ReturnType<typeof useSuggestion>;
+/** What the row needs to know of the suggestion. */
+type Suggestion = Pick<CurrentSuggestion, 'session' | 'coming'>;
 
 export interface StyleTab {
   key: string;
@@ -37,7 +38,7 @@ function listPlans(state: State, suggestion: Suggestion, outing?: Outing): Plan[
   const worn = new Set(state.day.map(({ planId }) => planId));
   const isDue = (plan: Plan) =>
     wday(plan.at) === wday(state.now) && plan.at > state.now - PLAN_STAYS && !worn.has(plan.id);
-  const due = suggestion.up.map(({ plan }) => plan).filter(isDue);
+  const due = suggestion.coming.map(({ plan }) => plan).filter(isDue);
   const current = outing?.planId ? state.plans.filter(({ id }) => id === outing.planId) : [];
   return [...current, ...due].slice(0, MOST_PLANS);
 }
@@ -53,7 +54,7 @@ export function listStyleTabs(state: State, suggestion: Suggestion, outing?: Out
   return [HOME, ...plans, ...styles];
 }
 
-function findChosenKey(state: State, { c: session }: Suggestion, outing?: Outing) {
+function findChosenKey(state: State, { session }: Suggestion, outing?: Outing) {
   if (session.home) {
     return HOME.key;
   }

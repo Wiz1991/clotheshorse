@@ -1,6 +1,7 @@
 // Pictures of looks the person likes. A model says what they have in common and how to wear that; the pictures are not kept.
 import { useState } from 'react';
 import type { Look } from '../../../../shared/types.ts';
+import { FileButton } from '../../components/FileButton.tsx';
 import { SectionHeading } from '../../components/SectionHeading.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
@@ -8,7 +9,6 @@ import { Spinner } from '../../components/ui/Spinner.tsx';
 import { makeSmallCopy } from '../../lib/photo/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able as canDo, n as count } from '../../lib/words.ts';
-import { Choose } from '../../ui/add/Choose.tsx';
 import { usePhotoServices } from '../you/use-photo-services.ts';
 
 const MOST_PICTURES = 9;
@@ -46,10 +46,16 @@ export function LikedLooks() {
       <SectionHeading title="Looks you like">
         {isReading && <Spinner label="Reading" />}
         {!isReading && canRead && (
-          <Choose variant="outline" size="sm" many on={read} label="Add pictures of looks you like">
+          <FileButton
+            variant="outline"
+            size="sm"
+            isMultiple
+            onFiles={read}
+            label="Add pictures of looks you like"
+          >
             <Icon name="plus" size={16} />
             Pictures
-          </Choose>
+          </FileButton>
         )}
       </SectionHeading>
       {liked && <LikedStyle liked={liked} />}

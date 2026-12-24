@@ -2,12 +2,12 @@
 import { dryWhen, type Outfit, pieces, slot, wday } from '../../../../shared/logic.ts';
 import type { Item, State } from '../../../../shared/types.ts';
 import { findChosenTab, findCurrentKey, listStyleTabs } from '../../components/stage/style-tabs.ts';
-import { type useSuggestion, whyNothing } from '../../ui/suggest.ts';
 import { findCurrentTrip } from '../planning/current-trip.ts';
 import { findHomeOutfit } from '../today/home-outfit.ts';
+import { explainNothing } from '../today/nothing-to-wear.ts';
 import { listToPutAway } from '../today/use-sorting.ts';
+import type { CurrentSuggestion } from '../today/use-suggestion.ts';
 
-export type Suggestion = ReturnType<typeof useSuggestion>;
 type FindItem = (id: string) => Item | undefined;
 
 /** One of four: away, wearing something, the clothes for at home, or an outfit to put on. */
@@ -37,7 +37,7 @@ function findOutings(state: State) {
   };
 }
 
-export function describeWall(state: State, suggestion: Suggestion, findItem: FindItem) {
+export function describeWall(state: State, suggestion: CurrentSuggestion, findItem: FindItem) {
   const outings = findOutings(state);
   const { current } = outings;
   const trip = current ? null : findCurrentTrip(state);
@@ -47,7 +47,7 @@ export function describeWall(state: State, suggestion: Suggestion, findItem: Fin
   const nowKey = findCurrentKey(state, current);
   const mode = chooseMode(!!trip, !!current && tab.key === nowKey, tab.key);
 
-  const suggested = mode === 'choosing' ? suggestion.o : null;
+  const suggested = mode === 'choosing' ? suggestion.outfit : null;
   const listItems = () => {
     if (mode === 'wearing') {
       return current!.ids.map(findItem).filter(isItem);
@@ -62,11 +62,11 @@ export function describeWall(state: State, suggestion: Suggestion, findItem: Fin
 
   const obstacle =
     mode === 'choosing' && !suggested
-      ? whyNothing(state, suggestion, at => dryWhen(at, state.now))
+      ? explainNothing(state, suggestion, at => dryWhen(at, state.now))
       : null;
   const needsWash = suggested
     ? suggestion.needs.some(item => item.status === 'basket')
-    : !!obstacle?.start?.length;
+    : !!obstacle?.toWash?.length;
   /** Of the clothes for at home: this one is not being worn. */
   const isOffAtHome = (item: Item) =>
     !current && (!home.on?.ids.includes(item.id) || !!home.on.did[item.id]);

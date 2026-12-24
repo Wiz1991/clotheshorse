@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Item } from '../../../../shared/types.ts';
-import { paidIn, priceIn } from '../../lib/price.ts';
+import { formatPaidPrice, formatPrice } from '../../lib/price.ts';
 import { useApp } from '../../lib/store.tsx';
 import { costPerWear, date } from '../../lib/words.ts';
 import { GarmentSection } from './GarmentSection.tsx';
@@ -15,10 +15,10 @@ const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
 /** In the currency of the person, with what was paid under it when that was another one. */
 function Price({ price, currency }: { price: number; currency: string }) {
   const { s: state } = useApp();
-  const paid = paidIn(state, price, currency);
+  const paid = formatPaidPrice(state, price, currency);
   return (
     <>
-      {priceIn(state, price, currency)}
+      {formatPrice(state, price, currency)}
       {paid && <span className="block text-[13px] text-muted-foreground">{paid} paid</span>}
     </>
   );
@@ -64,7 +64,9 @@ export function PurchaseSection({ item }: { item: Item }) {
           </Fact>
         )}
         {!!item.total && perWear !== undefined && (
-          <Fact name="Per wear">{priceIn(state, Math.round(perWear * 100) / 100, currency)}</Fact>
+          <Fact name="Per wear">
+            {formatPrice(state, Math.round(perWear * 100) / 100, currency)}
+          </Fact>
         )}
         <Fact name="Last worn">{item.last ? date(item.last) : 'Never'}</Fact>
         {!!item.bought && <Fact name="Bought">{formatBuyingDate(item.bought)}</Fact>}

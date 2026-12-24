@@ -5,7 +5,8 @@ import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { date } from '../../lib/words.ts';
-import { PickSheet, PiecePicker } from '../../ui/PiecePicker.tsx';
+import { PickSheet } from '../wardrobe/PickSheet.tsx';
+import { PiecePicker } from '../wardrobe/PiecePicker.tsx';
 import { SHEET_FOOTER } from './control-classes.ts';
 import { GarmentStrip } from './GarmentStrip.tsx';
 import { describeAvailability, isDueSoon } from './plan-words.ts';
@@ -36,13 +37,13 @@ export function DayOutfitPicker({ view, actions, dayIndex, kind, close }: DayOut
     <PiecePicker
       title={date(day.at)}
       start={day.outfit?.o ?? {}}
-      first={kind}
-      ctx={ctxOf(state, day.occ, day.at, weather)}
-      avail={item =>
+      firstKind={kind}
+      context={ctxOf(state, day.occ, day.at, weather)}
+      checkAvailability={item =>
         stage === 'away' ? { k: isInSuitcase(item) ? 'yes' : 'no' } : getAvailability(item)
       }
       close={close}
-      save={ids => actions.chooseOutfit(dayIndex, ids)}
+      onSave={ids => actions.chooseOutfit(dayIndex, ids)}
     />
   );
 }
@@ -51,17 +52,17 @@ export function AddToListSheet({ view, close }: Omit<SheetProps, 'actions'>) {
   const describe = (item: Item) => {
     const availability = view.getAvailability(item);
     return {
-      t: describeAvailability(availability, item),
-      red: availability.k === 'wash' && isDueSoon(availability.by!, view.now),
+      text: describeAvailability(availability, item),
+      isRed: availability.k === 'wash' && isDueSoon(availability.by!, view.now),
     };
   };
   return (
     <PickSheet
       title="Add to packing list"
       items={listAddable(view)}
-      line={describe}
+      describe={describe}
       close={close}
-      save={ids => view.tickItems(ids, true)}
+      onSave={ids => view.tickItems(ids, true)}
     />
   );
 }

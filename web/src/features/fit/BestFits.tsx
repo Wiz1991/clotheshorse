@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { SLOT_NAMES, slot } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
 import { GarmentPicture } from '../../components/GarmentPicture.tsx';
+import { PickGarmentSheet } from '../../components/PickGarmentSheet.tsx';
 import { SectionHeading } from '../../components/SectionHeading.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { cn } from '../../lib/cn.ts';
 import { FIT_SLOTS, type RefSlot } from '../../lib/fitcheck/index.ts';
 import { useApp } from '../../lib/store.tsx';
-import { PickItem } from '../../ui/ShopBits.tsx';
 import { useSaveBestFit } from './use-save-best-fit.ts';
 
 /** The measured ones first, then what is worn most. */
@@ -100,19 +100,19 @@ function BestFitPicker({ kind, chosenId, close }: BestFitPickerProps) {
     close();
   };
   return (
-    <PickItem
+    <PickGarmentSheet
       title={SLOT_NAMES[kind]}
       items={listCandidates(state.items, kind)}
-      line={item => (item.fit ? item.size : 'Not measured')}
-      on={chosenId ?? ''}
+      describe={item => (item.fit ? item.size : 'Not measured')}
+      selectedId={chosenId ?? ''}
       close={close}
-      pick={item => save(item.id)}
+      onPick={item => save(item.id)}
     >
       {chosenId && (
         <Button variant="outline" className="justify-self-start" onClick={() => save()}>
           Remove
         </Button>
       )}
-    </PickItem>
+    </PickGarmentSheet>
   );
 }

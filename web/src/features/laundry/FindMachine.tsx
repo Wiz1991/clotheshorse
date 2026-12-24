@@ -1,6 +1,7 @@
 // Which machine it is: brand and model, typed, read from a photo of the plate, or taken over from somebody in the same home.
 import { type FormEvent, useEffect, useState } from 'react';
 import type { Machine } from '../../../../shared/types.ts';
+import { FileButton } from '../../components/FileButton.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Field } from '../../components/ui/Field.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
@@ -10,7 +11,6 @@ import { api } from '../../lib/api.ts';
 import { prepareUpload } from '../../lib/photo/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
-import { Choose } from '../../ui/add/Choose.tsx';
 import { FormButtons } from './FormButtons.tsx';
 import { FIELD_HEIGHT } from './machine-styles.ts';
 import { getMachineName, getMachineUrl, type Which } from './machine-text.ts';
@@ -202,13 +202,13 @@ const PlatePhoto = ({
       <Spinner label="Reading photo" />
     ) : (
       <>
-        <Choose on={onChoose} camera variant="outline">
+        <FileButton onFiles={onChoose} isCamera variant="outline">
           <Icon name="camera" size={18} />
           Take photo
-        </Choose>
-        <Choose on={onChoose} many variant="outline">
+        </FileButton>
+        <FileButton onFiles={onChoose} isMultiple variant="outline">
           Choose photo
-        </Choose>
+        </FileButton>
       </>
     )}
   </div>

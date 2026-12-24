@@ -5,7 +5,7 @@ import { Button } from '../../../components/ui/button.tsx';
 import { Dialog, DialogContent, DialogTitle } from '../../../components/ui/dialog.tsx';
 import { Sheet } from '../../../components/ui/Sheet.tsx';
 import { type Kind, MAIN } from '../../../lib/pose/index.ts';
-import { useConfirm } from '../../../ui/Confirm.tsx';
+import { usePhotoConsent } from '../../you/use-photo-consent.tsx';
 import { type CameraProblem, hasCameraAccess } from './camera-problem.ts';
 import { LiveCamera } from './LiveCamera.tsx';
 import { ShotReview } from './ShotReview.tsx';
@@ -28,7 +28,7 @@ export function BodyCamera({
   close,
   onSaved = close,
 }: BodyCameraProps) {
-  const { first: confirmFirst, sheet: confirmSheet } = useConfirm();
+  const { askFirst, sheet: consentSheet } = usePhotoConsent();
   const { shots, hasShots, busy, put, choose, save } = useBodyShots(kinds, onSaved);
   const [canUseCamera] = useState(() => !startsWithFiles && hasCameraAccess());
   const [problem, setProblem] = useState<CameraProblem | null>(
@@ -58,8 +58,7 @@ export function BodyCamera({
     setIsChoosingFiles(false);
     setLiveKinds(missing.length ? missing : kinds);
   };
-  const confirmAndSave = () =>
-    confirmFirst(save, kinds.map(kind => shots[kind]?.file).find(Boolean));
+  const confirmAndSave = () => askFirst(save, kinds.map(kind => shots[kind]?.file).find(Boolean));
 
   return (
     <Dialog open onOpenChange={isOpen => !isOpen && leave()}>
@@ -102,7 +101,7 @@ export function BodyCamera({
             close={leave}
           />
         )}
-        {confirmSheet}
+        {consentSheet}
         {isLeaving && <DiscardSheet onDiscard={close} close={() => setIsLeaving(false)} />}
       </DialogContent>
     </Dialog>

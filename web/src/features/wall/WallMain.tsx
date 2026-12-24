@@ -25,7 +25,7 @@ export function WallMain({ wall, isFit, onDarken }: WallMainProps) {
           outing={outing}
           isFit={isFit}
           close={close}
-          onSaved={() => showWhatIsOn(suggestion.c)}
+          onSaved={() => showWhatIsOn(suggestion.session)}
         />
       );
     }

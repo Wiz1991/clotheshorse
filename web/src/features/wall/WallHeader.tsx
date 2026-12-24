@@ -3,7 +3,8 @@ import type { State } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { time } from '../../lib/words.ts';
-import { glance, SkyIcon } from '../../ui/WeatherBits.tsx';
+import { summariseWeather } from '../weather/forecast.ts';
+import { SkyIcon } from '../weather/SkyIcon.tsx';
 import type { Wall } from './use-wall.ts';
 import { MUTED } from './wall-classes.ts';
 
@@ -49,7 +50,7 @@ export function WallHeader({ wall, isFit, isBeside }: HeaderProps) {
       <div className="flex gap-3">
         {state.forecast && (
           <Weather
-            weather={glance(state.forecast, state.now)}
+            weather={summariseWeather(state.forecast, state.now)}
             iconSize={isFit ? 40 : 26}
             isBeside={isBeside}
           />
@@ -93,24 +94,27 @@ const LeaveButton = () => (
 );
 
 interface WeatherProps {
-  weather: ReturnType<typeof glance>;
+  weather: ReturnType<typeof summariseWeather>;
   iconSize: number;
   isBeside: boolean;
 }
 
-const Weather = ({ weather, iconSize, isBeside }: WeatherProps) => (
-  <div className={isBeside ? 'w-full' : 'text-right'}>
-    <p
-      className={clsx(
-        'flex items-center gap-3 text-2xl leading-tight font-medium tabular-nums sm:text-4xl',
-        !isBeside && 'justify-end',
-      )}
-    >
-      <SkyIcon w={weather.sky} size={iconSize} />
-      {weather.temp}
-      {isBeside && <span className="ml-auto text-2xl font-normal">{weather.range}</span>}
-    </p>
-    {!isBeside && <p className="text-2xl max-sm:hidden">{weather.range}</p>}
-    <p className={clsx('text-sm sm:text-2xl', MUTED)}>{weather.word}</p>
-  </div>
-);
+function Weather({ weather, iconSize, isBeside }: WeatherProps) {
+  const range = weather.range && `${weather.range.low} to ${weather.range.high}`;
+  return (
+    <div className={isBeside ? 'w-full' : 'text-right'}>
+      <p
+        className={clsx(
+          'flex items-center gap-3 text-2xl leading-tight font-medium tabular-nums sm:text-4xl',
+          !isBeside && 'justify-end',
+        )}
+      >
+        <SkyIcon sky={weather.sky} size={iconSize} />
+        {weather.temperature}
+        {isBeside && <span className="ml-auto text-2xl font-normal">{range}</span>}
+      </p>
+      {!isBeside && <p className="text-2xl max-sm:hidden">{range}</p>}
+      <p className={clsx('text-sm sm:text-2xl', MUTED)}>{weather.word}</p>
+    </div>
+  );
+}
