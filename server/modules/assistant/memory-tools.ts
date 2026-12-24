@@ -4,14 +4,26 @@ import { Fail, id } from '../../core/store.ts';
 import { addMemory, deleteMemory, LONGEST_MEMORY } from './memory.ts';
 import { type Kit, make, nil, text } from './turn.ts';
 
+// also finds the words of languages that are written without spaces
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
 const wordsOf = (sentence: string): string[] =>
-  sentence.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [];
-/** Half of its words at least were said, or their beginning: "ironing" and "iron". A sentence from a shop page is not. */
+  [...segmenter.segment(sentence.toLowerCase())]
+    .filter(part => part.isWordLike)
+    .map(part => part.segment);
+
+/** The same word, or one with another ending: "ironing" and "iron", "runs" and "run". */
+function isSameWord(one: string, other: string): boolean {
+  const start = Math.min(4, one.length, other.length);
+  return one === other || (start >= 3 && one.slice(0, start) === other.slice(0, start));
+}
+const countLetters = (words: string[]) => words.join('').length;
+
+/** Whether the person said at least half of it, counted in letters so that "a" and "the" hardly matter. A sentence from a shop page was not said. */
 export function comesFrom(message: string, sentence: string): boolean {
-  const said = wordsOf(message).map(word => word.slice(0, 4));
+  const said = wordsOf(message);
   const words = wordsOf(sentence);
-  const known = words.filter(word => said.includes(word.slice(0, 4)));
-  return known.length > 0 && known.length * 2 >= words.length;
+  const known = words.filter(word => said.some(other => isSameWord(word, other)));
+  return known.length > 0 && countLetters(known) * 2 >= countLetters(words);
 }
 
 export const memoryKit: Kit = turn => ({
@@ -38,7 +50,15 @@ export const memoryKit: Kit = turn => ({
     'Forget one remembered sentence, when the person asks for it or says it is no longer true.',
     z.object({ id: text(40) }),
     input => {
+      if (turn.deleted) {
+        throw new Fail(
+          409,
+          'one',
+          'Something was deleted already. Ask the person to say so again for the next one.',
+        );
+      }
       const { memory, change } = deleteMemory(turn.r, input.id);
+      turn.deleted++;
       turn.done({ id: id('e'), text: 'Forgotten', title: memory.text, undo: change.undo });
       return { forgotten: memory.text, can_be_undone: true };
     },

@@ -1,7 +1,7 @@
 // What the assistant keeps in mind: only what the person said, always visible, and gone when they want it gone.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { as } from '../../../server/core/user.ts';
-import { MOST_MEMORIES } from '../../../server/modules/assistant/memory.ts';
+import { addMemory, MOST_MEMORIES } from '../../../server/modules/assistant/memory.ts';
 import { type Call, type FakeAI, type Say, startFakeAI } from '../../fakes/ai.ts';
 import { say } from '../../fixtures/conversation.ts';
 import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';
@@ -65,6 +65,27 @@ describe('Remembering', () => {
     expect(await texts()).toEqual([]);
   });
 
+  it('leaves the other sentences alone when it is undone', async () => {
+    await remember('I hate ironing', 'Hates ironing');
+    const reply = await remember('I never wear yellow', 'Never wears yellow');
+    await remember('I cycle to work', 'Cycles to work');
+    const [ironing] = await memories();
+    await dresser.delete(`/api/memory/${ironing.id}`);
+
+    await dresser.post('/api/chat/undo', { done: reply.done!.id });
+
+    expect(await texts()).toEqual(['Cycles to work']);
+  });
+
+  it.each([
+    ['with short words', 'I run a lot', 'Runs a lot'],
+    ['without spaces', '我讨厌熨衣服', '讨厌熨衣服'],
+  ])('understands a message %s', async (_, message, sentence) => {
+    await remember(message, sentence);
+
+    expect(await texts()).toEqual([sentence]);
+  });
+
   it('replaces a sentence that is no longer true', async () => {
     await remember('I cycle to work', 'Cycles to work');
     const [old] = await memories();
@@ -75,12 +96,11 @@ describe('Remembering', () => {
   });
 
   it('stops when the list is full', async () => {
-    const full = Array.from({ length: MOST_MEMORIES }, (_, count) => ({
-      id: `m${count}`,
-      text: `Likes number ${count}`,
-      at: 1,
-    }));
-    as('owner', () => dresser.server.store.setKv('memory', full));
+    as('owner', () => {
+      for (let count = 0; count < MOST_MEMORIES; count++) {
+        addMemory(dresser.server, `Likes number ${count}`);
+      }
+    });
 
     await remember('likes one more', 'Likes one more');
 
@@ -99,6 +119,25 @@ describe('Forgetting', () => {
 
     expect(reply.done?.text).toBe('Forgotten');
     expect(await texts()).toEqual([]);
+  });
+
+  it('forgets one sentence for each message at most', async () => {
+    await remember('I hate ironing', 'Hates ironing');
+    await remember('I cycle to work', 'Cycles to work');
+    const [first, second] = await memories();
+    ai.answers.chat = (call: Call): Say | string =>
+      call.results.length
+        ? 'Done.'
+        : {
+            use: [
+              { name: 'forget', input: { id: first.id } },
+              { name: 'forget', input: { id: second.id } },
+            ],
+          };
+
+    await say(dresser, 'forget the ironing');
+
+    expect(await texts()).toEqual(['Cycles to work']);
   });
 
   it('works from the list, with a way back', async () => {
