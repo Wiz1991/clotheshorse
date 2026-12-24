@@ -9,11 +9,11 @@ import { describe, expect, it } from 'vitest';
 import { as, OWNER } from '../../../server/core/user.ts';
 import {
   copies,
-  exportZip,
   nightly,
   openCopy,
-  restoreZip,
-} from '../../../server/modules/system/backup.ts';
+} from '../../../server/modules/system/backup/database-copies.ts';
+import { exportZip } from '../../../server/modules/system/backup/export.ts';
+import { restoreZip } from '../../../server/modules/system/backup/restore.ts';
 import type { FakeS3 } from '../../fakes/s3.ts';
 import {
   ANN,

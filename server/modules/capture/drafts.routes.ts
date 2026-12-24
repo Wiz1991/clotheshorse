@@ -4,7 +4,7 @@ import type { Draft, Item, ItemPhotos } from '../../../shared/types.ts';
 import { hasPictures } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
-import { blank } from '../wardrobe/wardrobe.routes.ts';
+import { blank } from '../wardrobe/garment-fields.ts';
 import { withPage } from './draft-label.ts';
 import { edit, has, join, SHOTS } from './join-facts.ts';
 import { mediaId, needPicture } from './known-picture.ts';
