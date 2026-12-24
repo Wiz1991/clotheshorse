@@ -10,7 +10,7 @@ import { lift, tile } from '../lib/lift.ts';
 import { afford, CANCELLED, choose, hasPictures, make, NO_KEY, waitingAt, type Book } from '../lib/pictures.ts';
 import { isAway } from '../lib/storage.ts';
 import { plainFlat, plainTry } from '../lib/abilities.ts';
-import { bestPhoto, board, category, dressed, drift, framePhoto, garmentPic, ground, NOT_YET, onGround, photoFaults, photoProblems, pickModel, plainText, priceOf, refuse, tryFinds, tryPrompt } from '../lib/tryon.ts';
+import { bestPhoto, board, category, dressed, drift, framePhoto, garmentPic, ground, NOT_YET, onGround, photoFaults, photoProblems, pickModel, plainText, priceOf, refuse, tryPrompt } from '../lib/tryon.ts';
 import { Fail, id } from '../store.ts';
 
 const PASS = .4, MINUTE = 6e4; // below this a recreated picture is a different garment and is not offered
@@ -101,7 +101,7 @@ export const images: Module = r => {
     adult(); const { buf, field, kind } = await taken(req);
     let bad: string[]; try { bad = await photoProblems(buf, kind); } catch { throw unreadable(); }
     if (bad.length && field('anyway') !== '1') throw new Fail(422, 'photo_check', bad.join(' ')); const m = await media.save(buf, 'body', { max: 3000 });
-    const saved = store.change(() => { for (const o of store.all('bodyphoto')) if (o.kind === kind) store.del('bodyphoto', o.id); return store.put('bodyphoto', { id: m.id, kind, at: Date.now() } satisfies BodyPhoto); }, 'Photo added'); if (kind !== 'face') await tryFinds(r).catch(e => r.log.error(e)); return { ...saved, notes: bad }; // finds from before this photo get their picture now
+    const saved = store.change(() => { for (const o of store.all('bodyphoto')) if (o.kind === kind) store.del('bodyphoto', o.id); return store.put('bodyphoto', { id: m.id, kind, at: Date.now() } satisfies BodyPhoto); }, 'Photo added'); return { ...saved, notes: bad };
   });
   app.delete<{ Params: { id: string } }>('/api/body/photos/:id', async req => { store.need('bodyphoto', req.params.id); return store.change(() => { store.del('bodyphoto', req.params.id); }, 'Photo deleted'); });
 
@@ -141,5 +141,4 @@ export const images: Module = r => {
     const old = media.old(now - 10 * MINUTE, ['flat', 'tryon', 'body', 'raw']); if (!old.length) return; const used = store.mentions([], now); for (const i of old) if (!used.includes(i)) await media.remove(i);
   }
   jobs.every(5 * MINUTE, () => tidy(), 20_000); (r as Dresser & { tidyPictures?: typeof tidy }).tidyPictures = tidy; // by hand in tests
-  r.people.forAll(() => { void tryFinds(r).catch(e => log.error(e)); }); // finds from before there was a service for pictures get theirs now
 };

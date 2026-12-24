@@ -24,10 +24,10 @@ const HourCell = ({ h, now, wet, className }: { h: Hour; now: number; wet: boole
 function ahead(f: Forecast, now: number, n: number): Hour[] { const l = f.hours.filter(h => h.at + HOUR > now).slice(0, n); return l.length && Math.abs(now - f.fetched) < 2 * HOUR && f.now ? [{ ...l[0], ...f.now, rain: l[0].rain, at: l[0].at }, ...l.slice(1)] : l; }
 const todayOf = (f: Forecast, now: number) => f.days.find(d => d.date === new Date(now).toLocaleDateString('sv')) ?? f.days[0];
 
-/** Under the heading of Today, in one line: now, what is coming, and the range of the day. Opens the hours and the week. */
-export function WeatherNow({ f, now }: { f: Forecast; now: number }) {
+/** On Today, in one line: now, what is coming, and the range of the day. Opens the hours and the week. `bar`: shorter, for the bar at the top of a phone. */
+export function WeatherNow({ f, now, bar }: { f: Forecast; now: number; bar?: boolean }) {
   const [open, set] = useState(false), today = todayOf(f, now), cur = ahead(f, now, 1)[0] ?? f.now, word = rainText(f, now) || skyWord(cur);
-  return <><button type="button" aria-haspopup="dialog" aria-label={`Weather in ${f.place}, ${deg(cur.temp)}, ${word}`} onClick={() => set(true)} className="flex min-h-12 w-full items-center gap-2.5 border-b text-left text-sm hover:bg-muted/50"><SkyIcon w={cur} /><span className="text-base font-medium tabular-nums">{deg(cur.temp)}</span><span className="min-w-0 flex-1 truncate">{word}</span>{today && <span className="shrink-0 text-muted-foreground tabular-nums">{deg(today.min)} to {deg(today.max)}</span>}<Icon k="next" size={18} /></button>
+  return <><button type="button" aria-haspopup="dialog" aria-label={`Weather in ${f.place}, ${deg(cur.temp)}, ${word}`} onClick={() => set(true)} className={'flex items-center text-left text-sm ' + (bar ? 'min-h-11 min-w-0 gap-2 px-1' : 'min-h-12 w-full gap-2.5 border-b hover:bg-muted/50')}><SkyIcon w={cur} /><span className="text-base font-medium tabular-nums">{deg(cur.temp)}</span><span className="min-w-0 flex-1 truncate">{word}</span>{today && !bar && <span className="shrink-0 text-muted-foreground tabular-nums">{deg(today.min)} to {deg(today.max)}</span>}{!bar && <Icon k="next" size={18} />}</button>
     {open && <Week f={f} now={now} close={() => set(false)} />}</>;
 }
 /** For the tablet, which says the same larger. */
@@ -44,4 +44,4 @@ function Week({ f, now, close }: { f: Forecast; now: number; close: () => void }
   </Sheet>;
 }
 /** Where no town is known yet. */
-export const NoWeather = () => <a href="#setup-weather" className="flex min-h-12 items-center gap-3 border-b text-sm no-underline hover:bg-muted/50"><Icon k="sun" />Choose your town for the weather</a>;
+export const NoWeather = () => <a href="#you-weather" className="flex min-h-12 items-center gap-3 border-b text-sm no-underline hover:bg-muted/50"><Icon k="sun" />Choose your town for the weather</a>;

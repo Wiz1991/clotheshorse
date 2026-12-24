@@ -4,7 +4,7 @@ import type { Module } from '../context.ts';
 import type { Watch } from '../../shared/types.ts';
 import { HOUR } from '../../shared/logic.ts';
 import { hasSearch, needBudget, NOT_HERE } from '../lib/ai.ts';
-import { checkWatch, nextRun, recheckDeals, runDeals } from '../lib/deals.ts';
+import { checkWatch, recheckDeals, runDeals } from '../lib/deals.ts';
 import { notify, unnotify } from '../lib/notify.ts';
 import { shopOf, tidyUrl } from '../lib/product.ts';
 import { plainTry } from '../lib/abilities.ts';
@@ -14,22 +14,19 @@ import { Fail, id } from '../store.ts';
 export const deals: Module = r => {
   const { app, store, jobs } = r, ok = () => ({ ok: true as const, rev: store.rev() }), final = (e: unknown) => e instanceof Fail && e.code !== 'ai_down' ? Object.assign(e, { final: true }) : e;
   // Its own lane: a search takes minutes, and a photo that someone is waiting for must not stand behind it.
-  jobs.on('deals.run', async (p: { manual?: boolean; only?: string }) => { try { await runDeals(r, p); } catch (e) { throw final(e); } }, { tries: 2, lane: 'deals', dead: (p: { manual?: boolean }, why) => { unnotify(r, 'deals:running'); if (p.manual) notify(r, { key: 'deals', kind: 'deal', title: 'The search did not finish', body: why, link: '#shop' }).catch(() => {}); } });
+  jobs.on('deals.run', async (p: { manual?: boolean; only?: string }) => { if (!p.manual) return; /* queued by a version that searched by itself */ try { await runDeals(r, p); } catch (e) { throw final(e); } }, { tries: 2, lane: 'deals', dead: (p: { manual?: boolean }, why) => { unnotify(r, 'deals:running'); if (p.manual) notify(r, { key: 'deals', kind: 'deal', title: 'The search did not finish', body: why, link: '#wardrobe-wanted' }).catch(() => {}); } });
   jobs.on('deals.check', async () => { await recheckDeals(r); }, { tries: 1, lane: 'deals' });
   jobs.on('watch.check', async (p: { id: string }) => { await checkWatch(r, p.id); }, { tries: 1, lane: 'net' });
-  const plan = () => { const every = store.settings().dealsEvery, was = store.kv<{ every: string; at: number }>('deals:next'); if (every === 'never') { if (was) store.setKv('deals:next', null); return; } if (was?.every !== every) store.setKv('deals:next', { every, at: nextRun(every, store.kv<number>('deals:last')) }); };
   jobs.every(HOUR, () => {
-    const now = Date.now(); plan(); const every = store.settings().dealsEvery, next = store.kv<{ at: number }>('deals:next');
-    if (every !== 'never' && next && next.at <= now && hasSearch()) { store.setKv('deals:last', now); store.setKv('deals:next', { every, at: nextRun(every, now) }); jobs.add('deals.run', {}, { key: 'deals.run' }); }
+    const now = Date.now(); // a search costs money, so nothing here starts one
     if (now - (store.kv<number>('deals:checked') ?? 0) > 22 * HOUR && store.all('deal').length) { store.setKv('deals:checked', now); jobs.add('deals.check', {}, { key: 'deals.check' }); }
     for (const w of store.all('watch')) if (w.state === 'on' && (w.next ?? 0) <= now) jobs.add('watch.check', { id: w.id }, { key: 'watch:' + w.id, at: now + Math.random() * 20 * 6e4 });
   }, 15_000);
-  app.server.on('dresser:settings', (b: Record<string, unknown>) => { if ('dealsEvery' in b) plan(); });
 
   app.post('/api/deals/run', { config: { rateLimit: { max: 6, timeWindow: '10 minutes' } } }, async req => {
     const { only } = z.object({ only: z.string().max(60).optional() }).parse(req.body ?? {});
     if (!hasSearch()) throw new Fail(409, 'no_ai', NOT_HERE); needBudget(r);
-    if (jobs.open('deals.run').length) throw new Fail(409, 'busy', 'Dresser is already looking.'); store.setKv('deals:last', Date.now()); jobs.add('deals.run', { manual: true, ...(only && { only }) }, { key: 'deals.run' }); return ok();
+    if (jobs.open('deals.run').length) throw new Fail(409, 'busy', 'Dresser is already looking.'); jobs.add('deals.run', { manual: true, ...(only && { only }) }, { key: 'deals.run' }); return ok();
   });
   /** 'hidden' is discarded. The whole record stays, so that it can say something about taste one day; nothing reads it for that yet. */
   app.patch<{ Params: { id: string } }>('/api/deals/:id', async req => {
@@ -37,7 +34,7 @@ export const deals: Module = r => {
     return store.change(() => { const { discarded, ...d } = store.need('deal', req.params.id); return store.put('deal', { ...d, state, ...(state === 'hidden' && { discarded: discarded ?? Date.now() }) }); }, { new: 'Changed', saved: 'Saved', hidden: 'Discarded', bought: 'Bought' }[state]);
   });
   /** The person wearing it. Asked for by hand: the first picture, or another one. */
-  app.post<{ Params: { id: string } }>('/api/deals/:id/tryon', { config: { rateLimit: { max: 30, timeWindow: '10 minutes' } } }, async req => ({ data: plainTry((await tryFind(r, req.params.id)).t) }));
+  app.post<{ Params: { id: string } }>('/api/deals/:id/tryon', { config: { rateLimit: { max: 30, timeWindow: '10 minutes' } } }, async req => ({ data: plainTry(await tryFind(r, req.params.id)) }));
 
   const size = z.string().trim().max(40), target = z.number().finite().positive().max(1e6), check = (w: Watch) => { jobs.add('watch.check', { id: w.id }); };
   app.post('/api/watches', async req => {

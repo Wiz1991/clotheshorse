@@ -44,7 +44,7 @@ export const auth: Module = async r => {
   /* order emails and the calendar: one press, then Google's own page */
   app.post<{ Params: { part: string } }>('/api/google/:part', async (req, reply) => {
     const { part } = z.object({ part: z.enum(['mail', 'calendar']) }).parse(req.params); if (!hasGoogle()) throw new Fail(409, 'no_google', 'Google is not set up on this server'); const h = headersOf(req);
-    const x = await r.auth.handler(new Request(`${https(req) ? 'https' : 'http'}://${req.host}/api/auth/link-social`, { method: 'POST', headers: (h.delete('content-length'), h.set('content-type', 'application/json'), h), body: JSON.stringify({ provider: 'google', scopes: wanted(store.db, part), callbackURL: '/#setup', errorCallbackURL: '/#setup', additionalParams: { access_type: 'offline', prompt: 'consent', include_granted_scopes: 'false' } }) }));
+    const x = await r.auth.handler(new Request(`${https(req) ? 'https' : 'http'}://${req.host}/api/auth/link-social`, { method: 'POST', headers: (h.delete('content-length'), h.set('content-type', 'application/json'), h), body: JSON.stringify({ provider: 'google', scopes: wanted(store.db, part), callbackURL: '/#you-settings', errorCallbackURL: '/#you-settings', additionalParams: { access_type: 'offline', prompt: 'consent', include_granted_scopes: 'false' } }) }));
     const j = await x.json().catch(() => null) as { url?: string } | null; if (!x.ok || !j?.url) throw new Fail(502, 'google', 'Google did not answer. Try again.'); reply.header('set-cookie', x.headers.getSetCookie().map(c => https(req) ? c + '; Secure' : c)); return { data: { url: j.url } };
   });
 

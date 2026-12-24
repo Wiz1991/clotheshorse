@@ -1,15 +1,15 @@
 // Everything that comes from outside: shop links and codes, order emails, receipts, size charts.
 import { z } from 'zod';
-import type { GarmentFit, GarmentType } from '../../shared/types.ts';
+import type { GarmentFit, GarmentType, ShopPage } from '../../shared/types.ts';
 import { NOT_KEPT, TYPES } from '../../shared/logic.ts';
 import { namesUnkept } from '../../shared/find.ts';
 import type { Module } from '../context.ts';
-import { typeOf } from '../lib/garments.ts';
+import { describe, typeOf } from '../lib/garments.ts';
 import { fail, forget, keep, linkIn, newDraft, patch, runCut, runLift, runLink, liftDead, runReceipt, runShop, tidyInbox, tidyMedia, type Upload } from '../lib/intake.ts';
 import { mark } from '../lib/integrations.ts';
 import { gmailAddress, hasGmail, leaveGmail } from '../lib/gmail.ts';
 import { hasMail, hostFor, mailDue, runScan, testMail, type MailLogin } from '../lib/mail.ts';
-import { codeOf, readProduct, type Found } from '../lib/product.ts';
+import { codeOf, readProduct, shopPicture, type Found, type Product } from '../lib/product.ts';
 import { webUrl } from '../lib/safe-fetch.ts';
 import { sizeChart } from '../lib/sizechart.ts';
 import { Each } from '../lib/user.ts';
@@ -72,12 +72,13 @@ export const imports: Module = r => {
 
   /** One product is asked about once for what it is and once for every size, so its page is kept for a minute. */
   const kept = new Each<{ u: string; f: Found } | null>(() => null), page = async (u: string) => { const was = kept.v; if (was?.u === u) return was.f; const f = await readProduct(r, u, { web: false }); if (f.state === 'ok') { const mine = kept.v = { u, f }; setTimeout(() => { if (kept.v === mine) kept.v = null; }, 60_000).unref(); } return f; };
+  const about = async (p: Product): Promise<ShopPage> => { const image = await shopPicture(r, p.images, { max: 1000 }).catch(() => null); return { shop: p.shop, price: p.price, currency: p.currency, ...(image && { image }), item: { ...describe(p.name, p.colour), name: p.name, ...(p.brand && { brand: p.brand }), comp: p.comp } }; };
   app.post('/api/fit/sizechart', slow, async req => {
-    const { text, url, type, size } = chart.parse(req.body), done = (data: { fit: GarmentFit; note?: string; type?: GarmentType; name?: string; sizes?: string[] }) => ({ ok: true, rev: store.rev(), data }); if (!text?.trim() && !url) throw new Fail(400, 'empty', 'Paste the size chart, or a link to the product.');
+    const { text, url, type, size } = chart.parse(req.body), done = (data: { fit: GarmentFit; note?: string; type?: GarmentType; name?: string; sizes?: string[]; about?: ShopPage }) => ({ ok: true, rev: store.rev(), data }); if (!text?.trim() && !url) throw new Fail(400, 'empty', 'Paste the size chart, or a link to the product.');
     if (type ? !size : text?.trim()) throw new Fail(400, 'invalid', type ? 'Which size?' : 'Which type?');
     if (text?.trim()) { const c = await sizeChart(r, text, type!, size!); return done({ fit: c.fit, note: c.note }); }
     const u = webUrl(url!).href, f = await page(u), note = f.state === 'ok' ? undefined : f.state === 'blocked' ? 'This shop does not let the server read its pages. Open the size chart yourself, copy it and paste it here.' : f.message;
-    if (!type) return done({ fit: {}, note, ...(f.state === 'ok' ? { type: typeOf(f.product.name) ?? slug(u), name: f.product.name, sizes: [...new Set(f.product.sizes.map(s => s.size))] } : { type: slug(u) }) }); // first of all: what is it?
+    if (!type) return done({ fit: {}, note, ...(f.state === 'ok' ? { type: typeOf(f.product.name) ?? slug(u), name: f.product.name, sizes: [...new Set(f.product.sizes.map(s => s.size))], about: await about(f.product) } : { type: slug(u) }) }); // first of all: what is it?
     if (f.state !== 'ok') return done({ fit: {}, note }); const c = await sizeChart(r, f.html ?? f.text, type, size!, !!f.html); return done({ fit: c.fit, note: c.note });
   });
 };

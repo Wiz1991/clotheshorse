@@ -1,24 +1,29 @@
 // Everything owned, as a store listing: kinds on top, filters, a grid. Several things can be changed at once.
-import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { Item, Settings, Slot, State } from '../../../shared/types.ts';
 import { DAY, SLOT_NAMES, TYPES, convert, hsl, info, slot, where } from '../../../shared/logic.ts';
 import { useApp } from '../lib/store.tsx';
 import { FAMILIES, family, type Family } from '../lib/colour.ts';
+import { fits, judge, refOf } from '../lib/fitcheck.ts';
+import { go } from '../lib/route.ts';
 import { priceIn } from '../lib/price.ts';
 import { cap, costPerWear, day, n, statusText } from '../lib/words.ts';
 import { Chip, Empty, Flag, Icon, Pic, Sheet, type IconName } from '../ui/kit.tsx';
 import { Page, href } from '../ui/Pieces.tsx';
+import { TabBar } from '../ui/ShopBits.tsx';
 import { Button } from '../ui/shadcn/button.tsx';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '../ui/shadcn/dropdown-menu.tsx';
 import { Input } from '../ui/shadcn/input.tsx';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/shadcn/select.tsx';
+import { Tabs, TabsContent } from '../ui/shadcn/tabs.tsx';
+import { Wanted } from './Wanted.tsx';
 
-type Show = 'ready' | 'wash' | 'home' | 'unworn';
+type Show = 'ready' | 'wash' | 'home' | 'unworn' | 'nofit';
 type Sort = 'type' | 'new' | 'most' | 'least' | 'cost';
 interface View { q: string; cat: Slot | ''; show: Show[]; colours: Family[]; sort: Sort }
 const ORDER: Slot[] = ['top', 'mid', 'outer', 'full', 'bottom', 'shoes', 'extra', 'base'];
 const SHORT: Record<Slot, string> = { top: 'Tops', mid: 'Knitwear', outer: 'Coats', full: 'Dresses', bottom: 'Trousers', shoes: 'Shoes', extra: 'Accessories', base: 'Sleep and swim' };
-const SHOW: [Show, string][] = [['ready', 'Available'], ['wash', 'Laundry'], ['home', 'At home'], ['unworn', 'Not worn in 6 months']];
+const SHOW: [Show, string][] = [['ready', 'Available'], ['wash', 'Laundry'], ['home', 'At home'], ['unworn', 'Not worn in 6 months'], ['nofit', 'Does not fit']];
 const SORT: [Sort, string][] = [['type', 'Kind'], ['new', 'Newest'], ['most', 'Most worn'], ['least', 'Least worn'], ['cost', 'Cost per wear']];
 const FRESH: View = { q: '', cat: '', show: [], colours: [], sort: 'type' }, KINDS = Object.keys(TYPES);
 
@@ -26,8 +31,9 @@ const FRESH: View = { q: '', cat: '', show: [], colours: [], sort: 'type' }, KIN
 let kept: { v: View; id: string; top: number } | null = null;
 
 const lastSeen = (i: Item) => i.last ?? i.bought ?? i.created;
-const test: Record<Show, (i: Item, now: number, s: Settings) => boolean> = {
+const test: Record<Show, (i: Item, now: number, s: Settings, all: Item[]) => boolean> = {
   ready: (i, now, s) => where(i, now, s).k === 'ready', wash: i => i.status === 'basket', home: i => !!i.home, unworn: (i, now) => !i.home && lastSeen(i) < now - 180 * DAY,
+  nofit: (i, _, settings, items) => { if (!fits(i)) return false; const j = judge(i, settings.body, refOf({ items, settings }, i)); return j.k === 'bad' || j.k === 'warn' && j.by === 'body'; }, // being a little different from the best one is not worth a look
 };
 const words = (i: Item) => `${i.name} ${i.brand} ${i.colour} ${family(i.hex)} ${info(i).label} ${SLOT_NAMES[slot(i)]} ${i.comp.map(c => c.fibre).join(' ')} ${i.tags.join(' ')} ${i.code ?? ''} ${(i.code ?? '').replace(/\W/g, '')} ${i.store ?? ''} ${i.pattern === 'plain' ? '' : i.pattern} ${i.size}`.toLowerCase();
 /** In one currency, so that the cheapest really comes first. */
@@ -50,12 +56,22 @@ function Filter<T extends string>({ label, all, on, set }: { label: string; all:
 }
 
 export function Wardrobe({ id }: { id: string }) {
-  const { s, act } = useApp(), [v, setV] = useState<View>(() => kept?.v ?? FRESH), set = (p: Partial<View>) => setV(o => ({ ...o, ...p }));
+  const { s } = useApp(), [v, setV] = useState<View>(() => kept?.v ?? FRESH), view = id === 'wanted' ? 'wanted' : 'clothes', drafts = s.drafts.filter(d => d.state !== 'working').length;
+  return <Page>
+    <div className="mb-2 flex min-h-11 items-center gap-2"><h1 className="mr-auto shrink-0 text-2xl font-medium">Wardrobe</h1>
+      {view === 'clothes' && s.items.length > 0 && <label className="relative w-full max-w-72 max-sm:max-w-44"><span className="sr-only">Search</span><span className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-muted-foreground"><Icon k="search" size={18} /></span><Input type="search" autoFocus={id === 'search'} enterKeyHint="search" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Search" className="h-11 pl-10 pointer-fine:h-9" value={v.q} onChange={e => setV(o => ({ ...o, q: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></label>}
+      <Button asChild variant="ghost" size="icon" title="Add" className="-mr-2.5 shrink-0"><a href="#add" aria-label={drafts ? `Add, ${drafts} to review` : 'Add'} className="relative"><Icon k="plus" />{drafts > 0 && <span className="absolute top-2 right-2 size-1.5 rounded-full bg-destructive" />}</a></Button></div>
+    <Tabs value={view} onValueChange={k => go(k === 'wanted' ? 'wardrobe-wanted' : 'wardrobe')} className="gap-0"><TabBar tabs={[['clothes', 'Clothes'], ['wanted', 'Wanted']]} />
+      <TabsContent value="clothes"><Clothes v={v} setV={setV} /></TabsContent><TabsContent value="wanted"><Wanted /></TabsContent></Tabs>
+  </Page>;
+}
+function Clothes({ v, setV }: { v: View; setV: Dispatch<SetStateAction<View>> }) {
+  const { s, act } = useApp(), set = (p: Partial<View>) => setV(o => ({ ...o, ...p }));
   const [picking, setPicking] = useState(false), [sel, setSel] = useState<Set<string>>(new Set()), [tagging, setTagging] = useState(false), last = useRef<string | null>(null);
   const q = useDeferredValue(v.q.trim().toLowerCase()), items = s.items;
 
   const index = useMemo(() => new Map(items.map(i => [i.id, words(i)])), [items]);
-  const found = useMemo(() => { const ws = q.split(/\s+/).filter(Boolean); return items.filter(i => ws.every(w => index.get(i.id)!.includes(w)) && v.show.every(k => test[k](i, s.now, s.settings)) && (!v.colours.length || v.colours.includes(family(i.hex)))); }, [items, index, q, v.show, v.colours, s.now, s.settings]);
+  const found = useMemo(() => { const ws = q.split(/\s+/).filter(Boolean); return items.filter(i => ws.every(w => index.get(i.id)!.includes(w)) && v.show.every(k => test[k](i, s.now, s.settings, items)) && (!v.colours.length || v.colours.includes(family(i.hex)))); }, [items, index, q, v.show, v.colours, s.now, s.settings]);
   const have = useMemo(() => new Set(items.map(i => family(i.hex))), [items]), slots = useMemo(() => ORDER.filter(k => items.some(i => slot(i) === k)), [items]);
   const flat = useMemo(() => {
     const list = v.cat ? found.filter(i => slot(i) === v.cat) : found, by = (f: (i: Item) => number) => [...list].sort((a, b) => f(a) - f(b) || a.name.localeCompare(b.name));
@@ -84,7 +100,7 @@ export function Wardrobe({ id }: { id: string }) {
   const order = useRef(flat); order.current = flat;
   const tap = useMemo(() => (i: Item, shift: boolean) => { const from = last.current; last.current = i.id; setSel(o => { const c = new Set(o), a = order.current.findIndex(x => x.id === from), b = order.current.findIndex(x => x.id === i.id); if (shift && a >= 0) for (const x of order.current.slice(Math.min(a, b), Math.max(a, b) + 1)) c.add(x.id); else c.has(i.id) ? c.delete(i.id) : c.add(i.id); return c; }); }, []);
 
-  if (!items.length) return <Page><div className="flex min-h-11 items-center"><h1 className="text-2xl font-medium">Wardrobe</h1></div><Empty title="No clothes yet"><Button asChild><a href="#add"><Icon k="plus" />Add clothes</a></Button></Empty></Page>;
+  if (!items.length) return <Empty title="No clothes yet"><Button asChild><a href="#add"><Icon k="plus" />Add clothes</a></Button></Empty>;
 
   const chosen = items.filter(i => sel.has(i.id)), ids = chosen.map(i => i.id), count = ids.length, filtered = v.show.length || v.colours.length || v.cat || q, clear = () => setV({ ...FRESH, sort: v.sort });
   const run = async (p: Promise<unknown>) => { if (await p) stop(); }, all = (f: (i: Item) => boolean) => count > 0 && chosen.every(f);
@@ -97,9 +113,7 @@ export function Wardrobe({ id }: { id: string }) {
     ['tag', 'Tag', count > 0, () => setTagging(true)],
     ['trash', 'Delete', count > 0, () => run(act('POST', '/api/items/bulk', { ids, remove: true }, `${n(count, 'item')} deleted`))],
   ];
-  return <Page>
-    <div className="mb-2 flex min-h-11 items-center justify-between gap-4"><h1 className="shrink-0 text-2xl font-medium">Wardrobe</h1>
-      <label className="relative w-full max-w-72 max-sm:max-w-44"><span className="sr-only">Search</span><span className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-muted-foreground"><Icon k="search" size={18} /></span><Input type="search" autoFocus={id === 'search'} enterKeyHint="search" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Search" className="h-11 pl-10 pointer-fine:h-9" value={v.q} onChange={e => set({ q: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></label></div>
+  return <>
     <div className="-mx-4 flex gap-6 overflow-x-auto border-b px-4 [scrollbar-width:none] lg:mx-0 lg:px-0" role="group" aria-label="Kind">{(['', ...slots] as (Slot | '')[]).map(k => <button type="button" key={k} aria-pressed={v.cat === k} onClick={() => set({ cat: k })} className="tab-ring group -mx-3 h-11 shrink-0 px-3 text-sm pointer-coarse:-mx-[15px] pointer-coarse:px-[15px] text-muted-foreground hover:text-foreground aria-pressed:text-foreground"><span className="grid h-full items-center border-b border-transparent group-aria-pressed:border-foreground">{k ? SHORT[k] : 'All'}</span></button>)}</div>
     {/* on a phone the filters scroll by themselves, so that Select is always there */}
     <div className="sticky top-14 z-10 -mx-4 mb-4 flex items-center gap-2 bg-background px-4 lg:top-16 lg:mx-0 lg:px-0"><div className="-ml-4 flex flex-1 items-center gap-2 overflow-x-auto py-3 pl-4 [scrollbar-width:none] lg:-ml-1 lg:pl-1">
@@ -113,7 +127,7 @@ export function Wardrobe({ id }: { id: string }) {
     {picking && <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background pb-[env(safe-area-inset-bottom,0px)]" role="region" aria-label="Selected"><div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-6 px-4 py-2 lg:px-8"><p className="text-sm" aria-live="polite">{count} selected</p><Button variant="link" size="sm" className="hit-x px-0" onClick={() => setSel(count === flat.length ? new Set() : new Set(flat.map(i => i.id)))}>{count === flat.length && count ? 'None' : 'All'}</Button>
       <div className="flex max-sm:w-full sm:ml-auto">{acts.map(([k, t, ok, f]) => <button type="button" key={t} disabled={!ok} onClick={f} className={'flex h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] hover:bg-accent disabled:opacity-35 disabled:hover:bg-transparent sm:w-20 ' + (k === 'trash' ? 'text-destructive' : '')}><Icon k={k} size={20} />{t}</button>)}</div></div></div>}
     {tagging && <TagSheet chosen={chosen} close={() => setTagging(false)} send={(p, t) => { setTagging(false); run(act('POST', '/api/items/bulk', { ids, ...p }, t)); }} />}
-  </Page>;
+  </>;
 }
 function TagSheet({ chosen, close, send }: { chosen: Item[]; close: () => void; send: (p: { tag?: string; untag?: string }, t: string) => void }) {
   const { s } = useApp(), [t, set] = useState(''), used = [...new Set(s.items.flatMap(i => i.tags))].sort(), on = used.filter(x => chosen.every(i => i.tags.includes(x))), add = (x: string) => { const v = x.trim().slice(0, 40); if (v) send({ tag: v }, 'Tagged'); };

@@ -128,20 +128,15 @@ export const findItem = (d: Deal): Item => { const x = { ...describe(d.title), .
 /** Everything a try-on shows, inside out. Own pieces around a shop find that are gone by now are left out. */
 export const dressed = (r: Dresser, t: Pick<TryOn, 'ids' | 'deal'>): Item[] => layers(t.deal ? [...t.ids.flatMap(i => r.store.get('item', i) ?? []), findItem(r.store.need('deal', t.deal))] : t.ids.map(i => r.store.need('item', i)));
 /** Order the picture of the person wearing a shop find, with their own pieces around it when all of those have a real picture and the model takes that many. One at a time for each find. */
-export async function tryFind(r: Dresser, key: string, o: { /** nobody asked for it, so it waits its turn and gives up quietly */ auto?: boolean; /** money already set aside for others */ plus?: number } = {}): Promise<{ t: TryOn; usd: number }> {
-  const { store } = r, d = store.need('deal', key), now = () => store.all('tryon').find(t => t.deal === key && t.state === 'working'), busy = now(); if (busy) return { t: busy, usd: 0 };
+export async function tryFind(r: Dresser, key: string): Promise<TryOn> {
+  const { store } = r, d = store.need('deal', key), now = () => store.all('tryon').find(t => t.deal === key && t.state === 'working'), busy = now(); if (busy) return busy;
   if (d.state === 'hidden') throw new Fail(409, 'discarded', 'You discarded this one.'); if (store.settings().adultConfirmed !== true) throw NOT_YET.adult(); if (!hasPictures()) throw NOT_YET.key(); const photo = bestPhoto(store.all('bodyphoto')); if (!photo) throw NOT_YET.photo();
   const it = findItem(d); if (!d.image) throw new Fail(422, 'no_picture', 'The shop gave no picture of this one.'); const no = refuse([it]); if (no) throw no;
   const own = (d.with ?? []).map(i => store.get('item', i)), all = own.length && own.every(i => i && garmentPic(i)) ? layers([...own as Item[], it]) : null, big = all && !refuse(all) ? pickModel(r, all) : null, fits = !!big && big.refs > all!.length, items = fits ? all! : [it], model = fits ? big : pickModel(r, items); if (!model) throw NOT_YET.key();
-  const usd = priceOf(model, items); await afford(r, usd + (o.plus ?? 0)); let made = false;
+  await afford(r, priceOf(model, items)); let made = false;
   const t = store.change(() => {
     const other = now(); if (other) return other; made = true; for (const x of store.all('tryon')) if (x.deal === key && x.state === 'failed') store.del('tryon', x.id);
     const n: TryOn = { id: id('t'), ids: items.filter(i => i !== it).map(i => i.id), deal: key, photo: photo.id, state: 'working', step: 'Waiting to start', model: model.id, created: Date.now() }; store.put('deal', { ...store.need('deal', key), tryon: n.id }); return store.put('tryon', n);
   }).data!;
-  if (made) r.jobs.add('tryon', { id: t.id, ...(o.auto && { auto: true }) }, { key: 'tryon:' + t.id, ...(!o.auto && { at: 1 }) }); return { t, usd: made ? usd : 0 }; // at 1: somebody is looking at the screen, so it goes first
-}
-/** A picture for every find that never had one, newest first: after a search, and once a photo of the person or a working key is added. Whatever is missing is no error, the shop's picture is shown then. One that failed is not ordered again unasked, and neither is one whose find came back by undo from before it was ordered. */
-export async function tryFinds(r: Dresser): Promise<number> {
-  const { store } = r, bare = (d?: Deal) => !!d && !d.tryon && !!d.image && (d.state === 'new' || d.state === 'saved') && !store.all('tryon').some(t => t.deal === d.id), when = (d: Deal) => d.found ?? d.checked; let n = 0, plus = 0; if (!store.settings().fitAuto) return n;
-  for (const { id: k } of store.all('deal').filter(bare).sort((a, b) => when(b) - when(a))) { if (!bare(store.get('deal', k))) continue; try { plus += (await tryFind(r, k, { auto: true, plus })).usd; n++; } catch (e) { if (!(e instanceof Fail)) throw e; if (['confirm_adult', 'no_images', 'no_photo', 'budget'].includes(e.code)) break; } } return n;
+  if (made) r.jobs.add('tryon', { id: t.id }, { key: 'tryon:' + t.id, at: 1 }); return t; // at 1: somebody is looking at the screen, so it goes first
 }

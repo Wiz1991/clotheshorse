@@ -66,8 +66,8 @@ test('size charts: garment measurements are used, body measurements are not', as
 });
 test('a link says what the product is first: type, name and sizes, and the page is fetched once for all of it', async () => {
   const ask = async (b: object) => (await x.call('POST', '/api/fit/sizechart', b)).body.data, url = `${x.shop.url}/en_gb/productpage.1023456002.html`, was = x.shop.seen.length;
-  const it = await ask({ url }); expect(it).toMatchObject({ type: 'shirt', name: 'Regular Fit Oxford shirt', fit: {} }); expect(it.sizes).toEqual(expect.arrayContaining(['S', 'M'])); expect(it.note).toBeUndefined();
-  for (const size of ['S', 'M']) expect((await ask({ url, type: 'shirt', size })).note).toBeTruthy(); expect(x.shop.seen.length - was).toBe(1);
+  const it = await ask({ url }); expect(it).toMatchObject({ type: 'shirt', name: 'Regular Fit Oxford shirt', fit: {}, about: { price: expect.any(Number), currency: 'GBP', image: expect.any(String), item: { name: 'Regular Fit Oxford shirt', type: 'shirt', hex: expect.stringMatching(/^#/) } } }); expect(x.r.media.row(it.about.image)).toBeTruthy(); expect(it.sizes).toEqual(expect.arrayContaining(['S', 'M'])); expect(it.note).toBeUndefined();
+  for (const size of ['S', 'M']) expect((await ask({ url, type: 'shirt', size })).note).toBeTruthy(); expect(x.shop.seen.slice(was).filter((p: string) => p.includes('productpage'))).toHaveLength(1);
   expect(await ask({ url: `${x.shop.url}/walled/pleated-wool-trousers-p0754.html` })).toMatchObject({ type: 'trousers', fit: {}, note: expect.any(String) }); // the address says it when the shop does not
   expect((await ask({ url: `${x.shop.url}/walled` })).type).toBeUndefined();
   for (const b of [{ url, type: 'shirt' }, { text: 'Chest 54 cm', size: 'M' }]) expect((await x.call('POST', '/api/fit/sizechart', b)).status).toBe(400);

@@ -4,8 +4,9 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Item, Outing, Slot } from '../../../shared/types.ts';
 import { OCC, cap, dryText, dryWhen, forYou, outfitName, pieces, slot, styling, wday, type Outfit } from '../../../shared/logic.ts';
 import { useApp } from '../lib/store.tsx';
+import { tryOn } from '../lib/route.ts';
 import { useWide } from '../lib/wide.ts';
-import { date, n, statusText, time, wornNote } from '../lib/words.ts';
+import { able, date, n, statusText, time, wornNote } from '../lib/words.ts';
 import { BackHome, toPutAway } from '../ui/BackHome.tsx';
 import { Icon, InPlace } from '../ui/kit.tsx';
 import { NoWeather, WeatherNow } from '../ui/WeatherBits.tsx';
@@ -40,14 +41,15 @@ export function Home({ id }: { id: string }) {
     : o ? <div role="region" aria-label={outfitName(o)}><Fit>{pieces(o).map((i, k, l) => <Tile key={i.id} i={i} n={l.length} k={k} faded={g.needs.includes(i)} note={g.needs.includes(i) ? statusText(i, s.settings) : wornNote(i, s)} on={swapping(i)} open={toSwap(i)} />)}</Fit><Tips l={[forYou(o, g.ctx), styling(o, g.ctx)[0]]} /></div> : <None g={g} />;
   const buttons = on && (worn || home) ? <><Button className="flex-1" onClick={() => setOpen({ k: 'back', id: on.id })}><Icon k="house" />Back home</Button>{worn && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className={DOTS} aria-label="More" title="More"><Icon k="more" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => { close(); act('POST', '/api/wear/cancel', undefined, 'Cancelled'); }}>Not wearing this</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}</>
     : o ? <><Button variant="outline" className="flex-1" onClick={() => { close(); const none = another(g); if (none) say(none); }}><Icon k="refresh" />Different outfit</Button><Button className="flex-1" onClick={wear}><Icon k="ok" />Wear this</Button></> : null;
+  const shown = worn ? out : o ? pieces(o) : [], trying = able(s, 'tryon') && shown.length > 0 && <Button asChild variant="outline" className="justify-self-start"><a href={tryOn(shown)}><Icon k="person" size={18} />Try on</a></Button>;
   const panel = sheet ? <BackHome key={sheet.id} o={sheet} close={close} done={() => done(g.c)} />
     : open?.k === 'swap' && (worn || o) ? <SwapSheet key={open.slot} k={open.slot} o={worn ? fit : o!} ctx={worn ? { ...g.ctx, occ: on!.occ, at: undefined } : g.ctx} items={g.items} kept={worn ? undefined : g.kept} close={close} set={worn ? change : x => swap(g, open.slot, x)} />
     : open?.k === 'pick' && home ? <HomePick key={open.i?.id} now={open.i} close={close} /> : null;
-  const next = <ul className={'divide-y border-b empty:hidden' + (wide ? '' : ' border-t')} aria-label="Next">{left.map(o => <Left key={o.id} o={o} open={() => setOpen({ k: 'back', id: o.id })} />)}<Wash g={g} /><Soon g={g} /></ul>, weather = s.forecast ? <WeatherNow f={s.forecast} now={s.now} /> : !s.settings.place && <NoWeather />;
+  const next = <ul className={'divide-y border-b empty:hidden' + (wide ? '' : ' border-t')} aria-label="Next">{left.map(o => <Left key={o.id} o={o} open={() => setOpen({ k: 'back', id: o.id })} />)}<Wash g={g} /><Soon g={g} /></ul>, weather = s.forecast ? wide && <WeatherNow f={s.forecast} now={s.now} /> /* else it is in the bar at the top */ : !s.settings.place && <NoWeather />;
   const stage = <section aria-label="What to wear" className="min-w-0"><StyleTabs l={l} at={at.key} now={now} pick={t => { close(); show(s, t, on); }} /><div key={at.key} className="mt-3 animate-in duration-200 fade-in lg:mt-4">{clothes}</div></section>;
   return <div className="mx-auto max-w-[1440px] px-4 pt-3 pb-3 lg:px-8 lg:pt-5 lg:pb-16"><h1 className="sr-only">Today</h1>
-    {wide ? <div className="grid grid-cols-[minmax(0,1fr)_380px] items-start gap-10">{stage}<div className="grid gap-4">{panel ? <InPlace value={true}>{panel}</InPlace> : <>{buttons && <div className="flex gap-2">{buttons}</div>}<div>{weather}{next}</div></>}</div></div>
-      : <><div className="mb-4 empty:hidden">{weather}</div>{stage}<div className="mt-6">{next}</div>{buttons && <div id="dock" className="sticky bottom-[calc(54px+env(safe-area-inset-bottom,0px))] z-10 -mx-4 mt-6 flex gap-2 border-t bg-background px-4 py-2.5 lg:bottom-0">{buttons}</div>}{panel}</>}
+    {wide ? <div className="grid grid-cols-[minmax(0,1fr)_380px] items-start gap-10">{stage}<div className="grid gap-4">{panel ? <InPlace value={true}>{panel}</InPlace> : <>{buttons && <div className="flex gap-2">{buttons}</div>}{trying}<div>{weather}{next}</div></>}</div></div>
+      : <><div className="mb-4 empty:hidden">{weather}</div>{stage}{trying && <div className="mt-4 grid">{trying}</div>}<div className="mt-6">{next}</div>{buttons && <div id="dock" className="sticky bottom-[calc(54px+env(safe-area-inset-bottom,0px))] z-10 -mx-4 mt-6 flex gap-2 border-t bg-background px-4 py-2.5 lg:bottom-0">{buttons}</div>}{panel}</>}
     {open?.k === 'home' && <HomeSheet close={close} />}
   </div>;
 }

@@ -13,7 +13,6 @@ import { notify, unnotify } from './notify.ts';
 import { codeIn, cutShop, picturesOf, readProduct, shopOf, shopPicture, tidyUrl, type Product } from './product.ts';
 import { called } from './reminders.ts';
 import { freshAdvice } from './stylist.ts';
-import { tryFinds } from './tryon.ts';
 
 /* ---------- reading a shop page ---------- */
 export const money = (n: number, c = 'GBP') => { try { return new Intl.NumberFormat('en-GB', { style: 'currency', currency: c, minimumFractionDigits: n % 1 ? 2 : 0 }).format(n); } catch { return `${n} ${c}`; } };
@@ -95,10 +94,10 @@ const known = (r: Dresser, url: string) => r.store.known('deal:' + url);
 export async function runDeals(r: Dresser, o: { manual?: boolean; only?: string } = {}) {
   const { store } = r; if (!hasSearch()) throw new Fail(409, 'no_ai', NOT_HERE);
   const mine = () => store.all('item').filter(i => i.status !== 'away'), worn = mine().filter(i => !i.home); if (!o.manual && (worn.length < 5 || worn.every(i => i.sample))) return 0; // nothing to go by yet, so do not spend money
-  await notify(r, { key: BUSY, kind: 'job', title: 'Looking through the shops', body: 'This takes a few minutes.', link: '#shop' });
+  await notify(r, { key: BUSY, kind: 'job', title: 'Looking through the shops', body: 'This takes a few minutes.', link: '#wardrobe-wanted' });
   try {
     const advice = await freshAdvice(r), s = store.settings(), items = mine(), who = person(items, s), turn = store.kv<number>('deals:turn') ?? 0, sky = (store.kv<Forecast>('forecast')?.hours ?? []).slice(0, 14 * 24), w = wants(items, s, turn, sky.length > 48 ? sky.reduce((a, h) => a + h.feels, 0) / sky.length : undefined, o.only, advice);
-    if (!w.length) { if (o.manual) await notify(r, { key: 'deals', kind: 'deal', title: 'Nothing to look for yet', body: 'Add a few tops, bottoms and shoes first, so Dresser can see what is missing.', link: '#shop' }); return 0; }
+    if (!w.length) { if (o.manual) await notify(r, { key: 'deals', kind: 'deal', title: 'Nothing to look for yet', body: 'Add a few tops, bottoms and shoes first, so Dresser can see what is missing.', link: '#wardrobe-wanted' }); return 0; }
     const listed = new Set<string>(), a = await ask(r, { what: 'deals', model: 'think', system: HOW, text: searchText(w, s, items), schema: Found, web: { maxUses: 8, country: s.country, listed: u => { try { listed.add(tidyUrl(u)); } catch { /* no address */ } } }, maxTokens: 12_000 });
     const have = new Set([...store.all('deal').map(d => d.url), ...store.all('watch').map(x => x.url), ...items.flatMap(i => { try { return i.url ? [tidyUrl(i.url)] : []; } catch { return []; } })]), good: Deal[] = [], maybe: Deal[] = [], shots = new Map<string, string[]>(), also = new Map<string, string>(), from = new Map<string, Want>();
     /** The product itself must suit the person, not only the idea it was found for. Its own reasons count; those of the idea only while it is the same kind of thing in the same colour. */
@@ -130,9 +129,9 @@ export async function runDeals(r: Dresser, o: { manual?: boolean; only?: string 
     for (const d of [...good, ...maybe]) if (!out.includes(d)) drop(r, d);
     for (const d of out) { d.image ??= await picture(r, shots.get(d.id) ?? []); store.firstTime('deal:' + d.url); if (also.has(d.id)) store.firstTime('deal:' + also.get(d.id)); }
     if (out.length) store.change(() => out.forEach((d, i) => store.put('deal', { ...d, found: now - i, checked: now - i * 1000 }))); // newest first is how they are listed, so the surest come out on top
-    store.setKv('deals:turn', turn + 1); await tryFinds(r);
-    if (out.length) { const sure = first.length; await notify(r, { key: `deals:${dayKey(now)}`, kind: 'deal', title: out.length === 1 ? 'One new find' : `${out.length} new finds`, body: list(out.slice(0, 3).map(d => `${d.title}, ${money(d.price, d.currency)}`)) + '.', link: '#shop', due: now + 7 * DAY }, { push: sure > 0 }); unnotify(r, 'deals'); }
-    else if (o.manual) await notify(r, { key: 'deals', kind: 'deal', title: 'Nothing worth showing this time', body: 'Dresser looked and found nothing in your size that suits you and that it could confirm.', link: '#shop' });
+    store.setKv('deals:turn', turn + 1);
+    if (out.length) { const sure = first.length; await notify(r, { key: `deals:${dayKey(now)}`, kind: 'deal', title: out.length === 1 ? 'One new find' : `${out.length} new finds`, body: list(out.slice(0, 3).map(d => `${d.title}, ${money(d.price, d.currency)}`)) + '.', link: '#wardrobe-wanted', due: now + 7 * DAY }, { push: sure > 0 }); unnotify(r, 'deals'); }
+    else if (o.manual) await notify(r, { key: 'deals', kind: 'deal', title: 'Nothing worth showing this time', body: 'Dresser looked and found nothing in your size that suits you and that it could confirm.', link: '#wardrobe-wanted' });
     return out.length;
   } finally { unnotify(r, BUSY); }
 }
@@ -148,8 +147,6 @@ export async function recheckDeals(r: Dresser) {
   }
 }
 
-/** The next run: at night, at no fixed minute, so shops are not all asked at once. */
-export const nextRun = (every: 'daily' | 'weekly', last: number | null, now = Date.now()) => { const d = new Date(last ? Math.max(now, last + (every === 'daily' ? 1 : 7) * DAY - 12 * HOUR) : now); if (d.getHours() >= 2) d.setDate(d.getDate() + 1); d.setHours(2, Math.floor(Math.random() * 210), 0, 0); return d.getTime(); };
 
 /* ---------- price watch ---------- */
 const TRIES = 5, soon = (now: number) => now + (20 + Math.random() * 8) * HOUR;
@@ -158,7 +155,7 @@ export async function checkWatch(r: Dresser, i: string) {
   const { store } = r, w = store.get('watch', i), now = Date.now(); if (!w || w.state === 'off') return; const key = (k: string) => `watch:${i}:${k}`, hush = () => { for (const n of store.all('notice')) if (n.key.startsWith(key(''))) unnotify(r, n.key); };
   let p: Seen; try { p = await look(r, w.url, w.size); if (p.price === undefined) throw new Fail(422, 'no_price', 'There is no price on this page that Dresser can read.'); } catch (e) {
     const n = store.get('watch', i); if (!n || n.state === 'off') return; const fails = (n.fails ?? 0) + 1, broken = fails >= TRIES;
-    store.change(() => store.put('watch', { ...n, fails, error: (e as Error).message, next: soon(now), last: now, state: broken ? 'broken' : n.state })); if (broken) { hush(); await notify(r, { key: key('broken'), kind: 'deal', title: 'A price can no longer be followed', body: `${n.title}: ${(e as Error).message.replace(/\.$/, '')}. Dresser tried ${TRIES} times.`, link: '#shop' }); } return;
+    store.change(() => store.put('watch', { ...n, fails, error: (e as Error).message, next: soon(now), last: now, state: broken ? 'broken' : n.state })); if (broken) { hush(); await notify(r, { key: key('broken'), kind: 'deal', title: 'A price can no longer be followed', body: `${n.title}: ${(e as Error).message.replace(/\.$/, '')}. Dresser tried ${TRIES} times.`, link: '#wardrobe-wanted' }); } return;
   }
   const image = w.image ?? await picture(r, p.images), n = store.get('watch', i); if (!n || n.state === 'off') { if (!w.image && image) drop(r, { image }); return; }
   const price = p.price!, cur = p.currency ?? n.currency, same = n.currency === undefined || n.currency === cur, was = same ? n.price : undefined, low = same ? n.low : undefined, title = p.title.slice(0, 120) || n.title, first = n.last === undefined || was === undefined;
@@ -167,5 +164,5 @@ export async function checkWatch(r: Dresser, i: string) {
   if (back) say = { k: 'back:' + dayKey(now), title: n.size ? `Size ${n.size} is back` : 'Back in stock', body: `${title}, ${money(price, cur)}.` };
   else if (there && hit && (first || was! > n.target!)) say = { k: 'target:' + price, title: `Down to ${money(price, cur)}`, body: `${title} is at the price you wanted${was !== undefined && was > price ? `. It was ${money(was, cur)}` : ''}.` };
   else if (there && n.target === undefined && !first && low !== undefined && price <= low * .97) say = { k: 'low:' + price, title: `Down to ${money(price, cur)}`, body: `${title} was ${money(was!, cur)}. This is the lowest since you started watching.` };
-  if (say || !there || was !== undefined && price > was) hush(); if (say) await notify(r, { key: key(say.k), kind: 'deal', title: say.title, body: say.body, link: '#shop', due: now + 14 * DAY }, { push: true });
+  if (say || !there || was !== undefined && price > was) hush(); if (say) await notify(r, { key: key(say.k), kind: 'deal', title: say.title, body: say.body, link: '#wardrobe-wanted', due: now + 14 * DAY }, { push: true });
 }

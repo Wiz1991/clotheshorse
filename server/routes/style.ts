@@ -10,9 +10,9 @@ const BUSY = 'style:running', KEY = NOT_HERE;
 export const style: Module = r => {
   const { app, store, jobs, media } = r, part = z.number().min(0).max(1), spot = z.tuple([part, part]);
   jobs.on('style.advice', async (p: { photos?: boolean }) => {
-    await notify(r, { key: BUSY, kind: 'job', title: 'Working on your style advice', body: 'This takes about a minute.', link: '#fit-style' });
+    await notify(r, { key: BUSY, kind: 'job', title: 'Working on your style advice', body: 'This takes about a minute.', link: '#you-style' });
     try { await advise(r, p); unnotify(r, 'style'); } catch (e) { throw e instanceof Fail && e.code !== 'ai_down' ? Object.assign(e, { final: true }) : e; } finally { unnotify(r, BUSY); }
-  }, { tries: 2, lane: 'deals', dead: (_p: unknown, why) => { unnotify(r, BUSY); notify(r, { key: 'style', kind: 'job', title: 'No style advice this time', body: why, link: '#fit-style' }).catch(() => {}); } });
+  }, { tries: 2, lane: 'deals', dead: (_p: unknown, why) => { unnotify(r, BUSY); notify(r, { key: 'style', kind: 'job', title: 'No style advice this time', body: why, link: '#you-style' }).catch(() => {}); } });
 
   /** Colours at the places that were tapped, or at those a model finds. Nothing is saved here: the person sees them first. */
   app.post('/api/style/colours', { config: { rateLimit: { max: 60, timeWindow: '10 minutes' } } }, async req => {

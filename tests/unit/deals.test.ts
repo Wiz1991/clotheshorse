@@ -5,7 +5,7 @@ import type { State } from '../../shared/types.ts';
 import { startFakeAI, type FakeAI } from '../fakes/ai.ts';
 import { startFakePrices } from '../fakes/prices.ts';
 import { signIn } from '../fakes/session.ts';
-const { checkWatch, nextRun, recheckDeals, runDeals, sameSize, searchText, sizeAmong, single, sizeFor, wants } = await import('../../server/lib/deals.ts');
+const { checkWatch, recheckDeals, runDeals, sameSize, searchText, sizeAmong, single, sizeFor, wants } = await import('../../server/lib/deals.ts');
 let r: Dresser, dir: string, cookie = '', shop: Awaited<ReturnType<typeof startFakePrices>>, claude: FakeAI; const DAY = 864e5, NOW = new Date(2026, 11, 22, 11).getTime();
 const call = async (method: any, url: string, body?: unknown) => { const x = await r.app.inject({ method, url, headers: { 'x-dresser': '1', ...(cookie && { cookie }) }, ...(body !== undefined && { payload: body as any }) }); return { status: x.statusCode, body: x.headers['content-type']?.toString().includes('json') ? x.json() : x.body, headers: x.headers }; };
 const state = async () => (await call('GET', '/api/state')).body as State, titles = async () => (await state()).notices.map(n => n.title);
@@ -79,14 +79,17 @@ test('a discarded find is kept for good, never read again, never shown again, an
 });
 test('without a service offers explain themselves, and nothing is spent on a sample wardrobe', async () => {
   const x = await call('POST', '/api/deals/run'); expect(x.status).toBe(409); expect(x.body.error).toBe('Not set up on this server.'); process.env.ANTHROPIC_API_KEY = 'fake'; expect(await runDeals(r)).toBe(0); expect(claude.calls).toHaveLength(0);
-  claude.answers.deals = { nonsense: true }; await call('POST', '/api/deals/run'); await r.jobs.idle(); const n = (await state()).notices; expect(n.map(x => x.title)).toEqual(['The search did not finish']); expect(n[0].body).toMatch(/\.$/); await call('PATCH', '/api/settings', { dealsEvery: 'weekly' }); expect(r.store.kv('deals:next')).toMatchObject({ every: 'weekly' }); await call('PATCH', '/api/settings', { dealsEvery: 'daily' }); expect(r.store.kv('deals:next')).toMatchObject({ every: 'daily' }); await call('PATCH', '/api/settings', { dealsEvery: 'never' }); expect(r.store.kv('deals:next')).toBeNull();
-  for (const every of ['daily', 'weekly'] as const) for (let i = 0; i < 40; i++) { const t = nextRun(every, NOW, NOW), h = new Date(t).getHours(); expect(t).toBeGreaterThan(NOW); expect(h).toBeGreaterThanOrEqual(2); expect(h).toBeLessThan(6); expect((t - NOW) / DAY).toBeLessThan(every === 'daily' ? 2 : 8); }
+  claude.answers.deals = { nonsense: true }; await call('POST', '/api/deals/run'); await r.jobs.idle(); const n = (await state()).notices; expect(n.map(x => x.title)).toEqual(['The search did not finish']); expect(n[0].body).toMatch(/\.$/);
+});
+
+test('nothing searches by itself, whatever the settings of an older version say', async () => {
+  process.env.ANTHROPIC_API_KEY = 'fake'; await call('PATCH', '/api/settings', { dealsEvery: 'daily' }); r.jobs.add('deals.run', {}, { key: 'deals.run' }); r.jobs.start(); vi.setSystemTime(NOW + 9 * DAY); await r.jobs.idle(); expect(claude.calls).toEqual([]); expect(r.jobs.open('deals.run')).toEqual([]); await r.jobs.stop();
 });
 
 const watch = async (page: string, o: object = {}) => { const x = await call('POST', '/api/watches', { url: shop.page(page), ...o }); await r.jobs.idle(); return x.body.data.id as string; }, get = async (i: string) => (await state()).watches.find(w => w.id === i)!, later = async (i: string) => { vi.setSystemTime(Date.now() + DAY); await checkWatch(r, i); };
 test('a watched price: first look, a drop, the target, and back up again', async () => {
   const a = await watch('crew', { size: 'M' }), b = await watch('chinos', { target: 25 }); expect(await get(a)).toMatchObject({ title: 'Lambswool crew neck jumper', price: 69, low: 69, currency: 'GBP', inStock: true, state: 'on' }); expect(r.media.row((await get(a)).image!)).toBeTruthy(); expect(await titles()).toEqual([]);
-  shop.goods.crew.price = 49.5; shop.goods.chinos.price = 29.9; await later(a); await later(b); let n = (await state()).notices; expect(n).toHaveLength(1); expect(n[0]).toMatchObject({ title: 'Down to £49.50', body: 'Lambswool crew neck jumper was £69. This is the lowest since you started watching.', link: '#shop' });
+  shop.goods.crew.price = 49.5; shop.goods.chinos.price = 29.9; await later(a); await later(b); let n = (await state()).notices; expect(n).toHaveLength(1); expect(n[0]).toMatchObject({ title: 'Down to £49.50', body: 'Lambswool crew neck jumper was £69. This is the lowest since you started watching.', link: '#wardrobe-wanted' });
   shop.goods.chinos.price = 24.9; await later(b); expect(await titles()).toContain('Down to £24.90'); await later(b); expect((await titles()).filter(t => t === 'Down to £24.90')).toHaveLength(1);
   shop.goods.crew.price = 69; await later(a); expect(await titles()).not.toContain('Down to £49.50'); expect(await get(a)).toMatchObject({ price: 69, low: 49.5 }); expect((await get(a)).prices!.map(x => x.price)).toEqual([69, 49.5, 69]); await later(a); expect((await get(a)).prices).toHaveLength(3);
   expect((await call('POST', '/api/watches', { url: shop.page('crew') + '?gclid=1', size: 'M' })).body.data.id).toBe(a); await call('DELETE', '/api/watches/' + b); expect((await state()).watches).toHaveLength(1); expect(await titles()).not.toContain('Down to £24.90'); expect((await call('POST', '/api/watches', { url: 'ftp://x.y/z' })).status).toBe(400);
