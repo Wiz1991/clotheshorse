@@ -10,7 +10,9 @@ import type { State } from '../../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
 import { signIn } from '../../fixtures/session.ts';
 
-const { advise, coloursAt, profileText } = await import('../../../server/modules/style/stylist.ts');
+const { advise } = await import('../../../server/modules/style/advice/advise.ts');
+const { describePerson } = await import('../../../server/modules/style/advice/describe-person.ts');
+const { coloursAt } = await import('../../../server/modules/style/colours-in-photo.ts');
 let r: Dresser;
 let dir: string;
 let cookie = '';
@@ -210,7 +212,7 @@ test('the profile is saved piece by piece, checked, and can be emptied again', a
   ]) {
     expect((await call('PATCH', '/api/settings', { look })).status).toBe(400);
   }
-  expect(profileText(r)).not.toMatch(/undefined|NaN|null/);
+  expect(describePerson(r)).not.toMatch(/undefined|NaN|null/);
 });
 
 test('a tablet picks the same outfits without getting measurements, birth year or notes', async () => {

@@ -4,13 +4,14 @@ import { hasAI, NOT_HERE, needBudget } from '../../ai/language.ts';
 import type { Module } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { notify, unnotify } from '../notifications/notifications.ts';
+import { advise } from './advice/advise.ts';
+import { coloursAt, findSpots, type Spots } from './colours-in-photo.ts';
 import {
   forgetLikedLooks,
   MOST_PICTURES,
   readLikedLooks,
 } from './liked-looks/liked-looks.agent.ts';
 import { readPhotos } from './read-photos.ts';
-import { advise, coloursAt, findSpots, type Spots } from './stylist.ts';
 
 const BUSY = 'style:running';
 const KEY = NOT_HERE;
