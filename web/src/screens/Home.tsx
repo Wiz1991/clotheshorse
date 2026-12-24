@@ -30,7 +30,7 @@ export function Home({ id }: { id: string }) {
   const l = tabsOf(s, g, on), at = picked(s, g, l, on), now = onNow(s, on), inside = atHome(s);
   // one of three: what somebody went out in, the clothes for at home, or an outfit to put on
   const worn = !!on && at.key === now, home = !worn && at.key === 'home', o = worn || home ? null : g.o, out = worn ? on!.ids.map(byId).filter((i): i is Item => !!i) : [], fit: Outfit = Object.fromEntries(out.map(i => [slot(i), i]));
-  if (!s.items.length) return <Page><div className="grid justify-items-center gap-4 py-24"><h1 className="text-base font-medium">No clothes yet</h1><Button asChild><a href="#add"><Icon k="plus" />Add clothes</a></Button></div></Page>;
+  if (!s.items.length) return <NoClothes />;
   const wear = async () => { const c = g.c; if (await act('POST', '/api/wear', { ids: pieces(o!).map(i => i.id), occ: g.ctx.occ, ...(g.planned && { planId: g.planned.plan.id }) }, 'Wearing')) { close(); done(c); } };
   const change = (id: string | null) => act('POST', '/api/wear', { ids: pieces({ ...fit, [(open as { slot: Slot }).slot]: id ? byId(id) : undefined }).map(i => i.id), occ: on!.occ, change: true, ...(on!.planId && { planId: on!.planId }) }, 'Changed');
   const swapping = (i: Item) => open?.k === 'swap' ? open.slot === slot(i) : open?.k === 'pick' && open.i?.id === i.id, toSwap = (i: Item) => () => setOpen({ k: 'swap', slot: slot(i) });
@@ -52,6 +52,13 @@ export function Home({ id }: { id: string }) {
       : <><div className="mb-4 empty:hidden">{weather}</div>{stage}{trying && <div className="mt-4 grid">{trying}</div>}<div className="mt-6">{next}</div>{buttons && <div id="dock" className="sticky bottom-[calc(54px+env(safe-area-inset-bottom,0px))] z-10 -mx-4 mt-6 flex gap-2 border-t bg-background px-4 py-2.5 lg:bottom-0">{buttons}</div>}{panel}</>}
     {open?.k === 'home' && <HomeSheet close={close} />}
   </div>;
+}
+function NoClothes() {
+  const { s, act } = useApp();
+  const wide = useWide();
+  return <Page><div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid justify-items-center gap-4 pt-[18vh]"><h1 className="text-base font-medium">No clothes yet</h1><div className="flex flex-wrap justify-center gap-2"><Button asChild><a href="#add"><Icon k="plus" />Add clothes</a></Button><Button variant="outline" onClick={() => act('POST', '/api/sample', undefined, 'Sample added')}><Icon k="wardrobe" size={18} />Sample wardrobe</Button></div></div>
+    {wide && s.forecast && <div><WeatherNow f={s.forecast} now={s.now} /></div>}</div></Page>;
 }
 type G = ReturnType<typeof useSuggestion>;
 const Tips = ({ l }: { l: (string | undefined)[] }) => { const t = l.filter(x => !!x); return t.length ? <div className="mt-3 grid gap-1 text-sm text-muted-foreground">{t.map(x => <p key={x}>{x}</p>)}</div> : null; };

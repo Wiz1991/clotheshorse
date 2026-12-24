@@ -10,10 +10,10 @@ import { forget } from '../lib/pwa.tsx';
 import { leaving } from '../lib/who.ts';
 import { useApp } from '../lib/store.tsx';
 import { useList } from '../lib/list.ts';
-import { able, cap, date, n, time } from '../lib/words.ts';
+import { able, date, n, time } from '../lib/words.ts';
 import { countries, currencies, currencyOf } from '../lib/world.ts';
 import { CalendarMark, Connect, GmailMark } from '../ui/Google.tsx';
-import { Field, Icon, Seg, Sheet, Spinner } from '../ui/kit.tsx';
+import { Field, Icon, Seg, Sheet } from '../ui/kit.tsx';
 import { PlaceSearch, type Place } from '../ui/PlaceSearch.tsx';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/shadcn/accordion.tsx';
 import { Remembered } from './Remembered.tsx';
@@ -157,14 +157,24 @@ function ThisDevice({ url }: { url: string | null }) {
 function Here({ close }: { close: () => void }) {
   const { say } = useApp(), [name, setName] = useState(''), [busy, setBusy] = useState(false);
   const go = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); const stay = leaving(); try { await disablePush().catch(() => {}); const { code } = await api<{ code: string }>('POST', '/api/tablets/code'); await api('POST', '/api/tablets/pair', { code, name: name.trim() || 'Tablet' }); await api('POST', '/api/logout'); location.hash = '#wall'; dispatchEvent(new Event('dresser:signed-out')); } catch (x) { stay(); say((x as Error).message, { bad: true }); setBusy(false); } };
-  return <Sheet title="Use as tablet" close={close}><form className="grid gap-5" onSubmit={go}><p className="text-sm">This device will only show today's outfit and the laundry. To leave, hold the clock.</p><Field label="Name"><Input className="h-11" value={name} onChange={e => setName(e.target.value)} placeholder="Bathroom" maxLength={40} autoComplete="off" /></Field><Foot><Button type="button" variant="outline" onClick={close}>Cancel</Button><Button disabled={busy}>Use as tablet</Button></Foot></form></Sheet>;
+  return <Sheet title="Use as tablet" close={close}><form className="grid gap-5" onSubmit={go}><p className="text-sm">This device will only show today's outfit and the laundry. To leave, tap the clock.</p><Field label="Name"><Input className="h-11" value={name} onChange={e => setName(e.target.value)} placeholder="Bathroom" maxLength={40} autoComplete="off" /></Field><Foot><Button type="button" variant="outline" onClick={close}>Cancel</Button><Button disabled={busy}>Use as tablet</Button></Foot></form></Sheet>;
+}
+/** It has only just come in, so this is the moment to say where it hangs. */
+function Connected({ tablet, close }: { tablet: { id: string; name: string }; close: () => void }) {
+  const { act } = useApp();
+  const [name, setName] = useState('');
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!name.trim() || await act('PATCH', `/api/tablets/${tablet.id}`, { name: name.trim() }, 'Saved')) close();
+  };
+  return <Sheet title="Tablet connected" close={close}><form className="grid gap-5" onSubmit={save}><Field label="Name"><Input className="h-11" value={name} onChange={event => setName(event.target.value)} placeholder={tablet.name === 'Tablet' ? 'Bathroom' : tablet.name} maxLength={40} autoComplete="off" /></Field><Foot><Button>Done</Button></Foot></form></Sheet>;
 }
 function NewTablet({ url, close }: { url: string | null; close: () => void }) {
   const { s } = useApp(), [code, setCode] = useState(''), [err, setErr] = useState(''), [ends, setEnds] = useState(0), [, tick] = useState(0), had = useRef(new Set(s.tablets.map(t => t.id))), added = s.tablets.find(t => !had.current.has(t.id));
   const make = () => { setErr(''); api<{ code: string; minutes: number }>('POST', '/api/tablets/code').then(r => { setCode(r.code); setEnds(Date.now() + r.minutes * 6e4); }, e => setErr(e.message)); };
   useEffect(make, []); useEffect(() => { const t = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(t); }, []);
   const left = Math.max(0, Math.round((ends - Date.now()) / 1000)), here = /^(localhost|127\.|\[?::1)/.test(location.hostname), at = url?.replace(/\/+$/, '') ?? (here ? null : location.origin), qr = useMemo(() => at && code ? renderSVG(`${at}/#tablet-${code}`, { border: 2 }) : '', [at, code]);
-  if (added) return <Sheet title={added.name} close={close}><p className="flex items-center gap-2 text-sm" role="status"><Icon k="ok" size={18} stroke="var(--good)" />Connected</p><Foot><Button type="button" onClick={close}>Done</Button></Foot></Sheet>;
+  if (added) return <Connected tablet={added} close={close} />;
   return <Sheet title="Connect a tablet" close={close}>
     {!at && <p className="text-sm">Other devices cannot open localhost. Set DRESSER_URL on the server to the address they use.</p>}
     {left > 0 && <>{qr && <><p className="text-sm">Scan this with the tablet's camera.</p><div className="mx-auto w-52 bg-white [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label="Code to scan" dangerouslySetInnerHTML={{ __html: qr }} /></>}

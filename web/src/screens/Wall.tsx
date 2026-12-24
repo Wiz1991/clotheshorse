@@ -3,7 +3,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import type { Item, Occasion, Outing, Slot, State } from '../../../shared/types.ts';
 import { DAY, OCC, SLOT_NAMES, after, dryText, dryWhen, pieces, slot, where, type Outfit } from '../../../shared/logic.ts';
 import { dryOf, selectOf, settingText, tumbleText, type Wash } from '../../../shared/washing.ts';
-import { api } from '../lib/api.ts';
 import { useApp } from '../lib/store.tsx';
 import { toPutAway, useSorting } from '../ui/BackHome.tsx';
 import { date, soon, statusText, time, wornNote } from '../lib/words.ts';
@@ -12,11 +11,10 @@ import { stateText } from '../ui/Pieces.tsx';
 import { startIcon, startWord, tight } from '../ui/PlanBits.tsx';
 import { HomeSheet, OPTIONAL, useChoices, useHomeChoices } from '../ui/OutfitPanel.tsx';
 import { StyleTabs, onNow, picked, show, tabsOf } from '../ui/Stage.tsx';
-import { AddToWall, WallPeople } from '../ui/WallPeople.tsx';
+import { ThisTablet } from '../ui/WallPeople.tsx';
 import { SkyIcon, glance } from '../ui/WeatherBits.tsx';
-import { AfterWash, LoadSheet } from '../ui/WashBits.tsx';
+import { AfterWash, WallLoad } from '../ui/WallLoad.tsx';
 import { Button } from '../ui/shadcn/button.tsx';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/shadcn/dropdown-menu.tsx';
 import { passOver, another, atHome, awayNow, done, dues, loadsOf, restart, runsOf, startLoad, swap, useSuggestion, wday, whyNothing, type Run } from '../ui/suggest.ts';
 
 const SHIFT = [[0, 0], [3, 1], [5, 4], [2, 5], [-2, 4], [-5, 2], [-4, -2], [-1, -5], [3, -4], [5, -1]];
@@ -59,18 +57,18 @@ function useScreen() {
 
 type G = ReturnType<typeof useSuggestion>;
 /** What stands in the place of the outfit, and the two dialogs. */
-type Open = { k: 'swap'; slot: Slot } | { k: 'pick'; i?: Item } | { k: 'back'; id: string } | { k: 'all' | 'home' | 'bye' } | null;
+type Open = { k: 'swap'; slot: Slot } | { k: 'pick'; i?: Item } | { k: 'back'; id: string } | { k: 'all' | 'home' | 'tablet' } | null;
 /** The main buttons, for a wet finger. */
-const MAIN = 'h-14 flex-1 text-base sm:h-20 sm:gap-3 sm:text-2xl sm:pointer-fine:h-20 sm:[&_svg]:size-6.5!', MID = 'max-sm:px-3 sm:h-14 sm:px-6 sm:text-base sm:pointer-fine:h-14 [&_svg]:size-5!', MENU = 'min-h-12 text-base', SUB = 'text-muted-foreground';
+const MAIN = 'h-14 flex-1 text-base sm:h-20 sm:gap-3 sm:text-2xl sm:pointer-fine:h-20 sm:[&_svg]:size-6.5!', MID = 'max-sm:px-3 sm:h-14 sm:px-6 sm:text-base sm:pointer-fine:h-14 [&_svg]:size-5!', SUB = 'text-muted-foreground';
 
 /** Opening the wall counts as a touch, so it is not dark at once. A reload by itself at night must not light up the room. */
 const opened = () => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload' ? 0 : Date.now();
 export function Wall(_: { id: string }) {
-  const { s: raw, act, say, byId } = useApp(), t = useMinute(), s = useMemo(() => ({ ...raw, now: Math.max(raw.now, t) }), [raw, t]), g = useSuggestion(s), tablet = s.role === 'tablet', { fit, wide } = useScreen();
-  const [open, setOpen] = useState<Open>(null), close = () => setOpen(null), [touched, touch] = useState(opened), last = useRef(0);
+  const { s: raw, act, say, byId, offline } = useApp(), t = useMinute(), s = useMemo(() => ({ ...raw, now: Math.max(raw.now, t) }), [raw, t]), g = useSuggestion(s), tablet = s.role === 'tablet', { fit, wide } = useScreen();
+  const [open, setOpen] = useState<Open>(null), close = () => setOpen(null), [touched, touch] = useState(opened), [asked, setAsked] = useState(false), last = useRef(0);
   const root = useRef<HTMLDivElement>(null), [top0, setTop] = useState(0); useLayoutEffect(() => { if (root.current) setTop(root.current.getBoundingClientRect().top + scrollY); }); // the offline bar and the notch sit above
   useAwake(); useFull(); useNewVersion(() => Date.now() - last.current > 10 * 6e4);
-  const h = new Date(s.now).getHours(), late = h >= 22 || h < 6, night = late && Date.now() - touched > 2 * 6e4 /* the tablet's own clock on both sides, it may differ from the server's */; useDark(late);
+  const h = new Date(s.now).getHours(), late = h >= 22 || h < 6, night = asked || late && Date.now() - touched > 2 * 6e4 /* the tablet's own clock on both sides, it may differ from the server's */; useDark(late);
   const day = useMemo(() => s.day.filter(o => wday(o.at) === wday(s.now)), [s]), reset = () => { setOpen(null); restart({ occ: null, planId: null, home: false }); };
   useEffect(() => { const f = () => { last.current = Date.now(); if (late) touch(Date.now()); }; if (!night) { document.addEventListener('pointerdown', f); document.addEventListener('keydown', f); return () => { document.removeEventListener('pointerdown', f); document.removeEventListener('keydown', f); }; } }, [late, night]);
   // dims again two minutes after the last touch, also when the minute tick is still far away
@@ -89,10 +87,12 @@ export function Wall(_: { id: string }) {
   const change = (id: string | null) => act('POST', '/api/wear', { ids: pieces({ ...outfit, [(open as { slot: Slot }).slot]: id ? byId(id) : undefined }).map(i => i.id), occ: on!.occ, change: true, ...(on!.planId && { planId: on!.planId }) }, 'Changed');
   const more = () => { if (g.o) passOver(g.o); const none = another(g); if (none) say(none); };
 
-  if (night) return <button type="button" aria-label={`${time(s.now)}. Wake the screen`} onClick={() => { last.current = Date.now(); touch(Date.now()); }} className="fixed inset-0 z-[70] grid size-full cursor-default place-items-center bg-black text-7xl font-light text-neutral-500 tabular-nums"><span style={shift}>{time(s.now)}</span></button>;
+  const rain = s.forecast && glance(s.forecast, s.now);
+  if (night) return <button type="button" aria-label={`${time(s.now)}. Wake the screen`} onClick={() => { last.current = Date.now(); setAsked(false); touch(Date.now()); }} className="fixed inset-0 z-[70] grid size-full cursor-default place-items-center bg-black text-neutral-500"><span className="grid justify-items-center gap-6" style={shift}><span className="text-[min(26vw,38vh)] leading-none tabular-nums">{time(s.now)}</span>{rain && <span className="text-2xl sm:text-[32px]">{rain.temp}, {rain.word.toLowerCase()}</span>}</span></button>;
   const n = items.length, shut = <Button variant="outline" className="h-14 w-18 shrink-0 [&_svg]:size-7!" aria-label="Close" title="Close" onClick={close}><Icon k="close" /></Button>;
   const main = back ? <Coming key={back.id} o={back} fit={fit} shut={shut} close={close} done={() => done(g.c)} />
     : open?.k === 'all' ? <Place t="Laundry" tools={shut}><Loads s={s} g={g} /></Place>
+    : open?.k === 'tablet' ? <ThisTablet big={MAIN} close={close} darken={() => { close(); setAsked(true); }} place={(title, content) => <Place t={title} tools={shut}>{content}</Place>} />
     : open?.k === 'swap' && n > 0 && !home ? <Swapping key={open.slot} g={g} k={open.slot} o={worn ? outfit : o!} at={worn ? on!.occ : undefined} fit={fit} shut={shut} set={id => { close(); if (id !== (outfit[open.slot]?.id ?? null)) worn ? change(id) : swap(g, open.slot, id); }} />
     : open?.k === 'pick' && home ? <HomePicking key={open.i?.id} now={open.i} fit={fit} shut={shut} close={close} />
     : <><h1 className="sr-only">{away ? away.place : at.label}</h1>
@@ -103,16 +103,16 @@ export function Wall(_: { id: string }) {
       {!away && s.items.length > 0 && <StyleTabs big l={l} at={at.key} now={now} pick={t => { setOpen(null); show(s, t, on); }} />}
       <div className={'flex shrink-0 items-center gap-2 bg-background empty:hidden' + (fit ? '' : ' sticky bottom-0 py-2 pb-[max(.5rem,env(safe-area-inset-bottom,0px))]')}>
         {left && !o && <Button variant="outline" className={MAIN} onClick={() => setOpen({ k: 'back', id: left.id })}><Icon k="ok" />Put away</Button>}
+        {worn && <Button variant="outline" className={MAIN + ' sm:flex-none sm:px-5!'} onClick={() => act('POST', '/api/wear/cancel', undefined, 'Cancelled')}><Icon k="close" />Not wearing this</Button>}
         {on && (worn || home) && <Button className={MAIN} onClick={() => setOpen({ k: 'back', id: on.id })}><Icon k="house" />Back home</Button>}
-        {worn && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" className="h-14 w-14 shrink-0 sm:h-20 sm:w-20 sm:pointer-fine:h-20 [&_svg]:size-6.5!" aria-label="More" title="More"><Icon k="more" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem className={MENU} onSelect={() => act('POST', '/api/wear/cancel', undefined, 'Cancelled')}>Not wearing this</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
         {o && <Button variant="outline" className={MAIN} onClick={more}><Icon k="refresh" />Different outfit</Button>}
         {o && <Button variant={wash ? 'outline' : 'default'} className={MAIN} onClick={wear}><Icon k="ok" />Wear this</Button>}
         {wash && <Button className={MAIN} onClick={() => setOpen({ k: 'all' })}><Icon k="basket" />Laundry</Button>}
         {home && !on && n > 0 && <Button variant="outline" className={MAIN} onClick={() => setOpen({ k: 'pick' })}><Icon k="plus" />Add</Button>}</div></>;
-  const beside = fit && wide, rain = s.forecast && glance(s.forecast, s.now), top = <header className={'flex shrink-0 justify-between gap-4 ' + (beside ? 'flex-col gap-y-4' : 'items-start')}>
-      <div><div className="flex items-start justify-between gap-2"><Clock at={s.now} bye={tablet ? () => setOpen({ k: 'bye' }) : undefined} />{beside && leave(tablet)}</div><p className={'mt-1 text-base sm:text-2xl ' + SUB}>{weekday(s.now)}</p></div>
-      {(s.wall?.length ?? 0) > 1 && <div className={beside ? '' : 'mx-auto self-center'}><WallPeople /></div>}
-      <div className="flex gap-3">{rain && <div className={beside ? 'w-full' : 'text-right'}><p className={'flex items-center gap-3 text-2xl leading-tight font-medium tabular-nums sm:text-4xl ' + (beside ? '' : 'justify-end')}><SkyIcon w={rain.sky} size={fit ? 40 : 26} />{rain.temp}{beside && <span className="ml-auto text-2xl font-normal">{rain.range}</span>}</p>{!beside && <p className="text-2xl max-sm:hidden">{rain.range}</p>}<p className={'text-sm sm:text-2xl ' + SUB}>{rain.word}</p></div>}{!beside && leave(tablet)}</div></header>;
+  const whose = (s.wall?.length ?? 0) > 1 && s.wall!.find(person => person.on)?.name; // one person knows whose it is
+  const beside = fit && wide, top = <header className={'flex shrink-0 justify-between gap-4 ' + (beside ? 'flex-col gap-y-4' : 'items-start')}>
+      <div><div className="flex items-start justify-between gap-2"><Clock at={s.now} open={() => setOpen(open?.k === 'tablet' ? null : { k: 'tablet' })} />{beside && leave(tablet)}</div><p className={'mt-1 text-base sm:text-2xl ' + SUB}>{weekday(s.now)}{whose && `, ${whose}`}</p></div>
+      <div className="flex gap-3">{rain && <div className={beside ? 'w-full' : 'text-right'}><p className={'flex items-center gap-3 text-2xl leading-tight font-medium tabular-nums sm:text-4xl ' + (beside ? '' : 'justify-end')}><SkyIcon w={rain.sky} size={fit ? 40 : 26} />{rain.temp}{beside && <span className="ml-auto text-2xl font-normal">{rain.range}</span>}</p>{!beside && <p className="text-2xl max-sm:hidden">{rain.range}</p>}<p className={'text-sm sm:text-2xl ' + SUB}>{rain.word}</p></div>}{!beside && leave(tablet)}</div>{offline && <p className="text-base sm:text-2xl" role="status">Offline since {time(raw.now)}</p>}</header>;
   const washing = s.items.length > 0 && !away && <Block s={s} g={g} beside={beside} open={open?.k === 'all'} toggle={() => setOpen(open?.k === 'all' ? null : { k: 'all' })} />;
   return <div ref={root} className={fit ? 'overflow-hidden' : ''} style={fit ? { height: `calc(100dvh - ${top0}px)` } : { minHeight: '100dvh' }}><div className={'flex p-4 sm:p-6 ' + (beside ? 'h-full gap-8' : 'flex-col gap-5 ' + (fit ? 'h-full' : 'min-h-dvh')) + (late ? ' [&_img]:brightness-75 [&_.bg-tile]:bg-neutral-400' : '')} style={fit ? shift : undefined}>
     {!beside && top}
@@ -120,7 +120,6 @@ export function Wall(_: { id: string }) {
     {beside ? <aside className="flex w-[316px] shrink-0 flex-col justify-between gap-4">{top}{washing}</aside> : washing}
 
     {open?.k === 'home' && <HomeSheet close={close} />}
-    {open?.k === 'bye' && <Sheet title={s.wall ? 'Tablet' : 'Leave tablet view'} close={close}>{s.wall && <AddToWall big={MID} />}<div className="flex justify-end gap-2"><Button variant="outline" className={MID} onClick={close}>Cancel</Button><Button variant="destructive" className={MID} onClick={async () => { try { await api('POST', '/api/logout'); dispatchEvent(new Event('dresser:signed-out')); } catch (e) { say((e as Error).message, { bad: true }); } }}>Disconnect</Button></div></Sheet>}
   </div></div>;
 }
 const weekday = (t: number) => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
@@ -129,11 +128,8 @@ const Middle = ({ title, children }: { title: string; children?: ReactNode }) =>
 /** What stands in the place of the outfit until it is closed. */
 const Place = ({ t, tools, children }: { t: string; tools: ReactNode; children: ReactNode }) => <div role="dialog" aria-label={t} className="flex min-h-0 flex-1 flex-col gap-4"><div className="flex min-h-14 shrink-0 items-center justify-between gap-3 max-sm:flex-wrap"><h1 className="text-xl font-medium sm:text-[28px]">{t}</h1><div className="flex gap-2">{tools}</div></div>{children}</div>;
 
-/** On a paired tablet a long press on the clock disconnects it; Enter does the same from a keyboard. */
-function Clock({ at, bye }: { at: number; bye?: () => void }) {
-  const h = useRef(0), stop = () => clearTimeout(h.current), face = time(at), c = 'text-5xl leading-none font-medium tracking-tight tabular-nums sm:text-[88px] sm:leading-20'; useEffect(() => stop, []);
-  return bye ? <button type="button" className={c + ' min-h-11 cursor-default select-none [-webkit-touch-callout:none]'} aria-label={`${face}. Hold to disconnect`} onPointerDown={() => { stop(); h.current = window.setTimeout(bye, 1200); }} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={e => e.preventDefault()} onKeyDown={e => { if (e.key === 'Enter') bye(); }}>{face}</button> : <p className={c}>{face}</p>;
-}
+/** A tap opens what belongs to the tablet itself. */
+const Clock = ({ at, open }: { at: number; open: () => void }) => <button type="button" className="min-h-11 cursor-default text-5xl leading-none font-medium tracking-tight tabular-nums select-none [-webkit-touch-callout:none] sm:text-[88px] sm:leading-20" aria-label={`${time(at)}. This tablet`} onClick={open}>{time(at)}</button>;
 
 /* ---------- the pieces ---------- */
 /** Two rows from four pieces up: two and two, three and two. A phone always has two beside each other. */
@@ -189,7 +185,7 @@ function Loads({ s, g }: { s: State; g: G }) {
       {r.full ? <Button className={go} aria-label={`Emptied, ${r.name}`} onClick={() => empty(act, r)}><Icon k="ok" />Emptied</Button> : <Button variant="outline" className={go} aria-label={`Clean, ${r.name}`} onClick={() => act('POST', '/api/laundry/dry', { ids: r.items.map(i => i.id) }, 'Clean')}><Icon k="clean" />Clean</Button>}</li>)}
     {loads.map(({ w, due: d }) => <li key={w.id} className={row}><button type="button" className="min-w-0 flex-1 text-left max-sm:basis-full" aria-label={`${w.name}, ${[settingText(w), ...dryOf(w)].join(', ')}`} onClick={() => setOpen(w.id)}><span className={name}>{w.name}{d && ` by ${soon(d.by)}`}<Icon k="next" size={18} /></span><span className="block text-base sm:text-[22px] sm:leading-[30px]"><Lines w={w} large="text-2xl font-medium sm:text-3xl" /></span></button><Pics items={w.items} className="h-22 w-18" /><Button variant="outline" className={go} aria-label={`${startWord(w.k)}, ${w.name}`} onClick={() => startLoad(act, w)}><Icon k={startIcon(w.k)} />{startWord(w.k)}</Button></li>)}
     {!loads.length && !runs.length && <li className="py-4 text-2xl font-medium">All clean</li>}
-    {load && <LoadSheet key={load.id} load={load} due={due} big close={() => setOpen(null)} />}
-    {run && <Sheet key={run.id} title={run.name} close={() => setOpen(null)} wide><p className="-mt-4 text-base text-muted-foreground">{dryText(run.items, s.now, s.settings)}</p><AfterWash w={run.w} big /></Sheet>}
+    {load && <WallLoad key={load.id} load={load} due={due} close={() => setOpen(null)} />}
+    {run && <Sheet key={run.id} title={run.name} close={() => setOpen(null)} wide><p className="-mt-4 text-base text-muted-foreground">{dryText(run.items, s.now, s.settings)}</p><AfterWash wash={run.w} /></Sheet>}
   </ul>;
 }

@@ -1,6 +1,7 @@
 // The whole state is fetched once and again whenever the server says it changed, so phone, laptop and tablet always agree.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Changed, Item, State } from '../../../shared/types.ts';
+import { Down } from '../ui/Down.tsx';
 import { api, ApiFail, whose } from './api.ts';
 interface Toast { text: string; undo?: string; bad?: boolean; n: number }
 interface Dresser {
@@ -29,6 +30,6 @@ export function AppProvider({ children, loading }: { children: ReactNode; loadin
   const act = useCallback<Dresser['act']>(async (m, u, b, text) => { if (text) setToast(null); /* or a quick tap on Undo takes back the change before this one */ try { const r = await api<Changed<any>>(m, u, b); await refresh(); if (text) say(text, { undo: r?.undo }); return r; } catch (e) { say((e as Error).message, { bad: true }); return undefined; } }, [refresh, say]);
   const undo = useCallback(async () => { const u = toast?.undo; setToast(null); if (u) await act('POST', '/api/undo/' + u, undefined, 'Undone'); }, [toast, act]);
   const map = useMemo(() => new Map(s?.items.map(i => [i.id, i])), [s]);
-  if (!s) return <>{err ? <div className="grid min-h-dvh place-content-center justify-items-center gap-4 p-6 text-center text-sm"><p>{err}</p><button type="button" className="h-11 rounded-md bg-foreground px-4 font-medium text-background" onClick={() => refresh()}>Try again</button></div> : loading}</>;
+  if (!s) return <>{err ? <Down retry={refresh} /> : loading}</>;
   return <C.Provider value={{ s, byId: id => map.get(id), offline, act, say, toast, dismiss: () => setToast(null), undo, refresh }}>{children}</C.Provider>;
 }
