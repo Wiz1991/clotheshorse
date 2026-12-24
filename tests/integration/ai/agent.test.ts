@@ -125,6 +125,27 @@ describe.each(SERVICES)('an agent without tools on %s', name => {
 describe('an agent without tools', () => {
   beforeEach(() => start('anthropic'));
 
+  it('thinks as long and answers as much as its definition says', async () => {
+    const carefulAgent = defineAgent({
+      name: 'careful',
+      job: 'think',
+      effort: (isCareful: boolean) => (isCareful ? 'high' : 'low'),
+      maxTokens: 16_000,
+      instructions: '',
+      prompt: () => ({ text: 'Which coat?' }),
+      output: Product,
+      limits: { usd: 1, steps: 2 },
+    });
+    service.script(carefulAgent, answers(A_COAT));
+
+    await carefulAgent.run(dresser.server, true);
+    await carefulAgent.run(dresser.server, false);
+
+    const sent = service.sentTo(carefulAgent).map(({ body }) => body);
+    expect(sent.map(body => body.output_config.effort)).toEqual(['high', 'low']);
+    expect(sent[0].max_tokens).toBe(16_000);
+  });
+
   it('sends pictures', async () => {
     const photo = await sharp({
       create: { width: 40, height: 30, channels: 3, background: '#335577' },

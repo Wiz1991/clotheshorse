@@ -11,15 +11,14 @@ import { notify, unnotify } from '../notifications/notifications.ts';
 import {
   machine as current,
   FABRICS,
-  identify,
   manualFile,
   manualNew,
   patchMachine,
   putMachine,
-  runMachine,
   type Which,
-  type Work,
 } from './machine.ts';
+import { identify } from './machine-identifier/machine-identifier.agent.ts';
+import { runMachine, type Work } from './machine-job.ts';
 
 const JOB: Record<Which, string> = { machine: 'machine.read', dryer: 'dryer.read' };
 const NAME: Record<Which, string> = { machine: 'Washing machine', dryer: 'Tumble dryer' };

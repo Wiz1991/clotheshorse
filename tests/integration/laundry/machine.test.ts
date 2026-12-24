@@ -7,7 +7,10 @@ import sharp from 'sharp';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Dresser } from '../../../server/core/context.ts';
 import { apart } from '../../../server/core/isolate.ts';
-import { names, pagesFor, type Read, settle } from '../../../server/modules/laundry/machine.ts';
+import { names } from '../../../server/modules/laundry/manual-finder/fetch-manual.ts';
+import type { Read } from '../../../server/modules/laundry/manual-reader/manual-reader.schema.ts';
+import { pagesFor } from '../../../server/modules/laundry/manual-reader/pages-to-read.ts';
+import { settle } from '../../../server/modules/laundry/manual-reader/settle-readings.ts';
 import type { Machine, State } from '../../../shared/types.ts';
 import { settingText, washes } from '../../../shared/washing.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
@@ -295,7 +298,7 @@ describe('from the model to the instructions', () => {
     expect(m.step).toBeUndefined();
     expect(m.programmes).toHaveLength(PROGRAMMES.length);
     expect(m.programmes.every(p => !p.unsure.length)).toBe(true);
-    const reads = claude.calls.filter(c => c.what === 'machine:read');
+    const reads = claude.calls.filter(c => c.what === 'read-manual');
     expect(reads).toHaveLength(2);
     expect(reads.every(c => c.pdfs === 1 && /pages .*14, 15.* of the manual/.test(c.text))).toBe(
       true,
@@ -325,7 +328,7 @@ describe('from the model to the instructions', () => {
     expect((await now()).brand).toBe('Norda');
   });
   it('a manual for another machine is never used on its own', async () => {
-    claude.answers.machine = {
+    claude.answers['find-manual'] = {
       manuals: [
         {
           title: 'Some manual',
@@ -342,7 +345,7 @@ describe('from the model to the instructions', () => {
     expect(m).toMatchObject({ state: 'failed', error: 'No manual for exactly this model' });
     expect(m.programmes).toEqual([]);
     expect(m.found).toHaveLength(1);
-    expect(claude.calls.some(c => c.what === 'machine:read')).toBe(false);
+    expect(claude.calls.some(c => c.what === 'read-manual')).toBe(false);
     await call('POST', '/api/machine/manual', { url: m.found![0].url, title: 'Some manual' });
     expect((await done()).manual).toMatchObject({ other: true });
   });
@@ -352,7 +355,7 @@ describe('from the model to the instructions', () => {
     expect(await done()).toMatchObject({ state: 'failed', error: 'No manual found' });
   });
   it('reads a PDF and photos that are sent', async () => {
-    claude.answers.machine = { manuals: [] };
+    claude.answers['find-manual'] = { manuals: [] };
     await call('POST', '/api/machine', { brand: 'Norda', model: 'WX 840' });
     await done();
     expect(
@@ -390,7 +393,7 @@ describe('from the model to the instructions', () => {
     ]);
     expect(a.body.data).toEqual({ brand: 'Norda', model: 'WX 840', kg: 8 });
     expect(await now()).toBeUndefined();
-    claude.answers.machine = { brand: null, model: null, kg: null, washer: true };
+    claude.answers['identify-machine'] = { brand: null, model: null, kg: null, washer: true };
     expect(
       (
         await send('/api/machine/photo', [
@@ -448,7 +451,7 @@ describe('A search that does not say what it found', () => {
       OPENROUTER_BASE_URL: claude.env.OPENROUTER_BASE_URL,
     });
     const url = `${maker.url}/manuals/wx840_en.pdf`;
-    claude.answers.machine = {
+    claude.answers['find-manual'] = {
       manuals: [{ title: 'WX 840 manual', url, exact: true, language: 'English' }],
       series: false,
       models: [],
@@ -463,7 +466,7 @@ describe('A search that does not say what it found', () => {
 
 describe('A series instead of a model', () => {
   beforeEach(() => {
-    claude.answers.machine = {
+    claude.answers['find-manual'] = {
       manuals: [
         { title: 'WX 840', url: `${maker.url}/manuals/wx840_en.pdf`, exact: true, language: null },
       ],
@@ -481,7 +484,7 @@ describe('A series instead of a model', () => {
       error: 'CareLine 600 is a series. Which one is yours?',
       models: ['WX 840', 'WX 841'],
     });
-    expect(claude.calls.filter(c => c.what === 'machine:read')).toEqual([]);
+    expect(claude.calls.filter(c => c.what === 'read-manual')).toEqual([]);
   });
 
   it('goes on when one is chosen', async () => {
@@ -520,7 +523,7 @@ describe('drying', () => {
       title: 'Tumble dryer ready',
       link: '#laundry-dryer',
     });
-    expect(claude.calls.filter(c => c.what === 'machine:read').at(-1)!.text).toMatch(
+    expect(claude.calls.filter(c => c.what === 'read-manual').at(-1)!.text).toMatch(
       /of a tumble dryer/,
     );
     expect((await call('GET', '/api/machine/manual?of=dryer')).status).toBe(200);

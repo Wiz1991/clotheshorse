@@ -6,6 +6,7 @@ import { type Ask, ask } from './ask.ts';
 import type { Job } from './jobs.ts';
 import type { Limits } from './step-account.ts';
 
+type Effort = Ask<unknown>['effort'];
 export interface AgentContext<Input> {
   dresser: Dresser;
   input: Input;
@@ -19,6 +20,10 @@ export interface AgentDefinition<Input, Answer> {
   /** The question. Text from outside goes in quoted(). */
   prompt: (input: Input) => Pick<Ask<Answer>, 'text' | 'images' | 'pdfs'>;
   output: ZodType<Answer>;
+  /** How long it thinks. Without it the job decides. */
+  effort?: Effort | ((input: Input) => Effort);
+  /** The longest answer, for one that can get long. */
+  maxTokens?: number;
   /** What it may use before it answers. Each one checks for itself what the person may see and change. */
   tools?: (context: AgentContext<Input>) => ToolSet;
   /** Lets it search the web. */
@@ -35,7 +40,8 @@ export interface Agent<Input, Answer> {
 export function defineAgent<Input, Answer>(
   definition: AgentDefinition<Input, Answer>,
 ): Agent<Input, Answer> {
-  const { name, job, instructions, prompt, output, tools, web, limits } = definition;
+  const { name, job, instructions, prompt, output, effort, maxTokens, tools, web, limits } =
+    definition;
   return {
     name,
     run: async (dresser, input, { signal } = {}) =>
@@ -47,6 +53,8 @@ export function defineAgent<Input, Answer>(
           job,
           system: typeof instructions === 'function' ? instructions(input) : instructions,
           schema: output,
+          effort: typeof effort === 'function' ? effort(input) : effort,
+          maxTokens,
           web: typeof web === 'function' ? web(input) : web,
         },
         { tools: tools?.({ dresser, input }), limits, signal },
