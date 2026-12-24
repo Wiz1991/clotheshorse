@@ -1,7 +1,10 @@
 import sharp from 'sharp';
 import { expect, test } from 'vitest';
 import { matchColour } from '../../../server/modules/pictures/cloth-colour.ts';
-import { alike, compare, de2000, plainCut } from '../../../server/modules/pictures/fidelity.ts';
+import { de2000 } from '../../../server/modules/pictures/fidelity/colour.ts';
+import { plainCut } from '../../../server/modules/pictures/fidelity/plain-ground.ts';
+import { alike } from '../../../server/modules/pictures/fidelity/words.ts';
+import { compare } from '../../../server/modules/pictures/fidelity.ts';
 import { reader } from '../../../server/modules/pictures/pictures.routes.ts';
 import {
   drift,

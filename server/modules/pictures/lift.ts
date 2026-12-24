@@ -7,7 +7,9 @@ import type { FlatLay, Item } from '../../../shared/types.ts';
 import { ask, hasAI } from '../../ai/language.ts';
 import { type Book, choose, make } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
-import { type Check, de2000, lab, plainCut, rgb, type Verdict } from './fidelity.ts';
+import { de2000, lab, rgb } from './fidelity/colour.ts';
+import { plainCut } from './fidelity/plain-ground.ts';
+import type { Check, Verdict } from './fidelity.ts';
 import { ground, plainText } from './try-on.ts';
 
 type Lab = [number, number, number];

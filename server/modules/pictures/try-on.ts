@@ -7,7 +7,8 @@ import { afford, hasPictures, NO_KEY, nearest } from '../../ai/picture-models.ts
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
 import { describe } from '../wardrobe/garment-words.ts';
-import { type Check, de2000, lab } from './fidelity.ts';
+import { de2000, lab } from './fidelity/colour.ts';
+import type { Check } from './fidelity.ts';
 import { pickModel, priceOf } from './try-on-model.ts';
 
 /** Words from people, shops and labels, made harmless before they go into an instruction. */

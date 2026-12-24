@@ -18,7 +18,8 @@ import type { Dresser, Module, Req } from '../../core/context.ts';
 import { Retry } from '../../core/jobs.ts';
 import { Fail, id } from '../../core/store.ts';
 import { isAway } from '../../storage/storage.ts';
-import { alike, type Known } from './fidelity.ts';
+import { alike } from './fidelity/words.ts';
+import type { Known } from './fidelity.ts';
 import { lift, tile } from './lift.ts';
 import { drawProductPicture } from './product-picture.ts';
 import {
