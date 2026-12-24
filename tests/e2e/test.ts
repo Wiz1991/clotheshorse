@@ -34,6 +34,10 @@ export const test = base.extend<Fixtures>({
 export async function another(browser: Browser, dresser: Dresser, o: { cookie?: string; signedIn?: boolean } & Parameters<Browser['newContext']>[0] = {}) { const { cookie, signedIn = true, ...rest } = o, c = await browser.newContext({ baseURL: dresser.url, locale: 'en-GB', timezoneId: process.env.E2E_TZ, ...rest }); if (signedIn) await signIn(c, dresser, cookie); return c.newPage(); }
 /** Open a screen by its hash and wait until it has drawn. */
 export async function open(page: Page, screen: string) { await page.goto('/#' + screen); await expect(page.locator('main#view')).toBeVisible(); await expect(page.locator('main#view .spinrow, .fullmsg')).toHaveCount(0); await expect(page.locator('main#view').getByRole('heading').first()).toBeVisible(); }
+/** A plan in its week, with the panel or the sheet of that day open. */
+export async function openPlan(page: Page, id: string) { await open(page, 'today'); await page.goto('/#plan-' + id); await expect(page.getByRole('group', { name: 'Outfits', exact: true })).toBeVisible(); }
+/** Closes a sheet if one is open. On a laptop the same thing stands beside the page. */
+export async function shut(page: Page) { if (await page.getByRole('dialog').isVisible()) await page.keyboard.press('Escape'); await expect(page.getByRole('dialog')).toHaveCount(0); }
 /** The first of several candidates that is on screen: lets a test survive a change of wording. */
 export async function pick(...c: Locator[]): Promise<Locator> { const any = c.slice(1).reduce((a, b) => a.or(b), c[0]); await expect(any.first()).toBeVisible(); for (const l of c) for (const x of await l.all()) if (await x.isVisible()) return x; return any.first(); }
 /** The password box itself, not the button that shows it. */

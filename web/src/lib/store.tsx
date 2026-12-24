@@ -15,7 +15,7 @@ export function AppProvider({ children, loading }: { children: ReactNode; loadin
   const [s, set] = useState<State | null>(null), [offline, off] = useState(false), [toast, setToast] = useState<Toast | null>(null), [err, setErr] = useState(''), busy = useRef<Promise<void> | null>(null), again = useRef(false), rev = useRef(-1);
   const refresh = useCallback(async () => {
     if (busy.current) { again.current = true; return busy.current; }
-    busy.current = (async () => { do { again.current = false; try { const n = await api<State>('GET', '/api/state'); if (n.who && whose() && n.who !== whose()) return void dispatchEvent(new CustomEvent('dresser:who', { detail: n })); /* somebody else now: nothing on this page is theirs */ rev.current = n.rev; set(n); off(!!n.stale); setErr(''); } catch (e) { if ((e as ApiFail).code !== 'signed_out') { off(true); setErr((e as Error).message); } } } while (again.current); })();
+    busy.current = (async () => { do { again.current = false; try { const n = await api<State>('GET', '/api/state'); if (n.who && whose() && n.who !== whose()) return void dispatchEvent(new CustomEvent('dresser:who', { detail: n })); /* somebody else now: nothing on this page is theirs */ rev.current = n.rev; set({ ...n, outfits: n.outfits ?? [] }); /* kept from before the update, for when there is no connection */ off(!!n.stale); setErr(''); } catch (e) { if ((e as ApiFail).code !== 'signed_out') { off(true); setErr((e as Error).message); } } } while (again.current); })();
     await busy.current; busy.current = null;
   }, []);
   useEffect(() => {
