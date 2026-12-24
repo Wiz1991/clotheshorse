@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Draft, State } from '../../shared/types.ts';
+import { signIn } from '../fixtures/session.ts';
 import { startFakeAI } from './ai.ts';
-import { signIn } from './session.ts';
 import { startFakeShop } from './shop.ts';
 export async function rig() {
   const dir = mkdtempSync(join(tmpdir(), 'dresser-'));
