@@ -38,6 +38,10 @@ Socks and underwear are not kept in Dresser. The packing list of a trip has one 
 
 **Going out.** Press a style, or a plan of today. The place below shows an outfit for the weather from your own clothes. **Different outfit** shows the next one, a tap on a piece changes that piece, and **Wear this** puts it on. If you change your mind, press the dots beside **Back home**, then **Not wearing this**.
 
+![Today on a phone: at home, an outfit to put on, changing a piece, and coming home](images/today-phone.webp)
+
+![Today on a laptop: changing a piece and coming home, beside the outfit](images/today-laptop.webp)
+
 **Coming home.** Press **Back home**. Every piece is already sorted by its kind, and you only change what is different today: **Keep** or **Laundry**. Things that hang in the wardrobe, such as coats and shoes, stand together under **Back on the hanger**. A tap on one of them puts it in the laundry too. You can also say that you were **Too cold** or **Too warm**, and Dresser dresses you a little warmer or lighter from then on. **Done** puts everything away, and your home clothes are on again.
 
 | Kind | Goes to |
@@ -161,6 +165,10 @@ A tablet in the bathroom or bedroom shows Today and the laundry in large, and no
 It hangs either way, wide or upright. It works like Today: the same row of icons, **Wear this**, **Different outfit** and **Back home**, and a tap on a piece changes it. When you come home, a tap on a piece changes between **Keep** and **Laundry**.
 
 One wash is always in sight. While it waits, you see what to select on the machine. While it runs, you see when it is ready. When it is done, it lights up and says what goes in the dryer and what to hang. Press **Emptied** when the machine is empty. **Laundry** above it opens all loads.
+
+![The tablet, wide: coming home, and a wash that is finished](images/tablet-wide.webp)
+
+![The tablet, upright: an outfit, coming home, and a wash that is finished](images/tablet-upright.webp)
 
 Between 22:00 and 6:00 the screen is dark and only shows the time. Touch it to wake it.
 

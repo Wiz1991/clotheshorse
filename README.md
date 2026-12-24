@@ -36,11 +36,11 @@ It runs on your own server, for you or for everybody at home with a wardrobe eac
 
 ### Get dressed
 
-At home, what you wear stays on until you change it. Going out, you tap a style (casual, street, smart casual, smart or sporty) and get an outfit from what is clean, right for the weather of the next hours. Swap a single piece or ask for a different outfit.
+At home, what you wear stays on until you change it. Going out, you tap a style (casual, street, smart casual, smart or sporty) and get an outfit from what is clean, right for the weather of the next hours. Tap a piece to change it, or ask for a different outfit. Back home, Dresser has already sorted what to keep and what to wash.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/today-dark.webp">
-  <img alt="Today: the weather by the hour, a row of styles and an outfit" src="docs/images/today-light.webp">
+  <img alt="Today: a row of styles, an outfit, the weather, the next wash and the next plan" src="docs/images/today-light.webp">
 </picture>
 
 ### Laundry that reads the label
