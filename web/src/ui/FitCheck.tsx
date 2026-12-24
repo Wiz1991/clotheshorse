@@ -6,6 +6,7 @@ import { useApp } from '../lib/store.tsx';
 import { FIT_SLOTS, fits, judge, refOf, type Judged, type RefSlot } from '../lib/fitcheck.ts';
 import { Icon, Pic } from './kit.tsx';
 import { AgainstBest, Figure, FitTable, Verdict } from './FitReport.tsx';
+import { Head } from './Pieces.tsx';
 import { PickItem } from './ShopBits.tsx';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './shadcn/accordion.tsx';
 import { Button } from './shadcn/button.tsx';
@@ -17,9 +18,19 @@ export const Fold = ({ title, children }: { title: string; children: ReactNode }
 const useBest = () => { const { s, act } = useApp(), body = s.settings.body; return (k: RefSlot, id?: string) => act('PATCH', '/api/settings', { body: { ...body, refs: Object.fromEntries(Object.entries({ ...body.refs, [k]: id }).filter(([, v]) => v)) } }, id ? 'Saved' : 'Removed'); };
 /** The piece that fits best for each part of the body. Without measurements everything else is compared with it. */
 export function Best() {
-  const { s, byId } = useApp(), body = s.settings.body, [pick, setPick] = useState<RefSlot | null>(null), put = useBest(), slots = FIT_SLOTS.filter(k => s.items.some(i => slot(i) === k)); if (!slots.length) return null;
-  return <><Accordion type="single" collapsible><Fold title="Best-fitting items"><ul className="divide-y">{slots.map(k => { const i = body.refs?.[k] ? byId(body.refs[k]!) : undefined; return <li key={k} className="flex min-h-14 items-center gap-3 py-2">{i && <Tile i={i} />}<p className="flex-1">{SLOT_NAMES[k]}{i && <span className="block truncate text-[13px] text-muted-foreground">{i.name}</span>}</p><Button variant="outline" size="sm" aria-label={`${i ? 'Change' : 'Choose'} ${SLOT_NAMES[k].toLowerCase()}`} onClick={() => setPick(k)}>{i ? 'Change' : 'Choose'}</Button></li>; })}</ul></Fold></Accordion>
-    {pick && <PickItem title={SLOT_NAMES[pick]} items={s.items.filter(i => slot(i) === pick).sort((a, b) => +!!b.fit - +!!a.fit || (b.total || 0) - (a.total || 0))} line={i => i.fit ? i.size : 'Not measured'} on={body.refs?.[pick] ?? ''} close={() => setPick(null)} pick={async i => { await put(pick, i.id); setPick(null); }}>{body.refs?.[pick] && <Button variant="outline" size="sm" className="justify-self-start" onClick={async () => { await put(pick); setPick(null); }}>Remove</Button>}</PickItem>}</>;
+  const { s, byId } = useApp();
+  const [picking, setPicking] = useState<RefSlot | null>(null);
+  const put = useBest();
+  const refs = s.settings.body.refs ?? {};
+  const kinds = FIT_SLOTS.filter(kind => s.items.some(item => slot(item) === kind));
+  if (!kinds.length) return null;
+  const choices = s.items.filter(item => slot(item) === picking).sort((a, b) => +!!b.fit - +!!a.fit || (b.total || 0) - (a.total || 0));
+  return <section aria-label="Fits you best"><Head title="Fits you best" />
+    <ul className="grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-4">{kinds.map(kind => { const item = refs[kind] ? byId(refs[kind]!) : undefined; const name = SLOT_NAMES[kind]; return <li key={kind} className="min-w-0"><button type="button" aria-label={`${item ? 'Change' : 'Choose'} ${name.toLowerCase()}`} className="block w-full text-left" onClick={() => setPicking(kind)}>
+      <span className={'relative mb-2 grid aspect-[8/5] place-items-center ' + (item ? 'bg-tile' : 'border border-dashed text-muted-foreground')}>{item ? <Pic item={item} w={480} alt="" className="absolute inset-0 size-full object-contain p-2" /> : <Icon k="plus" />}</span>
+      <span className="block truncate text-sm">{item?.name ?? 'Choose'}</span><span className="block text-[13px] text-muted-foreground">{name}</span></button></li>; })}</ul>
+    {picking && <PickItem title={SLOT_NAMES[picking]} items={choices} line={item => item.fit ? item.size : 'Not measured'} on={refs[picking] ?? ''} close={() => setPicking(null)} pick={async item => { await put(picking, item.id); setPicking(null); }}>{refs[picking] && <Button variant="outline" className="justify-self-start" onClick={async () => { await put(picking); setPicking(null); }}>Remove</Button>}</PickItem>}
+  </section>;
 }
 
 /** What to draw around a piece: the best outfit with it, without anything that would cover it. */

@@ -54,7 +54,8 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 - The server: who may sign in, Google, AI, storage, limits. Only in `.env`, never on a screen.
 - Four places: Today, Wardrobe, Laundry, Plan. What is not owned yet is Wanted, a tab of Wardrobe (`#wardrobe-wanted`): checking something from a shop, finds, price alerts, pieces to replace.
 - Plan is a week. `web/src/lib/week.ts` works out what each day shows: what was worn, what is on now, plans and trip days. `#plan-<id>` opens the week and the outfit of that plan.
-- You (`#you`), the button at the top right: sizes and measurements, style, photos and try-ons, and the settings (`#you-settings`): name, theme, country, currency, connections, alerts, tablets, backup.
+- You (`#you`), the button at the top right. Every section has its own address, `#you-<section>`: `size`, `style`, `photos`, then the settings `general`, `connections`, `alerts`, `tablet`, `data` and `account`. A laptop shows the list beside the section, a phone shows the list first. Older addresses such as `#you-settings` and `#you-weather` lead to the section, and some open a sheet in it (`INSIDE` in `screens/You.tsx`).
+- Try on (`#tryon-<ids>`, without ids what is worn or suggested, `#tryon-/<id>` for a picture made before): the pieces, from which photo, then the picture with the fit beside it. `lib/fitnote.ts` words the fit; it never comes from the picture. The person's own photo is not shown here.
 - The washing machine, dryer and wash days in Laundry.
 - An address that is no longer used gets a line in `moved()` in `web/src/lib/route.ts`. Alerts and bookmarks keep pointing at it.
 - What Google lets Dresser read is in `server/modules/session/google.ts`: one account row per person, a scope per part. Connecting one more asks for all that are in use, so none is lost and none that was taken back returns.

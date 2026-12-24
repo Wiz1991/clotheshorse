@@ -5,13 +5,13 @@ import { another, button, card, dress, expect, goHome, hold, open, outs, test, u
 const names = (p: Page) => p.getByRole('button', { name: new RegExp(`^${W.change} `) }).evaluateAll(l => l.map(b => b.getAttribute('aria-label')!.replace(/^\S+ /, '')));
 
 test('pair the tablet on the wall, use it, and take its access away', async ({ page, dresser, browser }, info) => {
-  test.slow(); await open(page, 'setup'); await button(page, W.setup.tablet).click(); const d = page.getByRole('dialog'); await expect(d).toContainText(/\d{3} \d{3}/); const code = /\d{3} \d{3}/.exec(await d.innerText())![0];
+  test.slow(); await open(page, 'you-tablet'); await button(page, W.setup.tablet).click(); const d = page.getByRole('dialog'); await expect(d).toContainText(/\d{3} \d{3}/); const code = /\d{3} \d{3}/.exec(await d.innerText())![0];
   const t = await another(browser, dresser, { ...info.project.use as object, baseURL: dresser.url, signedIn: false, viewport: { width: 810, height: 1080 } }), bad: string[] = []; t.on('pageerror', e => bad.push(e.message));
   await t.goto('/'); await button(t, W.login.tablet).click(); await t.getByRole('textbox', { name: W.login.pairCode }).fill(code.replace(/\s/g, '')); await t.getByRole('textbox', { name: W.login.name }).fill('Hallway'); await button(t, W.login.connect).click();
   // the phone or laptop that made the code sees it arrive
   await expect(page.getByRole('dialog', { name: 'Hallway' })).toBeVisible();
   // it only ever sees the wall
-  await expect(card(t, 'casual')).toBeVisible(); await t.goto('/#you-settings'); await expect(card(t, 'casual')).toBeVisible(); await expect(t.getByRole('navigation', { name: W.main })).toHaveCount(0); await expect(button(t, W.setup.signOut)).toHaveCount(0);
+  await expect(card(t, 'casual')).toBeVisible(); await t.goto('/#you-account'); await expect(card(t, 'casual')).toBeVisible(); await expect(t.getByRole('navigation', { name: W.main })).toHaveCount(0); await expect(button(t, W.setup.signOut)).toHaveCount(0);
   await dress(t); const w = await dresser.until(s => s.wearing); expect(w.ids.length).toBeGreaterThan(2);
   await goHome(t); await dresser.until(s => !s.wearing); await expect(card(t, 'casual')).toBeVisible();
   // what it may not do, whatever is sent from it
@@ -24,7 +24,7 @@ test('pair the tablet on the wall, use it, and take its access away', async ({ p
 
 test('turn the device in hand into the tablet, and leave it again', async ({ page, dresser, problems }) => {
   // Settings is still open while this becomes the tablet: what it asks for on the way is refused, once signed out and then as a tablet
-  problems.allow(/\b401\b/, /\b403\b.*\/api\/(secrets|system)$/); await open(page, 'setup'); await button(page, W.setup.here).click(); const d = page.getByRole('dialog'); await d.getByRole('textbox', { name: 'Name' }).fill('Bathroom'); await d.getByRole('button', { name: 'Use as tablet' }).click();
+  problems.allow(/\b401\b/, /\b403\b.*\/api\/(secrets|system)$/); await open(page, 'you-tablet'); await button(page, W.setup.here).click(); const d = page.getByRole('dialog'); await d.getByRole('textbox', { name: 'Name' }).fill('Bathroom'); await d.getByRole('button', { name: 'Use as tablet' }).click();
   await expect(card(page, 'casual')).toBeVisible(); await expect(page.getByRole('navigation', { name: W.main })).toHaveCount(0); expect((await page.context().cookies()).map(c => c.name)).toEqual(['dresser_wall']); await dresser.setUp(); expect((await dresser.state()).tablets.map(t => t.name)).toEqual(['Bathroom']);
   await (await hold(page)).getByRole('button', { name: 'Disconnect' }).click();
   // it asks for the code of a tablet first; the way back to being somebody's own is one tap further
