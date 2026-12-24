@@ -128,6 +128,17 @@ describe('What it can look up', () => {
     });
   });
 
+  it('knows the rules a label has in words, and where a garment was made', async () => {
+    keep({ items: [anItem({ id: 'knit', careRules: ['inside-out'], origin: 'Portugal' })] });
+
+    const { garments } = await lookUp('garment_details', { ids: ['knit'] });
+
+    expect(garments[0]).toMatchObject({
+      its_label_also_says: ['Wash inside out'],
+      made_in: 'Portugal',
+    });
+  });
+
   it('knows what is in each load and what to select on their machine', async () => {
     keep({
       items: [anItem({ id: 'navy', name: 'Navy tee', status: 'basket', care: aCareLabel() })],
