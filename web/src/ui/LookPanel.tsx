@@ -1,5 +1,5 @@
 // One whole outfit in the second column: wear it, try it on, save it. Opened from Outfits, from what a piece goes with, and from a past day in Plan.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { slot } from '../../../shared/logic.ts';
 import type { Item, SavedOutfit } from '../../../shared/types.ts';
 import { lookName, lookState, notReady, sameLook, type Look } from '../lib/looks.ts';
@@ -44,11 +44,23 @@ export function SaveOutfit({ items, className }: { items: Item[]; className?: st
     {naming && <NameSheet items={items} close={() => setNaming(false)} />}
   </>;
 }
-const Piece = ({ item, note, faded }: { item: Item; note: string; faded: boolean }) => <li><a href={href(item)} className="flex min-h-18 items-center gap-3 py-1.5 no-underline">
-  <span className="block h-16 w-13 shrink-0 bg-tile p-0.5"><Pic item={item} w={160} alt="" className={'size-full object-contain [&.photo]:object-cover' + (faded ? ' opacity-40' : '')} /></span>
-  <span className="min-w-0 flex-1 truncate text-sm">{item.name}</span><span className="text-[13px] text-muted-foreground">{note}</span></a></li>;
+function Piece({ item, note, faded, open }: { item: Item; note: ReactNode; faded: boolean; open?: () => void }) {
+  const row = 'flex min-h-18 w-full items-center gap-3 py-1.5 text-left no-underline';
+  const inside = <>
+    <span className="block h-16 w-13 shrink-0 bg-tile p-0.5"><Pic item={item} w={160} alt="" className={'size-full object-contain [&.photo]:object-cover' + (faded ? ' opacity-40' : '')} /></span>
+    <span className="min-w-0 flex-1 text-sm"><span className="block truncate">{item.name}</span>{open && note && <span className="block text-[13px] text-muted-foreground">{note}</span>}</span>
+    <span className="text-[13px] text-muted-foreground">{open ? 'Swap' : note}</span>
+  </>;
+  return <li>{open ? <button type="button" aria-label={`Swap ${item.name}`} className={row} onClick={open}>{inside}</button> : <a href={href(item)} className={row}>{inside}</a>}</li>;
+}
 
-export function LookPanel({ look, title, back, close, gone }: { look: Look; title: string; back?: { name: string; go: () => void }; close: () => void; /** after it was deleted */ gone?: () => void }) {
+/** The pieces of an outfit, from the coat down. */
+export function LookPieces({ items, note, faded, open }: { items: Item[]; note: (item: Item) => ReactNode; faded?: (item: Item) => boolean; /** changes a piece; without it a tap opens its page */ open?: (item: Item) => void }) {
+  const sorted = [...items].sort((a, b) => ORDER.indexOf(slot(a)) - ORDER.indexOf(slot(b)));
+  return <ul className="divide-y border-t">{sorted.map(item => <Piece key={item.id} item={item} faded={!!faded?.(item)} note={note(item)} open={open && (() => open(item))} />)}</ul>;
+}
+/** What to do with a whole outfit, and its pieces. */
+export function LookBody({ look, close, gone }: { look: Look; close: () => void; /** after it was deleted */ gone?: () => void }) {
   const { s, act } = useApp();
   const [naming, setNaming] = useState(false);
   const { items, occ, saved } = look;
@@ -56,7 +68,7 @@ export function LookPanel({ look, title, back, close, gone }: { look: Look; titl
   const inBasket = missing.some(item => item.status === 'basket' || item.status === 'washing');
   const wear = async () => { if (await act('POST', '/api/wear', { ids: items.map(item => item.id), occ }, 'Wearing')) close(); };
   const remove = async () => { if (await act('DELETE', `/api/outfits/${encodeURIComponent(saved!.id)}`, undefined, 'Deleted')) gone?.(); };
-  return <Panel title={title} back={back} close={close}>
+  return <>
     <p className="-mt-3 text-sm text-muted-foreground">{lookState(items, s)}</p>
     <div className="grid gap-2">
       {missing.length ? inBasket && <Button asChild><a href="#laundry"><Icon k="basket" size={18} />Laundry</a></Button> : <Button onClick={wear}><Icon k="ok" />Wear today</Button>}
@@ -66,7 +78,9 @@ export function LookPanel({ look, title, back, close, gone }: { look: Look; titl
       </div>
     </div>
     {naming && <NameSheet items={items} saved={saved} close={() => setNaming(false)} />}
-    <ul className="divide-y border-t">{[...items].sort((a, b) => ORDER.indexOf(slot(a)) - ORDER.indexOf(slot(b))).map(item => { const off = missing.includes(item); return <Piece key={item.id} item={item} faded={off} note={off ? statusText(item, s.settings) : wornNote(item, s)} />; })}</ul>
-  </Panel>;
+    <LookPieces items={items} faded={item => missing.includes(item)} note={item => missing.includes(item) ? statusText(item, s.settings) : wornNote(item, s)} />
+  </>;
 }
+export const LookPanel = ({ look, title, back, close, gone }: { look: Look; title: string; back?: { name: string; go: () => void }; close: () => void; gone?: () => void }) =>
+  <Panel title={title} back={back} close={close}><LookBody look={look} close={close} gone={gone} /></Panel>;
 const ORDER = ['outer', 'mid', 'top', 'full', 'bottom', 'shoes', 'extra', 'base'];

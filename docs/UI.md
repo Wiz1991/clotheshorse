@@ -18,7 +18,7 @@ Sources: Uniqlo, Everlane and Arket product pages; Apple HIG (Writing, Buttons);
 11. Errors say what to do: "Add a sharper photo".
 12. Detail that some people want (why this outfit, where a fact came from) goes in a closed accordion or an info popover, never in the way.
 
-Words: Wear, Keep (worn, but fine to wear again, and all coats and shoes), Laundry (goes in the basket), Start wash, Emptied (the machine), Clean, Home (the clothes for at home), Wear this, Different outfit, Back home, Take off, Put away, Change (one piece of what is on or shown), Swap (the same in a plan), Shuffle (the outfit of a plan), Try on, Wanted, Price alert, Replace, Bought it, Plan something, Add, Edit, Change (a plan, by talking), Delete, Save, Cancel, Done, Undo.
+Words: Wear, Keep (worn, but fine to wear again, and all coats and shoes), Laundry (goes in the basket), Start wash, Emptied (the machine), Clean, Home (the clothes for at home), Wear this, Different outfit, Back home, Take off, Put away, Change (one piece of what is on or shown), Swap (the same in a plan), Shuffle (the outfit of a plan), Try on, Wanted, Price alert, Replace, Bought it, Trip, Plan, Add, Edit, Change (a plan, by talking), Delete, Save, Cancel, Done, Undo.
 
 ## Layout
 1. One primary (black) button per view, normal size. Everything else is outline, ghost or an icon. Never full width on a laptop.
@@ -36,12 +36,12 @@ Words: Wear, Keep (worn, but fine to wear again, and all coats and shoes), Laund
 - What was done is a row with the pictures, one or two words ("At home", "Deleted") and Undo. When it is not certain which garment is meant: "Which one?" ("This one?" for a single picture) and pictures to tap.
 - `ui/chat/Elements.tsx` has the parts, `ui/chat/Cards.tsx` the cards.
 - `<AssistantButton>` in the bar at the top is the way in, on every page; on a phone it is `<AssistantTab>`, in the middle of the bar at the bottom. It opens one sidebar: beside the page on a laptop, which makes room for it from 1280 px on, and over the whole screen on a phone. No page has a box or a conversation of its own.
-- `openAssistant({ about })` opens the same sidebar for a trip, an event or a garment. That is what "Change" and "Plan something" do.
+- `openAssistant({ about })` opens the same sidebar for a trip, an event or a garment. That is what "Change" does. **Trip** on Plan opens it with the first words written.
 
 ## Build it like this
 Finished examples to copy from: `screens/Home.tsx`, `screens/Wardrobe.tsx`, `screens/Item.tsx`. Look at them running before starting.
 - Page frame: `<Page>` from `ui/Pieces.tsx`, then `h1` `text-2xl font-medium` with the one screen action to its right. Sections: `<Head title note>buttons</Head>`, 48 px apart (`grid gap-12`).
-- Clothes: `<Boxes>` + `<Box>` (big), `<Thumbs>` (small, in rows), `<Tile>` in `<Fit>` for an outfit on Today: a tap changes the piece, and the note below only says what matters (`wornNote`), never "Clean". Coming home is asked once, in `<BackHome>`, not with buttons under each piece. In Wardrobe a tap opens `<PiecePanel>`, an outfit opens `<LookPanel>`. Do not make another card for a garment.
+- Clothes: `<Boxes>` + `<Box>` (big), `<Thumbs>` (small, in rows), `<Tile>` in `<Fit>` for an outfit on Today: a tap changes the piece, and the note below only says what matters (`wornNote`), never "Clean". Coming home is asked once, in `<BackHome>`, not with buttons under each piece. In Wardrobe a tap opens `<PiecePanel>`, an outfit opens `<LookPanel>`. Do not make another card for a garment. Plan opens `<DayPanel>`, one tab for each outfit of the day.
 - List and detail: `COLUMNS` and `SIDE` from `ui/Panel.tsx` put a second column of 380 px beside a list from 1024 px, and `<Panel>` in it is a sheet on a phone. What a screen has at the top goes in `<TopBar>` (`ui/Bar.tsx`), which is the bar of the app itself on a phone.
 - Lists: `ul` `divide-y border-y`, rows `flex items-center gap-4 py-3`, text `text-sm`, second line `text-[13px] text-muted-foreground`, action on the right as `<Button variant="outline" size="sm">`.
 - Choices: more than three options → `Select`. Two or three → `Seg` from `ui/kit.tsx`. What to wear → `<StyleTabs>`, one row of icons, with one place below it that shows what belongs to the icon (`ui/Stage.tsx`), on Today and on the tablet. Filters → an outline button that shows a row of `Chip`s in place. Rare actions → `…` menu. Details → open sections with a heading; an `Accordion` only for what few people want.

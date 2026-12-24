@@ -51,6 +51,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store.ts`, `ser
 
 - The server: who may sign in, Google, AI, storage, limits. Only in `.env`, never on a screen.
 - Four places: Today, Wardrobe, Laundry, Plan. What is not owned yet is Wanted, a tab of Wardrobe (`#wardrobe-wanted`): checking something from a shop, finds, price alerts, pieces to replace.
+- Plan is a week. `web/src/lib/week.ts` works out what each day shows: what was worn, what is on now, plans and trip days. `#plan-<id>` opens the week and the outfit of that plan.
 - You (`#you`), the button at the top right: sizes and measurements, style, photos and try-ons, and the settings (`#you-settings`): name, theme, country, currency, connections, alerts, tablets, backup.
 - The washing machine, dryer and wash days in Laundry.
 - An address that is no longer used gets a line in `moved()` in `web/src/lib/route.ts`. Alerts and bookmarks keep pointing at it.
