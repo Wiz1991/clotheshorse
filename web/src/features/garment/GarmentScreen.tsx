@@ -10,9 +10,9 @@ import { cn } from '../../lib/cn.ts';
 import { linkToGarment } from '../../lib/garment.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
-import { LookPanel } from '../../ui/LookPanel.tsx';
-import { PiecePanel } from '../../ui/PiecePanel.tsx';
+import { LookPanel } from '../wardrobe/LookPanel.tsx';
 import type { Look } from '../wardrobe/looks.ts';
+import { PiecePanel } from '../wardrobe/PiecePanel.tsx';
 import { EditGarment } from './EditGarment.tsx';
 import { PhoneDetails, WideDetails } from './GarmentDetails.tsx';
 import { GarmentHeader } from './GarmentHeader.tsx';
@@ -96,7 +96,7 @@ function GarmentPage({ item, part }: { item: Item; part: string }) {
         {!isEditing && !isWide && <PhoneDetails {...details} onOpenLook={setLook} />}
         {isWide && (
           <div className={SIDE_COLUMN}>
-            <PiecePanel item={item} page close={() => {}} />
+            <PiecePanel item={item} isBesidePage close={() => {}} />
           </div>
         )}
       </div>

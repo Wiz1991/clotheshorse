@@ -1,6 +1,7 @@
 // Order emails: connect the mailbox, choose how far back, look for clothes.
 import { useEffect, useState } from 'react';
 import type { Draft, Integration } from '../../../../../shared/types.ts';
+import { ConnectGoogle } from '../../../components/ConnectGoogle.tsx';
 import { GmailMark } from '../../../components/GoogleMarks.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
@@ -10,7 +11,6 @@ import { Spinner } from '../../../components/ui/Spinner.tsx';
 import { api } from '../../../lib/api.ts';
 import { dropFullStop } from '../../../lib/drop-full-stop.ts';
 import { useApp } from '../../../lib/store.tsx';
-import { Connect } from '../../../ui/Google.tsx';
 
 const RANGES: [months: string, text: string][] = [
   ['3', '3 months'],
@@ -59,10 +59,16 @@ function ConnectMail() {
       {isReady === false ? (
         <p className="text-sm text-muted-foreground">Gmail is not set up on this server</p>
       ) : (
-        <Connect part="mail" ready={!!isReady} variant="outline" size="lg" className="h-12! gap-3">
+        <ConnectGoogle
+          part="mail"
+          isReady={!!isReady}
+          variant="outline"
+          size="lg"
+          className="h-12! gap-3"
+        >
           <GmailMark />
           Connect Gmail
-        </Connect>
+        </ConnectGoogle>
       )}
     </EmptyState>
   );
@@ -74,7 +80,7 @@ const MailProblem = ({ mailbox }: { mailbox: Integration }) => (
       <Icon name="warn" size={18} stroke="var(--destructive)" />
       {mailbox.detail ?? 'Mailbox did not answer'}
     </p>
-    <Connect part="mail" again variant="outline" />
+    <ConnectGoogle part="mail" isAgain variant="outline" />
   </div>
 );
 

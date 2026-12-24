@@ -16,7 +16,6 @@ import {
   showTab,
 } from '../../components/stage/style-tabs.ts';
 import { useApp } from '../../lib/store.tsx';
-import { toOldSuggestion } from '../../ui/suggest.ts';
 import { findHomeOutfit } from './home-outfit.ts';
 import { showWhatIsOn } from './suggestion-session.ts';
 import { listToPutAway } from './use-sorting.ts';
@@ -78,9 +77,8 @@ export function useToday() {
   const close = () => setOpened(null);
   const { day, outside, left } = useOutings();
 
-  const oldSuggestion = toOldSuggestion(suggestion);
-  const tabs = listStyleTabs(state, oldSuggestion, outside);
-  const tab = findChosenTab(state, oldSuggestion, tabs, outside).key;
+  const tabs = listStyleTabs(state, suggestion, outside);
+  const tab = findChosenTab(state, suggestion, tabs, outside).key;
   const currentTab = findCurrentKey(state, outside);
   const view = chooseView(outside, tab, currentTab);
 

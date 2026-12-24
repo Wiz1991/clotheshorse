@@ -4,10 +4,10 @@ import { TOP_BAR, TopBarSpot } from '../components/TopBar.tsx';
 import { Button } from '../components/ui/button.tsx';
 import { Icon } from '../components/ui/Icon.tsx';
 import { AssistantButton, AssistantTab } from '../features/assistant/AssistantButtons.tsx';
+import { WeatherNow } from '../features/weather/WeatherNow.tsx';
 import { cn } from '../lib/cn.ts';
 import { useApp } from '../lib/store.tsx';
 import { useWide } from '../lib/wide.ts';
-import { WeatherNow } from '../ui/WeatherBits.tsx';
 import { TabLink } from './TabLink.tsx';
 import { TABS } from './tabs.ts';
 
@@ -44,7 +44,7 @@ export function AppHeader({ screen }: BarProps) {
         </nav>
         <div className="-mr-2.5 ml-auto flex min-w-0 items-center">
           {!isWide && screen === 'today' && state.forecast && (
-            <WeatherNow bar f={state.forecast} now={state.now} />
+            <WeatherNow isInBar forecast={state.forecast} now={state.now} />
           )}
           <AssistantButton />
           <Button asChild variant="ghost" size="icon" title="You" data-you="">

@@ -11,12 +11,6 @@
       "**/*.{ts,tsx,js,json}",
       "!server/migrations",
       "!web/public",
-      "!web/src/screens",
-      "!web/src/ui",
-      "!web/src/*.ts",
-      "!web/src/*.tsx",
-      "!web/src/lib/*.ts",
-      "!web/src/lib/*.tsx",
       "!web/*.js",
       "!web/*.json",
       "!tests/e2e"

@@ -1,7 +1,7 @@
 import { after, isWorn, where } from '../../../../shared/logic.ts';
 import type { Item, State } from '../../../../shared/types.ts';
 import { useApp } from '../../lib/store.tsx';
-import { PickSheet } from '../../ui/PiecePicker.tsx';
+import { PickSheet } from '../wardrobe/PickSheet.tsx';
 
 /** What hangs in the wardrobe and is washed at some point: worn pieces first, the last worn on top. */
 function listWashable({ items, now, settings }: State) {
@@ -25,9 +25,9 @@ export function AddToLaundry({
     <PickSheet
       title="Add to laundry"
       items={listWashable(state)}
-      line={item => ({ t: describe(item) })}
+      describe={item => ({ text: describe(item) })}
       close={close}
-      save={ids => act('POST', '/api/laundry/basket', { ids, on: true }, 'In laundry')}
+      onSave={ids => act('POST', '/api/laundry/basket', { ids, on: true }, 'In laundry')}
     />
   );
 }

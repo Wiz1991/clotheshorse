@@ -1,6 +1,6 @@
 import { skyOn } from '../../../../shared/logic.ts';
 import type { Trip } from '../../../../shared/types.ts';
-import { SkyIcon } from '../../ui/WeatherBits.tsx';
+import { SkyIcon } from '../weather/SkyIcon.tsx';
 import { describeSky } from '../weather/sky-kinds.ts';
 import { formatRange } from './trip-words.ts';
 
@@ -15,7 +15,7 @@ export function TripDayWeather({ trip, day }: { trip: Trip; day: number }) {
       className="flex shrink-0 items-center gap-1.5 text-[13px] text-muted-foreground tabular-nums"
       title={describeSky(sky)}
     >
-      <SkyIcon w={sky} size={16} />
+      <SkyIcon sky={sky} size={16} />
       <span className="sr-only">{describeSky(sky)}, </span>
       {formatRange(sky)}
     </span>

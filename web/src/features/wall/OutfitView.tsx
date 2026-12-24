@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { DAY, slot } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
+import { StyleTabs } from '../../components/stage/StyleTabs.tsx';
 import { showTab } from '../../components/stage/style-tabs.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { describeGarment } from '../../lib/garment.ts';
 import { date, statusText, wornNote } from '../../lib/words.ts';
-import { StyleTabs } from '../../ui/Stage.tsx';
 import type { Wall } from './use-wall.ts';
 import { WallActions } from './WallActions.tsx';
 import { CenteredMessage } from './WallPanel.tsx';
@@ -25,11 +25,11 @@ export function OutfitView({ wall, isFit }: { wall: Wall; isFit: boolean }) {
       </div>
       {!trip && state.items.length > 0 && (
         <StyleTabs
-          big
-          l={tabs}
-          at={tab.key}
-          now={nowKey}
-          pick={picked => {
+          size="big"
+          tabs={tabs}
+          chosenKey={tab.key}
+          currentKey={nowKey}
+          onChoose={picked => {
             close();
             showTab(state, picked, outings.current);
           }}

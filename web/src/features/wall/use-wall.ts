@@ -2,9 +2,8 @@ import { useMemo, useState } from 'react';
 import { type Outfit, pieces } from '../../../../shared/logic.ts';
 import type { Item, Slot } from '../../../../shared/types.ts';
 import { useApp } from '../../lib/store.tsx';
-import { another, swap, useSuggestion } from '../../ui/suggest.ts';
 import { askAgain, showWhatIsOn } from '../today/suggestion-session.ts';
-import { passOver } from '../today/use-suggestion.ts';
+import { passOver, showAnotherOutfit, swapPiece, useSuggestion } from '../today/use-suggestion.ts';
 import { useMinute } from './use-minute.ts';
 import { describeWall } from './wall-view.ts';
 
@@ -27,11 +26,11 @@ export function useWall() {
   const close = () => setOpen(null);
 
   const wear = async () => {
-    const session = suggestion.c;
+    const { session, context, planned } = suggestion;
     const body = {
       ids: view.items.map(item => item.id),
-      occ: suggestion.ctx.occ,
-      ...(suggestion.planned && { planId: suggestion.planned.plan.id }),
+      occ: context.occ,
+      ...(planned && { planId: planned.plan.id }),
     };
     if (await act('POST', '/api/wear', body, 'Wearing')) {
       close();
@@ -58,14 +57,14 @@ export function useWall() {
     if (view.mode === 'wearing') {
       changeWorn(place, id);
     } else {
-      swap(suggestion, place, id);
+      swapPiece(suggestion, place, id);
     }
   };
   const showAnother = () => {
-    if (suggestion.o) {
-      passOver(suggestion.o);
+    if (suggestion.outfit) {
+      passOver(suggestion.outfit);
     }
-    const message = another(suggestion);
+    const message = showAnotherOutfit(suggestion);
     if (message) {
       say(message);
     }

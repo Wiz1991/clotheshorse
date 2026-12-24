@@ -1,13 +1,13 @@
 // Which manual: one that was found, a link, a PDF or photos of its pages.
 import { type FormEvent, useState } from 'react';
 import type { Machine } from '../../../../shared/types.ts';
+import { FileButton } from '../../components/FileButton.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Field } from '../../components/ui/Field.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { prepareUpload } from '../../lib/photo/index.ts';
 import { useApp } from '../../lib/store.tsx';
-import { Choose } from '../../ui/add/Choose.tsx';
 import { FormButtons } from './FormButtons.tsx';
 import { FIELD_HEIGHT } from './machine-styles.ts';
 import { getMachineUrl, type Which } from './machine-text.ts';
@@ -77,13 +77,13 @@ export function ManualForm({ of, machine, onDone, onChangeModel }: ManualFormPro
       )}
       <LinkForm isBusy={isBusy} onSend={url => send({ url })} />
       <div className="flex flex-wrap gap-2">
-        <Choose on={sendFiles} accept={PDF} variant="outline">
+        <FileButton onFiles={sendFiles} accept={PDF} variant="outline">
           Choose PDF
-        </Choose>
-        <Choose on={sendFiles} many variant="outline">
+        </FileButton>
+        <FileButton onFiles={sendFiles} isMultiple variant="outline">
           <Icon name="camera" size={18} />
           Photos of pages
-        </Choose>
+        </FileButton>
       </div>
       <FormButtons>
         {hasFailed ? (

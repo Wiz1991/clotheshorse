@@ -1,10 +1,10 @@
+import { FileInput } from '../../../components/FileButton.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import { StateIcon } from '../../../components/ui/StateIcon.tsx';
 import { cn } from '../../../lib/cn.ts';
 import { getMediaUrl } from '../../../lib/garment.ts';
 import { FAULT, type Kind, POSES } from '../../../lib/pose/index.ts';
 import { useApp } from '../../../lib/store.tsx';
-import { FileInput } from '../../../ui/add/Choose.tsx';
 import { PhotoBusy } from '../PhotoBusy.tsx';
 import { PosePicture } from '../PoseOutline.tsx';
 import type { BodyShot } from './body-shot.ts';
@@ -82,7 +82,7 @@ export function ShotCard({
         >
           <label>
             {action}
-            <FileInput label={label} on={files => onChooseFile(files[0])} />
+            <FileInput label={label} onFiles={files => onChooseFile(files[0])} />
           </label>
         </Button>
       ) : (

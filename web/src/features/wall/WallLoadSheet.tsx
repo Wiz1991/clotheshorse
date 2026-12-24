@@ -4,8 +4,8 @@ import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { useApp } from '../../lib/store.tsx';
-import { Settings } from '../../ui/WashBits.tsx';
 import type { Due } from '../laundry/loads.ts';
+import { MachineSettings } from '../laundry/MachineSettings.tsx';
 import { SHEET_FOOTER } from '../planning/control-classes.ts';
 import { LoadDeadline } from '../planning/LoadDeadline.tsx';
 import { getStartIcon, getStartWord } from '../planning/load-words.ts';
@@ -89,7 +89,7 @@ function SelectStep({ wash }: { wash: Wash }) {
   const alternative = wash.also ?? wash.both;
   return (
     <LoadStep icon="washing" title="Select">
-      <Settings w={wash} big />
+      <MachineSettings load={wash} isBig />
       {wash.none && <LoadWarning>{wash.none}</LoadWarning>}
       {alternative && (
         <p className="text-base text-muted-foreground">Or {settingOf(alternative).join(', ')}</p>

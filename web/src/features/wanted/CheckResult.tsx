@@ -5,9 +5,9 @@ import { copyText } from '../../lib/copy-text.ts';
 import { dropFullStop } from '../../lib/drop-full-stop.ts';
 import { parseSizes, writeQuestion } from '../../lib/fitcheck/index.ts';
 import { useApp } from '../../lib/store.tsx';
-import { Report } from '../../ui/FitCheck.tsx';
-import { SizePick, Verdict } from '../../ui/FitReport.tsx';
-import { FoldedSection } from '../fit/FitDetails.tsx';
+import { FitDetails, FoldedSection } from '../fit/FitDetails.tsx';
+import { SizeOptions } from '../fit/SizeOptions.tsx';
+import { Verdict } from '../fit/Verdict.tsx';
 import type { SizeVerdict } from './judge-sizes.ts';
 import type { ShopCheckState } from './use-shop-check.ts';
 
@@ -27,18 +27,21 @@ export function CheckResult(props: CheckResultProps) {
   const best = sizes[advice.at];
   return (
     <>
-      <Verdict k={best.j.k} text={best.size ? dropFullStop(advice.text) : best.j.text} />
+      <Verdict
+        verdict={best.judged.k}
+        text={best.size ? dropFullStop(advice.text) : best.judged.text}
+      />
       {sizes.length > 1 && (
-        <SizePick
+        <SizeOptions
           sizes={sizes}
-          on={verdict.selectedIndex}
-          pick={selectedIndex => check.change({ selectedIndex })}
+          chosenIndex={verdict.selectedIndex}
+          onChoose={selectedIndex => check.change({ selectedIndex })}
         />
       )}
-      {selected.j.k === 'unknown' ? (
-        <Verdict k="unknown" text={selected.j.text} />
+      {selected.judged.k === 'unknown' ? (
+        <Verdict verdict="unknown" text={selected.judged.text} />
       ) : (
-        <Report i={product} j={selected.j} />
+        <FitDetails item={product} judged={selected.judged} />
       )}
     </>
   );
@@ -46,10 +49,10 @@ export function CheckResult(props: CheckResultProps) {
 
 /** Nothing to judge by: why, and what can be done about it. */
 function UnknownFit({ check, verdict, name }: CheckResultProps) {
-  const isBodyMissing = verdict.selected.j.why === 'body';
+  const isBodyMissing = verdict.selected.judged.why === 'body';
   return (
     <>
-      <Verdict k="unknown" text="Fit unknown" />
+      <Verdict verdict="unknown" text="Fit unknown" />
       {verdict.notes.map(note => (
         <p key={note} className="-mt-4 text-sm text-muted-foreground">
           {dropFullStop(note)}

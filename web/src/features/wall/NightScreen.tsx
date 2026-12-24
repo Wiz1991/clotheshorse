@@ -1,11 +1,11 @@
 import type { State } from '../../../../shared/types.ts';
 import { time } from '../../lib/words.ts';
-import { glance } from '../../ui/WeatherBits.tsx';
+import { summariseWeather } from '../weather/forecast.ts';
 import { getPixelShift } from './pixel-shift.ts';
 
 /** Black, with the time and the weather. A tap anywhere brings the wall back. */
 export function NightScreen({ state, onWake }: { state: State; onWake: () => void }) {
-  const weather = state.forecast && glance(state.forecast, state.now);
+  const weather = state.forecast && summariseWeather(state.forecast, state.now);
   return (
     <button
       type="button"
@@ -17,7 +17,7 @@ export function NightScreen({ state, onWake }: { state: State; onWake: () => voi
         <span className="text-[min(26vw,38vh)] leading-none tabular-nums">{time(state.now)}</span>
         {weather && (
           <span className="text-2xl sm:text-[32px]">
-            {weather.temp}, {weather.word.toLowerCase()}
+            {weather.temperature}, {weather.word.toLowerCase()}
           </span>
         )}
       </span>

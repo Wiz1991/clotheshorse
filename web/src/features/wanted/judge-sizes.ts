@@ -10,7 +10,7 @@ import {
 import type { CheckDraft } from './check-draft.ts';
 
 export interface JudgedSize extends Sized {
-  j: Judged;
+  judged: Judged;
 }
 
 /** The sizes in the field, or one without a name, each with the numbers typed for it. */
@@ -49,7 +49,7 @@ export function judgeSizes(draft: CheckDraft, state: State): SizeVerdict | null 
   const reference = findReference(state, { type });
   const sizes = measured.map(sized => ({
     ...sized,
-    j: judgeFit({ type, fit: sized.fit }, body, reference),
+    judged: judgeFit({ type, fit: sized.fit }, body, reference),
   }));
   const advice = chooseSize(type, measured, body, reference);
   const selectedIndex = Math.min(draft.selectedIndex ?? advice?.at ?? 0, sizes.length - 1);

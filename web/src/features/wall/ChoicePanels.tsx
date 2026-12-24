@@ -24,8 +24,8 @@ export function SwapPanel({ wall, place, isFit }: { wall: Wall; place: Slot; isF
   const outfit = view.suggested ?? view.outfit;
   const wornFor = view.mode === 'wearing' ? view.outings.current!.occ : undefined;
   const context = useMemo(
-    () => (wornFor ? { ...suggestion.ctx, occ: wornFor, at: undefined } : suggestion.ctx),
-    [suggestion.ctx, wornFor],
+    () => (wornFor ? { ...suggestion.context, occ: wornFor, at: undefined } : suggestion.context),
+    [suggestion.context, wornFor],
   );
   const { ready } = useSlotChoices(place, outfit, context, suggestion.items);
   const current = outfit[place];

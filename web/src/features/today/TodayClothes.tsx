@@ -1,13 +1,13 @@
 import { forYou, outfitName, pieces, styling } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
-import { OutfitGrid } from '../../components/stage/OutfitTiles.tsx';
+import { AddTile, OutfitGrid, OutfitTile } from '../../components/stage/OutfitTiles.tsx';
 import { StageMessage } from '../../components/stage/StageMessage.tsx';
+import { StyleTabs } from '../../components/stage/StyleTabs.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { describeGarment } from '../../lib/garment.ts';
 import { useApp } from '../../lib/store.tsx';
 import { statusText, wornNote } from '../../lib/words.ts';
-import { More, StyleTabs, Tile } from '../../ui/Stage.tsx';
 import { NothingToWear } from './NothingToWear.tsx';
 import type { Today, View } from './use-today.ts';
 
@@ -19,7 +19,7 @@ export function TodayClothes({ today }: ClothesProps) {
   const Clothes = CLOTHES[today.view];
   return (
     <section aria-label="What to wear" className="min-w-0">
-      <StyleTabs l={list} at={selected} now={current} pick={select} />
+      <StyleTabs tabs={list} chosenKey={selected} currentKey={current} onChoose={select} />
       <div key={selected} className="mt-3 animate-in duration-200 fade-in lg:mt-4">
         <Clothes today={today} />
       </div>
@@ -35,15 +35,15 @@ function WornClothes({ today }: ClothesProps) {
       {today.worn.map((item, index) => {
         const isDealtWith = !!did[item.id];
         return (
-          <Tile
+          <OutfitTile
             key={item.id}
-            i={item}
-            n={today.worn.length}
-            k={index}
-            faded={isDealtWith}
+            item={item}
+            count={today.worn.length}
+            index={index}
+            isFaded={isDealtWith}
             note={isDealtWith ? describeGarment(item, state) : wornNote(item, state)}
-            on={today.isChanging(item)}
-            open={isDealtWith ? undefined : () => today.openSwap(item)}
+            isOpen={today.isChanging(item)}
+            onOpen={isDealtWith ? undefined : () => today.openSwap(item)}
           />
         );
       })}
@@ -68,18 +68,18 @@ function HomeClothes({ today }: ClothesProps) {
   return (
     <OutfitGrid>
       {items.map((item, index) => (
-        <Tile
+        <OutfitTile
           key={item.id}
-          i={item}
-          n={items.length}
-          k={index}
-          faded={isOff(item)}
+          item={item}
+          count={items.length}
+          index={index}
+          isFaded={isOff(item)}
           note={isOff(item) ? describeGarment(item, state) : wornNote(item, state)}
-          on={today.isChanging(item)}
-          open={() => today.openHomePiece(item)}
+          isOpen={today.isChanging(item)}
+          onOpen={() => today.openHomePiece(item)}
         />
       ))}
-      <More open={() => today.openHomePiece()} />
+      <AddTile onOpen={() => today.openHomePiece()} />
     </OutfitGrid>
   );
 }
@@ -97,15 +97,15 @@ function SuggestedClothes({ today }: ClothesProps) {
     <div role="region" aria-label={outfitName(outfit)}>
       <OutfitGrid>
         {items.map((item, index) => (
-          <Tile
+          <OutfitTile
             key={item.id}
-            i={item}
-            n={items.length}
-            k={index}
-            faded={needs.includes(item)}
+            item={item}
+            count={items.length}
+            index={index}
+            isFaded={needs.includes(item)}
             note={needs.includes(item) ? statusText(item, state.settings) : wornNote(item, state)}
-            on={today.isChanging(item)}
-            open={() => today.openSwap(item)}
+            isOpen={today.isChanging(item)}
+            onOpen={() => today.openSwap(item)}
           />
         ))}
       </OutfitGrid>

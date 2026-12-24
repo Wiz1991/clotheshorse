@@ -1,7 +1,7 @@
 // The second column: what was tapped in the list beside it. Without room for two columns the same thing is a sheet over the page.
 import { type ReactNode, useEffect, useRef } from 'react';
+import { useAssistant } from '../features/assistant/assistant-store.ts';
 import { useWide } from '../lib/wide.ts';
-import { useTalk } from '../ui/chat/store.ts';
 import { Button } from './ui/button.tsx';
 import { Icon } from './ui/Icon.tsx';
 import { Sheet, SheetInPlace } from './ui/Sheet.tsx';
@@ -15,7 +15,7 @@ export const SIDE_COLUMN =
 
 /** The assistant took the second column: what stood there closes instead of jumping over the page. */
 function usePushedOut(isWide: boolean, close: () => void) {
-  const { open: isTalking } = useTalk();
+  const { isOpen: isTalking } = useAssistant();
   const wasTalking = useRef(isTalking);
   const isPushedOut = !isWide && isTalking && !wasTalking.current;
   useEffect(() => {
