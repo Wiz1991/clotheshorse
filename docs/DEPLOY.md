@@ -198,7 +198,6 @@ AI is optional. [What AI adds](GUIDE.md#what-ai-adds) says what each service doe
 OPENROUTER_API_KEY=...
 AI_PROVIDER=openrouter
 IMAGE_PROVIDER=openrouter
-IMAGE_MODEL=openai/gpt-image-2.5-sunburst
 VOICE_PROVIDER=openrouter
 ```
 
@@ -210,7 +209,7 @@ docker compose logs dresser        # the line "AI services" names the model for 
 Like the other services, this has only been tested against stand-ins, not with a real key. Try one photo, one flat lay and one spoken sentence first, and compare what OpenRouter shows as spent.
 
 - **Reading** uses `anthropic/claude-sonnet-5.6`. `AI_MODEL` names another one.
-- **Pictures.** Change `IMAGE_MODEL` to try another model, for example `google/gemini-nano-banana-3` or `bytedance-seed/seedream-5-5`. Dresser asks OpenRouter at the start what the model costs and how many pictures it takes along. For the models of OpenAI it uses an estimate of its own, and a model without a listed price is counted at 20 cents a picture. A model that takes no pictures along is not used; the one above stands in for it. Leave `IMAGE_MODEL` empty and each job takes its own: try-ons of your clothes GPT Image 2.5 Sunburst, and Gemini Nano Banana 3 after a picture with a wrong colour; shop finds Muse Image 2.
+- **Pictures.** Leave `IMAGE_MODEL` empty: each job then takes the model that did it best, Seedream 5.0 Flash (about 2 cents a picture) for flat lays, GPT Image 2.5 for trying on your clothes (about 6 cents), Gemini Nano Banana 3 after a try-on with a wrong colour, and Muse Image 2 (about 1 cent) for a shop find. Setting it uses one model for all of them, for example `google/gemini-nano-banana-3` or `bytedance-seed/seedream-5-5`. Dresser asks OpenRouter at the start what the model costs and how many pictures it takes along. For the models of OpenAI it uses an estimate of its own, and a model without a listed price is counted at 20 cents a picture. A model that takes no pictures along is not used; the usual one stands in for it.
 - **Speech** uses `nvidia/nemotron-3.5-transcribe`, listed at $0.0000166625 a second on 22 December 2026, about a tenth of a cent a minute. `VOICE_MODEL` names another one. The recording leaves the server, and so do up to 80 names to listen for, where the model takes them: brands, garments and the places of your trips. Dresser keeps nothing of the recording.
 - **The monthly limit** counts the bill that OpenRouter sends with each answer, and Dresser's own figure where none comes. The prices above decide whether there is room for one more.
 
