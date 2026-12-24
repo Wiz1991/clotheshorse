@@ -1,7 +1,7 @@
 // Recreated flat lays, body photos and try-on. Pictures are proposals: the real photo is never replaced or removed by any of this.
 import sharp from 'sharp';
 import { z } from 'zod';
-import { kindOf } from '../../../shared/logic.ts';
+import { hasShopPicture, kindOf } from '../../../shared/logic.ts';
 import type { BodyPhoto, FlatLay, Item, PictureCall, TryOn } from '../../../shared/types.ts';
 import { plainFlat, plainTry } from '../../ai/abilities.ts';
 import {
@@ -202,6 +202,11 @@ export const images: Module = r => {
       store.change(() => store.del('flatlay', key));
       return;
     }
+    // the shop's picture may have been found after this was asked for; what is already ordered is still collected
+    if (hasShopPicture(item) && !f.calls?.length) {
+      store.change(() => store.del('flatlay', key));
+      return;
+    }
     const p = item.photos;
     const src = p.cut ?? p.front;
     if (!src && p.shop) {
@@ -303,6 +308,9 @@ export const images: Module = r => {
         'no_picture',
         'There is no photo of this item to work from. Add one first.',
       );
+    }
+    if (hasShopPicture(item)) {
+      throw new Fail(409, 'shop_picture', 'There is a shop picture of this already.');
     }
     const now = working(item.id);
     if (now) {
