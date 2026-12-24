@@ -3,7 +3,7 @@ import { dryText } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
 import { changed, type Wash } from '../../../../shared/washing.ts';
 import { useApp } from '../../lib/store.tsx';
-import { type Due, startLoad } from '../../ui/suggest.ts';
+import { type Due, startLoad } from '../laundry/loads.ts';
 
 /** Which pieces of a load go in now. What is left out stays in the laundry, and the settings follow what is in. */
 export function useLoadChoice(load: Wash, due: Map<string, Due>, close: () => void) {

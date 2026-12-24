@@ -1,6 +1,6 @@
 // The shape of the page while the wardrobe is on its way, so that nothing jumps when it comes.
 import { cn } from '../lib/cn.ts';
-import { Logo } from '../ui/Logo.tsx';
+import { Logo } from './Logo.tsx';
 import { Skeleton } from './ui/skeleton.tsx';
 
 const Block = ({ className }: { className: string }) => (

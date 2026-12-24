@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { type Outfit, pieces } from '../../../../shared/logic.ts';
 import type { Item, Slot } from '../../../../shared/types.ts';
 import { useApp } from '../../lib/store.tsx';
-import { another, done, passOver, restart, swap, useSuggestion } from '../../ui/suggest.ts';
+import { another, swap, useSuggestion } from '../../ui/suggest.ts';
+import { askAgain, showWhatIsOn } from '../today/suggestion-session.ts';
+import { passOver } from '../today/use-suggestion.ts';
 import { useMinute } from './use-minute.ts';
 import { describeWall } from './wall-view.ts';
 
@@ -33,7 +35,7 @@ export function useWall() {
     };
     if (await act('POST', '/api/wear', body, 'Wearing')) {
       close();
-      done(session);
+      showWhatIsOn(session);
     }
   };
   /** Another piece while out. */
@@ -84,7 +86,7 @@ export function useWall() {
     toggle: (kind: 'laundry' | 'tablet') => setOpen(open?.kind === kind ? null : { kind }),
     startOver: () => {
       close();
-      restart({ occ: null, planId: null, home: false });
+      askAgain({ occ: null, planId: null, home: false });
     },
     wear,
     pickPiece,

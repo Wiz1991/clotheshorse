@@ -1,13 +1,13 @@
 // Which size to take, and what to ask a shop that does not say how large a garment is.
 import { describe, expect, it } from 'vitest';
 import {
-  among,
-  around,
-  bestSize,
-  judge,
-  question,
-  readSizes,
-} from '../../../web/src/lib/fitcheck.ts';
+  chooseSize,
+  judgeFit,
+  listNeighbours,
+  parseSizes,
+  pickSizes,
+  writeQuestion,
+} from '../../../web/src/lib/fitcheck/index.ts';
 
 const BODY = { height: 180, chest: 98, waist: 82, hip: 99, shoulder: 45, arm: 64, inseam: 81 };
 const NO_BODY = {};
@@ -22,7 +22,7 @@ describe('the best size', () => {
       { size: 'XL', fit: teeMeasuring(63, 53) },
     ];
 
-    const best = bestSize('tee', sizes, BODY)!;
+    const best = chooseSize('tee', sizes, BODY)!;
 
     expect(sizes[best.at].size).toBe('M');
     expect(best.text).toMatch(/^M fits\. S is too tight at the chest\.$/);
@@ -34,7 +34,7 @@ describe('the best size', () => {
       { size: 'S', fit: teeMeasuring(47, 41) },
     ];
 
-    const best = bestSize('tee', sizes, BODY)!;
+    const best = chooseSize('tee', sizes, BODY)!;
 
     expect(sizes[best.at].size).toBe('S');
     expect(best.text).toMatch(/^None fits\. S is closest/);
@@ -49,13 +49,13 @@ describe('the best size', () => {
       { size: 'L', fit: teeMeasuring(56, 46.5) },
     ];
 
-    const best = bestSize('tee', sizes, BODY, { fit: expected.bestFitting })!;
+    const best = chooseSize('tee', sizes, BODY, { fit: expected.bestFitting })!;
 
     expect(sizes[best.at].size).toBe(expected.size);
   });
 
   it('is not guessed when the shop gives no measurements', () => {
-    expect(bestSize('tee', [{ size: 'M' }], BODY)).toBeNull();
+    expect(chooseSize('tee', [{ size: 'M' }], BODY)).toBeNull();
   });
 });
 
@@ -63,28 +63,28 @@ describe('judging one garment', () => {
   it('goes by the best-fitting piece when there are no body measurements', () => {
     const bestFitting = { fit: teeMeasuring(54, 45.5) };
 
-    const alike = judge({ type: 'tee', fit: teeMeasuring(54, 46) }, NO_BODY, bestFitting);
-    const muchWider = judge({ type: 'tee', fit: teeMeasuring(59, 49) }, NO_BODY, bestFitting);
+    const alike = judgeFit({ type: 'tee', fit: teeMeasuring(54, 46) }, NO_BODY, bestFitting);
+    const muchWider = judgeFit({ type: 'tee', fit: teeMeasuring(59, 49) }, NO_BODY, bestFitting);
 
     expect(alike).toMatchObject({ k: 'ok', by: 'ref' });
     expect(muchWider.k).toBe('bad');
   });
 
   it('stays unknown without a body and without a best-fitting piece', () => {
-    expect(judge({ type: 'tee', fit: teeMeasuring(54, 46) }, NO_BODY)).toMatchObject({
+    expect(judgeFit({ type: 'tee', fit: teeMeasuring(54, 46) }, NO_BODY)).toMatchObject({
       k: 'unknown',
       why: 'body',
     });
   });
 
   it('stays unknown when the garment was not measured', () => {
-    expect(judge({ type: 'tee' }, BODY)).toMatchObject({ k: 'unknown', why: 'garment' });
+    expect(judgeFit({ type: 'tee' }, BODY)).toMatchObject({ k: 'unknown', why: 'garment' });
   });
 
   it('does not call stretch leggings below body size too tight', () => {
     const leggings = { type: 'leggings' as const, fit: { waist: 72, hip: 88, inseam: 74 } };
 
-    expect(judge(leggings, BODY).k).toBe('ok');
+    expect(judgeFit(leggings, BODY).k).toBe('ok');
   });
 
   describe('against a best-fitting shirt', () => {
@@ -99,13 +99,13 @@ describe('judging one garment', () => {
         fit: { chest: 54.5, shoulder: 46, length: 70, sleeve: 20 },
       };
 
-      expect(judge(tee, NO_BODY, bestShirt)).toMatchObject({ k: 'ok', by: 'ref' });
+      expect(judgeFit(tee, NO_BODY, bestShirt)).toMatchObject({ k: 'ok', by: 'ref' });
     });
 
     it('does blame a tee for being wide', () => {
       const wideTee = { type: 'tee' as const, fit: { chest: 59, shoulder: 46, length: 70 } };
 
-      expect(judge(wideTee, NO_BODY, bestShirt)).toMatchObject({ k: 'bad', by: 'ref' });
+      expect(judgeFit(wideTee, NO_BODY, bestShirt)).toMatchObject({ k: 'bad', by: 'ref' });
     });
 
     it('does blame another shirt for being shorter', () => {
@@ -114,7 +114,7 @@ describe('judging one garment', () => {
         fit: { chest: 54, shoulder: 46, length: 70, sleeve: 65 },
       };
 
-      expect(judge(shortShirt, NO_BODY, bestShirt).k).toBe('bad');
+      expect(judgeFit(shortShirt, NO_BODY, bestShirt).k).toBe('bad');
     });
   });
 });
@@ -127,7 +127,7 @@ describe('sizes as people type them', () => {
     ['32/34 and 33/34', ['32/34', '33/34']],
     ['One size', ['One size']],
   ])('"%s" is read as %j', (typed, sizes) => {
-    expect(readSizes(typed)).toEqual(sizes);
+    expect(parseSizes(typed)).toEqual(sizes);
   });
 });
 
@@ -138,7 +138,7 @@ describe('the sizes around the usual one', () => {
     ['48', ['46', '48', '50']],
     [undefined, []],
   ])('for %s are %j', (usual, sizes) => {
-    expect(around(usual)).toEqual(sizes);
+    expect(listNeighbours(usual)).toEqual(sizes);
   });
 });
 
@@ -160,24 +160,24 @@ describe('the sizes to look at out of those a shop sells', () => {
     { usual: undefined, sold: ['One size'], expected: ['One size'] },
     { usual: 'M', sold: [], expected: ['S', 'M', 'L'] },
   ])('are $expected of $sold when $usual is usual', ({ usual, sold, expected }) => {
-    expect(among(usual, sold)).toEqual(expected);
+    expect(pickSizes(usual, sold)).toEqual(expected);
   });
 });
 
 describe('the question to a shop', () => {
   it('asks for the garment laid flat, not for the body size', () => {
-    expect(question('jeans', ['32', '33'])).toMatch(
+    expect(writeQuestion('jeans', ['32', '33'])).toMatch(
       /jeans measure laid flat in sizes 32 and 33.*inside leg.*not the body size/s,
     );
   });
 
   it('uses the name of the garment when there is one', () => {
-    expect(question('trousers', ['32'], 'Pleated wool trousers')).toMatch(
+    expect(writeQuestion('trousers', ['32'], 'Pleated wool trousers')).toMatch(
       /^Hello, could you tell me what the Pleated wool trousers measure laid flat in size 32\?.*inside leg/s,
     );
   });
 
   it('uses the kind of garment for an empty name, and names no size when none is known', () => {
-    expect(question('shirt', [], ' ')).toMatch(/what the shirt measures laid flat\?/);
+    expect(writeQuestion('shirt', [], ' ')).toMatch(/what the shirt measures laid flat\?/);
   });
 });

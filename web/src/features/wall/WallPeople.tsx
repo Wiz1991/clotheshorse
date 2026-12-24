@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '../../components/ui/button.tsx';
 import { api } from '../../lib/api.ts';
 import { useApp } from '../../lib/store.tsx';
-import { restart } from '../../ui/suggest.ts';
+import { askAgain } from '../today/suggestion-session.ts';
 
 const ROW_SIZE = 'px-5 text-lg sm:h-22 sm:px-6 sm:text-2xl pointer-fine:h-16 sm:pointer-fine:h-22';
 const PERSON_ROW = `h-16 w-full justify-start ${ROW_SIZE}`;
@@ -17,7 +17,7 @@ export function WallPeople() {
   // what the one before was looking at
   useEffect(() => {
     if (state.role === 'tablet') {
-      restart({ occ: null, planId: null });
+      askAgain({ occ: null, planId: null });
     }
   }, []);
   const showWallOf = async (person: string) => {

@@ -1,6 +1,7 @@
 // Order emails: connect the mailbox, choose how far back, look for clothes.
 import { useEffect, useState } from 'react';
 import type { Draft, Integration } from '../../../../../shared/types.ts';
+import { GmailMark } from '../../../components/GoogleMarks.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { Icon } from '../../../components/ui/Icon.tsx';
@@ -9,7 +10,7 @@ import { Spinner } from '../../../components/ui/Spinner.tsx';
 import { api } from '../../../lib/api.ts';
 import { dropFullStop } from '../../../lib/drop-full-stop.ts';
 import { useApp } from '../../../lib/store.tsx';
-import { Connect, GmailMark } from '../../../ui/Google.tsx';
+import { Connect } from '../../../ui/Google.tsx';
 
 const RANGES: [months: string, text: string][] = [
   ['3', '3 months'],

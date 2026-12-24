@@ -1,7 +1,7 @@
 // The rows of the list on Laundry: a load that waits, or a wash that runs or dries.
 import type { Item } from '../../../../shared/types.ts';
 import type { Wash } from '../../../../shared/washing.ts';
-import type { Load, Run } from '../../ui/suggest.ts';
+import type { Load, Run } from './loads.ts';
 
 interface EntryBase {
   id: string;

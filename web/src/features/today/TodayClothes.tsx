@@ -1,11 +1,13 @@
 import { forYou, outfitName, pieces, styling } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
+import { OutfitGrid } from '../../components/stage/OutfitTiles.tsx';
+import { StageMessage } from '../../components/stage/StageMessage.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { describeGarment } from '../../lib/garment.ts';
 import { useApp } from '../../lib/store.tsx';
 import { statusText, wornNote } from '../../lib/words.ts';
-import { Fit, More, Say, StyleTabs, Tile } from '../../ui/Stage.tsx';
+import { More, StyleTabs, Tile } from '../../ui/Stage.tsx';
 import { NothingToWear } from './NothingToWear.tsx';
 import type { Today, View } from './use-today.ts';
 
@@ -29,7 +31,7 @@ function WornClothes({ today }: ClothesProps) {
   const { s: state } = useApp();
   const { did } = today.outside!;
   return (
-    <Fit>
+    <OutfitGrid>
       {today.worn.map((item, index) => {
         const isDealtWith = !!did[item.id];
         return (
@@ -45,7 +47,7 @@ function WornClothes({ today }: ClothesProps) {
           />
         );
       })}
-    </Fit>
+    </OutfitGrid>
   );
 }
 
@@ -54,17 +56,17 @@ function HomeClothes({ today }: ClothesProps) {
   const { items, on } = today.atHome;
   if (!items.length) {
     return (
-      <Say text="What do you wear at home?">
+      <StageMessage text="What do you wear at home?">
         <Button size="sm" onClick={today.openHomeClothes}>
           <Icon name="wardrobe" />
           Choose
         </Button>
-      </Say>
+      </StageMessage>
     );
   }
   const isOff = (item: Item) => !today.outside && (!on?.ids.includes(item.id) || !!on.did[item.id]);
   return (
-    <Fit>
+    <OutfitGrid>
       {items.map((item, index) => (
         <Tile
           key={item.id}
@@ -78,7 +80,7 @@ function HomeClothes({ today }: ClothesProps) {
         />
       ))}
       <More open={() => today.openHomePiece()} />
-    </Fit>
+    </OutfitGrid>
   );
 }
 
@@ -93,7 +95,7 @@ function SuggestedClothes({ today }: ClothesProps) {
   const tips = [forYou(outfit, context), styling(outfit, context)[0]].filter(tip => !!tip);
   return (
     <div role="region" aria-label={outfitName(outfit)}>
-      <Fit>
+      <OutfitGrid>
         {items.map((item, index) => (
           <Tile
             key={item.id}
@@ -106,7 +108,7 @@ function SuggestedClothes({ today }: ClothesProps) {
             open={() => today.openSwap(item)}
           />
         ))}
-      </Fit>
+      </OutfitGrid>
       {tips.length > 0 && (
         <div className="mt-3 grid gap-1 text-sm text-muted-foreground">
           {tips.map(tip => (

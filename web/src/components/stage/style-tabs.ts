@@ -1,8 +1,9 @@
 // The row of what can be worn today: home, the plans of today, the styles.
 import { HOUR, OCC, OCCASIONS, wday } from '../../../../shared/logic.ts';
 import type { Occasion, Outing, Plan, State } from '../../../../shared/types.ts';
+import { askAgain } from '../../features/today/suggestion-session.ts';
 import { time as formatTime } from '../../lib/words.ts';
-import { restart, type useSuggestion } from '../../ui/suggest.ts';
+import { type useSuggestion } from '../../ui/suggest.ts';
 
 type Suggestion = ReturnType<typeof useSuggestion>;
 
@@ -82,5 +83,5 @@ function describeTab({ occ, planId }: StyleTab) {
 /** Looks at what belongs to a tab. The one that is on now needs no choice. */
 export function showTab(state: State, tab: StyleTab, outing?: Outing) {
   const choice = tab.key === findCurrentKey(state, outing) ? {} : describeTab(tab);
-  restart({ occ: null, planId: null, home: false, ...choice });
+  askAgain({ occ: null, planId: null, home: false, ...choice });
 }

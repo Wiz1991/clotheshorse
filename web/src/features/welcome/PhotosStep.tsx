@@ -2,8 +2,8 @@ import type { State } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { MAIN } from '../../lib/pose/index.ts';
 import { useApp } from '../../lib/store.tsx';
-import { BodyPhotos } from '../../ui/BodyPhotos.tsx';
-import { LookReading } from '../../ui/YourLook.tsx';
+import { BodyPhotos } from '../body/BodyPhotos.tsx';
+import { LookReading } from '../fit-style/LookReading.tsx';
 
 /** How many of the photos that count most are there. */
 export const countPhotos = ({ bodyPhotos }: State) =>

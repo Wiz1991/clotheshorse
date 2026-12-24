@@ -7,7 +7,7 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { api } from '../../lib/api.ts';
-import { forUpload } from '../../lib/photo.ts';
+import { prepareUpload } from '../../lib/photo/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
 import { Choose } from '../../ui/add/Choose.tsx';
@@ -41,7 +41,7 @@ function useHomeMachines(of: Which, isNeeded: boolean) {
 async function readPlate(of: Which, files: File[]) {
   const form = new FormData();
   for (const file of files.slice(0, MAX_PHOTOS)) {
-    form.append('file', await forUpload(file), 'photo.jpg');
+    form.append('file', await prepareUpload(file), 'photo.jpg');
   }
   const answer = await api<{ data: Model & { kg?: number } }>(
     'POST',

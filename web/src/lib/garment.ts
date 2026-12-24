@@ -1,7 +1,7 @@
 // What the pictures and the lines under them need to know about a garment.
 import { where } from '../../../shared/logic.ts';
 import type { Item, State } from '../../../shared/types.ts';
-import { svg } from './art.ts';
+import { drawGarmentArt } from './art/index.ts';
 import { statusText } from './words.ts';
 
 export interface ShownPhoto {
@@ -25,7 +25,7 @@ export function drawGarment(item: Item): string {
   if (known !== undefined) {
     return known;
   }
-  const drawing = svg(look);
+  const drawing = drawGarmentArt(look);
   drawings.set(key, drawing);
   return drawing;
 }

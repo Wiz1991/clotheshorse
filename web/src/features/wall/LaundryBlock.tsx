@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/button.tsx';
 import { Icon, type IconName } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { soon } from '../../lib/words.ts';
-import { type Load, type Run, startLoad } from '../../ui/suggest.ts';
+import { type Load, type Run, startLoad } from '../laundry/loads.ts';
 import { useLaundryActions } from '../laundry/use-laundry-actions.ts';
 import { getStartIcon, getStartWord, keepTimesTogether } from '../planning/load-words.ts';
 import { LaundryPictures } from './LaundryPictures.tsx';

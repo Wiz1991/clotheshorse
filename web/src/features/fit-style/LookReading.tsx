@@ -4,7 +4,7 @@ import { Spinner } from '../../components/ui/Spinner.tsx';
 import type { Kind } from '../../lib/pose/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able as canDo } from '../../lib/words.ts';
-import { useWhere } from '../../ui/Confirm.tsx';
+import { usePhotoServices } from '../you/use-photo-services.ts';
 import { LookFound } from './LookFound.tsx';
 import { useLook } from './use-look.ts';
 
@@ -47,7 +47,7 @@ export function LookReading() {
   const hasFront = hasPhoto('front');
   const hasReader = canDo(state, 'read');
   const canRead = hasReader && (hasFace || hasFront);
-  const service = useWhere(canRead)?.read;
+  const service = usePhotoServices(canRead)?.read;
   const isKnown = !!(look.skin || look.eyes || look.build);
   const { parts, sent } = describeReading(hasFace, hasFront);
   return (

@@ -4,7 +4,7 @@ import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { useWide } from '../../lib/wide.ts';
-import { Style } from '../../screens/FitStyle.tsx';
+import { FitStyleScreen } from '../fit-style/FitStyleScreen.tsx';
 import { PhotosSection } from './PhotosSection.tsx';
 import { SectionList, SectionNav } from './SectionLinks.tsx';
 import { SizeSection } from './SizeSection.tsx';
@@ -61,7 +61,7 @@ function SectionBody({ name, sheet }: { name: SectionName; sheet?: SettingsSheet
     case 'size':
       return <SizeSection />;
     case 'style':
-      return <Style />;
+      return <FitStyleScreen />;
     case 'photos':
       return <PhotosSection />;
     default:

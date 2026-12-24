@@ -1,7 +1,7 @@
 import { compare, fit } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
-import { refOf } from '../../lib/fitcheck.ts';
+import { findReference } from '../../lib/fitcheck/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { OwnFit } from '../fit/OwnFit.tsx';
 import { GarmentSection } from './GarmentSection.tsx';
@@ -11,7 +11,7 @@ import { listMeasurements } from './measurements.ts';
 export function FitSection({ item, onMeasure }: { item: Item; onMeasure: () => void }) {
   const { s: state } = useApp();
   const measurements = listMeasurements(item);
-  const verdict = fit(item, state.settings.body) ?? compare(item, refOf(state, item));
+  const verdict = fit(item, state.settings.body) ?? compare(item, findReference(state, item));
   return (
     <GarmentSection id="part-fit" title="Fit">
       {!verdict && measurements.length > 0 && (

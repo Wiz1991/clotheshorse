@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '../../components/ui/dropdown-menu.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { openAssistant } from '../../ui/chat/index.tsx';
+import { openAssistant } from '../assistant/assistant-store.ts';
 import { MENU_ROW } from './control-classes.ts';
 import type { TripActions, TripView } from './use-trip.ts';
 

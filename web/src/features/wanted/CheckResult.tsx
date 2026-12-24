@@ -5,8 +5,9 @@ import { copyText } from '../../lib/copy-text.ts';
 import { dropFullStop } from '../../lib/drop-full-stop.ts';
 import { parseSizes, writeQuestion } from '../../lib/fitcheck/index.ts';
 import { useApp } from '../../lib/store.tsx';
-import { Fold, Report } from '../../ui/FitCheck.tsx';
+import { Report } from '../../ui/FitCheck.tsx';
 import { SizePick, Verdict } from '../../ui/FitReport.tsx';
+import { FoldedSection } from '../fit/FitDetails.tsx';
 import type { SizeVerdict } from './judge-sizes.ts';
 import type { ShopCheckState } from './use-shop-check.ts';
 
@@ -96,14 +97,14 @@ function ShopMessage({ check, name }: Pick<CheckResultProps, 'check' | 'name'>) 
   };
   return (
     <Accordion type="single" collapsible className="border-t">
-      <Fold title="Message to the shop">
+      <FoldedSection title="Message to the shop">
         <p>{question}</p>
         <div>
           <Button type="button" variant="outline" size="sm" onClick={copy}>
             Copy
           </Button>
         </div>
-      </Fold>
+      </FoldedSection>
     </Accordion>
   );
 }

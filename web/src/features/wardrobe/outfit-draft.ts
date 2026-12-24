@@ -9,7 +9,7 @@ import {
   upper,
 } from '../../../../shared/logic.ts';
 import type { Item, Slot } from '../../../../shared/types.ts';
-import { dueSoon } from '../../ui/PlanBits.tsx';
+import { isDueSoon } from '../planning/plan-words.ts';
 
 export interface Choice {
   item: Item;
@@ -89,6 +89,6 @@ export function findObstacle(items: Item[], checkAvailability: CheckAvailability
 
 /** Not there at all, or it has to be washed very soon. */
 export const isUrgent = ({ k, by }: Avail, now: number) =>
-  k === 'no' || (k === 'wash' && dueSoon(by!, now));
+  k === 'no' || (k === 'wash' && isDueSoon(by!, now));
 
 export const isWhole = (outfit: Outfit) => !!outfit.full || (!!upper(outfit) && !!outfit.bottom);

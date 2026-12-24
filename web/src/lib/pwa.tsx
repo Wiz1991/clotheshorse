@@ -1,7 +1,7 @@
 // Installing, updating and forgetting. The service worker itself is web/public/sw.js.
 import { useSyncExternalStore } from 'react';
+import { getLogoUrl } from '../components/Logo.tsx';
 import { Button } from '../components/ui/button.tsx';
-import { logoUrl } from '../ui/Logo.tsx';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -220,7 +220,7 @@ function addStartImages() {
       addStartImage(logo, isDark, 'portrait');
       addStartImage(logo, isDark, 'landscape');
     };
-    logo.src = logoUrl(isDark ? '#fafafa' : '#111', LOGO_SIZE * devicePixelRatio);
+    logo.src = getLogoUrl(isDark ? '#fafafa' : '#111', LOGO_SIZE * devicePixelRatio);
   }
 }
 

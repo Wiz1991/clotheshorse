@@ -1,8 +1,8 @@
 import { dryWhen } from '../../../../shared/logic.ts';
+import { StageMessage } from '../../components/stage/StageMessage.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
-import { Say } from '../../ui/Stage.tsx';
 import { explainNothing } from './nothing-to-wear.ts';
 import type { Suggestion } from './suggestion.ts';
 
@@ -12,23 +12,23 @@ export function NothingToWear({ suggestion }: { suggestion: Suggestion }) {
   const { title, toWash, link } = explainNothing(state, suggestion, at => dryWhen(at, state.now));
   if (toWash?.length) {
     return (
-      <Say text={title}>
+      <StageMessage text={title}>
         <Button asChild size="sm">
           <a href="#laundry">
             <Icon name="basket" />
             Laundry
           </a>
         </Button>
-      </Say>
+      </StageMessage>
     );
   }
   return (
-    <Say text={title}>
+    <StageMessage text={title}>
       {link && (
         <Button asChild variant="outline" size="sm">
           <a href={link[0]}>{link[1]}</a>
         </Button>
       )}
-    </Say>
+    </StageMessage>
   );
 }

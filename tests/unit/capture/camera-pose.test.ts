@@ -4,19 +4,19 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { framePhoto, photoFaults, photoProblems } from '../../../server/modules/pictures/try-on.ts';
 import { FAULTS } from '../../../shared/pose.ts';
-import type { Px } from '../../../web/src/lib/photo.ts';
+import type { Px } from '../../../web/src/lib/photo/index.ts';
 import {
-  cropTo,
-  detail,
+  cropToFrame,
   FAULT,
   FRAME,
+  findLightHint,
+  findPlaceHint,
+  isTilted,
   type Kind,
-  light,
   MAIN,
+  measureDetail,
   POSES,
-  place,
-  tilted,
-} from '../../../web/src/lib/pose.ts';
+} from '../../../web/src/lib/pose/index.ts';
 import { posed } from '../../fakes/drawn.ts';
 
 type FigureOptions = Parameters<typeof posed>[1];
@@ -47,7 +47,7 @@ describe('the frame', () => {
   ])('is the largest upright piece from the middle on a $device', ({ size, frame }) => {
     const [width, height] = size;
 
-    expect(cropTo(width, height)).toEqual(frame);
+    expect(cropToFrame(width, height)).toEqual(frame);
   });
 
   it.each([
@@ -57,7 +57,7 @@ describe('the frame', () => {
     [641, 479],
     [1080, 1080],
   ])('stays inside a picture of %i by %i and keeps its shape', (width, height) => {
-    const frame = cropTo(width, height);
+    const frame = cropToFrame(width, height);
 
     expect(frame.x).toBeGreaterThanOrEqual(0);
     expect(frame.x + frame.w).toBeLessThanOrEqual(width);
@@ -70,7 +70,7 @@ describe.each(BODY_POSES)('somebody who fills the outline: %s', pose => {
   it('passes the live check', async () => {
     const photo = await posed(pose);
 
-    expect(place(await liveView(photo), pose)).toBe('fits');
+    expect(findPlaceHint(await liveView(photo), pose)).toBe('fits');
   });
 
   it('passes the check of the server', async () => {
@@ -102,7 +102,7 @@ describe('a webcam lying on its side', () => {
 
 describe('what is said while somebody stands there', () => {
   const hintFor = async (figure: FigureOptions, outline: Kind = 'front') =>
-    place(await liveView(await posed('front', figure)), outline);
+    findPlaceHint(await liveView(await posed('front', figure)), outline);
 
   it.each([
     { situation: 'too small', figure: { size: 0.62 }, hint: 'Come closer' },
@@ -125,7 +125,7 @@ describe('what is said while somebody stands there', () => {
   });
 
   it('nobody there: Step in', async () => {
-    expect(place(await liveView(await emptyRoom()), 'front')).toBe('Step in');
+    expect(findPlaceHint(await liveView(await emptyRoom()), 'front')).toBe('Step in');
   });
 
   it('claims nothing about a face', async () => {
@@ -133,8 +133,8 @@ describe('what is said while somebody stands there', () => {
   });
 
   it('asks for more light only when it is dark', async () => {
-    expect(light(await liveView(await darkPhoto()))).toBe('More light');
-    expect(light(await liveView(await posed('front')))).toBeNull();
+    expect(findLightHint(await liveView(await darkPhoto()))).toBe('More light');
+    expect(findLightHint(await liveView(await posed('front')))).toBeNull();
   });
 });
 
@@ -154,7 +154,7 @@ describe('a room too lively to tell', () => {
   it('gets no hint and no fault', async () => {
     const photo = await photoBehindStripes();
 
-    expect(place(await liveView(photo), 'front')).toBeNull();
+    expect(findPlaceHint(await liveView(photo), 'front')).toBeNull();
     expect(await photoFaults(photo, 'front')).toEqual([]);
   });
 });
@@ -187,9 +187,9 @@ describe('the detail of a frame', () => {
     const photo = await posed('front');
     const blurred = (sigma: number) => sharp(photo).blur(sigma).toBuffer();
 
-    const still = detail(await liveView(photo));
-    const movedSlightly = detail(await liveView(await blurred(5)));
-    const smeared = detail(await liveView(await blurred(12)));
+    const still = measureDetail(await liveView(photo));
+    const movedSlightly = measureDetail(await liveView(await blurred(5)));
+    const smeared = measureDetail(await liveView(await blurred(12)));
 
     expect(still).toBeGreaterThan(movedSlightly);
     expect(movedSlightly).toBeGreaterThan(smeared);
@@ -202,7 +202,7 @@ describe('how the phone is held', () => {
     { held: 'leaning back', beta: 72, gamma: 0 },
     { held: 'on its side', beta: 0, gamma: 90 },
   ])('is fine $held', ({ beta, gamma }) => {
-    expect(tilted(beta, gamma)).toBe(false);
+    expect(isTilted(beta, gamma)).toBe(false);
   });
 
   it.each([
@@ -210,7 +210,7 @@ describe('how the phone is held', () => {
     { held: 'too far back', beta: 50, gamma: 0 },
     { held: 'crooked', beta: 80, gamma: 60 },
   ])('is not fine $held', ({ beta, gamma }) => {
-    expect(tilted(beta, gamma)).toBe(true);
+    expect(isTilted(beta, gamma)).toBe(true);
   });
 });
 

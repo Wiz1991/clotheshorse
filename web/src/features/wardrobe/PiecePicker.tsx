@@ -12,7 +12,9 @@ import { Button } from '../../components/ui/button.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { cn } from '../../lib/cn.ts';
 import { useApp } from '../../lib/store.tsx';
-import { availWords, FOOT, Strip } from '../../ui/PlanBits.tsx';
+import { Strip } from '../../ui/PlanBits.tsx';
+import { SHEET_FOOTER } from '../planning/control-classes.ts';
+import { describeAvailability } from '../planning/plan-words.ts';
 import { createSearch } from './garment-search.ts';
 import { KIND_ORDER } from './kinds.ts';
 import {
@@ -47,7 +49,9 @@ function OutfitNote({ outfit, obstacle }: { outfit: Outfit; obstacle?: Choice })
       {isReady && obstacle && (
         <>
           <span className="truncate text-foreground">{obstacle.item.name}</span>
-          <span className="shrink-0">{availWords(obstacle.availability, obstacle.item)}</span>
+          <span className="shrink-0">
+            {describeAvailability(obstacle.availability, obstacle.item)}
+          </span>
         </>
       )}
     </p>
@@ -107,14 +111,14 @@ export function PiecePicker({
               item={item}
               isOn={isOn}
               isDisabled={availability.k === 'no' && !isOn}
-              line={availWords(availability, item)}
+              line={describeAvailability(availability, item)}
               isRed={isUrgent(availability, state.now)}
               onTap={() => setOutfit(isOn ? takeOut(outfit, place) : putIn(outfit, item))}
             />
           );
         })}
       </PickGrid>
-      <div className={cn(FOOT, 'flex-wrap')}>
+      <div className={cn(SHEET_FOOTER, 'flex-wrap')}>
         <OutfitNote outfit={outfit} obstacle={findObstacle(chosen, checkAvailability)} />
         <Strip items={chosen} row className="mr-auto min-w-0 flex-1" />
         <Button variant="outline" className="order-2 max-sm:hidden" onClick={close}>

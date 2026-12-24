@@ -2,8 +2,8 @@
 import type { State } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import type { Run } from '../../ui/suggest.ts';
 import { isInMachine } from './laundry-entries.ts';
+import type { Run } from './loads.ts';
 import { PieceButton, PieceLine } from './PieceLine.tsx';
 import { describeRun } from './run-text.ts';
 import { useLaundryActions } from './use-laundry-actions.ts';

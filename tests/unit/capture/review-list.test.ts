@@ -1,14 +1,13 @@
 // What the list "To review" says about each piece, and which ones "Save all" takes along.
 import { describe, expect, it } from 'vitest';
 import type { Draft, Item } from '../../../shared/types.ts';
+import { describeDoubts } from '../../../web/src/features/add/drafts/draft-doubts.ts';
+import { describeSource, listWaiting } from '../../../web/src/features/add/drafts/draft-words.ts';
 import {
   findReasonNotToSave,
   isReadyToSave,
   isSaveable,
-  nameSource,
-  toCheck,
-  waiting,
-} from '../../../web/src/ui/add/drafts.ts';
+} from '../../../web/src/features/add/drafts/save-rules.ts';
 import { anItem } from '../../fixtures/wardrobe.ts';
 
 const aDraft = (parts: Partial<Draft> = {}): Draft => ({
@@ -31,7 +30,7 @@ describe('the order', () => {
       aDraft({ id: 'old', created: 1, from: 'mail' }),
     ];
 
-    expect(waiting(drafts).map(draft => draft.id)).toEqual(['old', 'new']);
+    expect(listWaiting(drafts).map(draft => draft.id)).toEqual(['old', 'new']);
   });
 });
 
@@ -39,12 +38,14 @@ describe('where it comes from', () => {
   it('counts the photos', () => {
     const photos = { front: 'a', label: 'b' };
 
-    expect(nameSource(aDraft(), { photos })).toBe('2 photos');
-    expect(nameSource(aDraft(), { photos: { front: 'a' } })).toBe('Photo');
+    expect(describeSource(aDraft(), { photos })).toBe('2 photos');
+    expect(describeSource(aDraft(), { photos: { front: 'a' } })).toBe('Photo');
   });
 
   it('names the shop', () => {
-    expect(nameSource(aDraft({ from: 'receipt' }), { brand: 'Uniqlo' })).toBe('Receipt, Uniqlo');
+    expect(describeSource(aDraft({ from: 'receipt' }), { brand: 'Uniqlo' })).toBe(
+      'Receipt, Uniqlo',
+    );
   });
 });
 
@@ -84,8 +85,8 @@ describe('saving without opening it', () => {
 
 describe('what to check', () => {
   it('names up to two things and no more', () => {
-    expect(toCheck([])).toBe('');
-    expect(toCheck(['size', 'comp'])).toBe('Check size, material');
-    expect(toCheck(['type', 'name', 'size'])).toBe('Check details');
+    expect(describeDoubts([])).toBe('');
+    expect(describeDoubts(['size', 'comp'])).toBe('Check size, material');
+    expect(describeDoubts(['type', 'name', 'size'])).toBe('Check details');
   });
 });

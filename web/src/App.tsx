@@ -4,8 +4,10 @@ import { AppHeader, BottomTabs } from './app/AppBars.tsx';
 import { Toast } from './app/Toast.tsx';
 import { TABS } from './app/tabs.ts';
 import { useSession } from './app/use-session.ts';
+import { LoadingPage } from './components/LoadingPage.tsx';
 import { ServerDown } from './components/ServerDown.tsx';
 import { Spinner } from './components/ui/Spinner.tsx';
+import { AssistantHost } from './features/assistant/AssistantButtons.tsx';
 import { SignInScreen } from './features/sign-in/SignInScreen.tsx';
 import { cn } from './lib/cn.ts';
 import { InstallBar, offerInstall } from './lib/install.tsx';
@@ -13,8 +15,6 @@ import { UpdateBar } from './lib/pwa.tsx';
 import { moved, useRoute } from './lib/route.ts';
 import { AppProvider, useApp } from './lib/store.tsx';
 import { useWide } from './lib/wide.ts';
-import { AssistantHost } from './ui/chat/index.tsx';
-import { LoadingPage } from './ui/LoadingPage.tsx';
 
 type Screen = ComponentType<{ id: string; part: string }>;
 

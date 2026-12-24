@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fetchForecast } from '../../../server/modules/planning/open-meteo.ts';
 import type { Forecast, Hour } from '../../../shared/types.ts';
-import { rainText, skyWord } from '../../../web/src/ui/WeatherBits.tsx';
+import { describeRain } from '../../../web/src/features/weather/forecast.ts';
+import { describeSky } from '../../../web/src/features/weather/sky-kinds.ts';
 import { startFakeWeather } from '../../fakes/weather.ts';
 import { december } from '../../fixtures/december.ts';
 import { withEnv } from '../../fixtures/environment.ts';
@@ -38,23 +39,23 @@ describe('rain on Today', () => {
     ['nothing', 'rain tomorrow', [26], ''],
     ['nothing', 'rain that is over', [7], ''],
   ])('says %s for %s', (_says, _day, wetHours, text) => {
-    expect(rainText(rainIn(wetHours), NINE)).toBe(text);
+    expect(describeRain(rainIn(wetHours), NINE)).toBe(text);
   });
 
   it('says when it stops while it is raining', () => {
-    expect(rainText(rainIn([8, 9, 10]), NINE + 10 * MINUTE)).toBe('Rain until 11:00');
+    expect(describeRain(rainIn([8, 9, 10]), NINE + 10 * MINUTE)).toBe('Rain until 11:00');
   });
 
   it('leaves out rain that is unlikely', () => {
-    expect(rainText(rainIn([14], { chance: 15, code: 61 }), NINE)).toBe('');
+    expect(describeRain(rainIn([14], { chance: 15, code: 61 }), NINE)).toBe('');
   });
 
   it('calls snow by its name', () => {
-    expect(rainText(rainIn([14], { chance: 90, code: 73 }), NINE)).toBe('Snow 14:00 to 15:00');
+    expect(describeRain(rainIn([14], { chance: 90, code: 73 }), NINE)).toBe('Snow 14:00 to 15:00');
   });
 
   it('works with an older forecast that has no details', () => {
-    expect(rainText(rainIn([14], {}), NINE)).toBe('Rain 14:00 to 15:00');
+    expect(describeRain(rainIn([14], {}), NINE)).toBe('Rain 14:00 to 15:00');
   });
 });
 
@@ -63,7 +64,7 @@ describe('the word for the sky', () => {
     0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86,
     95, 96, 99,
   ])('exists for code %i', code => {
-    expect(skyWord({ code })).toBeTruthy();
+    expect(describeSky({ code })).toBeTruthy();
   });
 
   it.each([
@@ -72,7 +73,7 @@ describe('the word for the sky', () => {
     [{ rain: true }, 'Rain'],
     [{}, 'Cloudy'],
   ])('of %o is %s', (sky, word) => {
-    expect(skyWord(sky)).toBe(word);
+    expect(describeSky(sky)).toBe(word);
   });
 });
 

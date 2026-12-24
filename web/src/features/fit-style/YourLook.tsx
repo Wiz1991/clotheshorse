@@ -5,8 +5,8 @@ import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { able as canDo } from '../../lib/words.ts';
-import { ChangeLook } from '../../ui/ChangeLook.tsx';
 import { BodyPhotos } from '../body/BodyPhotos.tsx';
+import { ChangeLook } from '../you/ChangeLook.tsx';
 import { LOOK_PHOTOS, LookReading } from './LookReading.tsx';
 import { useLook } from './use-look.ts';
 

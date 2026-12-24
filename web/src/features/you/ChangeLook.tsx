@@ -11,9 +11,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../components/ui/select.tsx';
-import { BUILDS, EYE_COLOURS, HAIR_COLOURS, SKIN_COLOURS, useLook } from '../../lib/look.ts';
 import { useApp } from '../../lib/store.tsx';
 import { ColourPoints } from '../../ui/ColourPoints.tsx';
+import { BUILDS, EYE_COLOURS, HAIR_COLOURS, SKIN_COLOURS } from '../fit-style/look-colours.ts';
+import { useLook } from '../fit-style/use-look.ts';
 import { ColourSwatches } from './ColourSwatches.tsx';
 
 export function ChangeLook({ close }: { close: () => void }) {

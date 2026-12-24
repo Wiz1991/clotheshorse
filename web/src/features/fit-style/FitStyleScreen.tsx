@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { guide, person } from '../../../../shared/stylist.ts';
 import { useApp } from '../../lib/store.tsx';
-import { YourStyle } from '../../ui/YourStyle.tsx';
+import { YourStyle } from '../you/YourStyle.tsx';
 import { AgeSection } from './AgeSection.tsx';
 import { CompareColours } from './CompareColours.tsx';
 import { LikedLooks } from './LikedLooks.tsx';

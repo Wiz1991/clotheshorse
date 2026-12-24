@@ -6,7 +6,7 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { statusText } from '../../lib/words.ts';
-import { atHome } from '../../ui/suggest.ts';
+import { findHomeOutfit } from '../today/home-outfit.ts';
 import { DIALOG_GRID, GarmentChoice } from './GarmentChoices.tsx';
 import { listHomeClothes } from './home-clothes.ts';
 import { findNotReady } from './looks.ts';
@@ -17,7 +17,7 @@ const MOST_PIECES = 8;
 /** Which pieces are ticked, and how they are saved. */
 function useHomeSet(close: () => void) {
   const { s: state, act } = useApp();
-  const wornItems = atHome(state).items;
+  const wornItems = findHomeOutfit(state).items;
   const wornIds = wornItems.map(item => item.id);
   const [chosenIds, setChosenIds] = useState(wornIds);
   // stays part of it, in the laundry, unless somebody taps it on again

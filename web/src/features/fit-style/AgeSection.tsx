@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { SectionHeading } from '../../components/SectionHeading.tsx';
+import { FIELD_BOX } from '../../components/ui/field-classes.ts';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
 import { cn } from '../../lib/cn.ts';
-import { BOX } from '../../ui/ShopBits.tsx';
 import { NumberInput } from '../garment/form/NumberInput.tsx';
 import { useLook } from './use-look.ts';
 
@@ -56,7 +56,7 @@ function BirthYear({ saved, onSave }: BirthYearProps) {
     <label className="grid content-start gap-1.5 text-sm">
       Birth year
       <NumberInput
-        className={cn(BOX, 'aria-invalid:border-destructive')}
+        className={cn(FIELD_BOX, 'aria-invalid:border-destructive')}
         inputMode="numeric"
         value={year}
         onChange={setYear}

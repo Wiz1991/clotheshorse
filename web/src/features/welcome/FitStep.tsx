@@ -8,11 +8,11 @@ import {
   AccordionTrigger,
 } from '../../components/ui/accordion.tsx';
 import { Field } from '../../components/ui/Field.tsx';
+import { FIELD_HEIGHT } from '../../components/ui/field-classes.ts';
 import { Input } from '../../components/ui/input.tsx';
 import type { BodyKey } from '../../lib/figure/index.ts';
 import { useApp } from '../../lib/store.tsx';
-import { UnitSwitch } from '../../ui/FitReport.tsx';
-import { TALL } from '../../ui/ShopBits.tsx';
+import { UnitSwitch } from '../fit/UnitSwitch.tsx';
 import { NumberInput } from '../garment/form/NumberInput.tsx';
 import {
   buildFitPatch,
@@ -132,7 +132,7 @@ const SizeFields = ({ sizes, onChange }: SizeFieldsProps) => (
       {USUAL_SIZES.map(({ kind, label, example }) => (
         <Field key={kind} label={label}>
           <Input
-            className={TALL}
+            className={FIELD_HEIGHT}
             value={sizes[kind] ?? ''}
             maxLength={40}
             autoComplete="off"

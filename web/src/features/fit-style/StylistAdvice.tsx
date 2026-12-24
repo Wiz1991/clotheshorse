@@ -10,7 +10,7 @@ import { ToggleRow } from '../../components/ui/ToggleRow.tsx';
 import { linkToGarment } from '../../lib/garment.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able as canDo, date as formatDate } from '../../lib/words.ts';
-import { useWhere } from '../../ui/Confirm.tsx';
+import { usePhotoServices } from '../you/use-photo-services.ts';
 
 interface AdvisedPiece {
   item: Item;
@@ -34,7 +34,7 @@ export function StylistAdvice() {
   const [choice, setChoice] = useState<boolean | null>(null);
   // once is enough: what was seen is kept
   const sendsPhotos = hasPhotos && (choice ?? !advice);
-  const service = useWhere(canAsk && hasPhotos)?.read;
+  const service = usePhotoServices(canAsk && hasPhotos)?.read;
   if (!canAsk && !advice) {
     return null;
   }

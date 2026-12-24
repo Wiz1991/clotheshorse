@@ -3,7 +3,7 @@ import { slot } from '../../../../shared/logic.ts';
 import type { Item, Slot } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
-import { FOOT } from '../../ui/PlanBits.tsx';
+import { SHEET_FOOTER } from '../planning/control-classes.ts';
 import { createSearch } from './garment-search.ts';
 import { KIND_ORDER } from './kinds.ts';
 import { GarmentFinder, PickBox, PickGrid } from './PickerParts.tsx';
@@ -53,7 +53,7 @@ export function PickSheet({ title, items, describe, onSave, close }: PickSheetPr
           );
         })}
       </PickGrid>
-      <div className={FOOT}>
+      <div className={SHEET_FOOTER}>
         <p className="mr-auto text-sm" aria-live="polite">
           {ids.length} selected
         </p>

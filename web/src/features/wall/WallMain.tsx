@@ -1,4 +1,4 @@
-import { done } from '../../ui/suggest.ts';
+import { showWhatIsOn } from '../today/suggestion-session.ts';
 import { HomePiecePanel, SwapPanel } from './ChoicePanels.tsx';
 import { ComingHome } from './ComingHome.tsx';
 import { LaundryList } from './LaundryList.tsx';
@@ -25,7 +25,7 @@ export function WallMain({ wall, isFit, onDarken }: WallMainProps) {
           outing={outing}
           isFit={isFit}
           close={close}
-          onSaved={() => done(suggestion.c)}
+          onSaved={() => showWhatIsOn(suggestion.c)}
         />
       );
     }

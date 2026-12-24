@@ -5,7 +5,7 @@ import { GarmentPicture } from '../../components/GarmentPicture.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Checkbox } from '../../components/ui/checkbox.tsx';
 import { soon } from '../../lib/words.ts';
-import type { Due } from '../../ui/suggest.ts';
+import type { Due } from '../laundry/loads.ts';
 import { TICK_BOX } from '../planning/control-classes.ts';
 import { isDueSoon } from '../planning/plan-words.ts';
 import { LoadStep, LoadWarning } from './LoadStep.tsx';

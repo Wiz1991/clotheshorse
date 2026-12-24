@@ -9,7 +9,7 @@ import { makeSmallCopy } from '../../lib/photo/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able as canDo, n as count } from '../../lib/words.ts';
 import { Choose } from '../../ui/add/Choose.tsx';
-import { useWhere } from '../../ui/Confirm.tsx';
+import { usePhotoServices } from '../you/use-photo-services.ts';
 
 const MOST_PICTURES = 9;
 
@@ -36,7 +36,7 @@ export function LikedLooks() {
   const { s: state } = useApp();
   const { isReading, read } = useReadLooks();
   const canRead = canDo(state, 'read');
-  const service = useWhere(canRead)?.read;
+  const service = usePhotoServices(canRead)?.read;
   const { liked } = state.settings.look;
   if (!canRead && !liked) {
     return null;

@@ -3,7 +3,7 @@ import type { GarmentType } from '../../../../shared/types.ts';
 import { FIELD_BOX } from '../../components/ui/field-classes.ts';
 import { dropFullStop } from '../../lib/drop-full-stop.ts';
 import { drawFlatPicture, type FlatKey, listFlatParts } from '../../lib/figure/index.ts';
-import { useUnit } from '../../ui/FitReport.tsx';
+import { useUnit } from '../fit/use-unit.ts';
 import { NumberInput } from '../garment/form/NumberInput.tsx';
 import type { FitsBySize } from './check-draft.ts';
 

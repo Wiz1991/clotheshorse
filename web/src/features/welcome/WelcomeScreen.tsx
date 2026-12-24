@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
 import { BodyCamera } from '../../ui/BodyCamera.tsx';
-import { StyleStep } from '../../ui/StyleStep.tsx';
+import { StyleStep } from '../fit-style/StyleStep.tsx';
 import { ClothesStep } from './ClothesStep.tsx';
 import { FitStep } from './FitStep.tsx';
 import { LocationStep } from './LocationStep.tsx';

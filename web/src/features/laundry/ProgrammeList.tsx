@@ -5,9 +5,9 @@ import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
-import { manualPage } from '../../ui/WashBits.tsx';
 import { QUIET_BUTTON } from './machine-styles.ts';
 import { describeProgramme, getMachineUrl, type Which } from './machine-text.ts';
+import { linkToManual } from './manual-link.ts';
 
 export interface ProgrammeListProps {
   of: Which;
@@ -85,7 +85,7 @@ export function ProgrammeList({ of, machine, onEdit, onAddManual }: ProgrammeLis
 
 function ManualLink({ of, machine, onAdd }: { of: Which; machine: Machine; onAdd: () => void }) {
   const { s: state } = useApp();
-  const manual = manualPage(machine, undefined, of);
+  const manual = linkToManual(machine, undefined, of);
   if (manual) {
     return (
       <Button asChild variant="ghost" className={QUIET_BUTTON}>

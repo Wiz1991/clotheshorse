@@ -1,9 +1,11 @@
 // What stands on the wall: where somebody is, what they wear or could wear, and what has to be washed for it.
 import { dryWhen, type Outfit, pieces, slot, wday } from '../../../../shared/logic.ts';
 import type { Item, State } from '../../../../shared/types.ts';
-import { toPutAway } from '../../ui/BackHome.tsx';
-import { onNow, picked, tabsOf } from '../../ui/Stage.tsx';
-import { atHome, awayNow, type useSuggestion, whyNothing } from '../../ui/suggest.ts';
+import { findChosenTab, findCurrentKey, listStyleTabs } from '../../components/stage/style-tabs.ts';
+import { type useSuggestion, whyNothing } from '../../ui/suggest.ts';
+import { findCurrentTrip } from '../planning/current-trip.ts';
+import { findHomeOutfit } from '../today/home-outfit.ts';
+import { listToPutAway } from '../today/use-sorting.ts';
 
 export type Suggestion = ReturnType<typeof useSuggestion>;
 type FindItem = (id: string) => Item | undefined;
@@ -30,7 +32,7 @@ function findOutings(state: State) {
     today,
     current: today.findLast(outing => !outing.end && !outing.home),
     toPutAway: today.findLast(
-      outing => outing.end && !outing.home && toPutAway(outing, state.day).length,
+      outing => outing.end && !outing.home && listToPutAway(outing, state.day).length,
     ),
   };
 }
@@ -38,11 +40,11 @@ function findOutings(state: State) {
 export function describeWall(state: State, suggestion: Suggestion, findItem: FindItem) {
   const outings = findOutings(state);
   const { current } = outings;
-  const trip = current ? null : awayNow(state);
-  const home = atHome(state);
-  const tabs = tabsOf(state, suggestion, current);
-  const tab = picked(state, suggestion, tabs, current);
-  const nowKey = onNow(state, current);
+  const trip = current ? null : findCurrentTrip(state);
+  const home = findHomeOutfit(state);
+  const tabs = listStyleTabs(state, suggestion, current);
+  const tab = findChosenTab(state, suggestion, tabs, current);
+  const nowKey = findCurrentKey(state, current);
   const mode = chooseMode(!!trip, !!current && tab.key === nowKey, tab.key);
 
   const suggested = mode === 'choosing' ? suggestion.o : null;

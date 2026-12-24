@@ -1,7 +1,7 @@
 // The rules of the step Fit: what was typed over what is saved, what cannot be right, and what is sent.
 import type { Body, Settings } from '../../../../shared/types.ts';
 import type { BodyKey, Unit } from '../../lib/figure/index.ts';
-import { RANGE } from '../../ui/BodyForm.tsx';
+import { BODY_RANGES } from '../body/body-measures.ts';
 
 /** What was typed and not saved yet. Null: emptied. Lengths are in centimetres. */
 export interface FitDraft {
@@ -26,7 +26,7 @@ export const getBirthYear = (draft: FitDraft, saved?: number) =>
 
 /** Outside it is a slip of the tape or the wrong unit. */
 export function isLengthOdd(part: BodyKey, length?: number) {
-  const [shortest, longest] = RANGE[part];
+  const [shortest, longest] = BODY_RANGES[part];
   return length !== undefined && (length < shortest || length > longest);
 }
 

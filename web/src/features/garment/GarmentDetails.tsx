@@ -1,8 +1,10 @@
 // The page of a garment without the frame around it: what stands where on a laptop and on a phone.
 import type { Item } from '../../../../shared/types.ts';
-import type { Look } from '../../lib/looks.ts';
-import { GoesWith, PieceActions, PieceFacts } from '../../ui/PiecePanel.tsx';
+import { GoesWith } from '../../ui/PiecePanel.tsx';
 import { OwnWash } from '../../ui/WashBits.tsx';
+import type { Look } from '../wardrobe/looks.ts';
+import { PieceActions } from '../wardrobe/PieceActions.tsx';
+import { PieceFacts } from '../wardrobe/PieceFacts.tsx';
 import { AfterWearing } from './AfterWearing.tsx';
 import { CareLabel } from './CareLabel.tsx';
 import { FitSection } from './FitSection.tsx';

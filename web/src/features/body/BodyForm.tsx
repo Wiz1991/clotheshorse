@@ -7,10 +7,10 @@ import {
   AccordionTrigger,
 } from '../../components/ui/accordion.tsx';
 import { Button } from '../../components/ui/button.tsx';
+import { FIELD_BOX } from '../../components/ui/field-classes.ts';
 import { cn } from '../../lib/cn.ts';
 import { BODY_PARTS, type BodyKey, drawBodyGuide } from '../../lib/figure/index.ts';
 import { useApp } from '../../lib/store.tsx';
-import { BOX } from '../../ui/ShopBits.tsx';
 import { useUnit } from '../fit/use-unit.ts';
 import { NumberInput } from '../garment/form/NumberInput.tsx';
 import {
@@ -121,7 +121,7 @@ function MeasureField({ part, name, form, onFocus, onBlur }: MeasureFieldProps) 
         <NumberInput
           id={`fit-${part}`}
           key={unit}
-          className={cn(BOX, 'pr-9 aria-invalid:border-destructive')}
+          className={cn(FIELD_BOX, 'pr-9 aria-invalid:border-destructive')}
           value={toShownLength(body[part], unit)}
           onChange={length => setLength(part, length)}
           aria-label={`${name}, ${unit}`}

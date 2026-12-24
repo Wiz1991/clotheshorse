@@ -1,11 +1,11 @@
+import { FIELD_BOX } from '../../components/ui/field-classes.ts';
 import { cn } from '../../lib/cn.ts';
 import { BODY_PARTS, type BodyKey } from '../../lib/figure/index.ts';
-import { useUnit } from '../../ui/FitReport.tsx';
-import { BOX } from '../../ui/ShopBits.tsx';
+import { useUnit } from '../fit/use-unit.ts';
 import { NumberInput } from '../garment/form/NumberInput.tsx';
 import { isLengthOdd, toCentimetres, toExample, toUnit } from './fit-draft.ts';
 
-export const INPUT_WITH_ERROR = `${BOX} aria-invalid:border-destructive`;
+export const INPUT_WITH_ERROR = `${FIELD_BOX} aria-invalid:border-destructive`;
 
 export interface LengthInputProps {
   part: BodyKey;
@@ -36,7 +36,7 @@ export function LengthInput({
         <NumberInput
           // another unit is another number, also while the field has the focus
           key={unit}
-          className={cn(BOX, 'pr-9 aria-invalid:border-destructive')}
+          className={cn(FIELD_BOX, 'pr-9 aria-invalid:border-destructive')}
           value={value === undefined ? undefined : toUnit(value, unit)}
           onChange={typed => onChange(typed ? toCentimetres(typed, unit) : null)}
           onBlurCapture={onLeave}

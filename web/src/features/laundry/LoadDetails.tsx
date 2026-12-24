@@ -7,8 +7,9 @@ import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { time } from '../../lib/words.ts';
-import { Deadline, startIcon, startWord } from '../../ui/PlanBits.tsx';
-import { type Due, startLoad } from '../../ui/suggest.ts';
+import { Deadline } from '../../ui/PlanBits.tsx';
+import { getStartIcon, getStartWord } from '../planning/load-words.ts';
+import { type Due, startLoad } from './loads.ts';
 import { PieceButton, PieceLine } from './PieceLine.tsx';
 import { StartTimeField, useStartTime } from './StartTimeField.tsx';
 import { useLaundryActions } from './use-laundry-actions.ts';
@@ -134,7 +135,7 @@ function StartButton({
   const [isBusy, setIsBusy] = useState(false);
   const isForMachine = !!load.cls && !load.none && load.k !== 'hand';
   const isWaiting = isForMachine && machineFreeAt !== undefined;
-  const word = startWord(load.k);
+  const word = getStartWord(load.k);
   const start = async () => {
     setIsBusy(true);
     await onStart();
@@ -150,7 +151,7 @@ function StartButton({
         disabled={isEmpty || isBusy}
         onClick={start}
       >
-        <Icon name={startIcon(load.k)} size={18} />
+        <Icon name={getStartIcon(load.k)} size={18} />
         {word}
       </Button>
     </div>

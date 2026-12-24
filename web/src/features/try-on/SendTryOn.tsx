@@ -6,9 +6,9 @@ import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { able as canDo } from '../../lib/words.ts';
-import { useWhere } from '../../ui/Confirm.tsx';
 import { BodyPhotos } from '../body/BodyPhotos.tsx';
 import { findLatestPhoto, PHOTO_NAMES } from '../body/body-photos.ts';
+import { usePhotoServices } from '../you/use-photo-services.ts';
 import { hasPhoto } from './try-ons.ts';
 
 const VIEWS = ['front', 'threequarter', 'side', 'back'] as const;
@@ -24,7 +24,7 @@ export interface SendTryOnProps {
 export function SendTryOn({ items, isSending, onSend }: SendTryOnProps) {
   const { s: state } = useApp();
   const [chosenView, setChosenView] = useState<View>('front');
-  const service = useWhere(true)?.tryon;
+  const service = usePhotoServices(true)?.tryon;
   const views = VIEWS.filter(kind => findLatestPhoto(state.bodyPhotos, kind));
   const view = views.includes(chosenView) ? chosenView : views[0];
   const photo = view && findLatestPhoto(state.bodyPhotos, view);

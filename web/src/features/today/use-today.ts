@@ -8,8 +8,14 @@ import {
   wday,
 } from '../../../../shared/logic.ts';
 import type { Item, Outing, Slot } from '../../../../shared/types.ts';
+import {
+  findChosenTab,
+  findCurrentKey,
+  listStyleTabs,
+  type StyleTab,
+  showTab,
+} from '../../components/stage/style-tabs.ts';
 import { useApp } from '../../lib/store.tsx';
-import { onNow, picked, show, type Tab, tabsOf } from '../../ui/Stage.tsx';
 import { toOldSuggestion } from '../../ui/suggest.ts';
 import { findHomeOutfit } from './home-outfit.ts';
 import { showWhatIsOn } from './suggestion-session.ts';
@@ -73,9 +79,9 @@ export function useToday() {
   const { day, outside, left } = useOutings();
 
   const oldSuggestion = toOldSuggestion(suggestion);
-  const tabs = tabsOf(state, oldSuggestion, outside);
-  const tab = picked(state, oldSuggestion, tabs, outside).key;
-  const currentTab = onNow(state, outside);
+  const tabs = listStyleTabs(state, oldSuggestion, outside);
+  const tab = findChosenTab(state, oldSuggestion, tabs, outside).key;
+  const currentTab = findCurrentKey(state, outside);
   const view = chooseView(outside, tab, currentTab);
 
   const outfit = view === 'suggestion' ? suggestion.outfit : null;
@@ -151,9 +157,9 @@ export function useToday() {
       list: tabs,
       selected: tab,
       current: currentTab,
-      select: (next: Tab) => {
+      select: (next: StyleTab) => {
         close();
-        show(state, next, outside);
+        showTab(state, next, outside);
       },
     },
     panel: findPanel(),

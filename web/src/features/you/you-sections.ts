@@ -1,7 +1,7 @@
 // The pages under You, and what stands beside their names in the list.
 import type { State } from '../../../../shared/types.ts';
 import { n } from '../../lib/words.ts';
-import { latestShot, SHOTS } from '../../ui/BodyPhotos.tsx';
+import { findLatestPhoto, PHOTO_KINDS } from '../body/body-photos.ts';
 import {
   findIntegration,
   SETTINGS_SECTIONS,
@@ -66,8 +66,8 @@ function summariseStyle({ settings: { look } }: State) {
 }
 
 function summarisePhotos({ bodyPhotos }: State) {
-  const taken = SHOTS.filter(kind => latestShot(bodyPhotos, kind));
-  return `${taken.length} of ${SHOTS.length}`;
+  const taken = PHOTO_KINDS.filter(kind => findLatestPhoto(bodyPhotos, kind));
+  return `${taken.length} of ${PHOTO_KINDS.length}`;
 }
 
 function summariseConnections({ settings: { place, calendars }, integrations }: State) {

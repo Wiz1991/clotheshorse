@@ -4,7 +4,7 @@ import type { Wash } from '../../../../shared/washing.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
-import { manualPage } from '../../ui/WashBits.tsx';
+import { linkToManual } from './manual-link.ts';
 
 interface WarningProps {
   children: ReactNode;
@@ -30,7 +30,7 @@ function CheckManual({ wash }: { wash: Wash }) {
     return null;
   }
   const page = wash.set?.programme.page;
-  const manual = state.role === 'owner' ? manualPage(state.machine, page) : undefined;
+  const manual = state.role === 'owner' ? linkToManual(state.machine, page) : undefined;
   const link = manual && (
     <Button asChild variant="outline">
       <a href={manual} target="_blank" rel="noreferrer">

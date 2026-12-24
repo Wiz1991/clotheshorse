@@ -3,14 +3,16 @@ import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
-import { BodyPhotos, TakePhotos } from '../../ui/BodyPhotos.tsx';
-import { ownTryOns, TriedOn } from '../../ui/TriedOn.tsx';
+import { BodyPhotos } from '../body/BodyPhotos.tsx';
+import { TakePhotos } from '../body/TakePhotos.tsx';
+import { TriedOn } from '../try-on/TriedOn.tsx';
+import { listOwnTryOns } from '../try-on/try-ons.ts';
 import { TitledSection } from './TitledSection.tsx';
 
 /** Photos of the person, and what they tried on. */
 export function PhotosSection() {
   const { s: state } = useApp();
-  const tryOns = ownTryOns(state);
+  const tryOns = listOwnTryOns(state);
   const canTryOn = able(state, 'tryon');
   return (
     <div className="grid gap-8">
