@@ -1,12 +1,9 @@
 // Is the recreated picture still the same garment? Several narrow measurements against the real cut-out, each with a plain sentence. No single number can be trusted here.
 import sharp from 'sharp';
-import { z } from 'zod';
 import { boundsOf } from '../../../shared/pose.ts';
 import type { GarmentType, Item } from '../../../shared/types.ts';
 
 export { boundsOf };
-
-import type { Dresser } from '../../core/context.ts';
 
 export interface Check {
   name: string;
@@ -459,41 +456,6 @@ const shift = (f: Lab, t: Lab) => {
         : 'greyer'
       : 'a different shade';
 };
-/** Bring a recreated picture back to the measured colour of the real one. Only for an even, moderate difference: the usual warm or cool cast. */
-export async function matchColour(
-  real: Buffer,
-  made: Buffer,
-): Promise<{ image: Buffer; moved: number } | null> {
-  const [a, b] = await Promise.all([load(real, 480), load(made, 480)]);
-  const c = a && b && colour(a, b);
-  if (!c || c.d < 2 || c.d > 11 || c.local > 7) {
-    return null;
-  }
-  const { data, info } = await sharp(made)
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3]) {
-      const l = lab(data[i], data[i + 1], data[i + 2]);
-      const o = rgb([
-        Math.max(0, Math.min(100, l[0] - c.off[0])),
-        l[1] - c.off[1],
-        l[2] - c.off[2],
-      ]);
-      data[i] = o[0];
-      data[i + 1] = o[1];
-      data[i + 2] = o[2];
-    }
-  }
-  return {
-    image: await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } })
-      .png()
-      .toBuffer(),
-    moved: c.d,
-  };
-}
-
 /* ---------- cloth, stripes, details ---------- */
 function blur(src: Float32Array, w: number, h: number, r: number) {
   const t = new Float32Array(src.length);
@@ -1024,95 +986,4 @@ export function alike(a: string, b: string) {
     d = n;
   }
   return 1 - d[b.length] / Math.max(a.length, b.length, 1);
-}
-
-/* ---------- a second pair of eyes ---------- */
-const Parts = z.object({ parts: z.array(z.string().max(80)).max(16) });
-/** What can be seen on the real garment, counted, for the instructions and for the comparison. Empty without a model. */
-export async function partsOf(r: Dresser, images: Buffer[]): Promise<string[]> {
-  const { ask, hasAI } = await import('../../ai/language.ts');
-  if (!hasAI()) {
-    return [];
-  }
-  try {
-    return (
-      await ask(r, {
-        what: 'judge',
-        images,
-        schema: Parts,
-        text: 'These pictures show one garment: first the whole front, then possibly a close-up of the cloth and the back. List every part a copy of the front must have, one short phrase each, with counts and places: collar or neckline, closure, buttons, pockets, cuffs, hem, seams that show, stripes, logo, print, visible words. Only what can be seen on the front. Example: "7 white buttons down the front".',
-      })
-    ).parts
-      .map(p => p.replace(/[^\p{L}\p{N} .,'"()°%/-]/gu, '').trim())
-      .filter(Boolean);
-  } catch {
-    return [];
-  }
-}
-const Judged = z.object({
-  parts: z
-    .array(
-      z.object({
-        part: z.string().max(60),
-        same: z.boolean(),
-        note: z.string().max(140).nullable(),
-      }),
-    )
-    .max(20),
-  overall: z.enum(['same', 'close', 'different']),
-});
-/** A careful look by a model at both pictures. It can only lower the score, never lift it. */
-export async function judge(
-  r: Dresser,
-  real: Buffer,
-  made: Buffer,
-  v: Verdict,
-  parts: string[] = [],
-): Promise<Verdict> {
-  const { ask, hasAI } = await import('../../ai/language.ts');
-  if (!hasAI()) {
-    return v;
-  }
-  try {
-    const j = await ask(r, {
-      what: 'judge',
-      images: [real, made],
-      schema: Judged,
-      text: `Picture 1 is a real garment, cut out of a photo. Picture 2 is a computer-made picture that should show the very same garment. Compare them part by part: buttons (count), pockets, collar or neckline, cuffs, seams, closure, logo, print, visible words${parts.length ? `, and each of these, listed earlier from the real one: ${parts.join('; ')}` : ''}. Creases, light and how it is laid out may differ. For each part say whether it is the same; if not, say in at most 12 plain words what differs. overall: "same" if nobody would notice a difference, "close" for one small difference, "different" otherwise.`,
-    });
-    const diff = j.parts.filter(p => !p.same);
-    const cap =
-      j.overall === 'different'
-        ? diff.length > 2
-          ? 0.3
-          : 0.5
-        : j.overall === 'close' || diff.length
-          ? 0.65
-          : 1;
-    return {
-      score: Math.min(v.score, cap),
-      checks: [
-        ...v.checks,
-        {
-          name: 'Second look',
-          ok: !diff.length && j.overall === 'same',
-          note: diff.length
-            ? diff
-                .slice(0, 3)
-                .map(p =>
-                  (p.note ? `${p.part}: ${p.note}` : `The ${p.part.toLowerCase()} differs`).replace(
-                    /[.\s]*$/,
-                    '.',
-                  ),
-                )
-                .join(' ')
-            : j.overall === 'same'
-              ? 'Every part matches.'
-              : 'Something small is different.',
-        },
-      ],
-    };
-  } catch {
-    return v;
-  }
 }
