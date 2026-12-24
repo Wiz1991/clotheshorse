@@ -1,44 +1,220 @@
 // Putting Dresser on a phone's home screen or in a computer's dock. Chrome and Edge can ask; Safari cannot, so there the two steps are shown.
 import { useState, useSyncExternalStore } from 'react';
-import { Icon, Sheet, type IconName } from '../ui/kit.tsx';
-import { Button } from '../ui/shadcn/button.tsx';
+import { Button } from '../components/ui/button.tsx';
+import { Icon, type IconName } from '../components/ui/Icon.tsx';
+import { Sheet } from '../components/ui/Sheet.tsx';
 import { isIos, standalone, useUpdate } from './pwa.tsx';
-type Ask = Event & { prompt: () => Promise<unknown>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
+
+type InstallPrompt = Event & {
+  prompt: () => Promise<unknown>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+};
+/** How it goes on this device. */
 export type How = 'ask' | 'ios' | 'mac' | 'https' | null;
-let ask: Ask | null = null, installed = false; const subs = new Set<() => void>(), tell = () => subs.forEach(f => f()), sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+type ManualHow = 'ios' | 'mac';
+
+let installPrompt: InstallPrompt | null = null;
+let isInstalled = false;
+const listeners = new Set<() => void>();
+
+function notify() {
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+const findSafariVersion = () => Number(/Version\/(\d+)/.exec(navigator.userAgent)?.[1] ?? 0);
+
 /** Safari on a Mac, which can add to the Dock since version 17. */
-const macSafari = () => /Macintosh/.test(navigator.userAgent) && !/Chrom|Edg|Firefox|OPR/.test(navigator.userAgent) && +(/Version\/(\d+).*Safari/.exec(navigator.userAgent)?.[1] ?? 0) >= 17;
-/** How it goes on this device. Nothing when Dresser runs as an app already, or this browser has no way: Chrome stays silent when Dresser is installed. */
-const how = (): How => installed || standalone() ? null : !isSecureContext ? 'https' : ask ? 'ask' : isIos() ? 'ios' : macSafari() ? 'mac' : null;
-export const useInstall = () => useSyncExternalStore(sub, how);
+function canAddToDock() {
+  const { userAgent } = navigator;
+  const isMac = /Macintosh/.test(userAgent) && !/Chrom|Edg|Firefox|OPR/.test(userAgent);
+  return isMac && /Version\/\d+.*Safari/.test(userAgent) && findSafariVersion() >= 17;
+}
+
+/** Nothing when Dresser runs as an app already, or this browser has no way: Chrome stays silent when Dresser is installed. */
+function findHow(): How {
+  if (isInstalled || standalone()) {
+    return null;
+  }
+  if (!isSecureContext) {
+    return 'https';
+  }
+  if (installPrompt) {
+    return 'ask';
+  }
+  if (isIos()) {
+    return 'ios';
+  }
+  return canAddToDock() ? 'mac' : null;
+}
+
+export const useInstall = () => useSyncExternalStore(subscribe, findHow);
+
 /** Called once at the start: the browser says only once that it can ask. */
 export function watchInstall() {
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e as Ask; tell(); });
-  addEventListener('appinstalled', () => { installed = true; ask = null; settle(); });
+  addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    installPrompt = event as InstallPrompt;
+    notify();
+  });
+  addEventListener('appinstalled', () => {
+    isInstalled = true;
+    installPrompt = null;
+    endOffer();
+  });
 }
-async function run() { const a = ask; if (!a) return; ask = null; await a.prompt(); if ((await a.userChoice).outcome === 'accepted') installed = true; tell(); }
+
+async function askToInstall() {
+  const prompt = installPrompt;
+  if (!prompt) {
+    return;
+  }
+  // it can be used only once
+  installPrompt = null;
+  await prompt.prompt();
+  const { outcome } = await prompt.userChoice;
+  if (outcome === 'accepted') {
+    isInstalled = true;
+  }
+  notify();
+}
 
 /* ---- the offer after the first sign-in on a phone, once ---- */
-const KEY = 'dresser.install', read = () => { try { return localStorage.getItem(KEY); } catch { return 'done'; } }, write = (v: string) => { try { localStorage.setItem(KEY, v); } catch { /* private window: no offer */ } tell(); };
-const settle = () => write('done'), offered = () => read() === 'offer';
-const phone = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
-/** Someone is signed in here, on their own device. */
-export const offerInstall = () => { if (!read() && phone() && !standalone()) write('offer'); };
+const OFFER_KEY = 'dresser.install';
 
-/** As Safari shows it on iOS 26.3 and 27.3: an iPhone keeps Share in a menu, and since 26 the share sheet hides the rest behind View More. Its version is in "Version/", the one after "OS" no longer counts up. */
-function steps(how: 'ios' | 'mac'): [IconName, string][] {
-  if (how === 'mac') return [['share', 'Share'], ['dock', 'Add to Dock']];
-  const ua = navigator.userAgent, v = +(/Version\/(\d+)/.exec(ua)?.[1] ?? 0), first: [IconName, string][] = !/iPhone|iPod/.test(ua) || v < 26 ? [] : v === 26 ? [['more', 'More']] : [['pagemenu', 'Page menu']];
-  return [...first, ['share', 'Share'], ...(v < 26 ? [] : [['chevron', 'View More']] as [IconName, string][]), ['addhome', 'Add to Home Screen']];
+function readOffer() {
+  try {
+    return localStorage.getItem(OFFER_KEY);
+  } catch {
+    return 'done';
+  }
 }
-const Steps = ({ how, close }: { how: 'ios' | 'mac'; close: () => void }) => <Sheet title="Install app" close={close}><ol className="divide-y border-y">{steps(how).map(([icon, text]) => <li key={text} className="flex min-h-14 items-center gap-4 text-sm"><Icon k={icon} size={24} />{text}</li>)}</ol></Sheet>;
-/** The button for it, or null. */
+
+function writeOffer(value: 'offer' | 'done') {
+  try {
+    localStorage.setItem(OFFER_KEY, value);
+  } catch {
+    // private window: no offer
+  }
+  notify();
+}
+
+const endOffer = () => writeOffer('done');
+const isOffered = () => readOffer() === 'offer';
+const isPhone = () =>
+  matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+
+/** Someone is signed in here, on their own device. */
+export function offerInstall() {
+  if (!readOffer() && isPhone() && !standalone()) {
+    writeOffer('offer');
+  }
+}
+
+/* ---- the steps in Safari ---- */
+type Step = [icon: IconName, text: string];
+
+const MAC_STEPS: Step[] = [
+  ['share', 'Share'],
+  ['dock', 'Add to Dock'],
+];
+
+/** An iPhone keeps Share in a menu since version 26, under another name in each. An iPad never does. */
+function findShareMenu(version: number): Step[] {
+  if (!/iPhone|iPod/.test(navigator.userAgent) || version < 26) {
+    return [];
+  }
+  return version === 26 ? [['more', 'More']] : [['pagemenu', 'Page menu']];
+}
+
+/** As Safari shows it on iOS 26.3 and 27.3. Since 26 the share sheet hides the rest behind View More. Its version is in "Version/", the one after "OS" no longer counts up. */
+function listSteps(how: ManualHow): Step[] {
+  if (how === 'mac') {
+    return MAC_STEPS;
+  }
+  const version = findSafariVersion();
+  const viewMore: Step[] = version < 26 ? [] : [['chevron', 'View More']];
+  return [
+    ...findShareMenu(version),
+    ['share', 'Share'],
+    ...viewMore,
+    ['addhome', 'Add to Home Screen'],
+  ];
+}
+
+const InstallSteps = ({ how, close }: { how: ManualHow; close: () => void }) => (
+  <Sheet title="Install app" close={close}>
+    <ol className="divide-y border-y">
+      {listSteps(how).map(([icon, text]) => (
+        <li key={text} className="flex min-h-14 items-center gap-4 text-sm">
+          <Icon name={icon} size={24} />
+          {text}
+        </li>
+      ))}
+    </ol>
+  </Sheet>
+);
+
+/** What a button for it does, and the sheet with the steps while it is open. */
 export function useInstallButton() {
-  const k = useInstall(), [open, set] = useState(false);
-  return { how: k, press: () => { if (k === 'ask') run(); else if (k === 'ios' || k === 'mac') set(true); }, sheet: open && (k === 'ios' || k === 'mac') ? <Steps how={k} close={() => set(false)} /> : null };
+  const how = useInstall();
+  const [isOpen, setIsOpen] = useState(false);
+  const manualHow = how === 'ios' || how === 'mac' ? how : null;
+  const press = () => {
+    if (how === 'ask') {
+      askToInstall();
+    } else if (manualHow) {
+      setIsOpen(true);
+    }
+  };
+  const sheet =
+    isOpen && manualHow ? <InstallSteps how={manualHow} close={() => setIsOpen(false)} /> : null;
+  return { how, press, sheet };
 }
+
 /** Above the tab bar, where the update message also comes; that one goes first. */
 export function InstallBar() {
-  const on = useSyncExternalStore(sub, offered), update = useUpdate(), { how: k, press, sheet } = useInstallButton();
-  return <>{on && !update && (k === 'ask' || k === 'ios') && <div className="fixed bottom-[calc(5rem+var(--dock,0px)+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex w-max -translate-x-1/2 items-center rounded-md border bg-background p-1 text-sm lg:bottom-[calc(1.5rem+var(--dock,0px))]" role="region" aria-label="Install app"><Button type="button" variant="ghost" size="sm" onClick={() => { press(); settle(); }}><Icon k="addhome" size={18} />Install app</Button><Button type="button" variant="ghost" size="icon" aria-label="Dismiss" title="Dismiss" onClick={settle}><Icon k="close" size={16} /></Button></div>}{sheet}</>;
+  const isOnOffer = useSyncExternalStore(subscribe, isOffered);
+  const hasUpdate = useUpdate();
+  const { how, press, sheet } = useInstallButton();
+  const isShown = isOnOffer && !hasUpdate && (how === 'ask' || how === 'ios');
+  const accept = () => {
+    press();
+    endOffer();
+  };
+  return (
+    <>
+      {isShown && (
+        <div
+          className="fixed bottom-[calc(5rem+var(--dock,0px)+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex w-max -translate-x-1/2 items-center rounded-md border bg-background p-1 text-sm lg:bottom-[calc(1.5rem+var(--dock,0px))]"
+          role="region"
+          aria-label="Install app"
+        >
+          <Button type="button" variant="ghost" size="sm" onClick={accept}>
+            <Icon name="addhome" size={18} />
+            Install app
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Dismiss"
+            title="Dismiss"
+            onClick={endOffer}
+          >
+            <Icon name="close" size={16} />
+          </Button>
+        </div>
+      )}
+      {sheet}
+    </>
+  );
 }
