@@ -59,5 +59,3 @@ export const describePhoto = (photo: QueuedPhoto) =>
 /** Waits for the person: the check found something, or it could not be opened or sent. */
 export const needsDecision = (photo?: QueuedPhoto) =>
   photo?.state === 'ask' || photo?.state === 'failed';
-
-export const countPhotos = (count: number) => `${count} ${count === 1 ? 'photo' : 'photos'}`;

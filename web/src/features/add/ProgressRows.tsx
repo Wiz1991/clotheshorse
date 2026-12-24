@@ -11,7 +11,8 @@ import {
   removeGarment,
   retryGarment,
 } from './photo-queue/index.ts';
-import { countPhotos, describePhoto, SHOT_WORDS } from './photos/shot-words.ts';
+import { PhotoCount } from './photos/PhotoCount.tsx';
+import { describePhoto, SHOT_WORDS } from './photos/shot-words.ts';
 import { findProblemShot, getFirstPicture } from './use-progress.ts';
 
 /** A row of the list that waits, and the picture in it. */
@@ -99,7 +100,7 @@ export const UnfinishedRow = ({ garment }: { garment: QueuedGarment }) => (
     <span className="min-w-0 flex-1 text-[15px] leading-snug">
       Unfinished item
       <span className="block text-sm text-muted-foreground">
-        {countPhotos(Object.keys(garment.shots).length)}
+        <PhotoCount garment={garment} />
       </span>
     </span>
     <Button asChild variant="outline">

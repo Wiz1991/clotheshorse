@@ -4,10 +4,11 @@ import { Icon } from '../../../components/ui/Icon.tsx';
 import { StateIcon } from '../../../components/ui/StateIcon.tsx';
 import type { QueuedGarment } from '../photo-queue/index.ts';
 import { DeletePhotoButton } from './DeletePhotoButton.tsx';
+import { PhotoCount } from './PhotoCount.tsx';
 import { PhotoVerdict } from './PhotoVerdict.tsx';
 import { ShotOutline } from './ShotOutline.tsx';
 import { ShotPicker } from './ShotPicker.tsx';
-import { countPhotos, needsDecision, SHOT_WORDS } from './shot-words.ts';
+import { needsDecision, SHOT_WORDS } from './shot-words.ts';
 import type { TakeFiles } from './use-arrivals.tsx';
 import { useOneShot } from './use-one-shot.ts';
 
@@ -69,7 +70,7 @@ function ShotStatus({ garment, shot }: ShotProps) {
     return (
       <p className="flex items-center gap-2 text-sm" role="status">
         <StateIcon state="ok" />
-        {countPhotos(Object.keys(garment?.shots ?? {}).length)}
+        <PhotoCount garment={garment} />
       </p>
     );
   }
