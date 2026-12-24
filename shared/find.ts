@@ -39,6 +39,9 @@ interface Wanted {
   /** The others without words like "old", which do not say which one. */
   telling: string[];
 }
+/** Not a plain look-up: "constructor" is in every object. */
+const isTone = (word: string) => Object.hasOwn(TONE_WORDS, word);
+
 function wantedIn(words: string): Wanted {
   let rest = padded(words);
   let kind: Wanted['kind'];
@@ -49,11 +52,11 @@ function wantedIn(words: string): Wanted {
     });
   }
   const left = rest.trim().split(' ').filter(Boolean);
-  const others = left.filter(word => !TONE_WORDS[word] && word !== 'dark' && word !== 'light');
+  const others = left.filter(word => !isTone(word) && word !== 'dark' && word !== 'light');
   return {
     said: plainly(words),
     kind,
-    tones: left.filter(word => TONE_WORDS[word]),
+    tones: left.filter(isTone),
     isDark: left.includes('dark'),
     isLight: left.includes('light'),
     others,

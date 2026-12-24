@@ -89,6 +89,8 @@ export const RECORDS = {
   trip: z.looseObject({
     id: recordId,
     place: text,
+    lat: time.nullish(),
+    lon: time.nullish(),
     from: time,
     days: z.number().int().min(1).max(400),
     acts: z.array(occasion).max(400),

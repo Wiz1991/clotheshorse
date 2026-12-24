@@ -179,7 +179,8 @@ function addMessage(store: Store, { messages }: Conversation, sent: NewMessage):
       throw new Fail(409, 'empty', 'There is nothing to answer.');
     }
   }
-  const neverArrived = !!text && !!sentId && messages.at(-1)?.id !== sentId;
+  const last = messages.at(-1);
+  const neverArrived = !!text && (!last || (!!sentId && last.id !== sentId));
   if (!again || neverArrived) {
     if (!text) {
       throw new Fail(400, 'invalid', 'Write something first.');

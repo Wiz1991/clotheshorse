@@ -1,4 +1,5 @@
 // Fetching addresses that came from a person, an email or a web page. Public http(s) only: never this server, the home network or cloud metadata.
+
 import http from 'node:http';
 import https from 'node:https';
 import type { LookupFunction } from 'node:net';
@@ -9,6 +10,7 @@ import {
   createInflate,
   createZstdDecompress,
 } from 'node:zlib';
+import { decodeAddress } from './decode-address.ts';
 import { answerLookup, publicAddressesOf } from './network-address.ts';
 import { Fail } from './store.ts';
 
@@ -102,7 +104,7 @@ function basicAuthOf(url: URL) {
   if (!url.username) {
     return undefined;
   }
-  const signIn = `${decodeURIComponent(url.username)}:${decodeURIComponent(url.password)}`;
+  const signIn = `${decodeAddress(url.username)}:${decodeAddress(url.password)}`;
   return 'Basic ' + Buffer.from(signIn).toString('base64');
 }
 

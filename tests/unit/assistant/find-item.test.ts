@@ -169,3 +169,9 @@ describe('a kind on its own', () => {
     expect(kindOnly(words)).toBeNull();
   });
 });
+
+describe('a word that every object in JavaScript knows', () => {
+  it('is an ordinary word', () => {
+    expect(() => find('the constructor shirt', WARDROBE)).not.toThrow();
+  });
+});

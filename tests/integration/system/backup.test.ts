@@ -366,6 +366,16 @@ describe('a zip that is not a good backup', () => {
           data.docs.item[0].url = 'javascript:alert(1)';
         }),
     ],
+    [
+      'has a trip that is nowhere on earth',
+      /in this backup do not look right/,
+      good =>
+        withData(good, data => {
+          data.docs.trip = [
+            { id: 't1', place: 'Lisbon', from: 1, days: 1, acts: [], packed: [], lat: 'north' },
+          ];
+        }),
+    ],
     ['misses a picture', /missing/, ({ json }) => zipOf(['dresser.json', json])],
     [
       'has another picture in place of its own',

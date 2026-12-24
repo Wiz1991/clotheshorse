@@ -64,6 +64,7 @@ export function usePlaceSearch(onPick: (place: Place) => void) {
     };
     const fail = (problem: Error) => {
       if (problem.name !== 'AbortError') {
+        setPlaces(null); // those of an earlier name must not be picked for this one
         setError(problem.message);
         setIsBusy(false);
       }

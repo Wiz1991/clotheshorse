@@ -27,9 +27,10 @@ export function describeRain(forecast: Forecast, now: number): string {
   }
   const word = wetHours.some(isSnow) ? 'Snow' : 'Rain';
   const start = wetHours[0].at;
-  const lastHour = wetHours.findLast(
-    (hour, index) => index === 0 || hour.at - wetHours[index - 1].at <= HOUR * 1.5,
-  )!;
+  const firstGap = wetHours.findIndex(
+    (hour, index) => index > 0 && hour.at - wetHours[index - 1].at > HOUR * 1.5,
+  );
+  const lastHour = firstGap < 0 ? wetHours.at(-1)! : wetHours[firstGap - 1];
   const end = lastHour.at + HOUR;
   const isUntilMidnight = end >= midnight;
   if (start <= now) {

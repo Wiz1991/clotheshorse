@@ -126,12 +126,12 @@ export async function settle(who: string) {
   if (!isSamePerson) {
     await wipe();
   }
+  setWho(who);
   try {
     localStorage.setItem(WHO_KEY, who);
   } catch {
     return true;
   }
-  setWho(who);
   return isSamePerson;
 }
 
