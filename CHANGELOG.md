@@ -59,6 +59,7 @@ What changed in each version, for people who use Dresser or run it. The format f
 
 ### Fixed
 
+- In Safari the page did not react for some seconds while many drawings of the sample clothes appeared at once.
 - With an OpenRouter key, some manuals that the search had found were thrown away, and the machine said **No manual found**.
 - Answers of the assistant through OpenRouter cost less: the instructions are no longer charged in full at every step.
 

@@ -10,12 +10,12 @@ test('an event in words, with an outfit and when to wash for it', async ({ page,
   await expect(talk(page).getByRole('region', { name: plan.title }).locator('img').first(), 'the outfit is shown under the answer').toBeVisible(); await leave(page); await openPlan(page, plan.id); await shut(page);
   const row = page.locator('main#view').getByRole('button', { name: /anna/i }).first(); await expect(row).toBeVisible(); await expect(row.locator('img').first()).toBeVisible();
   const s = await dresser.state(), up = upcoming(s).find(p => p.plan.id === plan.id)!; expect(up.pick, 'an outfit is ready for it').toBeTruthy(); expect(washTasks(s).length).toBeGreaterThan(0);
-  await expect(page.locator('main#view')).toContainText(/wash by/i); await open(page, 'laundry'); await expect(page.getByRole('list', { name: W.laundry.loads })).toContainText(/by .* for /i);
+  await expect(page.locator('main#view')).toContainText(/wash by/i); await open(page, 'laundry'); await expect(page.locator('main#view'), 'the load that is open says what it is for').toContainText(/by .* for /i);
 });
 
 test('change a plan: another outfit, another time, by talking, and remove it with undo', async ({ page, dresser }) => {
   await openPlan(page, 'sample-p1'); const plan = async () => (await dresser.state()).plans.find(p => p.id === 'sample-p1')!;
-  const swaps = () => page.getByRole('button', { name: new RegExp(`^${W.swap} `) }).evaluateAll(l => l.map(b => b.getAttribute('aria-label')).join()), first = await swaps(); expect(first).toBeTruthy(); await button(page, W.another).click(); await expect.poll(swaps).not.toBe(first);
+  const swaps = () => page.getByRole('button', { name: new RegExp(`^${W.swap} `) }).evaluateAll(l => l.map(b => b.getAttribute('aria-label')).join()); await expect.poll(swaps).not.toBe(''); const first = await swaps(); await button(page, W.another).click(); await expect.poll(swaps).not.toBe(first);
   const hour = async () => new Date((await plan()).at).toLocaleTimeString('en-GB', { timeZone: process.env.E2E_TZ ?? 'Europe/London', hour: '2-digit', minute: '2-digit' });
   const time = page.getByLabel(W.plan.time, { exact: true }); await time.fill('11:15'); await time.press('Enter'); await expect.poll(hour).toBe('11:15');
   await button(page, W.plan.change).click(); await expect(button(page, 'Not about Office day')).toBeVisible(); await say(page, 'at 10:30'); await expect.poll(hour).toBe('10:30'); await leave(page);

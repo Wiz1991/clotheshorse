@@ -13,7 +13,7 @@ test('a first visit does not offer an update', async ({ dresser, browser }, info
 
 test('download a backup, then restore it on a new server', async ({ page, dresser, problems }) => {
   test.slow(); problems.allow(/failed|console|401|50\d/); const m = (await dresser.call('POST', '/api/media', await form(garment(), { kind: 'front' }))).data; await dresser.call('PATCH', '/api/items/s1', { name: 'From the backup', photos: { front: m.id } });
-  await open(page, 'setup'); const down = page.waitForEvent('download', { timeout: 30_000 }); await (await pick(page.getByRole('link', { name: /back ?up|download|export/i }), button(page, /back ?up|download|export/i))).click(); await sure(page, /download|back ?up/i); const d = await down; expect(d.suggestedFilename()).toMatch(/\.zip$/); const path = await d.path();
+  await open(page, 'you-data'); const down = page.waitForEvent('download', { timeout: 30_000 }); await (await pick(page.getByRole('link', { name: /back ?up|download|export/i }), button(page, /back ?up|download|export/i))).click(); await sure(page, /download|back ?up/i); const d = await down; expect(d.suggestedFilename()).toMatch(/\.zip$/); const path = await d.path();
   const { readFile } = await import('node:fs/promises'), zip = await readFile(path), fresh = await new Dresser().start();
   try { await fresh.setUp(); const f = new FormData(); f.set('file', new Blob([zip], { type: 'application/zip' }), 'dresser.zip'); await fresh.call('POST', '/api/restore', f); await fresh.ready();
     const s = await fresh.state();
