@@ -1,6 +1,6 @@
 // Signing in to a mailbox over IMAP, and saying what went wrong. A mailbox is only ever opened read-only: nothing is marked, moved or deleted.
 import { ImapFlow } from 'imapflow';
-import { privateOk } from '../../core/safe-fetch.ts';
+import { privateOk } from '../../core/network-address.ts';
 import { Fail } from '../../core/store.ts';
 
 export interface MailLogin {

@@ -1,6 +1,6 @@
 // The AI services there are, and which of them the environment of this deployment asks for. Nobody chooses or sees one in the app.
 import { isIP } from 'node:net';
-import { isPublic } from '../core/safe-fetch.ts';
+import { isPublic } from '../core/network-address.ts';
 
 export type ProviderId =
   'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'fal' | 'fashn' | 'other';

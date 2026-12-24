@@ -16,7 +16,7 @@ import { z } from 'zod';
 import { asStyle, isKept, OCCASIONS, TYPES } from '../../../shared/logic.ts';
 import type { Item, Occasion, Settings } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
-import { EXT, type MediaRow } from '../../core/media.ts';
+import { FILE_ENDINGS, type MediaRow } from '../../core/media.ts';
 import { jobs, seen, spend, undo, wearLog } from '../../core/schema.ts';
 import { Fail, id, type Kind } from '../../core/store.ts';
 import { as, me, OWNER } from '../../core/user.ts';
@@ -113,7 +113,7 @@ export async function exportZip(r: Dresser) {
   const all = rows.map(m => ({
     key: media.key(m),
     bytes: m.bytes,
-    name: `pictures/${m.id}.${EXT[m.mime]}`,
+    name: `pictures/${m.id}.${FILE_ENDINGS[m.mime]}`,
   }));
   const data = {
     format: 'dresser',
@@ -616,7 +616,7 @@ export async function restoreZip(r: Dresser, file: string): Promise<Restored> {
       if (
         !e ||
         known.has(m.id) ||
-        !e.fileName.endsWith('.' + EXT[m.mime]) ||
+        !e.fileName.endsWith('.' + FILE_ENDINGS[m.mime]) ||
         e.uncompressedSize !== m.bytes
       ) {
         throw bad('A picture is missing from this backup, or is not the one it should be.');

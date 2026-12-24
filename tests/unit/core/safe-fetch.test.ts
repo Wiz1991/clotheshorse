@@ -2,7 +2,8 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { isPublic, safeFetch } from '../../../server/core/safe-fetch.ts';
+import { isPublic } from '../../../server/core/network-address.ts';
+import { safeFetch } from '../../../server/core/safe-fetch.ts';
 import { withEnv } from '../../fixtures/environment.ts';
 
 /** A web server on this machine. `requests` holds the headers of what reached it. */

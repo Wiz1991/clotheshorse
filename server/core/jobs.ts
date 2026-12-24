@@ -8,7 +8,7 @@ import { as, me } from './user.ts';
 /** Heavy work on pictures shares its model and memory, so this lane is one for the whole server. In the others everybody has a line of their own. */
 const SHARED_LANE = 'cpu';
 const MINUTE = 60_000;
-const DAY = 864e5;
+const DAY = 24 * 60 * MINUTE;
 const POLL_EVERY = 5000;
 const KEEP_FINISHED_FOR = 14 * DAY;
 const WAIT_AT_STOP = 8000;
@@ -23,6 +23,7 @@ export class Retry extends Error {
 }
 
 type Job = typeof jobs.$inferSelect;
+type Log = Record<'error' | 'info', (...details: any[]) => void>;
 type Handler = {
   run: (payload: any, job: { id: string; tries: number }) => Promise<void>;
   tries: number;
@@ -52,8 +53,8 @@ export class Jobs {
   /** Whose job was the last one in the shared lane. */
   #lastServed = '';
   store: Store;
-  log: { error: Function; info: Function };
-  constructor(store: Store, log: Jobs['log']) {
+  log: Log;
+  constructor(store: Store, log: Log) {
     this.store = store;
     this.log = log;
   }
