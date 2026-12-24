@@ -30,7 +30,7 @@ afterEach(async () => {
     await stop();
   }
   for (const folder of folders.splice(0)) {
-    rmSync(folder, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
   }
 });
 
