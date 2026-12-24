@@ -1,15 +1,19 @@
 // Pictures. Originals are kept as taken (rotated upright, location and camera data removed). Smaller sizes are made on demand and kept. The files are in the storage of storage/storage.ts, what is known about them is in the table.
 import { and, eq, inArray, lt } from 'drizzle-orm';
 import sharp from 'sharp';
+import { gate } from '../storage/concurrency.ts';
 import type { Moving } from '../storage/moving.ts';
 import type { Served } from '../storage/serve.ts';
-import { gate, home, isAway } from '../storage/storage.ts';
+import { home, isAway } from '../storage/storage.ts';
+import { PictureCache } from './picture-cache.ts';
+import { type PreparedPicture, preparePicture } from './prepare-picture.ts';
 import { media } from './schema.ts';
 import { Fail, id, type Store } from './store.ts';
 import { me } from './user.ts';
 
 sharp.cache({ memory: 64 });
 sharp.concurrency(2);
+
 export interface MediaRow {
   id: string;
   kind: string;
@@ -25,8 +29,11 @@ export const EXT: Record<string, string> = {
   'image/webp': 'webp',
 };
 const WIDTHS = [160, 320, 480, 640, 960, 1280, 1920];
-const gone = () => new Fail(404, 'not_found', 'That picture is gone.');
-const cols = {
+const MAX_SIDE = 4000;
+const TRY_AGAIN_AFTER = 10_000;
+const MB = 2 ** 20;
+
+const COLUMNS = {
   id: media.id,
   kind: media.kind,
   mime: media.mime,
@@ -35,66 +42,34 @@ const cols = {
   bytes: media.bytes,
   created: media.created,
 };
-/** The pictures shown last, in memory. Named by their whole key, so nobody can meet a picture of somebody else. */
-export class Near {
-  #m = new Map<string, Buffer>();
-  #sum = 0;
-  max: number;
-  constructor(max: number) {
-    this.max = max;
-  }
-  get(k: string) {
-    const b = this.#m.get(k);
-    if (b) {
-      this.#m.delete(k);
-      this.#m.set(k, b);
-    }
-    return b;
-  }
-  set(k: string, b: Buffer) {
-    this.drop(k);
-    if (b.length > this.max / 8) {
-      return;
-    }
-    this.#m.set(k, b);
-    this.#sum += b.length;
-    for (const old of this.#m.keys()) {
-      if (this.#sum <= this.max) {
-        break;
-      }
-      this.drop(old);
-    }
-  }
-  drop(k: string) {
-    const b = this.#m.get(k);
-    if (b) {
-      this.#sum -= b.length;
-      this.#m.delete(k);
-    }
-  }
-}
+const gone = () => new Fail(404, 'not_found', 'That picture is gone.');
+const ignore = () => {};
+/** Megabytes from the environment. 0, or anything that is not a number, keeps nothing in memory. */
+const cacheSize = () => (Number(process.env.DRESSER_PICTURE_CACHE_MB || 64) || 0) * MB;
+
 export class Media {
   store: Store;
   files: Moving;
-  near = new Near((+(process.env.DRESSER_PICTURE_CACHE_MB || 64) || 0) * 2 ** 20);
+  #cache = new PictureCache(cacheSize());
+  /** Sizes that are being made now, and those that are being stored now, by their key. */
   #making = new Map<string, Promise<Buffer>>();
-  #keeping = new Map<string, Promise<void>>();
-  #few = gate(8);
+  #storing = new Map<string, Promise<void>>();
+  #aFewAtOnce = gate(8);
   constructor(store: Store, files: Moving) {
     this.store = store;
     this.files = files;
   }
 
   /* ---- the table ---- */
-  row(id: string) {
+  row(id: string): MediaRow | undefined {
     return this.store.db
-      .select(cols)
+      .select(COLUMNS)
       .from(media)
       .where(and(eq(media.userId, me()), eq(media.id, id)))
-      .get() as MediaRow | undefined;
+      .get();
   }
-  rows() {
-    return this.store.db.select(cols).from(media).where(eq(media.userId, me())).all() as MediaRow[];
+  rows(): MediaRow[] {
+    return this.store.db.select(COLUMNS).from(media).where(eq(media.userId, me())).all();
   }
   /** Pictures from before a moment, of some kinds or all. */
   old(before: number, kinds?: string[]) {
@@ -109,12 +84,12 @@ export class Media {
         ),
       )
       .all()
-      .map(r => r.id);
+      .map(row => row.id);
   }
-  add(r: MediaRow) {
+  add(row: MediaRow) {
     this.store.db
       .insert(media)
-      .values({ ...r, userId: me() })
+      .values({ ...row, userId: me() })
       .run();
   }
   forget(id: string) {
@@ -125,178 +100,161 @@ export class Media {
   }
 
   /* ---- where a file is ---- */
-  key(r: Pick<MediaRow, 'id' | 'mime'>) {
-    return `${home(me())}media/${r.id}.${EXT[r.mime]}`;
+  key(row: Pick<MediaRow, 'id' | 'mime'>) {
+    return `${home(me())}media/${row.id}.${EXT[row.mime]}`;
   }
-  small(id: string, w: number) {
-    return `${home(me())}sized/${id}-${w}.webp`;
+  #sizeKey(id: string, width: number) {
+    return `${home(me())}sized/${id}-${width}.webp`;
   }
   /** Anything that is not a picture: the manual of the washing machine, uploads that wait for a job. */
   file(name: string) {
     return `${home(me())}files/${name}`;
   }
 
-  /** Check, straighten, strip metadata, store. Transparent pictures stay PNG/WebP, the rest become JPEG. `wait`: how long to hold on to it while the bucket is away. */
+  /* ---- keeping one ---- */
+  /** `wait`: how long to hold on to it while the bucket is away. */
   async save(
-    buf: Buffer,
+    input: Buffer,
     kind: string,
-    o: { max?: number; wait?: number } = {},
+    options: { max?: number; wait?: number } = {},
   ): Promise<MediaRow> {
-    let meta: Awaited<ReturnType<ReturnType<typeof sharp>['metadata']>>;
-    let out: { data: Buffer; info: { width: number; height: number } };
-    try {
-      meta = await sharp(buf, { limitInputPixels: 80e6 }).metadata();
-    } catch {
-      throw new Fail(
-        415,
-        'bad_image',
-        'That file is not a picture this app can read. JPEG, PNG and WebP work.',
-      );
-    }
-    if (!['jpeg', 'png', 'webp', 'avif', 'heif', 'gif', 'tiff'].includes(meta.format ?? '')) {
-      throw new Fail(
-        415,
-        'bad_image',
-        'That kind of picture is not supported. JPEG, PNG and WebP work.',
-      );
-    }
-    const alpha = meta.hasAlpha && !(await sharp(buf).stats()).isOpaque;
-    const img = sharp(buf, { limitInputPixels: 80e6 })
-      .rotate()
-      .resize({
-        width: o.max ?? 4000,
-        height: o.max ?? 4000,
-        fit: 'inside',
-        withoutEnlargement: true,
-      });
-    try {
-      out = await (alpha
-        ? img.webp({ quality: 92, alphaQuality: 100 })
-        : img.jpeg({ quality: 92, mozjpeg: false, chromaSubsampling: '4:4:4' })
-      ).toBuffer({ resolveWithObject: true });
-    } catch {
-      throw new Fail(
-        415,
-        'bad_image',
-        'That picture is damaged or in a format this server cannot open. Try a JPEG.',
-      );
-    }
-    const r: MediaRow = {
+    const picture = await preparePicture(input, options.max ?? MAX_SIDE);
+    const row: MediaRow = {
       id: id('m').replace(/[-_]/g, 'x'),
       kind,
-      mime: alpha ? 'image/webp' : 'image/jpeg',
-      w: out.info.width,
-      h: out.info.height,
-      bytes: out.data.length,
+      mime: picture.mime,
+      w: picture.width,
+      h: picture.height,
+      bytes: picture.data.length,
       created: Date.now(),
     };
-    for (const end = Date.now() + (o.wait ?? 0); ; ) {
+    await this.#putPatiently(this.key(row), picture, options.wait ?? 0);
+    this.add(row);
+    return row;
+  }
+  async #putPatiently(key: string, picture: PreparedPicture, wait: number) {
+    const end = Date.now() + wait;
+    while (true) {
       try {
-        await this.files.put(this.key(r), out.data, r.mime);
-        break;
-      } catch (e) {
-        if (!isAway(e) || Date.now() > end) {
-          throw e;
+        await this.files.put(key, picture.data, picture.mime);
+        return;
+      } catch (error) {
+        if (!isAway(error) || Date.now() > end) {
+          throw error;
         }
-        await new Promise(ok => setTimeout(ok, 10_000));
+        await new Promise(resolve => setTimeout(resolve, TRY_AGAIN_AFTER));
       }
     }
-    this.add(r);
-    return r;
   }
+
+  /* ---- looking at one ---- */
   async read(id: string): Promise<Buffer> {
-    const r = this.row(id);
-    const b = r && (await this.files.get(this.key(r)));
-    if (!b) {
+    const row = this.row(id);
+    const picture = row && (await this.files.get(this.key(row)));
+    if (!picture) {
       throw gone();
     }
-    return b;
+    return picture;
+  }
+  async exists(id: string) {
+    const row = this.row(id);
+    return !!row && !!(await this.files.head(this.key(row)));
   }
   /** A picture for the screen, as large as it is or at least this wide. */
   show(id: string, width?: number): Served {
-    const r = this.row(id);
-    if (!r) {
+    const row = this.row(id);
+    if (!row) {
       throw gone();
     }
-    const w = width && WIDTHS.find(x => x >= width);
-    const key = this.key(r);
-    if (!w || w >= r.w) {
-      return {
-        type: r.mime,
-        etag: r.id,
-        load: async () => ({
-          bytes: r.bytes,
-          open: async span => {
-            const f = await this.files.open(key, span);
-            if (!f) {
-              throw gone();
-            }
-            return f.stream;
-          },
-        }),
-      };
-    }
-    const small = this.small(id, w);
+    const enough = width && WIDTHS.find(each => each >= width);
+    return enough && enough < row.w ? this.#showSmaller(row, enough) : this.#showOriginal(row);
+  }
+  #showOriginal(row: MediaRow): Served {
+    // worked out now: later nobody may be signed in any more
+    const key = this.key(row);
+    return {
+      type: row.mime,
+      etag: row.id,
+      load: async () => ({
+        bytes: row.bytes,
+        open: async span => {
+          const file = await this.files.open(key, span);
+          if (!file) {
+            throw gone();
+          }
+          return file.stream;
+        },
+      }),
+    };
+  }
+  #showSmaller(row: MediaRow, width: number): Served {
+    const key = this.key(row);
+    const sizeKey = this.#sizeKey(row.id, width);
     return {
       type: 'image/webp',
-      etag: `${r.id}-${w}`,
+      etag: `${row.id}-${width}`,
       load: async () => {
-        const b = await this.#sized(key, small, w);
-        return { bytes: b.length, open: async s => (s ? b.subarray(s.from, s.to + 1) : b) };
+        const picture = await this.#sized(key, sizeKey, width);
+        return {
+          bytes: picture.length,
+          open: async span => (span ? picture.subarray(span.from, span.to + 1) : picture),
+        };
       },
     };
   }
+
   /** Made once, however many ask at the same time, and a few at a time: each needs its original in memory. */
-  #sized(key: string, small: string, w: number): Promise<Buffer> {
-    const had = this.near.get(small);
-    if (had) {
-      return Promise.resolve(had);
+  #sized(key: string, sizeKey: string, width: number): Promise<Buffer> {
+    const cached = this.#cache.get(sizeKey);
+    if (cached) {
+      return Promise.resolve(cached);
     }
-    const on = this.#making.get(small);
-    if (on) {
-      return on;
+    const alreadyMaking = this.#making.get(sizeKey);
+    if (alreadyMaking) {
+      return alreadyMaking;
     }
-    const p = this.#few(async () => {
-      let b = this.files.here(key) ? null : await this.files.get(small); // not moved yet: shown without asking a bucket that may be away
-      if (!b) {
-        const all = await this.files.get(key);
-        if (!all) {
-          throw gone();
-        }
-        b = await sharp(all).resize({ width: w }).webp({ quality: 84 }).toBuffer();
-        this.#keeping.set(
-          small,
-          this.files
-            .put(small, b, 'image/webp')
-            .then(
-              () => {},
-              () => {} /* made again next time */,
-            )
-            .finally(() => this.#keeping.delete(small)),
-        );
-      }
-      this.near.set(small, b);
-      return b;
-    }).finally(() => this.#making.delete(small));
-    this.#making.set(small, p);
-    return p;
+    const making = this.#aFewAtOnce(async () => {
+      const picture =
+        (await this.#storedSize(key, sizeKey)) ?? (await this.#makeSize(key, sizeKey, width));
+      this.#cache.set(sizeKey, picture);
+      return picture;
+    }).finally(() => this.#making.delete(sizeKey));
+    this.#making.set(sizeKey, making);
+    return making;
   }
+  async #storedSize(key: string, sizeKey: string) {
+    // not moved yet: shown without asking a bucket that may be away
+    return this.files.isWaiting(key) ? null : this.files.get(sizeKey);
+  }
+  async #makeSize(key: string, sizeKey: string, width: number) {
+    const original = await this.files.get(key);
+    if (!original) {
+      throw gone();
+    }
+    const picture = await sharp(original).resize({ width }).webp({ quality: 84 }).toBuffer();
+    // nobody waits for this, and when it fails the size is made again next time
+    const storing = this.files
+      .put(sizeKey, picture, 'image/webp')
+      .then(ignore, ignore)
+      .finally(() => this.#storing.delete(sizeKey));
+    this.#storing.set(sizeKey, storing);
+    return picture;
+  }
+
   /** With all its sizes. The files go first: if the bucket is away, the row stays and the next tidying up tries again. */
   async remove(id: string) {
-    const r = this.row(id);
-    if (!r) {
+    const row = this.row(id);
+    if (!row) {
       return;
     }
-    const small = WIDTHS.filter(w => w < r.w).map(w => this.small(id, w));
+    const sizeKeys = WIDTHS.filter(width => width < row.w).map(width => this.#sizeKey(id, width));
     // a size that is being made now would otherwise stay behind
-    await Promise.allSettled(small.map(k => this.#making.get(k)));
-    await Promise.all(small.map(k => this.#keeping.get(k)));
-    await this.files.remove([this.key(r), ...small]);
-    small.forEach(k => this.near.drop(k));
+    await Promise.allSettled(sizeKeys.map(key => this.#making.get(key)));
+    await Promise.all(sizeKeys.map(key => this.#storing.get(key)));
+    await this.files.remove([this.key(row), ...sizeKeys]);
+    for (const key of sizeKeys) {
+      this.#cache.drop(key);
+    }
     this.forget(id);
-  }
-  async exists(id: string) {
-    const r = this.row(id);
-    return !!r && !!(await this.files.head(this.key(r)));
   }
 }

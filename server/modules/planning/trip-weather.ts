@@ -1,16 +1,12 @@
-// The weather of a trip day by day, where the forecast reaches that far. The one figure for the whole trip comes from weather.ts.
+// The weather of a trip day by day, where the forecast reaches that far. The one figure for the whole trip comes from trip-temperature.ts.
 
 import { DAY, HOUR, skyKey } from '../../../shared/logic.ts';
-import type { Trip, TripSky } from '../../../shared/types.ts';
+import type { Forecast, Trip, TripSky } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
-import { fetchForecast } from './weather.ts';
+import { clockIn, dayKey, isDaytime } from './dates.ts';
+import { FORECAST_DAYS, fetchForecast } from './open-meteo.ts';
+import { hasCoordinates } from './trip-temperature.ts';
 
-const REACH = 16;
-const pad = (n: number) => String(n).padStart(2, '0');
-const iso = (t: number) => {
-  const d = new Date(t);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
 /** One entry for each day, null where nothing is known. Empty when all of it is too far away. */
 export async function daily(
   lat: number,
@@ -19,75 +15,73 @@ export async function daily(
   days: number,
   now = Date.now(),
 ): Promise<(TripSky | null)[]> {
-  if (from - now > (REACH - 1) * DAY || from + days * DAY < now) {
+  if (from - now > (FORECAST_DAYS - 1) * DAY || from + days * DAY < now) {
     return [];
   }
-  const f = await fetchForecast(lat, lon, '', REACH, now);
-  const day = new Intl.DateTimeFormat('en-CA', {
-    timeZone: f.tz,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-  const clock = new Intl.DateTimeFormat('en-GB', {
-    timeZone: f.tz,
-    hour: '2-digit',
-    hourCycle: 'h23',
-  });
-  const feels = new Map<string, number[]>();
-  for (const h of f.hours) {
-    const c = +clock.format(h.at);
-    if (c < 9 || c > 21) {
-      continue;
-    }
-    const k = day.format(h.at);
-    (feels.get(k) ?? feels.set(k, []).get(k)!).push(h.feels);
-  }
-  return Array.from({ length: days }, (_, d) => {
-    const date = iso(from + d * DAY);
-    const x = f.days.find(y => y.date === date);
-    const h = feels.get(date);
-    if (!x || !h?.length) {
+  const forecast = await fetchForecast(lat, lon, '', FORECAST_DAYS, now);
+  const feelsByDate = daytimeFeels(forecast);
+  return Array.from({ length: days }, (_, index) => {
+    const date = dayKey(from + index * DAY);
+    const day = forecast.days.find(one => one.date === date);
+    const feels = feelsByDate.get(date);
+    if (!day || !feels?.length) {
       return null;
     }
-    const { date: _d, min, max, rain, sunrise: _a, sunset: _b, ...sky } = x;
+    const { date: _date, min, max, rain, sunrise: _sunrise, sunset: _sunset, ...sky } = day;
     return {
       ...sky,
-      temp: Math.round(h.reduce((a, b) => a + b, 0) / h.length),
+      temp: Math.round(feels.reduce((sum, value) => sum + value, 0) / feels.length),
       min: Math.round(min),
       max: Math.round(max),
       rain: rain >= 1,
     };
   });
 }
-const wants = (t: Trip, now: number) =>
-  t.lat !== undefined &&
-  t.lon !== undefined &&
-  t.state !== 'done' &&
-  t.from + t.days * DAY > now &&
-  t.from - now < (REACH - 1) * DAY;
+/** How each hour of the day feels, by date on the calendar of the place. */
+function daytimeFeels(forecast: Forecast & { tz: string }) {
+  const { dateOf, hourOf } = clockIn(forecast.tz);
+  const byDate = new Map<string, number[]>();
+  for (const hour of forecast.hours) {
+    if (!isDaytime(hourOf(hour.at))) {
+      continue;
+    }
+    const date = dateOf(hour.at);
+    const feels = byDate.get(date) ?? [];
+    feels.push(hour.feels);
+    byDate.set(date, feels);
+  }
+  return byDate;
+}
+
+const isNearEnough = (trip: Trip, now: number) =>
+  trip.state !== 'done' &&
+  trip.from + trip.days * DAY > now &&
+  trip.from - now < (FORECAST_DAYS - 1) * DAY;
 /** Looks again for the trips that are close enough. `onlyNew`: leave alone what is there already. */
-export async function fillSky(r: Dresser, onlyNew = false, now = Date.now()) {
-  for (const t of r.store.all('trip')) {
-    const key = skyKey(t);
-    const had = t.how?.sky;
-    if (!wants(t, now) || (had?.key === key && (onlyNew || now - had.at < 3 * HOUR))) {
+export async function fillSky({ store, log }: Dresser, onlyNew = false, now = Date.now()) {
+  for (const trip of store.all('trip')) {
+    const key = skyKey(trip);
+    const known = trip.how?.sky?.key === key ? trip.how.sky : undefined;
+    const isUpToDate = !!known && (onlyNew || now - known.at < 3 * HOUR);
+    if (!hasCoordinates(trip) || !isNearEnough(trip, now) || isUpToDate) {
       continue;
     }
     let days: (TripSky | null)[];
     try {
-      days = await daily(t.lat!, t.lon!, t.from, t.days, now);
-    } catch (e) {
-      r.log.warn({ err: (e as Error).message }, 'trip weather');
+      days = await daily(trip.lat, trip.lon, trip.from, trip.days, now);
+    } catch (error) {
+      log.warn({ err: (error as Error).message }, 'trip weather');
       continue;
     }
-    const n = r.store.get('trip', t.id);
-    if (!n || skyKey(n) !== key || !days.some(Boolean)) {
+    const tripNow = store.get('trip', trip.id);
+    if (!tripNow || skyKey(tripNow) !== key || !days.some(Boolean)) {
       continue;
     }
-    const next: Trip = { ...n, how: { ...n.how, sky: { key, at: now, days } } };
-    had?.key === key && JSON.stringify(had.days) === JSON.stringify(days)
-      ? r.store.put('trip', next)
-      : r.store.change(() => r.store.put('trip', next));
+    const next: Trip = { ...tripNow, how: { ...tripNow.how, sky: { key, at: now, days } } };
+    if (known && JSON.stringify(known.days) === JSON.stringify(days)) {
+      store.put('trip', next);
+    } else {
+      store.change(() => store.put('trip', next));
+    }
   }
 }

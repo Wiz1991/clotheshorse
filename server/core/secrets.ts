@@ -3,70 +3,80 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Store } from './store.ts';
+
 /** Keys for AI are not among them: those come from the environment, see ai/models.ts. */
 export type SecretName = 'mail' | 'calendar' | 'vapid' | 'ntfy';
+
+const CIPHER = 'aes-256-gcm';
+/** What is stored: the IV, then the tag that shows whether something was changed, then the text. */
+const IV_BYTES = 12;
+const TAG_BYTES = 16;
+
 /** DRESSER_SECRET, or a file that is made at the first start. */
-function master(dir: string) {
-  const env = process.env.DRESSER_SECRET;
-  if (env) {
-    return env;
+function masterSecret(dir: string) {
+  const fromEnvironment = process.env.DRESSER_SECRET;
+  if (fromEnvironment) {
+    return fromEnvironment;
   }
-  const f = join(dir, 'secret.key');
+  const file = join(dir, 'secret.key');
   mkdirSync(dir, { recursive: true });
-  if (!existsSync(f)) {
-    writeFileSync(f, randomBytes(32).toString('hex'), { mode: 0o600 });
+  if (!existsSync(file)) {
+    writeFileSync(file, randomBytes(32).toString('hex'), { mode: 0o600 });
   }
-  return readFileSync(f, 'utf8').trim();
+  return readFileSync(file, 'utf8').trim();
 }
+/** A key of its own for each use. */
+const deriveKey = (use: string, dir: string) =>
+  createHash('sha256').update(`${use}:${masterSecret(dir)}`);
 /** What Better Auth signs cookies and encrypts tokens with. */
-export const authSecret = (dir: string) =>
-  createHash('sha256')
-    .update('dresser-auth:' + master(dir))
-    .digest('hex');
+export const authSecret = (dir: string) => deriveKey('dresser-auth', dir).digest('hex');
+
 export class Secrets {
   #key: Buffer;
   store: Store;
   constructor(store: Store, dir: string) {
     this.store = store;
-    this.#key = createHash('sha256')
-      .update('dresser:' + master(dir))
-      .digest();
+    this.#key = deriveKey('dresser', dir).digest();
   }
+  /** The secret, or null when there is none or it cannot be read with this key. */
   get(name: SecretName): string | null {
-    const v = this.store.kv<string>('secret:' + name);
-    if (!v) {
+    const stored = this.store.kv<string>('secret:' + name);
+    if (!stored) {
       return null;
     }
     try {
-      const b = Buffer.from(v, 'base64');
-      const d = createDecipheriv('aes-256-gcm', this.#key, b.subarray(0, 12));
-      d.setAuthTag(b.subarray(12, 28));
-      return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8');
+      return this.#decrypt(stored);
     } catch {
       return null;
     }
   }
   json<T>(name: SecretName): T | null {
-    const v = this.get(name);
+    const text = this.get(name);
     try {
-      return v ? JSON.parse(v) : null;
+      return text ? JSON.parse(text) : null;
     } catch {
       return null;
     }
   }
   set(name: SecretName, value: string | null) {
-    if (!value) {
-      return this.store.setKv('secret:' + name, null);
-    }
-    const iv = randomBytes(12);
-    const c = createCipheriv('aes-256-gcm', this.#key, iv);
-    const body = Buffer.concat([c.update(value, 'utf8'), c.final()]);
-    this.store.setKv(
-      'secret:' + name,
-      Buffer.concat([iv, c.getAuthTag(), body]).toString('base64'),
-    );
+    this.store.setKv('secret:' + name, value ? this.#encrypt(value) : null);
   }
   has(name: SecretName) {
     return !!this.get(name);
+  }
+
+  #encrypt(text: string) {
+    const iv = randomBytes(IV_BYTES);
+    const cipher = createCipheriv(CIPHER, this.#key, iv);
+    const encrypted = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
+    return Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString('base64');
+  }
+  #decrypt(stored: string) {
+    const bytes = Buffer.from(stored, 'base64');
+    const textStart = IV_BYTES + TAG_BYTES;
+    const decipher = createDecipheriv(CIPHER, this.#key, bytes.subarray(0, IV_BYTES));
+    decipher.setAuthTag(bytes.subarray(IV_BYTES, textStart));
+    const text = Buffer.concat([decipher.update(bytes.subarray(textStart)), decipher.final()]);
+    return text.toString('utf8');
   }
 }
