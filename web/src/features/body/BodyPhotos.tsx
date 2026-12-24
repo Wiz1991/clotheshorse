@@ -1,0 +1,167 @@
+// The photos of the person that try-ons and the stylist work from. They stay on this server until one of the two is asked for.
+import { useRef, useState } from 'react';
+import { Button } from '../../components/ui/button.tsx';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../../components/ui/dropdown-menu.tsx';
+import { Icon } from '../../components/ui/Icon.tsx';
+import { Sheet } from '../../components/ui/Sheet.tsx';
+import { cn } from '../../lib/cn.ts';
+import { getMediaUrl } from '../../lib/garment.ts';
+import type { Kind } from '../../lib/pose/index.ts';
+import { useApp } from '../../lib/store.tsx';
+import { useConfirm } from '../../ui/Confirm.tsx';
+import { findLatestPhoto, PHOTO_KINDS, PHOTO_NAMES } from './body-photos.ts';
+import { BodyCamera } from './camera/BodyCamera.tsx';
+import { PhotoBusy } from './PhotoBusy.tsx';
+import { PosePicture } from './PoseOutline.tsx';
+import { type DoubtfulPhoto, useAddPhoto } from './use-add-photo.ts';
+
+export interface BodyPhotosProps {
+  kinds?: Kind[];
+  className?: string;
+}
+
+export function BodyPhotos({
+  kinds = PHOTO_KINDS,
+  className = 'grid-cols-3 sm:grid-cols-5',
+}: BodyPhotosProps) {
+  const { first: confirmFirst, sheet: confirmSheet } = useConfirm();
+  const { sending, doubt, dropDoubt, add } = useAddPhoto();
+  const [cameraKind, setCameraKind] = useState<Kind | null>(null);
+  return (
+    <>
+      <ul className={cn('grid gap-x-2 gap-y-1', className)}>
+        {kinds.map(kind => (
+          <PhotoBox
+            key={kind}
+            kind={kind}
+            isBusy={sending === kind}
+            isLocked={!!sending}
+            onAdd={file => confirmFirst(() => add(kind, file), file)}
+            onOpenCamera={() => setCameraKind(kind)}
+          />
+        ))}
+      </ul>
+      {confirmSheet}
+      {cameraKind && <BodyCamera kinds={[cameraKind]} close={() => setCameraKind(null)} />}
+      {doubt && (
+        <DoubtSheet
+          doubt={doubt}
+          onAccept={() => add(doubt.kind, doubt.file, true)}
+          close={dropDoubt}
+        />
+      )}
+    </>
+  );
+}
+
+interface PhotoBoxProps {
+  kind: Kind;
+  isBusy: boolean;
+  /** Another photo is being sent. */
+  isLocked: boolean;
+  onAdd: (file: File) => void;
+  onOpenCamera: () => void;
+}
+
+function PhotoBox({ kind, isBusy, isLocked, onAdd, onOpenCamera }: PhotoBoxProps) {
+  const { s: state, act } = useApp();
+  const input = useRef<HTMLInputElement>(null);
+  const photo = findLatestPhoto(state.bodyPhotos, kind);
+  const name = PHOTO_NAMES[kind];
+  const remove = (id: string) => act('DELETE', `/api/body/photos/${id}`, undefined, 'Deleted');
+  return (
+    <li>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          className="relative block aspect-[2/3] w-full overflow-hidden bg-tile text-neutral-900"
+          aria-label={`${name} photo`}
+          disabled={isLocked}
+        >
+          {photo ? (
+            <img
+              src={getMediaUrl(photo.id, 480)}
+              alt=""
+              className="absolute inset-0 size-full object-cover object-top"
+            />
+          ) : (
+            <EmptyPhoto kind={kind} />
+          )}
+          {isBusy && <PhotoBusy />}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem className="min-h-11" onSelect={onOpenCamera}>
+            Take photo
+          </DropdownMenuItem>
+          <DropdownMenuItem className="min-h-11" onSelect={() => input.current?.click()}>
+            Choose photo
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <input
+        ref={input}
+        type="file"
+        className="hidden"
+        accept="image/jpeg,image/png,image/webp"
+        aria-label={`${photo ? 'Replace' : 'Add'} the photo of your ${name.toLowerCase()}`}
+        disabled={isLocked}
+        onChange={event => {
+          const file = event.target.files?.[0];
+          if (file) {
+            onAdd(file);
+          }
+          event.target.value = '';
+        }}
+      />
+      <div className="flex min-h-11 items-center justify-between gap-1 text-[13px]">
+        <span className="truncate">{name}</span>
+        {photo && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="-mr-2 shrink-0"
+            aria-label={`Delete ${name.toLowerCase()} photo`}
+            title="Delete"
+            onClick={() => remove(photo.id)}
+          >
+            <Icon name="trash" size={16} />
+          </Button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/** The pose as an example, with a camera on it. */
+const EmptyPhoto = ({ kind }: { kind: Kind }) => (
+  <>
+    <PosePicture kind={kind} />
+    <span className="absolute inset-0 grid place-items-center">
+      <span className="grid size-10 place-items-center rounded-full bg-white">
+        <Icon name="camera" />
+      </span>
+    </span>
+  </>
+);
+
+interface DoubtSheetProps {
+  doubt: DoubtfulPhoto;
+  onAccept: () => void;
+  close: () => void;
+}
+
+const DoubtSheet = ({ doubt, onAccept, close }: DoubtSheetProps) => (
+  <Sheet title="Check photo" close={close}>
+    <p className="text-sm">{doubt.reason}</p>
+    <div className="flex justify-end gap-2">
+      <Button variant="outline" onClick={onAccept}>
+        Use anyway
+      </Button>
+      <Button onClick={close}>Choose another</Button>
+    </div>
+  </Sheet>
+);

@@ -3,7 +3,7 @@ import type { Item } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { refOf } from '../../lib/fitcheck.ts';
 import { useApp } from '../../lib/store.tsx';
-import { OwnFit } from '../../ui/FitCheck.tsx';
+import { OwnFit } from '../fit/OwnFit.tsx';
 import { GarmentSection } from './GarmentSection.tsx';
 import { listMeasurements } from './measurements.ts';
 
@@ -24,7 +24,7 @@ export function FitSection({ item, onMeasure }: { item: Item; onMeasure: () => v
           ))}
         </ul>
       )}
-      <OwnFit i={item}>
+      <OwnFit item={item}>
         <Button variant="outline" size="sm" onClick={onMeasure}>
           {measurements.length ? 'Edit measurements' : 'Add measurements'}
         </Button>
