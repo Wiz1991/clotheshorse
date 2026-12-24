@@ -152,9 +152,9 @@ export function loadsOf(s: State, due: Map<string, Due>, items = s.items.filter(
   const by = (i: Item) => due.get(i.id)?.by ?? Infinity, first = [...items].sort((a, b) => (by(a) === by(b) ? 0 : by(a) - by(b)));
   return washes(first, s.machine, s.settings).map(w => ({ w, due: w.items.map(i => due.get(i.id)).filter(d => !!d).sort((a, b) => a.by - b.by)[0] })).sort((a, b) => (a.due?.by ?? Infinity) - (b.due?.by ?? Infinity) || b.w.items.length - a.w.items.length);
 }
-export interface Run { id: string; items: Item[]; w: Wash; name: string; k: 'washing' | 'drying' }
+export interface Run { id: string; items: Item[]; w: Wash; name: string; k: 'washing' | 'drying'; /** the machine is done and nobody has emptied it */ full: boolean }
 /** What is in the machine and what is drying, one entry for each wash, the oldest first. */
 export function runsOf(s: State, now = s.now): Run[] {
   const at = (i: Item) => where(i, now, s.settings).k, wet = s.items.filter(i => ['washing', 'drying'].includes(at(i)));
-  return [...Map.groupBy(wet, i => i.load ?? String(i.washAt))].sort((a, b) => a[1][0].washAt! - b[1][0].washAt!).map(([id, items]) => { const all = washes(items, s.machine, s.settings), w = all[0]; return { id, items, w: all.length > 1 ? { ...w, items, ...drying(items, s.settings) } : w, name: all.length > 1 ? 'Mixed' : w.name.replace(/ \d+$/, ''), k: items.some(i => at(i) === 'washing') ? 'washing' : 'drying' }; });
+  return [...Map.groupBy(wet, i => i.load ?? String(i.washAt))].sort((a, b) => a[1][0].washAt! - b[1][0].washAt!).map(([id, items]) => { const all = washes(items, s.machine, s.settings), w = all[0], k = items.some(i => at(i) === 'washing') ? 'washing' as const : 'drying' as const; return { id, items, w: all.length > 1 ? { ...w, items, ...drying(items, s.settings) } : w, name: all.length > 1 ? 'Mixed' : w.name.replace(/ \d+$/, ''), k, full: k === 'drying' && !s.emptied?.includes(id) }; });
 }

@@ -43,7 +43,7 @@ const picture = () => sharp({ create: { width: 400, height: 500, channels: 3, ba
 
 /* ---------- who may do what ---------- */
 const OPEN = ['GET /healthz', 'GET /api/session', 'GET /api/auth/*', 'POST /api/auth/*', 'POST /api/logout', 'POST /api/tablets/pair'];
-const TABLET = ['GET /api/state', 'GET /api/events', 'GET /media/:id', 'POST /api/undo/:token', 'POST /api/wear', 'POST /api/wear/cancel', 'POST /api/return', 'POST /api/home', 'POST /api/piece', 'POST /api/feedback', 'POST /api/laundry/basket', 'POST /api/laundry/start', 'POST /api/laundry/dry', 'POST /api/wall', 'POST /api/weather/refresh', 'POST /api/notices/:id/dismiss', 'PATCH /api/plans/:id'];
+const TABLET = ['GET /api/state', 'GET /api/events', 'GET /media/:id', 'POST /api/undo/:token', 'POST /api/wear', 'POST /api/wear/cancel', 'POST /api/return', 'POST /api/home', 'POST /api/piece', 'POST /api/feedback', 'POST /api/laundry/basket', 'POST /api/laundry/start', 'POST /api/laundry/dry', 'POST /api/laundry/empty', 'POST /api/wall', 'POST /api/weather/refresh', 'POST /api/notices/:id/dismiss', 'PATCH /api/plans/:id'];
 test('every route refuses a stranger, and a tablet reaches only its own short list', async () => {
   const all = [...new Set(routes.filter(x => x.method !== 'HEAD').map(x => `${x.method} ${x.url}`))]; expect(all.length).toBeGreaterThan(60); for (const x of [...OPEN, ...TABLET]) expect(all, x).toContain(x);
   const wide: string[] = [], reach: string[] = [];

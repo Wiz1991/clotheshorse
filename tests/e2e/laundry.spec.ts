@@ -1,7 +1,7 @@
 import { HOUR, dryHours, loadOf, upcoming } from '../../shared/logic.ts';
 import { dues, loadsOf } from '../../web/src/ui/suggest.ts';
 import type { State } from '../../shared/types.ts';
-import { button, expect, open, piece, sound, test, toast, undo, W } from './test.ts';
+import { button, expect, open, soil, sound, test, toast, undo, W } from './test.ts';
 const L = W.laundry, loads = (s: State) => loadsOf(s, dues(s, upcoming(s, 10))).map(l => l.w), /** The load one piece goes in: s2 is a black tee and washed with other dark things, s4 a white shirt. */
   withPiece = (s: State, id: string) => loads(s).find(w => w.items.some(i => i.id === id))!;
 
@@ -25,7 +25,7 @@ test('a wash that finished early is clean with one tap', async ({ page, dresser 
 
 test('put pieces in the laundry: one from the list of worn ones, two by picking, one out again', async ({ page, dresser }) => {
   const s0 = await dresser.state(), worn = s0.items.find(i => i.name === 'Zip-free hoodie')!; await open(page, 'laundry');
-  const all = button(page, 'Show all'); if (await all.isVisible()) await all.click(); await expect(piece(page, 'Old washed tee'), 'what is on at home is not in the pile').toHaveCount(0); await piece(page, worn.name).getByRole('button', { name: W.piece.basket, exact: true }).click(); await dresser.until(s => s.items.find(i => i.id === worn.id)!.status === 'basket');
+  const all = button(page, 'Show all'); if (await all.isVisible()) await all.click(); await expect(soil(page, 'Old washed tee'), 'what is on at home is not in the pile').toHaveCount(0); await soil(page, worn.name).click(); await dresser.until(s => s.items.find(i => i.id === worn.id)!.status === 'basket');
   await button(page, L.clothes).click(); const d = page.getByRole('dialog', { name: L.add }); await expect(d).toBeVisible(); await d.getByRole('button', { name: /^Merino crew/ }).click(); await d.getByRole('button', { name: /^Oxford shirt/ }).click(); await expect(d).toContainText('2 selected'); await d.getByRole('button', { name: new RegExp(`^${W.add}`) }).last().click(); await expect(d).toBeHidden();
   const two = s0.items.filter(i => ['Merino crew', 'Oxford shirt'].includes(i.name) && i.status === 'ready').map(i => i.id); const s1 = await dresser.until(s => two.filter(id => s.items.find(i => i.id === id)!.status === 'basket').length === 2 ? s : null), kind = withPiece(s1, worn.id).name;
   // a load opens on its pieces. One without a tick stays in the laundry, and can be taken out of it

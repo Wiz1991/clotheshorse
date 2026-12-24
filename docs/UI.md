@@ -18,7 +18,7 @@ Sources: Uniqlo, Everlane and Arket product pages; Apple HIG (Writing, Buttons);
 11. Errors say what to do: "Add a sharper photo".
 12. Detail that some people want (why this outfit, where a fact came from) goes in a closed accordion or an info popover, never in the way.
 
-Words: Wear, Wear again, Worn, Wardrobe (hangs there again), Laundry (goes in the basket), Washing (in the machine now), Start wash, Clean, Home (the clothes for at home), Wear this, Different outfit, Back home, Take off, Put away, Swap (one piece), Shuffle (the outfit of a plan), Plan something, Add, Edit, Change (by talking), Delete, Save, Cancel, Done, Undo.
+Words: Wear, Keep (worn, but fine to wear again), Laundry (goes in the basket), Back on the hanger (coats, shoes), Start wash, Emptied (the machine), Clean, Home (the clothes for at home), Wear this, Different outfit, Back home, Take off, Put away, Change (one piece of what is on or shown), Swap (the same in a plan), Shuffle (the outfit of a plan), Plan something, Add, Edit, Change (a plan, by talking), Delete, Save, Cancel, Done, Undo.
 
 ## Layout
 1. One primary (black) button per view, normal size. Everything else is outline, ghost or an icon. Never full width on a laptop.
@@ -41,14 +41,15 @@ Words: Wear, Wear again, Worn, Wardrobe (hangs there again), Laundry (goes in th
 ## Build it like this
 Finished examples to copy from: `screens/Home.tsx`, `screens/Wardrobe.tsx`, `screens/Item.tsx`. Look at them running before starting.
 - Page frame: `<Page>` from `ui/Pieces.tsx`, then `h1` `text-2xl font-medium` with the one screen action to its right. Sections: `<Head title note>buttons</Head>`, 48 px apart (`grid gap-12`).
-- Clothes: `<Boxes>` + `<Box>` (big), `<Thumbs>` (small, in rows), `<Controls>` (Wear again / Worn / Laundry / Washing). Do not make another card for a garment.
+- Clothes: `<Boxes>` + `<Box>` (big), `<Thumbs>` (small, in rows), `<Tile>` in `<Fit>` for an outfit on Today: a tap changes the piece, and the note below only says what matters (`wornNote`), never "Clean". Coming home is asked once, in `<BackHome>`, not with buttons under each piece. Do not make another card for a garment.
 - Lists: `ul` `divide-y border-y`, rows `flex items-center gap-4 py-3`, text `text-sm`, second line `text-[13px] text-muted-foreground`, action on the right as `<Button variant="outline" size="sm">`.
 - Choices: more than three options → `Select`. Two or three → `Seg` from `ui/kit.tsx`. What to wear → `<StyleTabs>`, one row of icons, with one place below it that shows what belongs to the icon (`ui/Stage.tsx`), on Today and on the tablet. Filters → outline button with a `DropdownMenu`. Rare actions → `…` menu. Details → `Accordion` as on the item page.
-- Dialogs: `Sheet` from `ui/kit.tsx` (centred, bottom sheet on phones). Forms inside: `Field` + shadcn `Input`/`Select`/`Textarea`, buttons right aligned at the bottom.
-- A load is `<LoadRow>` in a list, or `<LoadLines>` in a row of your own (`ui/PlanBits.tsx`), and `<LoadSheet>` when opened (`ui/WashBits.tsx`). For what happens after the wash use the signs of the care label (`<Sign>` in `ui/CareLabel.tsx`). What to select on the machine is the largest text in it: programme, temperature, spin, time. On the wall pass `big`.
+- Dialogs: `Sheet` from `ui/kit.tsx` (centred, bottom sheet on phones). Inside `<InPlace value={true}>` the same sheet is drawn in the page instead: the right column of Today on a laptop. Forms inside: `Field` + shadcn `Input`/`Select`/`Textarea`, buttons right aligned at the bottom.
+- A load is `<LoadRow>` in a list, or `<LoadLines>` in a row of your own (`ui/PlanBits.tsx`), and `<LoadSheet>` when opened (`ui/WashBits.tsx`). For what happens after the wash use the signs of the care label (`<Sign>` in `ui/CareLabel.tsx`). What to select on the machine is the largest text in it: programme, temperature, spin, time.
 - Empty: `<Empty title="No plans"><Button>…</Button></Empty>`. Waiting: `<Spinner label="Reading label" />`.
 - Dates and states come from `lib/words.ts`: `date`, `time`, `soon`, `statusText`, `n`. No full weekday sentences. Prices of things people own or could buy go through `usePrice()` from `lib/price.ts`, which shows them in the chosen currency.
-- Weather: `<WeatherNow>` on Today, `<WeatherGlance>` on the wall, `<SkyIcon>` next to a temperature anywhere else (`ui/WeatherBits.tsx`).
+- The wall is read from across the room and tapped in passing: main buttons 80 px, at the bottom, nothing to tap at the top but Close. What opens there stands in the place of the outfit, not in a dialog.
+- Weather: `<WeatherNow>`, one line, on Today, `glance()` for the words on the wall, `<SkyIcon>` next to a temperature anywhere else (`ui/WeatherBits.tsx`).
 - Toasts: one to three words ("Saved", "Planned", "Deleted"); Undo is added for you.
 - Icons through `Icon` names in `ui/kit.tsx`; add a lucide icon there when one is missing.
 - The only stylesheet is `web/src/theme.css` (tokens and a few base rules).

@@ -1,14 +1,14 @@
 // What to wash and by when, what is in the machine, what is worn. A load opens to show and change exactly what is in it.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Item, Settings } from '../../../shared/types.ts';
-import { after, dryClean, dryText, dryWhen, loadOf, isWorn, upcoming, where } from '../../../shared/logic.ts';
+import { after, dryText, dryWhen, loadOf, isWorn, upcoming, where } from '../../../shared/logic.ts';
 import { dryOf, washes } from '../../../shared/washing.ts';
 import { useApp } from '../lib/store.tsx';
 import { useList } from '../lib/list.ts';
 import { go } from '../lib/route.ts';
 import { date, statusText, time } from '../lib/words.ts';
 import { Empty, Icon, Sheet } from '../ui/kit.tsx';
-import { Box, Boxes, Controls, Head, Page } from '../ui/Pieces.tsx';
+import { Box, Boxes, Head, Page, ToLaundry } from '../ui/Pieces.tsx';
 import { dues, loadsOf, pileOf, runsOf, startLoad, type Run } from '../ui/suggest.ts';
 import { AfterWash, Line, LoadSheet, Quiet } from '../ui/WashBits.tsx';
 import { MachineSheet, NAMES, calledMachine, type Which } from '../ui/Machine.tsx';
@@ -32,7 +32,7 @@ export function Laundry({ id }: { id: string }) {
   const worn = useMemo(() => pileOf(s), [s]);
   const needed = (i: Item) => kept.has(i.id) ? `Needed ${date(kept.get(i.id)!)}` : statusText(i, st);
   const load = open && 'load' in open ? loads.find(l => l.w.id === open.load)?.w : undefined, run = open && 'run' in open ? runs.find(r => r.id === open.run) : undefined;
-  const boxes = (l: Item[]) => <Boxes row five first={!all}>{l.map(i => <Box key={i.id} i={i} row line={kept.has(i.id) ? needed(i) : i.colour}><Controls i={i} only={dryClean(i) ? ['basket'] : ['basket', 'washing']} /></Box>)}</Boxes>;
+  const boxes = (l: Item[]) => <Boxes row five first={!all}>{l.map(i => <Box key={i.id} i={i} row line={kept.has(i.id) ? needed(i) : i.colour}><ToLaundry i={i} className="w-full px-1" /></Box>)}</Boxes>;
 
   if (!s.items.length) return <Page><div className="flex min-h-11 items-center"><h1 className="text-2xl font-medium">Laundry</h1></div><Empty title="No clothes yet"><Button asChild><a href="#add"><Icon k="plus" />Add clothes</a></Button></Empty></Page>;
   return <Page>

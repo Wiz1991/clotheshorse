@@ -33,25 +33,30 @@ Socks and underwear are not kept in Dresser. The packing list of a trip has one 
 
 **At home.** Dresser assumes a day at home. What you wear there stays on, day after day, until you change it.
 
-- The arrows on a picture swap that piece. In the same window, **Take off** leaves it out.
+- Tap a piece to change it. In the same place, **Laundry** puts it in the laundry, and a clean one of the same kind takes its place, if there is one. **Take off** leaves it out, and **Details** opens its page.
 - **Add** puts one more piece on.
-- **Laundry** under a piece puts it in the laundry. A clean one of the same kind takes its place, if there is one.
 
-**Going out.** Press a style, or a plan of today. The place below shows an outfit for the weather from your own clothes. **Different outfit** shows the next one, the arrows on a picture swap one piece, and **Wear this** puts it on.
+**Going out.** Press a style, or a plan of today. The place below shows an outfit for the weather from your own clothes. **Different outfit** shows the next one, a tap on a piece changes that piece, and **Wear this** puts it on. If you change your mind, press the dots beside **Back home**, then **Not wearing this**.
 
-**While an outfit is on,** each piece has four buttons: **Wear again**, **Worn**, **Laundry** and **Washing**. Things that go back in the wardrobe, such as coats and shoes, only have **Wear again** and **Wardrobe**. Tap them when you change, or press **Back home**. Your home clothes are then on again, and Dresser puts away what you did not tap, by the kind of piece:
+![Today on a phone: at home, an outfit to put on, changing a piece, and coming home](images/today-phone.webp)
+
+![Today on a laptop: changing a piece and coming home, beside the outfit](images/today-laptop.webp)
+
+**Coming home.** Press **Back home**. Every piece is already sorted by its kind, and you only change what is different today: **Keep** or **Laundry**. Things that hang in the wardrobe, such as coats and shoes, stand together under **Back on the hanger**. A tap on one of them puts it in the laundry too. You can also say that you were **Too cold** or **Too warm**, and Dresser dresses you a little warmer or lighter from then on. **Done** puts everything away, and your home clothes are on again.
 
 | Kind | Goes to |
 |---|---|
-| T-shirts, shirts, polo shirts, sportswear | the laundry |
-| Jeans, trousers, jumpers, hoodies | **Worn**: not fresh, but fine to wear again |
-| Coats, jackets, leather, shoes, accessories | the wardrobe |
+| T-shirts, shirts, polo shirts, sportswear | **Laundry** |
+| Jeans, trousers, jumpers, hoodies | **Keep**: not fresh, but fine to wear again |
+| Coats, jackets, leather, shoes, accessories | **Back on the hanger** |
 
 You can set this for one piece on its own page, under **After wearing**. If you choose otherwise twice in a row, Dresser remembers that for the piece.
 
-**A second outfit on the same day:** press another icon and **Wear this**. The first one stays further down until you deal with it. What you do not tap is put away at four in the morning.
+**A second outfit on the same day:** press another icon and **Wear this**. The first one waits on Today with **Put away**, which asks the same as **Back home**. If you never press it, the clothes are put away by their kind at four in the morning.
 
-**The weather** is at the top of Today: the temperature, how it feels, the lowest and highest of the day, when it rains, the wind from 20 km/h, and the next hours with the chance of rain. Tap it for the coming days.
+**The weather** is one line on Today: the temperature, when it rains, and the lowest and highest of the day. Tap it for the next hours and the coming days.
+
+**What comes next** is below the clothes, or beside them on a laptop: the wash that is needed first, and the next plan with its outfit. A second plan on the same day is named after it. Everything else is under Laundry and Plan.
 
 **The page of a garment** shows outfits with it for each style it belongs to. They are only there to look at. You change its styles under **Edit**, **More**.
 
@@ -157,7 +162,15 @@ A tablet in the bathroom or bedroom shows Today and the laundry in large, and no
 - **Several people:** hold the clock on the tablet, then **Add person**, and type the code from the other person's Settings. Their names stand at the top, and a tap changes over.
 - **To leave:** hold the clock, then **Disconnect**. You can also remove the tablet in Settings on another device.
 
-It works like Today: the same row of icons, **Wear this**, **Different outfit**, **Back home** and the arrows to swap a piece. **Laundry** opens the loads. Between 22:00 and 6:00 the screen is dark and only shows the time. Touch it to wake it.
+It hangs either way, wide or upright. It works like Today: the same row of icons, **Wear this**, **Different outfit** and **Back home**, and a tap on a piece changes it. When you come home, a tap on a piece changes between **Keep** and **Laundry**.
+
+One wash is always in sight. While it waits, you see what to select on the machine. While it runs, you see when it is ready. When it is done, it lights up and says what goes in the dryer and what to hang. Press **Emptied** when the machine is empty. **Laundry** above it opens all loads.
+
+![The tablet, wide: coming home, and a wash that is finished](images/tablet-wide.webp)
+
+![The tablet, upright: an outfit, coming home, and a wash that is finished](images/tablet-upright.webp)
+
+Between 22:00 and 6:00 the screen is dark and only shows the time. Touch it to wake it.
 
 A tablet does not get prices, shops, notes, measurements or photos of you. The screen only stays on over [HTTPS](DEPLOY.md#why-https).
 

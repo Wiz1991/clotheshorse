@@ -1,4 +1,4 @@
-import { dryOf, settingText } from '../../shared/washing.ts';
+import { dryOf, selectOf, settingText } from '../../shared/washing.ts';
 import { upcoming, where } from '../../shared/logic.ts';
 import type { State } from '../../shared/types.ts';
 import { dues, loadsOf } from '../../web/src/ui/suggest.ts';
@@ -17,7 +17,7 @@ test.describe('with a key', () => {
     for (const x of w) { const row = rows.getByRole('listitem').filter({ hasText: settingText(x) }).first(); await expect(row).toContainText(x.name); for (const t of dryOf(x)) await expect(row).toContainText(t); }
     await rows.getByRole('button', { name: new RegExp('^' + w[0].name) }).first().click(); const load = page.getByRole('dialog', { name: w[0].name }); await expect(load).toContainText(w[0].set!.programme.name); await expect(load).toContainText(`${w[0].set!.temp}°`); await expect(load).toContainText('Drawer II'); await load.getByRole('button', { name: 'Close' }).click();
     // the same on the wall, and the time of the programme counts
-    await open(page, 'wall'); await button(page, /^Laundry \d/).click(); /* with its number: the clothes for at home have a Laundry button each */ await expect(d).toContainText(settingText(w[0])); await d.getByRole('button', { name: `${W.startWash}, ${w[0].name}` }).click();
+    await open(page, 'wall'); await button(page, /^Laundry \d/).click(); /* with its number: the clothes for at home have a Laundry button each */ for (const x of selectOf(w[0])) await expect(d).toContainText(x); await d.getByRole('button', { name: `${W.startWash}, ${w[0].name}` }).click();
     const run = await dresser.until(s => { const r = s.items.filter(i => i.status === 'washing' && w[0].items.some(x => x.id === i.id)); return r.length === w[0].items.length ? r : null; }); expect(run[0].washMin).toBe(w[0].set!.programme.minutes); expect(where(run[0]).until! - Date.now()).toBeLessThan((run[0].washMin! + 1) * 60_000);
   });
 });

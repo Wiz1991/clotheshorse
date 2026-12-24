@@ -1,23 +1,16 @@
-// Pieces of clothing as product boxes, and the four things that can happen to one after wearing it.
+// Pieces of clothing as product boxes, and the button that puts one in the laundry.
 import type { ReactNode } from 'react';
-import type { Did, Item, State } from '../../../shared/types.ts';
-import { after, where } from '../../../shared/logic.ts';
+import type { Item, State } from '../../../shared/types.ts';
+import { where } from '../../../shared/logic.ts';
 import { useApp } from '../lib/store.tsx';
 import { statusText } from '../lib/words.ts';
-import { Flag, Icon, Pic, type IconName } from './kit.tsx';
+import { Flag, Icon, Pic } from './kit.tsx';
 import { Button } from './shadcn/button.tsx';
 
-const DID: [Did, string, IconName][] = [['again', 'Wear again', 'again'], ['worn', 'Worn', 'worn'], ['basket', 'Laundry', 'basket'], ['washing', 'Washing', 'washing']];
 export const href = (i: Item) => '#item-' + encodeURIComponent(i.id);
 
-/** Is what was chosen for a piece still true? A wash that is done or a piece worn again is not. */
-const still = (i: Item, did: Did | undefined, s: Pick<State, 'again' | 'settings' | 'now'>) => { const k = where(i, s.now, s.settings).k; return did === 'washing' ? k === 'washing' || k === 'drying' : did === 'basket' ? k === 'basket' : did === 'again' ? k === 'ready' && s.again.includes(i.id) : did === 'worn' && k === 'ready' && (i.wears > 0 || after(i) === 'wardrobe'); };
-/** One tap each. `did` is what was chosen already. */
-export function Controls({ i, did, outing, only, big }: { i: Item; did?: Did; outing?: string; only?: Did[]; big?: boolean }) {
-  const { s, act } = useApp(), now = still(i, did, s) ? did : undefined, kept = after(i) === 'wardrobe', shown = DID.filter(([k]) => (only ?? (kept ? ['again', 'worn'] : ['again', 'worn', 'basket', 'washing'])).includes(k)).map(d => kept && d[0] === 'worn' ? ['worn', 'Wardrobe', 'wardrobe'] as typeof d : d);
-  return <div className="flex w-full divide-x rounded-md border" role="group" aria-label={i.name}>{shown.map(([k, t, icon]) => <button type="button" key={k} aria-pressed={now === k} title={t} onClick={() => now !== k && act('POST', '/api/piece', { id: i.id, to: k, outing }, `${i.name}: ${t.toLowerCase()}`)}
-    className={'flex min-w-10 flex-auto flex-col max-[359px]:min-w-11 max-[359px]:flex-1 max-[359px]:basis-0 items-center justify-center gap-0.5 leading-none text-muted-foreground first:rounded-l-[3px] last:rounded-r-[3px] hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background ' + (big ? 'h-16 text-sm max-[359px]:text-[11px]' : 'h-12 text-[11px] max-[359px]:h-14')}><Icon k={icon} size={big ? 22 : 18} /><span className="whitespace-nowrap max-[359px]:whitespace-normal">{t}</span></button>)}</div>;
-}
+/** Puts one piece in the laundry. What happens to the rest of an outfit is asked once, on the way home (`BackHome.tsx`). */
+export function ToLaundry({ i, outing, className = '', size = 'sm', then }: { i: Item; outing?: string; className?: string; size?: 'sm' | 'default'; /** right after the tap */ then?: () => void }) { const { act } = useApp(); return <Button variant="outline" size={size} className={'gap-1.5 font-normal ' + className} aria-label={`${i.name}: laundry`} onClick={() => { act('POST', '/api/piece', { id: i.id, to: 'basket', outing }, 'In laundry'); then?.(); }}><Icon k="basket" size={16} />Laundry</Button>; }
 
 export const stateText = (i: Item, s: Pick<State, 'again' | 'settings' | 'now'>) => s.again.includes(i.id) && where(i, s.now, s.settings).k === 'ready' ? 'Wear again' : statusText(i, s.settings);
 /** Lies on the picture, on a white ground of its own, or the arrows vanish on a dark coat. The picture is light in both themes, so the colours do not follow the theme. */

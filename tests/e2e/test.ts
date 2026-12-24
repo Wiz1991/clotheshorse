@@ -43,8 +43,12 @@ export async function choosePlace(p: Page | Locator, town: string, land: RegExp)
 export const button = (p: Page | Locator, name: RegExp | string) => p.getByRole('button', { name });
 /** The control that belongs to a heading: settings are rows with a title on the left and what you can do on the right. */
 export const beside = (p: Page, title: RegExp | string, role: 'button' | 'link' | 'switch' | 'textbox' = 'button') => p.locator('main#view').getByRole('heading', { name: title }).first().locator('xpath=ancestor::*[.//button or .//a or .//input][1]').getByRole(role);
-/** The product box of one garment, with its own controls. */
-export const piece = (p: Page | Locator, name: string) => p.getByRole('group', { name, exact: true }).first();
+/** The button that puts one garment in the laundry. */
+export const soil = (p: Page | Locator, name: string) => p.getByRole('button', { name: `${name}: laundry`, exact: true });
+/** Come home: press the button, change what is asked, and Done. */
+export const goHome = async (p: Page, change?: (sheet: Locator) => Promise<unknown>) => { await p.getByRole('button', { name: W.backHome, exact: true }).click(); const d = p.getByRole('dialog', { name: W.backHome }); await expect(d).toBeVisible(); await change?.(d); await d.getByRole('button', { name: W.done, exact: true }).click(); await expect(d).toBeHidden(); };
+/** Keep or Laundry for one piece in that sheet. */
+export const sorted = (sheet: Locator, name: string, to: 'keep' | 'toBasket') => sheet.getByRole('group', { name, exact: true }).getByRole('button', { name: W[to], exact: true });
 export const toast = (p: Page) => p.locator('#toast');
 export const undo = async (p: Page) => { await toast(p).getByRole('button', { name: W.undo }).click(); await expect(toast(p)).toContainText(/undone/i); };
 /** Home or one style in the row on Today and on the wall. "Smart" is not "Smart casual", and the one that is on adds "on now". */

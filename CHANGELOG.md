@@ -2,6 +2,19 @@
 
 What changed in each version, for people who use Dresser or run it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a new minor version may change how something is set up. That is then said here.
 
+## [Unreleased]
+
+### Changed
+
+- **Today** is one screen: what you wear or could wear, the weather in one line, the next wash and the next plan. On a laptop the clothes are on the left and everything else is on the right.
+- **Back home** asks once, with every piece already sorted into **Keep** or **Laundry**. The four buttons under each piece are gone.
+- A tap on a piece changes it.
+- **The tablet** has a new layout, wide and upright. The clock, the weather and one wash are always in sight, and the buttons are larger.
+
+### Added
+
+- The tablet says when the machine is done, what goes in the dryer and what to hang. **Emptied** tells Dresser that somebody took it out.
+
 ## [0.1.1] - 2026-12-22
 
 ### Fixed

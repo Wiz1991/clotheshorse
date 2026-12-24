@@ -8,7 +8,7 @@ import { useList } from '../lib/list.ts';
 import { paidIn, priceIn } from '../lib/price.ts';
 import { costPerWear, date, statusText } from '../lib/words.ts';
 import { Empty, Icon, Seg, Sheet, StateIcon } from '../ui/kit.tsx';
-import { Box, Boxes, Controls, Head, Page, Thumbs } from '../ui/Pieces.tsx';
+import { Box, Boxes, Head, Page, Thumbs, ToLaundry } from '../ui/Pieces.tsx';
 import { CareLabel } from '../ui/CareLabel.tsx';
 import { OwnWash } from '../ui/WashBits.tsx';
 import { DOTS } from '../ui/PlanBits.tsx';
@@ -53,11 +53,11 @@ function ItemPage({ i }: { i: Item }) {
           <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className={DOTS + ' -mt-1'} aria-label="More" title="More"><Icon k="more" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => open('edit')}>Edit</DropdownMenuItem><DropdownMenuItem onSelect={async () => { const r = await act<Item>('POST', own + '/copy', {}, 'Duplicated'); if (r?.data) location.hash = 'item-' + encodeURIComponent(r.data.id); }}>Duplicate</DropdownMenuItem><DropdownMenuItem onSelect={hunt}>{hunting ? 'Stop looking for a replacement' : 'Find a replacement'}</DropdownMenuItem>
             {k === 'ready' && after(i) === 'wardrobe' && <DropdownMenuItem onSelect={() => act('POST', '/api/piece', { id: i.id, to: 'basket' }, 'In laundry')}>Needs cleaning</DropdownMenuItem>}{k !== 'away' && <><DropdownMenuItem onSelect={() => set('away', 'Away')}>Lent or stored</DropdownMenuItem><DropdownMenuItem onSelect={() => set('repair', 'Repair')}>In repair</DropdownMenuItem></>}<DropdownMenuSeparator /><DropdownMenuItem variant="destructive" onSelect={remove}>Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></header>
-        {on ? <Controls i={i} outing={today!.id} /> : <div className="flex flex-wrap gap-2 max-[359px]:[&>button]:px-3">
+        {on ? today!.home && <ToLaundry i={i} outing={today!.id} size="default" className="justify-self-start" /> : <div className="flex flex-wrap gap-2 max-[359px]:[&>button]:px-3">
           {k === 'basket' ? <><Button onClick={() => startLoad(act, washes([i], s.machine, s.settings)[0])}><Icon k={dryClean(i) ? 'ok' : 'washing'} />{dryClean(i) ? 'Dropped off' : 'Start wash'}</Button><Button variant="outline" onClick={() => act('POST', '/api/laundry/basket', { ids: [i.id], on: false }, 'Removed')}>Remove</Button></>
             : k === 'washing' || k === 'drying' ? <Button onClick={() => act('POST', '/api/laundry/dry', { ids: [i.id] }, 'Clean')}><Icon k="clean" />Clean</Button>
             : k === 'away' ? <Button onClick={() => set('ready', 'Back')}>Back</Button>
-            : <><Button onClick={wear}><Icon k="wardrobe" />Wear</Button>{after(i) !== 'wardrobe' && <><Button variant="outline" onClick={() => act('POST', '/api/piece', { id: i.id, to: 'basket' }, 'In laundry')}><Icon k="basket" size={18} />Laundry</Button>{!dryClean(i) && <Button variant="outline" onClick={() => act('POST', '/api/piece', { id: i.id, to: 'washing' }, 'Washing')}><Icon k="washing" size={18} />Washing</Button>}</>}</>}</div>}
+            : <><Button onClick={wear}><Icon k="wardrobe" />Wear</Button>{after(i) !== 'wardrobe' && <Button variant="outline" onClick={() => act('POST', '/api/piece', { id: i.id, to: 'basket' }, 'In laundry')}><Icon k="basket" size={18} />Laundry</Button>}</>}</div>}
         <div className="mt-1 grid gap-2 md:hidden"><Strip i={i} v={pics} /></div>
         <Accordion type="multiple" defaultValue={['care']} className="border-t">
           <Part k="care" title="Materials and care"><Label i={i} /><OwnWash i={i} /><AfterWear i={i} /></Part>
