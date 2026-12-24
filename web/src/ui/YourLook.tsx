@@ -78,9 +78,9 @@ function LookFound() {
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm" aria-label="What is known">
       {known.map(([label, words, hex]) => (
-        <div key={label} className="flex items-center gap-3">
-          {hex && <span className="size-8 shrink-0 rounded-full border border-foreground/15" style={{ background: hex }} />}
-          <span><dt className="text-[13px] text-muted-foreground">{label}</dt><dd>{words}</dd></span>
+        <div key={label} className={hex ? 'relative pl-11' : undefined}>
+          <dt className="text-[13px] text-muted-foreground">{label}</dt>
+          <dd>{hex && <span className="absolute top-1/2 left-0 size-8 -translate-y-1/2 rounded-full border border-foreground/15" style={{ background: hex }} />}{words}</dd>
         </div>
       ))}
     </dl>
