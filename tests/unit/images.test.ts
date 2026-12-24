@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
+import type { Dresser } from '../../server/core/context.ts';
 import type { FlatLay, Item, State, TryOn } from '../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../fakes/ai.ts';
 import { figure, type Look, posed, shirt } from '../fakes/drawn.ts';
@@ -49,8 +49,8 @@ const keys = (...k: ('FAL_KEY' | 'GEMINI_API_KEY' | 'FASHN_API_KEY')[]) => {
 };
 const start = async (db: string) => {
   const { build } = await import('../../server/app.ts');
-  const { core } = await import('../../server/routes/core.ts');
-  const { images } = await import('../../server/routes/images.ts');
+  const { core } = await import('../../server/modules/wardrobe/wardrobe.routes.ts');
+  const { images } = await import('../../server/modules/pictures/pictures.routes.ts');
   r = await build({ db, dir, quiet: true, modules: [core, images] });
 };
 const call = async (method: any, url: string, body?: unknown, c = cookie) => {
@@ -602,7 +602,7 @@ test("a model Dresser does not know works at OpenRouter and at an address of one
   expect(o.cost).toBeCloseTo(0.02);
 });
 test('a named service is the only one used, its best model for each job; names in old orders still count', async () => {
-  const { choose, modelOf } = await import('../../server/lib/pictures.ts');
+  const { choose, modelOf } = await import('../../server/ai/picture-models.ts');
   const of = (...u: ('flat' | 'one' | 'outfit')[]) => u.map(x => choose(x)?.id);
   keys('FAL_KEY', 'GEMINI_API_KEY', 'FASHN_API_KEY');
   process.env.OPENAI_API_KEY = 'fake';

@@ -1,6 +1,5 @@
 // What a label says, in seven languages, and what is made of two readings that differ.
 import { expect, test } from 'vitest';
-import { validEan } from '../../server/lib/codes.ts';
 import {
   careOf,
   codeOf,
@@ -9,7 +8,8 @@ import {
   merge,
   parseLabel,
   sizeOf,
-} from '../../server/lib/label.ts';
+} from '../../server/modules/capture/care-label.ts';
+import { validEan } from '../../server/modules/capture/codes.ts';
 
 const main = (t: string) => composition(t)[0];
 const fibres = (t: string) => Object.fromEntries(main(t)?.comp.map(c => [c.fibre, c.pct]) ?? []);

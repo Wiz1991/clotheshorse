@@ -4,9 +4,9 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, test } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
-import { voice as choose, forgetTerms } from '../../server/lib/models.ts';
-import { soundKind } from '../../server/lib/voice.ts';
+import { voice as choose, forgetTerms } from '../../server/ai/models.ts';
+import type { Dresser } from '../../server/core/context.ts';
+import { soundKind } from '../../server/modules/assistant/voice.ts';
 import { Ear } from '../../web/src/ui/chat/voice.ts';
 import { type FakeAI, startFakeAI } from '../fakes/ai.ts';
 import { signIn } from '../fakes/session.ts';
@@ -72,8 +72,8 @@ beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'dresser-'));
   const { build } = await import('../../server/app.ts');
   const [{ core }, { voice }] = await Promise.all([
-    import('../../server/routes/core.ts'),
-    import('../../server/routes/voice.ts'),
+    import('../../server/modules/wardrobe/wardrobe.routes.ts'),
+    import('../../server/modules/assistant/voice.routes.ts'),
   ]);
   r = await build({ dir, quiet: true, modules: [core, voice] });
   logged = [];

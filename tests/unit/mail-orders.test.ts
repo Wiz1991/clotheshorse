@@ -1,7 +1,7 @@
 // What the rules read from invented order emails, without any model.
 import { expect, test } from 'vitest';
-import { parseMail, receiptLines, toMessage } from '../../server/lib/intake.ts';
-import { believe, dateIn, kindOf, readOrder } from '../../server/lib/orders.ts';
+import { parseMail, receiptLines, toMessage } from '../../server/modules/imports/intake.ts';
+import { believe, dateIn, kindOf, readOrder } from '../../server/modules/imports/orders.ts';
 import { eml, LETTERS } from '../fakes/imap.ts';
 
 const read = async (k: string) => {

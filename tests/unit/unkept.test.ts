@@ -1,7 +1,7 @@
 // Socks and underwear are not kept: nothing takes them in, and what is there from before is never seen and never lost.
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { notClothes, typeOf, unkept } from '../../server/lib/garments.ts';
-import { items } from '../../server/schema.ts';
+import { items } from '../../server/core/schema.ts';
+import { notClothes, typeOf, unkept } from '../../server/modules/wardrobe/garment-words.ts';
 import { namesUnkept } from '../../shared/find.ts';
 import { NOT_KEPT, TYPES } from '../../shared/logic.ts';
 import { sample } from '../../shared/sample.ts';
@@ -150,7 +150,7 @@ it('adding some on purpose gets one sentence', async () => {
     rain: null,
     unsure: [],
   };
-  const { identify } = await import('../../server/lib/identify.ts');
+  const { identify } = await import('../../server/modules/capture/identify.ts');
   const sharp = (await import('sharp')).default;
   const m = await x.r.media.save(
     await sharp({ create: { width: 600, height: 800, channels: 3, background: '#444' } })

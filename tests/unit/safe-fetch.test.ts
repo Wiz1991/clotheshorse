@@ -2,7 +2,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { isPublic, safeFetch } from '../../server/lib/safe-fetch.ts';
+import { isPublic, safeFetch } from '../../server/core/safe-fetch.ts';
 
 let s: http.Server;
 let url = '';

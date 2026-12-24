@@ -1,6 +1,6 @@
-// The one app that serves everybody. Whoever sent a request is found out first (routes/auth.ts), and everything after that only sees their own data (lib/user.ts).
+// The one app that serves everybody. Whoever sent a request is found out first (modules/session), and everything after that only sees their own data (core/user.ts).
 
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import compress from '@fastify/compress';
 import cookie from '@fastify/cookie';
@@ -9,17 +9,19 @@ import rateLimit from '@fastify/rate-limit';
 import statics from '@fastify/static';
 import Fastify, { type FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
-import type { Dresser, Module } from './context.ts';
-import { DATA, openDb } from './db.ts';
-import { Jobs } from './jobs.ts';
-import { makeAuth } from './lib/auth.ts';
-import { openFiles } from './lib/moving.ts';
-import { People } from './lib/people.ts';
-import { authSecret, Secrets } from './lib/secrets.ts';
-import { as } from './lib/user.ts';
-import { Media } from './media.ts';
-import { auth } from './routes/auth.ts';
-import { Fail, Store } from './store.ts';
+import type { Dresser, Module } from './core/context.ts';
+import { DATA, openDb } from './core/db.ts';
+import { Jobs } from './core/jobs.ts';
+import { Media } from './core/media.ts';
+import { webDir } from './core/paths.ts';
+import { authSecret, Secrets } from './core/secrets.ts';
+import { Fail, Store } from './core/store.ts';
+import { as } from './core/user.ts';
+import { MODULES } from './modules/index.ts';
+import { makeAuth } from './modules/session/auth.ts';
+import { People } from './modules/session/people.ts';
+import { auth } from './modules/session/session.routes.ts';
+import { openFiles } from './storage/moving.ts';
 
 const CSP = [
   "default-src 'self'",
@@ -118,13 +120,11 @@ export async function build(
       return reply.code(e.status).send({ error: e.message, code: e.code });
     }
     if (e instanceof ZodError) {
-      return reply
-        .code(400)
-        .send({
-          error: e.issues[0]?.message ?? 'Something in that form is not right.',
-          code: 'invalid',
-          field: e.issues[0]?.path.join('.'),
-        });
+      return reply.code(400).send({
+        error: e.issues[0]?.message ?? 'Something in that form is not right.',
+        code: 'invalid',
+        field: e.issues[0]?.path.join('.'),
+      });
     }
     if (e.statusCode === 429) {
       return reply
@@ -147,24 +147,10 @@ export async function build(
       .send({ error: 'Something went wrong on the server. It has been logged.', code: 'server' });
   });
   await auth(dresser);
-  // every file in routes/ exports a Module under its own name
-  if (o.modules) {
-    for (const m of o.modules) {
-      await m(dresser);
-    }
-  } else {
-    for (const f of readdirSync(join(import.meta.dirname, 'routes'))
-      .filter(f => f.endsWith('.ts') && f !== 'auth.ts')
-      .sort()) {
-      const m = await import(`./routes/${f}`);
-      const fn = m[f.slice(0, -3)] ?? m.default;
-      if (typeof fn !== 'function') {
-        throw new Error(`routes/${f} must export function ${f.slice(0, -3)}`);
-      }
-      await fn(dresser);
-    }
+  for (const start of o.modules ?? Object.values(MODULES)) {
+    await start(dresser);
   }
-  const dist = process.env.WEB_DIR ?? join(import.meta.dirname, '..', 'dist');
+  const dist = webDir();
   if (existsSync(dist)) {
     await app.register(statics, {
       root: dist,

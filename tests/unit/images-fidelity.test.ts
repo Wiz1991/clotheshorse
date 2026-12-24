@@ -1,8 +1,14 @@
 import sharp from 'sharp';
 import { expect, test } from 'vitest';
-import { alike, compare, de2000, matchColour, plainCut } from '../../server/lib/fidelity.ts';
-import { drift, framePhoto, hemAt, photoProblems } from '../../server/lib/tryon.ts';
-import { reader } from '../../server/routes/images.ts';
+import {
+  alike,
+  compare,
+  de2000,
+  matchColour,
+  plainCut,
+} from '../../server/modules/pictures/fidelity.ts';
+import { reader } from '../../server/modules/pictures/pictures.routes.ts';
+import { drift, framePhoto, hemAt, photoProblems } from '../../server/modules/pictures/try-on.ts';
 import { figure, type Look, shirt } from '../fakes/drawn.ts';
 
 /** A home photo has shade, creases, grain and a slight tilt; the recreated picture is smooth and straight. */

@@ -7,9 +7,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
-import { forgetRates, readRates } from '../../server/lib/rates.ts';
-import { OWNER, pretend } from '../../server/lib/user.ts';
+import type { Dresser } from '../../server/core/context.ts';
+import { OWNER, pretend } from '../../server/core/user.ts';
+import type { ModuleName } from '../../server/modules/index.ts';
+import { forgetRates, readRates } from '../../server/modules/planning/rates.ts';
 import { convert, lookOf } from '../../shared/logic.ts';
 import type { Item, State } from '../../shared/types.ts';
 import { startFakeAI } from '../fakes/ai.ts';
@@ -45,9 +46,8 @@ const until = async (ok: () => unknown) => {
 };
 async function start(...names: string[]) {
   const { build } = await import('../../server/app.ts');
-  const modules = await Promise.all(
-    ['core', ...names].map(async n => (await import(`../../server/routes/${n}.ts`))[n]),
-  );
+  const { MODULES } = await import('../../server/modules/index.ts');
+  const modules = (['core', ...names] as ModuleName[]).map(n => MODULES[n]);
   r = await build({ db: ':memory:', dir, quiet: true, modules });
   cookie = await signIn(r);
   pretend(OWNER);

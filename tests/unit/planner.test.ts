@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
+import type { Dresser } from '../../server/core/context.ts';
 import type { Item, Plan, State } from '../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../fakes/ai.ts';
 import { MACHINE } from '../fakes/machine.ts';
@@ -35,10 +35,10 @@ vi.mock('web-push', async load => {
     },
   };
 });
-const { notify, unnotify } = await import('../../server/lib/notify.ts');
-const { tick } = await import('../../server/lib/reminders.ts');
+const { notify, unnotify } = await import('../../server/modules/notifications/notifications.ts');
+const { tick } = await import('../../server/modules/planning/reminders.ts');
 const { occasionOf, readCalendar, syncCalendar, tripTo } = await import(
-  '../../server/lib/calendar.ts'
+  '../../server/modules/planning/calendar.ts'
 );
 
 let r: Dresser;
@@ -115,8 +115,8 @@ beforeEach(async () => {
   Object.assign(sky.sky, { temp: 7, rain: 0, past: 15, pastRain: 0, down: false });
   ics.status = 200;
   const { build } = await import('../../server/app.ts');
-  const { core } = await import('../../server/routes/core.ts');
-  const { planner } = await import('../../server/routes/planner.ts');
+  const { core } = await import('../../server/modules/wardrobe/wardrobe.routes.ts');
+  const { planner } = await import('../../server/modules/planning/planning.routes.ts');
   r = await build({ db: ':memory:', dir, quiet: true, modules: [core, planner] });
   cookie = await signIn(r);
 });

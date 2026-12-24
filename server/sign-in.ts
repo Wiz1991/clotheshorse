@@ -1,10 +1,10 @@
 // Prints a link that signs one address in, once, within ten minutes. For the first look before Google is set up, or when it does not work:
 //   docker compose exec dresser node server/sign-in.ts you@example.com
-import { DATA, openDb } from './db.ts';
-import { makeAuth, oneTime } from './lib/auth.ts';
-import { ownerMail, People, plainMail } from './lib/people.ts';
-import { authSecret } from './lib/secrets.ts';
-import { Store } from './store.ts';
+import { DATA, openDb } from './core/db.ts';
+import { authSecret } from './core/secrets.ts';
+import { Store } from './core/store.ts';
+import { makeAuth, oneTime } from './modules/session/auth.ts';
+import { ownerMail, People, plainMail } from './modules/session/people.ts';
 
 const email = plainMail(process.argv[2] ?? ownerMail());
 const db = openDb();

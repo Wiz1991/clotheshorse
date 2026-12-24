@@ -7,11 +7,11 @@ import { ZipArchive } from 'archiver';
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import * as yauzl from 'yauzl';
-import type { Dresser } from '../../server/context.ts';
-import { budget, needBudget } from '../../server/lib/ai.ts';
-import { csv, nightly } from '../../server/lib/backup.ts';
-import { OWNER } from '../../server/lib/user.ts';
-import { spend } from '../../server/schema.ts';
+import { budget, needBudget } from '../../server/ai/language.ts';
+import type { Dresser } from '../../server/core/context.ts';
+import { spend } from '../../server/core/schema.ts';
+import { OWNER } from '../../server/core/user.ts';
+import { csv, nightly } from '../../server/modules/system/backup.ts';
 import type { State } from '../../shared/types.ts';
 import { signIn } from '../fakes/session.ts';
 
@@ -64,9 +64,9 @@ const boot = async () => {
   dirs.push(dir);
   cookie = '';
   const { build } = await import('../../server/app.ts');
-  const { core } = await import('../../server/routes/core.ts');
-  const { system } = await import('../../server/routes/system.ts');
-  const { ai } = await import('../../server/routes/ai.ts');
+  const { core } = await import('../../server/modules/wardrobe/wardrobe.routes.ts');
+  const { system } = await import('../../server/modules/system/system.routes.ts');
+  const { ai } = await import('../../server/ai/ai.routes.ts');
   r = await build({ db: ':memory:', dir, quiet: true, modules: [ai, core, system] });
   cookie = await signIn(r);
 };
@@ -194,7 +194,7 @@ test('keys for AI belong to the deployment: none go in, none come out, and those
     r.store.put('integration', { id: 'claude' as 'mail', state: 'on' });
     r.store.put('integration', { id: 'mail', state: 'on' });
   });
-  const { ai } = await import('../../server/routes/ai.ts');
+  const { ai } = await import('../../server/ai/ai.routes.ts');
   const { default: fastify } = await import('fastify');
   await ai({ ...r, app: fastify() } as Dresser);
   expect(r.store.kv('secret:anthropic')).toBeNull();
@@ -223,7 +223,7 @@ test('the question before a photo is sent names the service, and nothing else do
   expect((await where()).read).toBe('models.example.com');
 });
 test('a setup that cannot work is said at the start, and that part stays off', async () => {
-  const { report, abilities } = await import('../../server/lib/abilities.ts');
+  const { report, abilities } = await import('../../server/ai/abilities.ts');
   const says = (env: Record<string, string>) => {
     for (const e of ENVS) {
       delete process.env[e];

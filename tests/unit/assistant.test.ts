@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { Dresser } from '../../server/context.ts';
-import { as } from '../../server/lib/user.ts';
+import type { Dresser } from '../../server/core/context.ts';
+import { as } from '../../server/core/user.ts';
 import type { ChatAsk, ChatDone, ChatMessage, Outing, State } from '../../shared/types.ts';
 import { type Call, type FakeAI, type Say, startFakeAI } from '../fakes/ai.ts';
 import { signIn } from '../fakes/session.ts';
@@ -130,8 +130,8 @@ beforeEach(async () => {
   ai.calls.length = 0;
   const { build } = await import('../../server/app.ts');
   const [{ core }, { chat }] = await Promise.all([
-    import('../../server/routes/core.ts'),
-    import('../../server/routes/chat.ts'),
+    import('../../server/modules/wardrobe/wardrobe.routes.ts'),
+    import('../../server/modules/assistant/assistant.routes.ts'),
   ]);
   r = await build({ db: ':memory:', dir, quiet: true, modules: [core, chat] });
   cookie = await signIn(r);
