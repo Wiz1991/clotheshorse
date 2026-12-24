@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../components/ui/select.tsx';
-import { timeValue } from '../../ui/PlanBits.tsx';
+import { toTimeValue } from '../planning/plan-words.ts';
 import { Fact } from './WashFacts.tsx';
 
 const MINUTE = 6e4;
@@ -33,7 +33,7 @@ function findLastTime(clock: string) {
 
 export function useStartTime() {
   const [choice, setChoice] = useState('0');
-  const [clock, setClock] = useState(() => timeValue(Date.now() - HOUR));
+  const [clock, setClock] = useState(() => toTimeValue(Date.now() - HOUR));
   const getStartedAt = () =>
     choice === AT_TIME ? findLastTime(clock) : Date.now() - Number(choice) * MINUTE;
   const countMinutesAgo = () => {

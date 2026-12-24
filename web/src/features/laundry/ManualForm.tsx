@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button.tsx';
 import { Field } from '../../components/ui/Field.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { Input } from '../../components/ui/input.tsx';
-import { forUpload } from '../../lib/photo.ts';
+import { prepareUpload } from '../../lib/photo/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { Choose } from '../../ui/add/Choose.tsx';
 import { FormButtons } from './FormButtons.tsx';
@@ -20,7 +20,7 @@ const isPdf = (file: File) => file.type === 'application/pdf' || /\.pdf$/i.test(
 async function packFiles(files: File[]) {
   const form = new FormData();
   for (const file of files.slice(0, MAX_FILES)) {
-    form.append('file', isPdf(file) ? file : await forUpload(file), file.name);
+    form.append('file', isPdf(file) ? file : await prepareUpload(file), file.name);
   }
   return form;
 }

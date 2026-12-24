@@ -1,0 +1,41 @@
+import type { ReactNode } from 'react';
+import { Button } from '../../components/ui/button.tsx';
+import { Icon } from '../../components/ui/Icon.tsx';
+
+interface WallPanelProps {
+  title: string;
+  /** Beside the title, before Close. */
+  tools?: ReactNode;
+  close: () => void;
+  children: ReactNode;
+}
+
+/** What stands in the place of the outfit until it is closed. */
+export const WallPanel = ({ title, tools, close, children }: WallPanelProps) => (
+  <div role="dialog" aria-label={title} className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex min-h-14 shrink-0 items-center justify-between gap-3 max-sm:flex-wrap">
+      <h1 className="text-xl font-medium sm:text-[28px]">{title}</h1>
+      <div className="flex gap-2">
+        {tools}
+        <Button
+          variant="outline"
+          className="h-14 w-18 shrink-0 [&_svg]:size-7!"
+          aria-label="Close"
+          title="Close"
+          onClick={close}
+        >
+          <Icon name="close" />
+        </Button>
+      </div>
+    </div>
+    {children}
+  </div>
+);
+
+/** One line where the clothes would be, and what can be done about it. */
+export const CenteredMessage = ({ title, children }: { title: string; children?: ReactNode }) => (
+  <div className="grid flex-1 content-center justify-items-center gap-4 py-16 text-center">
+    <h2 className="text-2xl font-medium">{title}</h2>
+    {children}
+  </div>
+);

@@ -8,7 +8,7 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { tryOn } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
-import { startLoad } from '../../ui/suggest.ts';
+import { startLoad } from '../laundry/loads.ts';
 import { useWornToday } from './use-worn-today.ts';
 
 /** Nobody puts these on at home, so on their own they are the start of an outfit. */

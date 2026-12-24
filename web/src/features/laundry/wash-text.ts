@@ -1,7 +1,7 @@
 // What a wash asks for, in a few words: the setting, the dryer, and how each piece is prepared, dried and ironed.
 import type { Item } from '../../../../shared/types.ts';
 import { degrees, ironing, selectOf, tumbleText, type Wash } from '../../../../shared/washing.ts';
-import { tight } from '../../ui/PlanBits.tsx';
+import { keepTimesTogether } from '../planning/load-words.ts';
 
 /** One line of what is known: "Inside out, mesh bag, iron cool". */
 export const joinNotes = (notes: (string | 0 | false | undefined)[]) =>
@@ -12,7 +12,7 @@ export const joinNotes = (notes: (string | 0 | false | undefined)[]) =>
 
 /** "Dark Care, 30°, 1 h 45": enough to tell the loads apart. The spin speed is beside it. */
 export const describeSetting = (wash: Wash) =>
-  tight(
+  keepTimesTogether(
     selectOf(wash)
       .filter(part => !/rpm|spin/i.test(part))
       .join(', '),
@@ -22,7 +22,7 @@ export const describeSetting = (wash: Wash) =>
 export function listDryerLines(wash: Wash) {
   const byProgramme = Map.groupBy(wash.tumble, turn => turn.programme?.id ?? '');
   return [...byProgramme.values()].map(turns =>
-    tight(tumbleText(turns[0], turns.length).replaceAll(' ·', ',')),
+    keepTimesTogether(tumbleText(turns[0], turns.length).replaceAll(' ·', ',')),
   );
 }
 

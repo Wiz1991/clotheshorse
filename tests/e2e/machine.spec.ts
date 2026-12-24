@@ -1,10 +1,10 @@
 import { selectOf, type Wash } from '../../shared/washing.ts';
 import { upcoming, where } from '../../shared/logic.ts';
 import type { State } from '../../shared/types.ts';
-import { dues, loadsOf } from '../../web/src/ui/suggest.ts';
+import { findDeadlines, sortIntoLoads } from '../../web/src/features/laundry/loads.ts';
 import { button, expect, toLaundry, open, openLoad as openByName, sound, test, W } from './test.ts';
 import type { Page } from '@playwright/test';
-const L = W.laundry, loads = (s: State) => loadsOf(s, dues(s, upcoming(s, 10))).map(l => l.w).filter(x => x.set);
+const L = W.laundry, loads = (s: State) => sortIntoLoads(s, findDeadlines(s, upcoming(s, 10))).map(l => l.w).filter(x => x.set);
 const openLoad = (page: Page, w: Wash) => openByName(page, w.name);
 /** What is open: beside the list on a laptop, in it on a phone. */
 const panel = (page: Page, w: Wash) => page.getByRole('region', { name: w.name, exact: true }).or(page.getByRole('list', { name: L.loads }).getByRole('listitem').filter({ has: page.locator('[aria-expanded=true]') })).first();

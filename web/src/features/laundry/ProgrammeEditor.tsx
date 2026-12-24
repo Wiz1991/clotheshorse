@@ -4,9 +4,9 @@ import { Button } from '../../components/ui/button.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { cn } from '../../lib/cn.ts';
 import { useApp } from '../../lib/store.tsx';
-import { manualPage } from '../../ui/WashBits.tsx';
 import { FormButtons } from './FormButtons.tsx';
 import { getMachineUrl, type Which } from './machine-text.ts';
+import { linkToManual } from './manual-link.ts';
 import {
   ActionField,
   DrynessField,
@@ -35,7 +35,7 @@ export function ProgrammeEditor({ of, machine, programme, close }: ProgrammeEdit
   const change = (part: Partial<Programme>) => setDraft({ ...draft, ...part });
   const field = { draft, change };
   const page = programme?.page;
-  const manual = page ? manualPage(machine, page, of) : undefined;
+  const manual = page ? linkToManual(machine, page, of) : undefined;
   const isWash = canWash(draft);
   const submit = (event: FormEvent) => {
     event.preventDefault();

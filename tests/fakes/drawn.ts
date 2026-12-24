@@ -1,6 +1,6 @@
 // Simple drawn clothes and a drawn figure for tests. Never photos of people.
 import sharp from 'sharp';
-import { type Kind, POSES } from '../../web/src/lib/pose.ts';
+import { type Kind, POSES } from '../../web/src/lib/pose/index.ts';
 export interface Look {
   fill?: string;
   w?: number;

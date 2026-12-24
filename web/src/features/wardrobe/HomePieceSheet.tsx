@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { statusText } from '../../lib/words.ts';
-import { atHome } from '../../ui/suggest.ts';
+import { findHomeOutfit } from '../today/home-outfit.ts';
 import { CurrentPieceActions, DetailsButton, GarmentChoices } from './GarmentChoices.tsx';
 import { useHomeChoices } from './use-home-choices.ts';
 
@@ -18,7 +18,7 @@ export interface HomePieceSheetProps {
 /** One piece for at home: a tap is enough. */
 export function HomePieceSheet({ current, close }: HomePieceSheetProps) {
   const { s: state } = useApp();
-  const { on: outing } = atHome(state);
+  const { on: outing } = findHomeOutfit(state);
   const { ready, unavailable, pick, takeOff } = useHomeChoices(current, close);
   const isWornNow =
     !!current && !state.wearing && outing?.ids.includes(current.id) && !outing.did[current.id];

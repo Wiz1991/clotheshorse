@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Dresser } from '../../../server/core/context.ts';
 import type { State } from '../../../shared/types.ts';
-import { runsOf } from '../../../web/src/ui/suggest.ts';
+import { listRuns } from '../../../web/src/features/laundry/loads.ts';
 import { signIn } from '../../fixtures/session.ts';
 
 let r: Dresser;
@@ -28,10 +28,10 @@ test('a run is full from the end of the programme until it is emptied, and Undo 
   await call('POST', '/api/sample');
   await call('POST', '/api/laundry/start', { load: 'dark' });
   const s = await state();
-  const [run] = runsOf(s);
+  const [run] = listRuns(s);
   const later = async () => {
     const n = await state();
-    return runsOf({ ...n, now: n.now + 4 * 36e5 }).find(r => r.id === run.id)!;
+    return listRuns({ ...n, now: n.now + 4 * 36e5 }).find(r => r.id === run.id)!;
   };
   expect(run).toMatchObject({ k: 'washing', full: false });
   expect(await later()).toMatchObject({ k: 'drying', full: true });
@@ -49,9 +49,9 @@ test('a run is full from the end of the programme until it is emptied, and Undo 
 test('a wash that is taken out before the clock says so dries from then on', async () => {
   await call('POST', '/api/sample');
   await call('POST', '/api/laundry/start', { load: 'dark', minutes: 90 });
-  const [run] = runsOf(await state());
+  const [run] = listRuns(await state());
   expect((await call('POST', '/api/laundry/empty', { load: run.id })).status).toBe(200);
   const s = await state();
-  expect(runsOf(s).find(r => r.id === run.id)).toMatchObject({ k: 'drying', full: false });
+  expect(listRuns(s).find(r => r.id === run.id)).toMatchObject({ k: 'drying', full: false });
   expect(s.items.find(i => i.id === run.items[0].id)!.washMin).toBe(0);
 });

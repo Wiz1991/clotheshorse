@@ -1,7 +1,7 @@
 import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { openAssistant } from '../../ui/chat/index.tsx';
+import { openAssistant } from '../assistant/assistant-store.ts';
 import type { Week } from './use-week.ts';
 import { formatWeek } from './week.ts';
 

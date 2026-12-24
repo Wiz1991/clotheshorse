@@ -1,9 +1,9 @@
 import { OCC, OCCASIONS } from '../../../../shared/logic.ts';
 import type { Occasion, Plan } from '../../../../shared/types.ts';
+import { STYLE_ICONS } from '../../components/stage/style-icons.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
-import { STYLE_ICON } from '../../ui/Stage.tsx';
 import { chooseTimeFor } from './week.ts';
 
 export interface NewOutfitProps {
@@ -25,7 +25,7 @@ export function NewOutfit({ day, hasOutfit, onAdded }: NewOutfitProps) {
     }
   };
   const styles = OCCASIONS.map(occasion => {
-    const StyleIcon = STYLE_ICON[occasion];
+    const StyleIcon = STYLE_ICONS[occasion];
     return (
       <Button
         key={occasion}

@@ -1,8 +1,8 @@
 import { HOUR, dryHours, loadOf, upcoming } from '../../shared/logic.ts';
-import { dues, loadsOf } from '../../web/src/ui/suggest.ts';
+import { findDeadlines, sortIntoLoads } from '../../web/src/features/laundry/loads.ts';
 import type { State } from '../../shared/types.ts';
 import { toLaundry, button, expect, open, openLoad, soil, sound, test, toast, undo, W } from './test.ts';
-const L = W.laundry, loads = (s: State) => loadsOf(s, dues(s, upcoming(s, 10))).map(l => l.w), /** The load one piece goes in: s2 is a black tee and washed with other dark things, s4 a white shirt. */
+const L = W.laundry, loads = (s: State) => sortIntoLoads(s, findDeadlines(s, upcoming(s, 10))).map(l => l.w), /** The load one piece goes in: s2 is a black tee and washed with other dark things, s4 a white shirt. */
   withPiece = (s: State, id: string) => loads(s).find(w => w.items.some(i => i.id === id))!;
 
 test('start a wash, and it moves on by the clock', async ({ page, dresser }) => {

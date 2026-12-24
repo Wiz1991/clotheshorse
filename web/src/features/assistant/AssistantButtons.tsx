@@ -1,0 +1,78 @@
+// The ways into the assistant, on every screen. It is always the same sidebar. The conversation behind it is loaded once the page stands.
+import { MessageCircle, Mic } from 'lucide-react';
+import { lazy, Suspense, useEffect } from 'react';
+import { Button } from '../../components/ui/button.tsx';
+import { useRoute } from '../../lib/route.ts';
+import { useApp } from '../../lib/store.tsx';
+import { closeAssistant, followHistory, openAssistant, useAssistant } from './assistant-store.ts';
+import { canHear } from './voice.ts';
+
+/** The first page has loaded by then. */
+const LOAD_AFTER = 1500;
+
+const loadSidebar = () => import('./AssistantSidebar.tsx');
+const AssistantSidebar = lazy(async () => ({ default: (await loadSidebar()).AssistantSidebar }));
+
+/** Once in the app, next to the screens. */
+export function AssistantHost() {
+  const { isOpen } = useAssistant();
+  useEffect(() => {
+    const timer = setTimeout(loadSidebar, LOAD_AFTER);
+    const stopFollowing = followHistory();
+    return () => {
+      clearTimeout(timer);
+      stopFollowing();
+    };
+  }, []);
+  return isOpen ? (
+    <Suspense>
+      <AssistantSidebar />
+    </Suspense>
+  ) : null;
+}
+
+/** On the page of a garment or a trip it is about that one. */
+function usePageSubject() {
+  const { name, id } = useRoute();
+  return name === 'item' || name === 'trip' ? id : undefined;
+}
+
+/** From a tablet on, at the top of every page: it opens the sidebar. Another press closes it. */
+export function AssistantButton() {
+  const { isOpen } = useAssistant();
+  const about = usePageSubject();
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      aria-expanded={isOpen}
+      className="mr-1 h-10! gap-1.5 px-3 max-sm:hidden pointer-coarse:h-11!"
+      onClick={() => (isOpen ? closeAssistant() : openAssistant({ about }))}
+    >
+      <MessageCircle size={18} strokeWidth={1.5} />
+      Assistant
+    </Button>
+  );
+}
+
+/** On a phone, under the thumb: the middle of the bar at the bottom. It listens at once where it can, and otherwise the keyboard opens. */
+export function AssistantTab() {
+  const { s: state } = useApp();
+  const { isOpen } = useAssistant();
+  const about = usePageSubject();
+  const hasMicrophone = !!canHear(state);
+  const Drawn = hasMicrophone ? Mic : MessageCircle;
+  return (
+    <button
+      type="button"
+      aria-expanded={isOpen}
+      onClick={() => openAssistant({ about, talk: hasMicrophone })}
+      aria-label="Assistant"
+      className="hit-x grid flex-1 place-items-center sm:hidden"
+    >
+      <span className="grid size-12 place-items-center rounded-full border bg-secondary">
+        <Drawn size={22} strokeWidth={1.5} aria-hidden="true" />
+      </span>
+    </button>
+  );
+}

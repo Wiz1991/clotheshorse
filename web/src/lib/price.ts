@@ -1,12 +1,31 @@
 // Prices in the currency chosen in Settings.
-import type { State } from '../../../shared/types.ts';
 import { convert } from '../../../shared/logic.ts';
+import type { State } from '../../../shared/types.ts';
 import { useApp } from './store.tsx';
 import { money } from './words.ts';
 
-type S = Pick<State, 'settings' | 'rates'>;
+type Currencies = Pick<State, 'settings' | 'rates'>;
+
 /** Without a rate for it, a price is shown as it was paid. */
-export const priceIn = (s: S, v: number, c?: string) => { const own = s.settings.currency, x = convert(v, c ?? own, own, s.rates); return x === null ? money(v, c) : money(x, own); };
+export function formatPrice({ settings, rates }: Currencies, price: number, currency?: string) {
+  const shown = settings.currency;
+  const converted = convert(price, currency ?? shown, shown, rates);
+  return converted === null ? money(price, currency) : money(converted, shown);
+}
+
 /** The price as it was paid, when that is not what is shown. */
-export const paidIn = (s: S, v: number, c?: string) => c && c !== s.settings.currency && convert(v, c, s.settings.currency, s.rates) !== null ? money(v, c) : '';
-export function usePrice() { const { s } = useApp(); return (v: number, c?: string) => priceIn(s, v, c); }
+export function formatPaidPrice({ settings, rates }: Currencies, price: number, currency?: string) {
+  const isConverted =
+    currency &&
+    currency !== settings.currency &&
+    convert(price, currency, settings.currency, rates) !== null;
+  return isConverted ? money(price, currency) : '';
+}
+
+export function usePrice() {
+  const { s: state } = useApp();
+  return (price: number, currency?: string) => formatPrice(state, price, currency);
+}
+
+// The old names, for the files that still import them.
+export { formatPaidPrice as paidIn, formatPrice as priceIn };

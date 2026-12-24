@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { DAY, pieces, upcoming } from '../../../../shared/logic.ts';
 import type { State, Trip } from '../../../../shared/types.ts';
 import { useApp } from '../../lib/store.tsx';
-import { atHome } from '../../ui/suggest.ts';
+import { findHomeOutfit } from '../today/home-outfit.ts';
 import { fillSuitcase } from './suitcase.ts';
 import { nameTripDay } from './trip-words.ts';
 import { useLiveState, useNow } from './use-live-state.ts';
@@ -48,7 +48,7 @@ function useWeekDays(offset: number): { state: State; days: WeekDay[] } {
     const source: WeekSource = {
       state,
       upcoming: upcoming(state, Math.max(14, daysAhead)),
-      home: atHome(state).items,
+      home: findHomeOutfit(state).items,
       tripDays: trip => listTripDays(state, trip),
     };
     return { state, days: days.map(day => ({ day, outfits: listOutfitsOn(day, source) })) };

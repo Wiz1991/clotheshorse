@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
 import type { Item } from '../../../../shared/types.ts';
 import { useApp } from '../../lib/store.tsx';
-import { atHome } from '../../ui/suggest.ts';
+import { findHomeOutfit } from '../today/home-outfit.ts';
 import { listHomeChoices } from './home-clothes.ts';
 import { findNotReady } from './looks.ts';
 
 /** What could be worn at home in the place of `current`, or on top of the rest, and the ways to say so. */
 export function useHomeChoices(current: Item | undefined, close: () => void) {
   const { s: state, act } = useApp();
-  const homeIds = atHome(state).items.map(item => item.id);
+  const homeIds = findHomeOutfit(state).items.map(item => item.id);
   const all = useMemo(() => listHomeChoices(state.items, homeIds, current), [state.items]);
   const notReady = new Set(findNotReady(state.items, state).map(item => item.id));
   const canPick = (item: Item) => !notReady.has(item.id) || item.id === current?.id;

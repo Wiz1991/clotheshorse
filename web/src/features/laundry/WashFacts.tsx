@@ -10,7 +10,7 @@ import {
 } from '../../../../shared/washing.ts';
 import { cn } from '../../lib/cn.ts';
 import { useApp } from '../../lib/store.tsx';
-import { tight } from '../../ui/PlanBits.tsx';
+import { keepTimesTogether } from '../planning/load-words.ts';
 import { listDryerLines } from './wash-text.ts';
 
 export interface FactProps {
@@ -104,7 +104,7 @@ export function OtherFacts({ wash }: { wash: Wash }) {
       )}
       {alternative && (
         <Fact name="Or" isSmall>
-          {tight(settingOf(alternative).join(', '))}
+          {keepTimesTogether(settingOf(alternative).join(', '))}
         </Fact>
       )}
     </>

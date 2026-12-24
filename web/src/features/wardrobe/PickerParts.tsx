@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Item, Slot } from '../../../../shared/types.ts';
 import { GarmentPicture } from '../../components/GarmentPicture.tsx';
 import { cn } from '../../lib/cn.ts';
-import { TALL } from '../../ui/PlanBits.tsx';
+import { TALL_FIELD } from '../planning/control-classes.ts';
 import { KIND_NAMES } from './kinds.ts';
 import { SearchField } from './SearchField.tsx';
 import { TickMark } from './TickMark.tsx';
@@ -74,7 +74,7 @@ export const GarmentFinder = <Kind extends Slot | ''>({
   <div className="grid gap-1">
     <SearchField
       className="block"
-      inputClassName={`${TALL} pl-10 font-normal`}
+      inputClassName={`${TALL_FIELD} pl-10 font-normal`}
       value={query}
       onChange={onQuery}
     />

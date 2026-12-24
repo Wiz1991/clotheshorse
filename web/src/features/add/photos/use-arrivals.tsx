@@ -1,0 +1,77 @@
+import { useState } from 'react';
+import { go } from '../../../lib/route.ts';
+import type { Drafts } from '../drafts/use-drafts.ts';
+import {
+  addMany,
+  addShot,
+  findOpenGarment,
+  MOST_AT_ONCE,
+  SHOTS,
+  type ShotKind,
+} from '../photo-queue/index.ts';
+import { ArrivalSheet } from './ArrivalSheet.tsx';
+
+export type Say = Drafts['say'];
+export type TakeFiles = (files: File[], kind?: ShotKind) => void;
+
+/** The name counts too: a phone does not always say what a HEIC file is. */
+const isPicture = (file: File) =>
+  file.type.startsWith('image/') || /\.(jpe?g|png|webp|hei[cf])$/i.test(file.name);
+
+const listMissingShots = () => {
+  const garment = findOpenGarment();
+  return SHOTS.filter(kind => !garment?.shots[kind]);
+};
+
+/** All of one garment: the one that is being photographed, or a new one. */
+function addToOneGarment(files: File[]) {
+  const kinds = listMissingShots();
+  let garmentId = findOpenGarment()?.id;
+  files.slice(0, kinds.length).forEach((file, index) => {
+    garmentId = addShot(kinds[index], file, garmentId);
+  });
+}
+
+/** Files that arrive several at a time: into the garment being photographed, or one garment each. */
+export function useArrivals(say: Say) {
+  const [asked, setAsked] = useState<File[] | null>(null);
+  const addOneEach = (files: File[]) => {
+    const leftOut = addMany(files);
+    if (leftOut) {
+      say(`${MOST_AT_ONCE} at once, ${leftOut} left out`);
+    }
+    go('add');
+  };
+  const take: TakeFiles = (files, kind) => {
+    const pictures = files.filter(isPicture);
+    if (!pictures.length) {
+      if (files.length) {
+        say('Only photos work here', { bad: true });
+      }
+    } else if (pictures.length === 1) {
+      addShot(kind ?? listMissingShots()[0] ?? 'front', pictures[0]);
+    } else if (pictures.length > SHOTS.length) {
+      addOneEach(pictures);
+    } else {
+      setAsked(pictures);
+    }
+  };
+  const sheet = asked && (
+    <ArrivalSheet
+      files={asked}
+      close={() => setAsked(null)}
+      onSameGarment={() => {
+        addToOneGarment(asked);
+        setAsked(null);
+        if (!location.hash.startsWith('#add-photos')) {
+          go('add-photos');
+        }
+      }}
+      onOneEach={() => {
+        addOneEach(asked);
+        setAsked(null);
+      }}
+    />
+  );
+  return { take, sheet };
+}

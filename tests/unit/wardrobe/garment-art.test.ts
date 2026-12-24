@@ -2,7 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { TYPES } from '../../../shared/logic.ts';
 import type { GarmentType } from '../../../shared/types.ts';
-import { lum, shade, svg, tile } from '../../../web/src/lib/art.ts';
+import {
+  drawGarmentArt,
+  drawWeaveTile,
+  lightness as lum,
+  shadeColour,
+} from '../../../web/src/lib/art/index.ts';
 
 const GARMENT_TYPES = Object.keys(TYPES) as GarmentType[];
 const CLOTHS = [
@@ -29,7 +34,7 @@ const DATA_URL_HEAD = 'data:image/svg+xml,';
 
 /** The markup of a drawing. Takes anything, because anything may have been stored. */
 function draw(garment: unknown): string {
-  const url = svg(garment as Parameters<typeof svg>[0]);
+  const url = drawGarmentArt(garment as Parameters<typeof drawGarmentArt>[0]);
   expect(url.startsWith(DATA_URL_HEAD)).toBe(true);
   return decodeURIComponent(url.slice(DATA_URL_HEAD.length));
 }
@@ -100,7 +105,7 @@ function referenceProblems(markup: string): string[] {
 
 /** How light the cloth is under each of the first five stops of light and shade that lie over it. */
 function lightnessUnderShading(markup: string, color: string): number[] {
-  const clothLightness = lum(shade(color, 0));
+  const clothLightness = lum(shadeColour(color, 0));
   const stops = [...markup.matchAll(/<stop[^>]* stop-color='(#[0-9a-f]{6})([0-9a-f]{2})'/g)];
   return stops.slice(0, 5).map(([, stopColor, alpha]) => {
     const opacity = parseInt(alpha, 16) / 255;
@@ -273,7 +278,8 @@ describe('several drawings', () => {
   });
 
   it('are the same for the same garment', () => {
-    const drawCoat = () => svg({ type: 'coat', color: '#556677', tex: 'melange', cut: 'straight' });
+    const drawCoat = () =>
+      drawGarmentArt({ type: 'coat', color: '#556677', tex: 'melange', cut: 'straight' });
 
     expect(drawCoat()).toBe(drawCoat());
   });
@@ -281,12 +287,12 @@ describe('several drawings', () => {
 
 describe('shade', () => {
   it('makes a colour darker or lighter', () => {
-    expect(shade('#808080', -0.5)).toBe('#404040');
-    expect(shade('#000000', 1)).toBe('#ffffff');
+    expect(shadeColour('#808080', -0.5)).toBe('#404040');
+    expect(shadeColour('#000000', 1)).toBe('#ffffff');
   });
 
   it('gives a colour even for nonsense', () => {
-    expect(shade('nonsense', 0)).toMatch(/^#[0-9a-f]{6}$/);
+    expect(shadeColour('nonsense', 0)).toMatch(/^#[0-9a-f]{6}$/);
   });
 });
 
@@ -302,7 +308,7 @@ describe('tile', () => {
   it.each([...CLOTHS, 'unknown'])('makes a weave of its own with the asked id: %s', cloth => {
     const garment = { type: 'shirt', color: '#335577', tex: cloth };
 
-    const pattern = tile(garment as Parameters<typeof tile>[0], 'w1');
+    const pattern = drawWeaveTile(garment as Parameters<typeof drawWeaveTile>[0], 'w1');
 
     expect(pattern.startsWith("<pattern id='w1'")).toBe(true);
     expect(problemsIn(pattern)).toEqual([]);

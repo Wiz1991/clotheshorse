@@ -1,26 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { DAY, HOUR, type Outfit, pieces, upcoming, upper } from '../../../shared/logic.ts';
+import {
+  DAY,
+  HOUR,
+  look,
+  type Outfit,
+  pieces,
+  upcoming,
+  upper,
+  wday,
+} from '../../../shared/logic.ts';
 import { sample } from '../../../shared/sample.ts';
 import type { Item, Occasion, Outing, State } from '../../../shared/types.ts';
-import { onNow, picked, tabsOf } from '../../../web/src/ui/Stage.tsx';
 import {
-  atHome,
-  fresh,
-  keptBack,
-  look,
-  mates,
-  suggest,
-  usualOcc,
-  washJobs,
-  wday,
-  whyNothing,
-} from '../../../web/src/ui/suggest.ts';
+  findChosenTab,
+  findCurrentKey,
+  listStyleTabs,
+} from '../../../web/src/components/stage/style-tabs.ts';
+import { findLoadMates, listWashJobs } from '../../../web/src/features/laundry/loads.ts';
+import { findHomeOutfit } from '../../../web/src/features/today/home-outfit.ts';
+import { findKeptForPlans, findUsualOccasion } from '../../../web/src/features/today/suggestion.ts';
+import { startSession } from '../../../web/src/features/today/suggestion-session.ts';
+import { suggest, whyNothing } from '../../../web/src/ui/suggest.ts';
 import { FRIDAY, onDay, THURSDAY, TUESDAY, WEDNESDAY } from '../../fixtures/clock.ts';
 import { SAMPLE } from '../../fixtures/sample-clothes.ts';
 import { aState, someSettings } from '../../fixtures/state.ts';
 import { aPlan } from '../../fixtures/wardrobe.ts';
 
-type SessionChoices = Partial<ReturnType<typeof fresh>>;
+type SessionChoices = Partial<ReturnType<typeof startSession>>;
 
 const TUESDAY_MORNING = onDay(TUESDAY, 8);
 
@@ -40,7 +46,7 @@ const idsOf = (items: Item[]) => items.map(item => item.id);
 
 /** What the person has tapped in this session, on top of a fresh one. */
 const sessionOf = (state: State, choices: SessionChoices = {}) => ({
-  ...fresh(wday(state.now)),
+  ...startSession(wday(state.now)),
   ...choices,
 });
 const suggestFor = (state: State, choices: SessionChoices = {}) =>
@@ -106,7 +112,7 @@ describe('pieces kept back for a plan in the next days', () => {
 
   it('are not suggested', () => {
     const state = sampleState();
-    const kept = keptBack(state, upcoming(state), state.now);
+    const kept = findKeptForPlans(state, upcoming(state), state.now);
 
     const { ready } = suggestFor(state);
 
@@ -194,7 +200,9 @@ describe('the usual style of a weekday', () => {
     days.map((day, index) => ({ id: `${style}${index}`, at: onDay(day, 8), ids: [], occ: style }));
 
   it('is learned from the same weekday, twice', () => {
-    expect(usualOcc(wornOn('smartcasual', [-7, -14]), TUESDAY_MORNING)).toBe('smartcasual');
+    expect(findUsualOccasion(wornOn('smartcasual', [-7, -14]), TUESDAY_MORNING)).toBe(
+      'smartcasual',
+    );
   });
 
   it.each([
@@ -205,7 +213,7 @@ describe('the usual style of a weekday', () => {
       log: [...wornOn('smartcasual', [-7, -14]), ...wornOn('sporty', [-21, -28])],
     },
   ])('is casual when $reason', ({ log }) => {
-    expect(usualOcc(log, TUESDAY_MORNING)).toBe('casual');
+    expect(findUsualOccasion(log, TUESDAY_MORNING)).toBe('casual');
   });
 });
 
@@ -273,7 +281,7 @@ describe('the reason why there is no outfit', () => {
       const state = awayWith([]);
 
       expect(reasonFor(state).title).toBe('Nothing packed');
-      expect(washJobs(state, upcoming(state), 3 * DAY)).toEqual([]);
+      expect(listWashJobs(state, upcoming(state), 3 * DAY)).toEqual([]);
     });
 
     it('never asks for a wash of what was not packed', () => {
@@ -285,7 +293,7 @@ describe('the reason why there is no outfit', () => {
       ];
       const state = awayWith(packed);
 
-      for (const job of washJobs(state, upcoming(state), 3 * DAY)) {
+      for (const job of listWashJobs(state, upcoming(state), 3 * DAY)) {
         for (const item of [...job.items, ...job.more]) {
           expect(packed).toContain(item.id);
         }
@@ -312,7 +320,7 @@ describe('washing for plans', () => {
       trips: [],
     });
 
-    const jobs = washJobs(state, upcoming(state), 5 * DAY);
+    const jobs = listWashJobs(state, upcoming(state), 5 * DAY);
 
     const jobsForTheShirt = jobs.filter(job => idsOf(job.items).includes(SAMPLE.whiteShirt));
     expect(jobsForTheShirt).toHaveLength(1);
@@ -331,13 +339,13 @@ describe('washing for plans', () => {
       others: [SAMPLE.blackJeans, SAMPLE.trainingTee, SAMPLE.oldHoodie],
     },
   ])('puts only the same load together: $load', ({ piece, others }) => {
-    expect(idsOf(mates(sampleItems, onlyItems(piece)))).toEqual(others);
+    expect(idsOf(findLoadMates(sampleItems, onlyItems(piece)))).toEqual(others);
   });
 });
 
 describe('at home', () => {
   it('shows the usual home clothes when nothing is on', () => {
-    const { on, items } = atHome(sampleState());
+    const { on, items } = findHomeOutfit(sampleState());
 
     expect(on).toBeUndefined();
     expect(idsOf(items)).toEqual([SAMPLE.sweatpants, SAMPLE.oldTee]);
@@ -357,7 +365,7 @@ describe('at home', () => {
       ],
     });
 
-    const { on, items } = atHome(state);
+    const { on, items } = findHomeOutfit(state);
 
     expect(on!.id).toBe('at home');
     expect(idsOf(items)).toEqual([SAMPLE.oldTee, SAMPLE.whiteTee, SAMPLE.sweatpants]);
@@ -383,7 +391,7 @@ describe('the row of tabs', () => {
       },
       onDay(TUESDAY, 12),
     );
-    const tabs = tabsOf(state, onScreen(state));
+    const tabs = listStyleTabs(state, onScreen(state));
 
     it('has home, what is planned today and still to come, and the styles', () => {
       expect(tabs.map(tab => tab.key)).toEqual([
@@ -399,17 +407,17 @@ describe('the row of tabs', () => {
     });
 
     it('shows home until something is picked', () => {
-      expect(picked(state, onScreen(state), tabs).key).toBe('home');
+      expect(findChosenTab(state, onScreen(state), tabs).key).toBe('home');
     });
 
     it('shows a style that is picked', () => {
-      expect(picked(state, onScreen(state, { occ: 'street' }), tabs).key).toBe('street');
+      expect(findChosenTab(state, onScreen(state, { occ: 'street' }), tabs).key).toBe('street');
     });
 
     it('shows a plan that is picked, with an outfit for it', () => {
       const screen = onScreen(state, { planId: 'dinner' });
 
-      expect(picked(state, screen, tabs).key).toBe('plan:dinner');
+      expect(findChosenTab(state, screen, tabs).key).toBe('plan:dinner');
       expect(screen.o!.shoes).toBeTruthy();
     });
   });
@@ -430,26 +438,26 @@ describe('the row of tabs', () => {
 
     it('shows the outfit that is on first', () => {
       const state = outsideIn(outing);
-      const tabs = tabsOf(state, onScreen(state), outing);
+      const tabs = listStyleTabs(state, onScreen(state), outing);
 
-      expect(picked(state, onScreen(state), tabs, outing).key).toBe('smartcasual');
+      expect(findChosenTab(state, onScreen(state), tabs, outing).key).toBe('smartcasual');
     });
 
     it('has home a tap away', () => {
       const state = outsideIn(outing);
-      const tabs = tabsOf(state, onScreen(state), outing);
+      const tabs = listStyleTabs(state, onScreen(state), outing);
 
-      expect(picked(state, onScreen(state, { home: true }), tabs, outing).key).toBe('home');
+      expect(findChosenTab(state, onScreen(state, { home: true }), tabs, outing).key).toBe('home');
     });
 
     it('shows the plan the outfit was for, and has it once', () => {
       const outingForDinner: Outing = { ...outing, planId: 'dinner' };
       const state = outsideIn(outingForDinner);
 
-      const tabs = tabsOf(state, onScreen(state), outingForDinner);
+      const tabs = listStyleTabs(state, onScreen(state), outingForDinner);
 
       expect(tabs.filter(tab => tab.planId)).toHaveLength(1);
-      expect(picked(state, onScreen(state), tabs, outingForDinner).key).toBe('plan:dinner');
+      expect(findChosenTab(state, onScreen(state), tabs, outingForDinner).key).toBe('plan:dinner');
     });
   });
 });

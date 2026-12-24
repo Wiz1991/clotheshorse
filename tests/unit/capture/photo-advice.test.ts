@@ -1,8 +1,14 @@
 // The checks a picture goes through before it is sent, and what the review asks about.
 import { describe, expect, it } from 'vitest';
 import type { Draft, Item } from '../../../shared/types.ts';
-import { advice, judge, type Px } from '../../../web/src/lib/photo.ts';
-import { compKnown, complete, doubts, settled, twin } from '../../../web/src/ui/add/drafts.ts';
+import { listDoubts } from '../../../web/src/features/add/drafts/draft-doubts.ts';
+import { findTwin } from '../../../web/src/features/add/drafts/find-twin.ts';
+import {
+  isMaterialKnown,
+  listKnownFacts,
+} from '../../../web/src/features/add/drafts/known-facts.ts';
+import { isComplete } from '../../../web/src/features/add/drafts/save-rules.ts';
+import { checkPhoto, findAdvice, type Px } from '../../../web/src/lib/photo/index.ts';
 import { anItem } from '../../fixtures/wardrobe.ts';
 
 interface PhotoOptions {
@@ -88,7 +94,8 @@ function averageAround(data: Uint8ClampedArray, index: number, step: number, rad
   return sum / count;
 }
 
-const checkFront = (options?: PhotoOptions) => judge(photo(options), 'front', { w: 3000, h: 4000 });
+const checkFront = (options?: PhotoOptions) =>
+  checkPhoto(photo(options), 'front', { w: 3000, h: 4000 });
 const failedChecks = (options?: PhotoOptions) =>
   checkFront(options)
     .results.filter(result => result.state !== 'ok')
@@ -97,7 +104,7 @@ const failedChecks = (options?: PhotoOptions) =>
 describe('the check of a photo', () => {
   it('lets a good picture of dark cloth pass, without advice', () => {
     expect(failedChecks()).toEqual([]);
-    expect(advice(checkFront())).toBeUndefined();
+    expect(findAdvice(checkFront())).toBeUndefined();
   });
 
   it('lets a good picture of pale cloth pass', () => {
@@ -113,7 +120,7 @@ describe('the check of a photo', () => {
 
     expect(failedChecks(options)).toContain(check);
     expect(checked.ok).toBe(false);
-    expect(advice(checked)?.tip).toBeTruthy();
+    expect(findAdvice(checked)?.tip).toBeTruthy();
   });
 
   it('measures the colour of the garment, not of the sheet', () => {
@@ -149,17 +156,17 @@ describe('what the review asks about', () => {
   };
 
   it('is always the type and the name, and what was not certain', () => {
-    expect(doubts(draft, draft.item)).toEqual(['type', 'name', 'colour']);
-    expect(complete(draft, draft.item)).toBe(false);
+    expect(listDoubts(draft, draft.item)).toEqual(['type', 'name', 'colour']);
+    expect(isComplete(draft, draft.item)).toBe(false);
   });
 
   it('is nothing once the person has answered', () => {
-    expect(doubts(draft, answered)).toEqual([]);
-    expect(complete(draft, answered)).toBe(true);
+    expect(listDoubts(draft, answered)).toEqual([]);
+    expect(isComplete(draft, answered)).toBe(true);
   });
 
   it('is not finished while the draft is still being worked on', () => {
-    expect(complete({ ...draft, state: 'working' }, answered)).toBe(false);
+    expect(isComplete({ ...draft, state: 'working' }, answered)).toBe(false);
   });
 });
 
@@ -167,19 +174,19 @@ describe('fibre content', () => {
   const comp = [{ fibre: 'cotton', pct: 100 }];
 
   it.each(['label', 'shop', 'order', 'you'] as const)('is known from: %s', source => {
-    expect(compKnown({ comp, src: { comp: source } })).toBe(true);
+    expect(isMaterialKnown({ comp, src: { comp: source } })).toBe(true);
   });
 
   it.each(['photo', 'guess'] as const)('is not known from: %s', source => {
-    expect(compKnown({ comp, src: { comp: source } })).toBe(false);
+    expect(isMaterialKnown({ comp, src: { comp: source } })).toBe(false);
   });
 
   it('is not known when nobody can say where it came from', () => {
-    expect(compKnown({ comp, src: {} })).toBe(false);
+    expect(isMaterialKnown({ comp, src: {} })).toBe(false);
   });
 
   it('is shown as settled with where it was read', () => {
-    expect(settled({ comp, src: { comp: 'label' } }, [])).toEqual([
+    expect(listKnownFacts({ comp, src: { comp: 'label' } }, [])).toEqual([
       { from: 'From the label', what: '100% cotton' },
     ]);
   });
@@ -191,7 +198,7 @@ describe('fibre content', () => {
       src: { comp: 'guess', colour: 'photo' },
     };
 
-    expect(JSON.stringify(settled(guessed, []))).not.toContain('cotton');
+    expect(JSON.stringify(listKnownFacts(guessed, []))).not.toContain('cotton');
   });
 });
 
@@ -213,30 +220,30 @@ describe('a garment that may already be in the wardrobe', () => {
   };
 
   it('is perhaps the same when it looks alike', () => {
-    expect(twin(newWhiteTee, [whiteTee])).toMatchObject({ sure: false });
+    expect(findTwin(newWhiteTee, [whiteTee])).toMatchObject({ sure: false });
   });
 
   it('is surely the same with the same name and brand, however they are written', () => {
     const sameName = { ...newWhiteTee, name: 'white t-shirt', brand: 'COS' };
 
-    expect(twin(sameName, [whiteTee])).toMatchObject({ sure: true });
+    expect(findTwin(sameName, [whiteTee])).toMatchObject({ sure: true });
   });
 
   it('is surely the same with the same article number, even if it looks different', () => {
     const scanned: Partial<Item> = { type: 'knit', code: '450-531', hex: '#000000' };
 
-    expect(twin(scanned, [{ ...whiteTee, code: '450531' }])).toMatchObject({ sure: true });
+    expect(findTwin(scanned, [{ ...whiteTee, code: '450531' }])).toMatchObject({ sure: true });
   });
 
   it('is another one in another colour', () => {
-    expect(twin({ ...newWhiteTee, hex: '#20304f' }, [whiteTee])).toBeNull();
+    expect(findTwin({ ...newWhiteTee, hex: '#20304f' }, [whiteTee])).toBeNull();
   });
 
   it('is another one from another brand', () => {
-    expect(twin({ ...newWhiteTee, brand: 'Arket' }, [whiteTee])).toBeNull();
+    expect(findTwin({ ...newWhiteTee, brand: 'Arket' }, [whiteTee])).toBeNull();
   });
 
   it('is not compared with the sample clothes', () => {
-    expect(twin(newWhiteTee, [{ ...whiteTee, sample: true }])).toBeNull();
+    expect(findTwin(newWhiteTee, [{ ...whiteTee, sample: true }])).toBeNull();
   });
 });

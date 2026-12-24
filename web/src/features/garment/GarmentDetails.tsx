@@ -1,12 +1,14 @@
 // The page of a garment without the frame around it: what stands where on a laptop and on a phone.
 import type { Item } from '../../../../shared/types.ts';
-import type { Look } from '../../lib/looks.ts';
-import { FlatLays } from '../../screens/ItemFlatlay.tsx';
-import { GoesWith, PieceActions, PieceFacts } from '../../ui/PiecePanel.tsx';
+import { GoesWith } from '../../ui/PiecePanel.tsx';
 import { OwnWash } from '../../ui/WashBits.tsx';
+import type { Look } from '../wardrobe/looks.ts';
+import { PieceActions } from '../wardrobe/PieceActions.tsx';
+import { PieceFacts } from '../wardrobe/PieceFacts.tsx';
 import { AfterWearing } from './AfterWearing.tsx';
 import { CareLabel } from './CareLabel.tsx';
 import { FitSection } from './FitSection.tsx';
+import { FlatLays } from './flat-lay/FlatLays.tsx';
 import { GarmentNotes } from './GarmentNotes.tsx';
 import { GarmentTags } from './GarmentTags.tsx';
 import { GarmentViews } from './GarmentViews.tsx';
@@ -65,7 +67,7 @@ export const WideDetails = ({ pictures, ...facts }: GarmentDetailsProps) => (
       </div>
       <LookText item={facts.item} />
       <OwnRecords item={facts.item} />
-      <FlatLays i={facts.item} />
+      <FlatLays item={facts.item} />
     </div>
     <div className="grid content-start gap-5">
       <Facts {...facts} />
@@ -81,7 +83,7 @@ export const PhoneDetails = ({ pictures, onOpenLook, ...facts }: PhoneDetailsPro
   <div className="grid gap-6">
     <div className="group/pics grid gap-2">
       <GarmentViews item={facts.item} pictures={pictures} />
-      <FlatLays i={facts.item} phone="top" />
+      <FlatLays item={facts.item} phonePlace="top" />
       <ViewStrip item={facts.item} pictures={pictures} />
     </div>
     <div className="grid gap-3">
@@ -92,6 +94,6 @@ export const PhoneDetails = ({ pictures, onOpenLook, ...facts }: PhoneDetailsPro
     <Facts {...facts} />
     <GoesWith item={facts.item} open={onOpenLook} />
     <OwnRecords item={facts.item} />
-    <FlatLays i={facts.item} phone="end" />
+    <FlatLays item={facts.item} phonePlace="end" />
   </div>
 );

@@ -2,7 +2,7 @@
 import { dryText, where } from '../../../../shared/logic.ts';
 import type { State } from '../../../../shared/types.ts';
 import { time } from '../../lib/words.ts';
-import type { Run } from '../../ui/suggest.ts';
+import type { Run } from './loads.ts';
 
 export const findRunEnd = (run: Run, state: State) =>
   Math.max(...run.items.map(item => where(item, state.now, state.settings).until ?? state.now));

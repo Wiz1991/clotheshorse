@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, test 
 import { voice as choose, forgetTerms } from '../../../server/ai/models.ts';
 import type { Dresser } from '../../../server/core/context.ts';
 import { soundKind } from '../../../server/modules/assistant/voice.ts';
-import { Ear } from '../../../web/src/ui/chat/voice.ts';
+import { SpeechDetector } from '../../../web/src/features/assistant/speech-detector.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
 import { signIn } from '../../fixtures/session.ts';
 
@@ -230,7 +230,7 @@ it('knows a recording by how it begins', () => {
 describe('the microphone stops by itself', () => {
   /** Plays a room to it: [seconds, dB] after another, a value every 50 ms. */
   const play = (...parts: [number, number][]) => {
-    const e = new Ear();
+    const e = new SpeechDetector();
     let ms = 0;
     for (const [s, db] of parts) {
       for (let i = 0; i < s * 20; i++) {
