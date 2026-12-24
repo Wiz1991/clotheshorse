@@ -315,7 +315,7 @@ Everybody has a wardrobe, photos, plans, notifications, connections and backups 
 
 **[AI services](#ai-services)** are used by everybody. Nobody sees or enters a key in the app. `DRESSER_MONTHLY_BUDGET_USD` is one limit for everybody together.
 
-**A tablet** on the wall shows Today and the laundry in large. On the tablet itself: sign in, then You, Tablet, **This device**. From another device: You, Tablet, **Another device**, and scan the code with the tablet. One tablet can show several people: hold its clock, then Add person, and enter the code from the other person's Settings.
+**A tablet** on the wall shows Today and the laundry in large. On the tablet itself: sign in, then You, Tablet, **This device**. From another device: You, Tablet, **Another device**, and scan the code with the tablet. One tablet can show several people: tap its clock, then **Add person**, and type the code from the other person's You, Tablet.
 
 **Another address for you.** Change `OWNER_EMAIL` and run `docker compose up -d`. The wardrobe belongs to the new address, and the old one is signed out.
 

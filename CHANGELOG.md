@@ -28,7 +28,8 @@ What changed in each version, for people who use Dresser or run it. The format f
 - An outfit that you skipped with **Different outfit** on two days is not offered again for a month.
 - Outfits look at colours together: strong colours that fight are kept apart, hats, scarves and second colours count, and a big print stays out of smart outfits.
 - **Real pictures first.** The shop's picture of the garment alone is the main one, also for a garment you photographed yourself. If the shop only shows it on a model, other shops are looked at. A picture is only made by AI when there is no real one that will do.
-- **The tablet** has a new layout, wide and upright. The clock, the weather and one wash are always in sight, and the buttons are larger.
+- **The tablet** has a new layout, wide and upright. The clock, the weather and one wash are always in sight, and the buttons are larger. A tap on the clock opens its own page: who it shows, **Night**, and **Leave tablet view**. The code is typed on large keys, and you can name a tablet when you connect it. Without a connection it says since when.
+- **Signing in, loading, an empty wardrobe and a server that can't be reached** have screens of their own. The last one tries again by itself.
 
 ### Added
 

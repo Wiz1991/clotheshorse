@@ -66,6 +66,33 @@ describe('pairing', () => {
   });
 });
 
+describe('naming', () => {
+  it('gives a tablet the name its person types', async () => {
+    const [paired] = (await ann.state()).tablets;
+
+    await ann.patch(`/api/tablets/${paired.id}`, { name: ' Bathroom ' });
+
+    expect((await ann.state()).tablets[0].name).toBe('Bathroom');
+  });
+
+  it('refuses an empty name', async () => {
+    const [paired] = (await ann.state()).tablets;
+
+    const refused = await ann.patch(`/api/tablets/${paired.id}`, { name: ' ' });
+
+    expect(refused.status).toBe(400);
+  });
+
+  it('does not find the tablet of somebody else', async () => {
+    const [paired] = (await ann.state()).tablets;
+
+    const refused = await ben.patch(`/api/tablets/${paired.id}`, { name: 'Mine' });
+
+    expect(refused.status).toBe(404);
+    expect((await ann.state()).tablets[0].name).toBe('Hall');
+  });
+});
+
 describe('the wall that is showing', () => {
   beforeEach(addBen);
 

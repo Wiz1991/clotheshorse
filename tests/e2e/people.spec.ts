@@ -1,5 +1,5 @@
 // Several people on one server: only addresses on the owner's list come in, both keep to their own things, one tablet shows both, and whoever is taken off the list is out.
-import { another, button, card, expect, hold, open, sound, test, W } from './test.ts';
+import { another, button, card, expect, open, openTablet, sound, test, W } from './test.ts';
 
 const P = W.people, BEN = 'ben@example.com';
 test.use({ env: { ALLOWED_EMAILS: BEN } });
@@ -24,9 +24,9 @@ test('one browser, two people: nothing of the one before is left', async ({ page
 
 test('a tablet for two shows one wall at a time', async ({ page, dresser, browser }, info) => {
   const ben = await join(dresser); await dresser.call('PATCH', '/api/settings', { name: 'Ann' }); const { code } = await dresser.call('POST', '/api/tablets/code'), t = await another(browser, dresser, { ...info.project.use as object, baseURL: dresser.url, signedIn: false, viewport: { width: 810, height: 1080 } }); await t.goto('/'); await button(t, W.login.tablet).click(); await t.getByRole('textbox', { name: W.login.pairCode }).fill(code); await button(t, W.login.connect).click();
-  const names = t.getByRole('group', { name: P.wall }), at = (n: string) => names.getByRole('button', { name: n, exact: true }), tee = t.getByRole('heading', { name: TEE.name }); await expect(card(t, 'casual')).toBeVisible(); await expect(names, 'one person needs no buttons').toHaveCount(0);
-  const d = await hold(t), more = await dresser.call('POST', '/api/tablets/code', undefined, ben); await d.getByRole('textbox', { name: W.login.pairCode }).fill(more.code); await d.getByRole('button', { name: W.add, exact: true }).click();
-  await expect(at('Ben')).toHaveAttribute('aria-pressed', 'true'); expect((await dresser.call('GET', '/api/state', undefined, ben)).tablets).toHaveLength(1); expect(await sound(t, 'a wall for two')).toEqual([]); await at('Ann').click(); await expect(at('Ann')).toHaveAttribute('aria-pressed', 'true'); await expect(tee).toHaveCount(0); const cookie = 'dresser_wall=' + (await t.context().cookies()).find(c => c.name === 'dresser_wall')!.value; expect((await dresser.call('GET', '/api/state', undefined, cookie)).items).toHaveLength((await dresser.state()).items.length);
+  const names = t.getByRole('group', { name: P.wall }), at = (n: string) => names.getByRole('button', { name: n, exact: true }), tee = t.getByRole('heading', { name: TEE.name }); await expect(card(t, 'casual')).toBeVisible(); await expect(names, 'they are behind the clock').toHaveCount(0);
+  const d = await openTablet(t), more = await dresser.call('POST', '/api/tablets/code', undefined, ben); await d.getByRole('button', { name: P.add }).click(); await t.getByRole('textbox', { name: W.login.pairCode }).fill(more.code); await button(t, W.login.connect).click(); await expect(t.getByText(/, Ben$/)).toBeVisible(); await openTablet(t);
+  await expect(at('Ben')).toHaveAttribute('aria-pressed', 'true'); expect((await dresser.call('GET', '/api/state', undefined, ben)).tablets).toHaveLength(1); expect(await sound(t, 'a wall for two')).toEqual([]); await at('Ann').click(); await expect(t.getByText(/, Ann$/)).toBeVisible(); await expect(tee).toHaveCount(0); const cookie = 'dresser_wall=' + (await t.context().cookies()).find(c => c.name === 'dresser_wall')!.value; expect((await dresser.call('GET', '/api/state', undefined, cookie)).items).toHaveLength((await dresser.state()).items.length);
   // Ben takes himself off; Ann's wall stays
-  const [mine] = (await dresser.call('GET', '/api/state', undefined, ben)).tablets; await dresser.call('DELETE', '/api/tablets/' + mine.id, undefined, ben); await expect(names).toHaveCount(0); await expect(card(t, 'casual')).toBeVisible(); expect((await dresser.state()).tablets).toHaveLength(1); void page;
+  const [mine] = (await dresser.call('GET', '/api/state', undefined, ben)).tablets; await dresser.call('DELETE', '/api/tablets/' + mine.id, undefined, ben); await expect(t.getByText(/, Ann$/)).toHaveCount(0); await expect(card(t, 'casual')).toBeVisible(); expect((await dresser.state()).tablets).toHaveLength(1); void page;
 });
