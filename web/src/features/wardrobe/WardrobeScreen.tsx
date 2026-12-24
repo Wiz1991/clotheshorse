@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/ta
 import { go } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
-import { Wanted } from '../../screens/Wanted.tsx';
+import { WantedScreen } from '../wanted/WantedScreen.tsx';
 import { ClothesTab } from './ClothesTab.tsx';
 import { WardrobeSearch } from './ClothesToolbar.tsx';
 import { type ClothesView, FRESH_VIEW } from './clothes-view.ts';
@@ -109,7 +109,7 @@ export function WardrobeScreen({ id }: { id: string }) {
           <OutfitsTab />
         </TabsContent>
         <TabsContent value="wanted" className={isWide ? 'mt-6' : ''}>
-          <Wanted />
+          <WantedScreen />
         </TabsContent>
       </Tabs>
     </Page>

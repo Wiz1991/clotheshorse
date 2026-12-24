@@ -6,7 +6,7 @@ import { useApp } from './store.tsx';
 
 /** Loaded again whenever something in the app changed. Null until it is there. */
 export function useFindsInfo(): FindsInfo | null {
-  const { s } = useApp();
+  const { s: state } = useApp();
   const [info, setInfo] = useState<FindsInfo | null>(null);
   useEffect(() => {
     const stop = new AbortController();
@@ -14,6 +14,6 @@ export function useFindsInfo(): FindsInfo | null {
       .then(answer => setInfo(answer.data))
       .catch(() => {}); // the finds are still shown without it
     return () => stop.abort();
-  }, [s.rev]);
+  }, [state.rev]);
   return info;
 }
