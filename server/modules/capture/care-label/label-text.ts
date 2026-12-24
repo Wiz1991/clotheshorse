@@ -2,6 +2,7 @@
 // Text recognition makes mistakes, so words are matched loosely, and percentages only count when they add up.
 import { CARE_RULE_NAMES } from '../../../../shared/care-rules.ts';
 import type { Care, CareRule, Fibre } from '../../../../shared/types.ts';
+import { withoutNoMachine } from '../../wardrobe/care-words.ts';
 
 /* ---------- words ---------- */
 /** Lower case, no accents, one kind of space. Portuguese "lã" (wool) would otherwise become the word "la". */
@@ -389,7 +390,9 @@ export interface CareRead {
   missing: ('drying' | 'ironing' | 'bleaching')[];
 }
 export function careOf(text: string): CareRead {
-  let t = ' ' + plain(text).replace(/\s+/g, ' ') + ' ';
+  const words = ' ' + plain(text).replace(/\s+/g, ' ') + ' ';
+  const { rest, isForbidden: noMachine } = withoutNoMachine(words);
+  let t = rest;
   const has = new Set<string>();
   const all = t;
   // several languages say the same thing: take out every one of them before looking for the next kind
@@ -419,7 +422,7 @@ export function careOf(text: string): CareRead {
     ? 'hand'
     : has.has('woolwash')
       ? 'wool'
-      : has.has('machine') || (temp !== undefined && !has.has('nowash'))
+      : !noMachine && (has.has('machine') || (temp !== undefined && !has.has('nowash')))
         ? 'machine'
         : has.has('dry')
           ? 'dryclean'
@@ -427,7 +430,9 @@ export function careOf(text: string): CareRead {
             ? has.has('nodry')
               ? 'wipe'
               : 'dryclean'
-            : null;
+            : noMachine
+              ? 'hand'
+              : null;
   if (!wash) {
     return { missing: [] };
   }
