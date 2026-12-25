@@ -13,6 +13,8 @@ export function useSoftArrival() {
     const isLate = performance.now() - waitingSince.current! > SOON;
     // the same picture in another size takes its place without a word
     waitingSince.current = Number.POSITIVE_INFINITY;
+    // from now on it is never empty for a moment when the box around it starts to move
+    currentTarget.decoding = 'sync';
     if (isLate) {
       play(currentTarget, [{ opacity: 0 }, {}], SPRINGS.move);
     }
