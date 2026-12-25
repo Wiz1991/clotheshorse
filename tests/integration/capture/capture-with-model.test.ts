@@ -1,20 +1,13 @@
-// Labels and photos read with Claude, against the stand-in: agreement, difference, nothing readable, and Claude being away.
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+// Labels and photos read with Claude, against the stand-in: what is doubted, nothing readable, and Claude being away.
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { LabelAnswer } from '../../../server/modules/capture/care-label/care-label.schema.ts';
-import { stopLabel } from '../../../server/modules/capture/care-label/label-ocr.ts';
 import { stopCutout } from '../../../server/modules/capture/cutout.ts';
 import type { Fibre, Item, ItemPhotos } from '../../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
 import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';
 import { withEnv } from '../../fixtures/environment.ts';
 import { aLabelAnswer } from '../../fixtures/label.ts';
-
-/** The files the built-in reader needs. They are not on every machine. */
-const MODELS = join(import.meta.dirname, '../../../data/models');
-const hasModels = existsSync(join(MODELS, 'ocr/eng.traineddata'));
 
 let dresser: TestDresser;
 let claude: FakeAI;
@@ -30,7 +23,6 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   stopCutout();
-  await stopLabel();
   await dresser.close();
   await claude.close();
 });
@@ -81,7 +73,7 @@ const cottonAndElastane = (cotton: number, elastane: number) =>
   shellOf({ fibre: 'cotton', pct: cotton }, { fibre: 'elastane', pct: elastane });
 
 describe('a label scanned for a garment', () => {
-  // without the built-in reader to compare with, fibres read by Claude alone stay a guess, and a guess does not replace a sure reading
+  // fibres stay a guess until the person has checked them, and a guess does not replace a sure reading
   const claudeReadsAll = () =>
     claudeReads({
       parts: cottonAndElastane(98, 2),
@@ -128,38 +120,34 @@ describe('a label scanned for a garment', () => {
   });
 });
 
-describe('a label on which Claude finds nothing', () => {
-  it('is not blamed on the photo while the reading files are missing', async () => {
-    const comp: Fibre[] = [{ fibre: 'wool', pct: 100 }];
-    const item = await addItem({ comp, src: { comp: 'label' } });
+describe('a label on which nothing can be read', () => {
+  it('leaves the garment as it is and asks for a new photo', async () => {
+    const item = await addItem({ size: 'M', src: { size: 'label' } });
 
-    const scanned = await scanLabel(item);
+    const scanned = await scanLabel(item, []);
 
-    expect(scanned.status).toBe(409);
-    expect(scanned.body.code).toBe('no_reader');
-    expect(dresser.server.store.need('item', item.id).comp).toEqual(comp);
+    expect(scanned.status).toBe(422);
+    expect(scanned.body.code).toBe('unreadable');
+    expect(dresser.server.store.need('item', item.id).size).toBe('M');
   });
 
-  it('is not blamed on the photo in a draft either', async () => {
+  it('gives a draft the same note', async () => {
     const draft = await readDraft({ label: await savePicture('label') });
 
-    expect(draft.notes).toEqual(['Label reading is not installed']);
+    expect(draft.notes).toEqual(['Retake the label, flat and close']);
   });
 
-  it.skipIf(!hasModels)(
-    'asks for a new photo when the reading files are there, and the item stays as it is',
-    async () => {
-      withEnv({ MODELS_DIR: MODELS });
-      const item = await addItem({ size: 'M', src: { size: 'label' } });
+  it('is not blamed on the photo when there is no key', async () => {
+    withEnv({ ANTHROPIC_API_KEY: undefined });
+    const NOT_READ = 'Labels are not read on this server. Enter fibres and care by hand.';
 
-      const scanned = await scanLabel(item, []);
+    const scanned = await scanLabel(await addItem({}));
+    expect(scanned).toMatchObject({ status: 409, body: { code: 'no_reader', error: NOT_READ } });
 
-      expect(scanned.status).toBe(422);
-      expect(scanned.body.code).toBe('unreadable');
-      expect(dresser.server.store.need('item', item.id).size).toBe('M');
-    },
-    40_000,
-  );
+    const draft = await readDraft({ label: await savePicture('label') });
+    expect(draft.notes).toContain(NOT_READ);
+    expect(draft.item.photos?.label).toBeTruthy();
+  });
 });
 
 describe('a draft read with Claude', () => {
@@ -175,6 +163,16 @@ describe('a draft read with Claude', () => {
     expect(draft.item.comp).toBeUndefined();
   });
 
+  it('asks to check fibres and care, also when the label looks fine', async () => {
+    claudeReads({ parts: cottonAndElastane(98, 2), wash: 'machine', temp: 40, size: 'M' });
+
+    const draft = await readDraft({ label: await savePicture('label') });
+
+    expect(draft.item).toMatchObject({ care: { temp: 40 }, src: { comp: 'label', care: 'label' } });
+    expect(draft.unsure).toEqual(expect.arrayContaining(['comp', 'care']));
+    expect(draft.unsure).not.toContain('size');
+  });
+
   it('still becomes ready when Claude refuses the key', async () => {
     withEnv({ ANTHROPIC_API_KEY: 'wrong' });
 
@@ -187,39 +185,4 @@ describe('a draft read with Claude', () => {
     expect(draft.unsure).toEqual(expect.arrayContaining(['type', 'name']));
     expect(draft.notes?.length).toBeGreaterThan(0);
   });
-});
-
-describe.skipIf(!hasModels)('the built-in reader and Claude', () => {
-  beforeEach(() => withEnv({ MODELS_DIR: MODELS }));
-
-  it('are sure when they agree', async () => {
-    claudeReads({ parts: cottonAndElastane(98, 2) });
-
-    const draft = await readDraft({ label: await savePicture('label') });
-
-    expect(draft.item).toMatchObject({
-      comp: [
-        { fibre: 'cotton', pct: 98 },
-        { fibre: 'elastane', pct: 2 },
-      ],
-      size: 'M',
-      care: { wash: 'machine', temp: 30 },
-      src: { comp: 'label' },
-    });
-    expect(draft.unsure).not.toContain('comp');
-  }, 40_000);
-
-  it('ask the person when they differ', async () => {
-    claudeReads({ parts: cottonAndElastane(93, 7) });
-
-    const draft = await readDraft({ label: await savePicture('label') });
-
-    expect(draft.unsure).toContain('comp');
-    expect(draft.either).toMatchObject([
-      {
-        k: 'comp',
-        options: [{ text: '93% cotton, 7% elastane' }, { text: '98% cotton, 2% elastane' }],
-      },
-    ]);
-  }, 40_000);
 });

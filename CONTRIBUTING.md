@@ -16,10 +16,10 @@ You need Node 24 or newer. Docker is only needed for the tests in a browser.
 git clone https://github.com/Wiz1991/dresser.git
 cd dresser
 npm install
-npm run models       # background removal and label reading, a few hundred MB, once
+npm run models       # background removal, a few hundred MB, once
 ```
 
-`npm run models` can wait. Without it cut-outs use a simpler method and labels are not read on the server.
+`npm run models` can wait. Without it cut-outs use a simpler method.
 
 ## Running it
 

@@ -6,11 +6,10 @@ import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { toItem } from '../imports/product/to-item.ts';
 import { canSearchBy, type LabelClues } from '../imports/product-finder/product-finder.agent.ts';
-import { hasOcr, ocrWhole } from './care-label/label-ocr.ts';
-import type { LabelRead } from './care-label/merge-readings.ts';
+import { isEmpty, type LabelRead } from './care-label/check-label.ts';
 import { cutGarment } from './cut-garment.ts';
 import { hasModel } from './cutout/model.ts';
-import { RETAKE_LABEL } from './draft-jobs.ts';
+import { NO_LABEL_READER, RETAKE_LABEL } from './draft-jobs.ts';
 import {
   hasPages,
   joinLabel,
@@ -58,8 +57,8 @@ export function itemPhotoRoutes(r: Dresser, sayMissing: SayMissing) {
   app.post<ById>('/api/items/:id/label', async req => {
     const { media, more } = NewPages.parse(req.body ?? {});
     const job = startLabel(r, req.params.id, media, more);
-    if (!hasOcr() && !hasAI()) {
-      throw new Fail(409, 'no_reader', sayMissing('label'));
+    if (!hasAI()) {
+      throw new Fail(409, 'no_reader', NO_LABEL_READER);
     }
     const key = labelKey(job);
     return held.hold(key, new Fail(503, 'still_reading', 'Still reading the label'), () =>
@@ -69,10 +68,7 @@ export function itemPhotoRoutes(r: Dresser, sayMissing: SayMissing) {
   app.delete<{ Params: { id: string; media: string } }>('/api/items/:id/label/:media', async req =>
     deletePage(r, req.params.id, req.params.media),
   );
-  const unread = () =>
-    ocrWhole()
-      ? new Fail(422, 'unreadable', RETAKE_LABEL)
-      : new Fail(409, 'no_reader', sayMissing('label'));
+  const unread = () => new Fail(422, 'unreadable', RETAKE_LABEL);
   jobs.on(
     'item.label',
     async (job: LabelJob) => {
@@ -182,7 +178,7 @@ async function readItemLabel(
     return gone();
   }
   const { label, clues } = await readLabelPhotos(r, pages);
-  if (label.by === 'none' && !Object.keys(label.item).length) {
+  if (isEmpty(label)) {
     return;
   }
   const facts = factsWithDoubts(label);

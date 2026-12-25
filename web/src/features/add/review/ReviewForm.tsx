@@ -14,7 +14,6 @@ import { getHost } from '../get-host.ts';
 import { DraftPictures } from './DraftPictures.tsx';
 import { FailedNote } from './FailedNote.tsx';
 import { KnownSources } from './KnownSources.tsx';
-import { ReadingChoice } from './ReadingChoice.tsx';
 import { ScanLabel } from './ScanLabel.tsx';
 import { TwinNote } from './TwinNote.tsx';
 import type { GoOnAfter } from './use-review.ts';
@@ -114,14 +113,6 @@ function ReviewFields({ draft, drafts, form }: ReviewFieldsProps) {
           </span>
           {note}
         </p>
-      ))}
-      {draft.either?.map(choice => (
-        <ReadingChoice
-          key={choice.k}
-          choice={choice}
-          item={item}
-          onPick={change => drafts.edit(draft.id, change)}
-        />
       ))}
       <div>
         <GarmentForm

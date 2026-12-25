@@ -100,7 +100,7 @@ Pictures are stored in the Docker volume. To keep them in Cloudflare R2 or anoth
 
 **AI** ([setup and costs](docs/DEPLOY.md#ai-services))
 
-The daily part of Komoda works without AI. The assistant, and planning trips with it, needs a key. One key is enough to turn it on, and `OPENROUTER_API_KEY` covers everything.
+The daily part of Komoda works without AI. The assistant, planning trips with it, and reading photos of care labels and receipts need a key. One key is enough to turn it on, and `OPENROUTER_API_KEY` covers everything.
 
 | Variable | Reading and assistant | Pictures and try-on | Speech |
 |---|:---:|:---:|:---:|

@@ -166,7 +166,7 @@ Everything you do daily: outfits for the weather and the style, laundry, loads, 
 
 The assistant does not work without AI. As trips are made by writing to it, neither do new trips.
 
-Adding clothes also works. Photos are checked and cut out on your server, care labels and receipts are read there too, shop links give name, price, colour and cloth, and most order emails are understood. You confirm more by hand than you would with AI.
+Adding clothes also works. Photos are checked and cut out on your server, barcodes and QR codes are read, shop links give name, price, colour and cloth, and most order emails, PDF receipts and pasted receipts are understood. Photos of care labels and receipts are kept but not read, so you choose fibres and care yourself.
 
 ## What AI adds
 
@@ -184,7 +184,7 @@ The costs are estimates, with prices from December 2026. Adding 100 pieces with 
 
 Komoda does not count or limit what is spent. That is set [at the service](DEPLOY.md#what-ai-may-cost), on the key.
 
-**Reading** means: naming what is in a photo, difficult labels, receipts and order emails, the manual of your washing machine, a description of each garment, the assistant, clothes to buy that suit you, each with a link to the shop, and advice on your style.
+**Reading** means: naming what is in a photo, care labels, photos of receipts and order emails, the manual of your washing machine, a description of each garment, the assistant, clothes to buy that suit you, each with a link to the shop, and advice on your style.
 
 **Descriptions.** A few seconds after a garment is added, its picture goes to the service that reads, if its model can see pictures. It writes one sentence on what the garment looks like, so that the assistant finds it, and says which of the five styles it belongs to. Garments you already have get theirs too. Sportswear and things only for at home get the sentence alone. You can change both under **Edit**, **More**, and styles you chose yourself stay as they are.
 

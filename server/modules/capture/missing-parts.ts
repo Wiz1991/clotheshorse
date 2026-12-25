@@ -2,7 +2,6 @@
 import type { Dresser } from '../../core/context.ts';
 
 export const MISSING = {
-  label: 'Label reading is not installed',
   cut: 'Background removal is not installed',
 };
 /** The sentence for the person. */

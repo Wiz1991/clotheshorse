@@ -17,7 +17,8 @@ export const drafts = sqliteTable(
     notes: json<string[]>('notes'),
     candidates: json<NonNullable<Draft['candidates']>>('candidates'),
     sizes: json<string[]>('sizes'),
-    either: json<NonNullable<Draft['either']>>('either'),
+    /** Not written any more. It stays, so that an older version can still open the database. */
+    either: json<unknown>('either'),
     orderId: text('order_id'),
     orderedAt: time('ordered_at'),
     created: time('created').notNull(),

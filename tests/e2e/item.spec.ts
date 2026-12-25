@@ -290,28 +290,26 @@ test('the original photo stays available beside the picture that is shown', asyn
   expect(await widthOfPicture(photo)).toBeGreaterThan(100);
 });
 
-test('the care label is read on the server for an item that is already there', async ({
-  page,
-  dresser,
-}) => {
-  test.slow();
-  await dresser.call('PATCH', `/api/items/${whiteTee}`, { comp: [], care: null });
-  await openItem(page, whiteTee);
-  const care = section(page, ITEM.care);
+test.describe('with an AI key', () => {
+  test.use({ keys: true });
 
-  const photo = await asFile('label', label());
-  await care.locator('input[type=file]').first().setInputFiles(photo);
+  test('the care label is read for an item that is already there', async ({ page, dresser }) => {
+    test.slow();
+    await dresser.call('PATCH', `/api/items/${whiteTee}`, { comp: [], care: null });
+    await openItem(page, whiteTee);
+    const care = section(page, ITEM.care);
 
-  const item = await dresser.until(
-    ({ items }) =>
-      items.find(({ id, photos, comp }) => id === whiteTee && photos.label && comp.length),
-    60_000,
-  );
-  expect(item.comp).toEqual([
-    { fibre: 'cotton', pct: 80 },
-    { fibre: 'polyamide', pct: 20 },
-  ]);
-  expect(item.src.comp).toBe('label');
-  expect(item.care).toMatchObject({ wash: 'machine', tumble: false, bleach: false });
-  await expect(care).toContainText(/cotton\s*80\s*%/i);
+    const photo = await asFile('label', label());
+    await care.locator('input[type=file]').first().setInputFiles(photo);
+
+    const item = await dresser.until(
+      ({ items }) =>
+        items.find(({ id, photos, comp }) => id === whiteTee && photos.label && comp.length),
+      60_000,
+    );
+    expect(item.comp).toEqual([{ fibre: 'cotton', pct: 100 }]);
+    expect(item.src.comp, 'to be checked').toBe('guess');
+    expect(item.care).toMatchObject({ wash: 'machine', temp: 30 });
+    await expect(care).toContainText(/cotton\s*100\s*%/i);
+  });
 });

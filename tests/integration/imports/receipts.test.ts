@@ -6,10 +6,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { receiptLines } from '../../../server/modules/imports/intake/receipt-lines.ts';
 import { eml, LETTERS } from '../../fakes/imap.ts';
 import { pdf } from '../../fakes/rig.ts';
-import { withEnv } from '../../fixtures/environment.ts';
 import { type Shopping, startShopping } from '../../fixtures/shopping.ts';
 
-const MODELS = join(import.meta.dirname, '..', '..', '..', 'data', 'models');
 const TILL = [
   'UNIQLO',
   '311 Oxford Street, London',
@@ -132,23 +130,15 @@ describe('a photo of a receipt', () => {
     return sharp(Buffer.from(svg)).jpeg().toBuffer();
   };
 
-  it.skipIf(!existsSync(join(MODELS, 'ocr', 'eng.traineddata')))(
-    'is read on this machine without a key, and every fact is marked unsure',
-    async () => {
-      withEnv({ MODELS_DIR: MODELS });
+  it('is not read without a key, and it says what to do', async () => {
+    await upload('r.jpg', 'image/jpeg', await aPrintedReceipt());
 
-      await upload('r.jpg', 'image/jpeg', await aPrintedReceipt());
-
-      const drafts = await dresser.drafts();
-      expect(drafts.map(({ item }) => item.price).sort()).toEqual([34.9, 39.9]);
-      for (const { unsure, item } of drafts) {
-        expect(unsure).toEqual(expect.arrayContaining(['name', 'price']));
-        expect(item.photos?.more).toHaveLength(1);
-      }
-      expect(dresser.ai.calls).toHaveLength(0);
-    },
-    90_000,
-  );
+    const [draft] = await dresser.drafts();
+    expect(draft).toMatchObject({
+      state: 'failed',
+      error: expect.stringContaining('Paste the text'),
+    });
+  });
 
   it('is read by a model with a key, and stays with the garments', async () => {
     const aLine = (details: object) => ({

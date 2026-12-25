@@ -15,7 +15,6 @@ import { Fail, id } from '../../core/store.ts';
 import { tile } from './lift/tile.ts';
 import { lift } from './lift.ts';
 import { finalWords, type PictureOrders } from './picture-orders.ts';
-import { printReader } from './print-reader.ts';
 import { drawProductPicture, GOOD } from './product-picture.ts';
 import { referencePhoto } from './reference-photo.ts';
 
@@ -157,7 +156,7 @@ async function fromOwnPhoto(
     closeup: await extraPicture(r, item.photos.texture),
     back: await extraPicture(r, item.photos.back),
     model,
-    known: { type: item.type, pattern: item.pattern, read: await printReader() },
+    known: { type: item.type, pattern: item.pattern },
     book: orders.book(key),
     tell: text => orders.step(key, text),
   });

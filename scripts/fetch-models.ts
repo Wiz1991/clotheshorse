@@ -1,5 +1,5 @@
-// Downloads the local models into MODELS_DIR: background removal (BiRefNet lite, MIT) and label reading (Tesseract language data, Apache-2.0).
-// Runs at Docker build time and needs nothing but Node, so it can be its own cached layer. Every file is pinned to a revision and checked by sha256.
+// Downloads the local model into MODELS_DIR: background removal (BiRefNet lite, MIT).
+// Runs at Docker build time and needs nothing but Node, so it can be its own cached layer. The file is pinned to a revision and checked by sha256.
 import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync } from 'node:fs';
 import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
@@ -9,8 +9,6 @@ import { pipeline } from 'node:stream/promises';
 
 const HF =
   'https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/de15b22ba131738a16dff04aab8bdf8dc32e3ac1/';
-const TESS =
-  'https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/';
 interface Pin {
   as: string;
   url: string;
@@ -25,24 +23,12 @@ export const FILES: Pin[] = [
     sha: '5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333',
     slim: '1535331fa57df84a48f401a311a1793b46bbea38e147f9eea446751db2ca0d5f',
   },
-  ...Object.entries({
-    eng: '7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2',
-    fra: 'ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca',
-    deu: '19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d',
-    spa: '6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464',
-    ita: 'b8f89e1e785118dac4d51ae042c029a64edb5c3ee42ef73027a6d412748d8827',
-    por: 'c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb',
-    nld: 'ced0e5e046a84c908a6aa7accbef9a232c4a5d9a8276691b81c6ee64d02963f6',
-    pol: 'c4476cdbc0e33d898d32345122b7be1cbf85ace15f920f06c7714756e1ef79b2',
-  }).map(([l, sha]) => ({ as: `ocr/${l}.traineddata`, url: `${TESS}${l}.traineddata`, sha })),
 ];
 const NOTICE = `Models in this folder
 
 birefnet-lite.onnx: BiRefNet lite by Peng Zheng et al., https://github.com/ZhengPeng7/BiRefNet, ONNX export by onnx-community. MIT licence, Copyright (c) 2024 ZhengPeng.
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 Changed for Komoda: emulated deformable convolutions replaced with the native operator and two large concatenations split, to use less memory. The weights are unchanged.
-
-ocr/*.traineddata: tessdata_fast, https://github.com/tesseract-ocr/tessdata_fast. Apache License 2.0, http://www.apache.org/licenses/LICENSE-2.0
 `;
 
 /* ---------- making the model fit a small server ----------

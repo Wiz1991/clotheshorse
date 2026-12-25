@@ -101,16 +101,11 @@ test.describe('starting from nothing', () => {
     });
 
     const item = await dresser.until(state => state.items[0], 20_000);
-    await test.step('what the photos and the label say is kept', async () => {
+    await test.step('what the photos say is kept, and the photo of the label', async () => {
       expect(item.type).toBe('shirt');
       expect(item.photos.front).toBeTruthy();
       expect(item.photos.label).toBeTruthy();
-      expect(item.comp).toEqual([
-        { fibre: expect.stringMatching(/cotton/i), pct: 80 },
-        { fibre: expect.stringMatching(/polyamide/i), pct: 20 },
-      ]);
-      expect(item.src.comp).toBe('label');
-      expect(item.size).toBe('M');
+      expect(item.comp, 'a label is not read without a key').toEqual([]);
     });
 
     await test.step('it is in the wardrobe with its picture', async () => {
@@ -335,22 +330,14 @@ test('a receipt as text is read without any key', async ({ page, dresser }) => {
   expect(item.price).toBe(39.9);
 });
 
-test('a photo of a receipt is read without any key', async ({ page, dresser }) => {
-  test.slow();
+test('a photo of a receipt is not read without a key, and it says what to do', async ({ page }) => {
   await openScreen(page, 'add-receipt');
 
   const photo = await asFile('receipt', receipt());
   await mainView(page).locator('input[type=file]').first().setInputFiles(photo);
   await exactButton(page, ADDING.read).click();
 
-  const draft = await dresser.until(
-    state =>
-      state.drafts.find(
-        ({ from, state, item }) =>
-          from === 'receipt' && state === 'ready' && /oxford/i.test(item.name ?? ''),
-      ),
-    60_000,
-  );
-  expect(draft.item.price).toBe(34.9);
-  await expect(toReview(page)).toContainText(/oxford/i);
+  await expect(toReview(page)).toContainText('Failed');
+  await openFirstReview(page);
+  await expect(mainView(page)).toContainText(/paste the text/i);
 });

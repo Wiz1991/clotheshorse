@@ -4,7 +4,6 @@ import type { Draft } from '../../../../shared/types.ts';
 import { hasAI } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { Fail } from '../../../core/store.ts';
-import { canRead, readPrint } from '../../capture/ocr.ts';
 import { typeOf, unkept } from '../../wardrobe/garment-words.ts';
 import { askReceipt, dateIn, type Line, type Order, orderId } from '../orders.ts';
 import { shopNamed } from '../product/shops.ts';
@@ -168,36 +167,27 @@ async function readPdf(reading: Reading, pdf: Buffer) {
   } else if (hasAI()) {
     await readWords(reading, '', pdf);
   } else {
-    reading.problem = 'That PDF is a scan without text. Take a photo of the receipt instead.';
+    reading.problem =
+      'That PDF is a scan without text, which this server cannot read. Paste the text instead.';
   }
 }
 
 /* ---------- pictures ---------- */
 async function readPictures(reading: Reading, media: string[]) {
   const { dresser } = reading;
-  const pictures = await Promise.all(media.map(id => dresser.media.read(id)));
-  const answer = hasAI() ? await askAbout(reading, { images: pictures }) : null;
+  if (!hasAI()) {
+    reading.problem ||=
+      'Pictures cannot be read on this server. Paste the text of the receipt instead.';
+    return;
+  }
+  const images = await Promise.all(media.map(id => dresser.media.read(id)));
+  const answer = await askAbout(reading, { images });
   if (answer) {
     const { said, lines, at } = answer;
     const shop = shopNamed(said.shop ?? '')?.name ?? said.shop ?? '';
     const id = said.orderId?.toUpperCase();
     add(reading, { shop, id, at: at ?? Date.now(), lines }, { from: 'receipt' });
-    return;
   }
-  if (!canRead()) {
-    reading.problem ||=
-      'Pictures cannot be read on this server. Paste the text of the receipt instead.';
-    return;
-  }
-  const { country, currency } = dresser.store.settings();
-  const text = await readPrint(pictures, country);
-  const shop = shopIn(text);
-  const lines = receiptLines(text, currency, shop);
-  add(
-    reading,
-    { shop, id: orderId(text), at: dateIn(text) ?? Date.now(), lines },
-    { from: 'receipt', doubt: true },
-  );
 }
 
 /** The receipt itself stays with its garments, as proof of purchase. */
