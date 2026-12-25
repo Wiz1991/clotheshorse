@@ -17,7 +17,7 @@ Studio photos and the new try-ons were tried with GPT Image 2.5 on an invented p
 
 ### Changed
 
-- **Clothes without a shop picture get a proper product picture**, made by AI from your photo: smooth, straight, evenly lit, with a soft shadow, instead of the photo cut out. Its colours are put back to the ones in the photo. A faithful one is shown at once, a doubtful one is only offered, and your photo stays. It costs about 3 cents for a new garment on OpenRouter, about 6 when it takes two tries. You, General, **Product pictures** switches it off. For clothes you already have, use **Make product picture**.
+- **Clothes without a shop picture can get a proper product picture**, made by AI from your photo with **Make product picture**: smooth, straight, evenly lit, with a soft shadow, instead of the photo cut out. Its colours are put back to the ones in the photo. A faithful one is shown at once, a doubtful one is only offered, and your photo stays. It costs about 3 cents a garment on OpenRouter, about 6 when it takes two tries. You, General, **Product pictures** makes them by themselves for new clothes. That is off until you switch it on.
 - **Cut-outs are gone.** Until there is a product picture you see your photo as you took it, also for clothes you already have. A picture from the shop still comes first and is shown as the shop made it.
 - Flat lays are now called product pictures.
 - **Try-ons are larger** with GPT Image 2.5, 1360 by 2048 pixels, so faces and cloth are sharper. With the close-ups a try-on costs about 9 cents, up from 6.

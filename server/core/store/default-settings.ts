@@ -45,7 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   calendars: [],
   onboarded: false,
   adultConfirmed: false,
-  // every one is paid for, a few cents, and only for clothes without a shop picture
-  flatAuto: true,
+  // every one is paid for, so somebody has to switch it on
+  flatAuto: false,
   fitAuto: true,
 };

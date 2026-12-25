@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Dresser } from '../../../server/core/context.ts';
+import { drawIfNeeded } from '../../../server/modules/capture/which-picture.ts';
 import { tidyPictures } from '../../../server/modules/pictures/tidy-pictures.ts';
 import type { FlatLay, Item, State, TryOn } from '../../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
@@ -361,8 +362,24 @@ test('a garment the shop only shows on a model can still be drawn from your phot
 
   expect((await flat(tee)).state).toBe('ready');
 });
-test('product pictures are made by themselves until that is switched off', () => {
-  expect(r.store.settings().flatAuto).toBe(true);
+test('no product picture is ordered by itself until that is switched on', async () => {
+  const tee = await add('tee');
+
+  drawIfNeeded(r, tee);
+  await r.jobs.idle();
+
+  expect(f.orders).toHaveLength(0);
+  expect(r.store.all('flatlay')).toHaveLength(0);
+});
+test('once switched on, a new garment gets its product picture by itself', async () => {
+  const tee = await add('tee');
+  r.store.change(() => r.store.setSettings({ flatAuto: true }));
+
+  drawIfNeeded(r, tee);
+  await r.jobs.idle();
+
+  expect(f.orders).toHaveLength(1);
+  expect(r.store.get('item', tee.id)!.photos.shown).toBe('flat');
 });
 test('good pictures are not drawn again', async () => {
   await judgedAs(SAME);

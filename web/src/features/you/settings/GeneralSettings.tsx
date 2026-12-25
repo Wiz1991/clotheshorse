@@ -52,7 +52,7 @@ export function GeneralSettings() {
         />
       </SettingRow>
       {able(state, 'pictures') && (
-        <SettingRow title="Product pictures" note="Made from your photo when the shop has none">
+        <SettingRow title="Product pictures" note="Made for new clothes when the shop has none">
           <SettingSwitch
             label="Product pictures"
             isOn={flatAuto}
