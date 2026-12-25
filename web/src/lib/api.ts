@@ -20,6 +20,7 @@ export async function api<T = any>(
   url: string,
   body?: unknown,
   signal?: AbortSignal,
+  headers?: Record<string, string>,
 ): Promise<T> {
   let r: Response;
   try {
@@ -28,6 +29,7 @@ export async function api<T = any>(
       signal,
       credentials: 'same-origin',
       headers: {
+        ...headers,
         'x-dresser': '1',
         ...(who && method !== 'GET' && { 'x-dresser-who': who }),
         ...(body !== undefined &&
@@ -41,7 +43,7 @@ export async function api<T = any>(
     }
     throw new ApiFail(
       {
-        error: 'No connection to your wardrobe. Check the network and try again.',
+        error: 'No connection',
         code: 'offline',
       },
       0,
@@ -49,8 +51,9 @@ export async function api<T = any>(
   }
   const j = r.headers.get('content-type')?.includes('json') ? await r.json() : null;
   if (!r.ok) {
+    // Dresser always says what is wrong; without a word it was a proxy in front of a server that is away
     const e = new ApiFail(
-      j ?? { error: 'The server did not answer properly. Try again in a moment.', code: 'server' },
+      j ?? { error: 'The server did not answer properly. Try again in a moment.', code: 'away' },
       r.status,
     );
     if (e.code === 'signed_out' || e.code === 'other_person') {

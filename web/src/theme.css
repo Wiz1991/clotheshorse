@@ -68,7 +68,7 @@ details { interpolate-size: allow-keywords; &::details-content { height: 0; over
 
 /* One page gives way to the next (app/turn-page.ts). The bars stay where they are, and what is new can be used at once. */
 ::view-transition { pointer-events: none; }
-html[data-turn] { & #bar { view-transition-name: bar; } & nav[data-tabs] { view-transition-name: tabs; } & #toast { view-transition-name: toast; } & #assistant { view-transition-name: assistant; } }
+html[data-turn] { & #bar { view-transition-name: bar; } & #offline { view-transition-name: offline; } & nav[data-tabs] { view-transition-name: tabs; } & #toast { view-transition-name: toast; } & #assistant { view-transition-name: assistant; } }
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .2s; }
 ::view-transition-group(picture) { animation-duration: var(--page-time); animation-timing-function: var(--page); }
 ::view-transition-image-pair(picture) { background: var(--tile); overflow: clip; }

@@ -30,6 +30,19 @@ const pullDown = (page: Page, distance: number) =>
     send('touchend', start + way);
   }, distance);
 
+/** What goes when a sheet closes, from the lowest to the one on top. */
+const watchLeaving = (page: Page) =>
+  page.evaluateHandle(() => {
+    const seen: string[] = [];
+    new MutationObserver(() => {
+      const gone = document.querySelectorAll<HTMLElement>('body > [data-leaving]');
+      if (gone.length > 1) {
+        seen.splice(0, seen.length, ...[...gone].map(({ dataset }) => dataset.slot ?? ''));
+      }
+    }).observe(document.body, { childList: true });
+    return seen;
+  });
+
 test('a sheet on a phone is pulled down to close it', async ({ page }) => {
   test.skip(page.viewportSize()!.width >= 640, 'only a phone has sheets at the bottom');
   await openScreen(page, 'wardrobe');
@@ -45,9 +58,14 @@ test('a sheet on a phone is pulled down to close it', async ({ page }) => {
 
   await test.step('further down it goes, and nothing of it stays', async () => {
     const { height } = (await sheet.boundingBox())!;
+    const order = await watchLeaving(page);
     await pullDown(page, height * 0.7);
     await expect(sheet).toHaveCount(0);
     await expect(leaving(page)).toHaveCount(0);
+    expect(await order.jsonValue(), 'the veil stays under the sheet').toEqual([
+      'dialog-overlay',
+      'dialog-content',
+    ]);
   });
 });
 

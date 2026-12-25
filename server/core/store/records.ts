@@ -1,12 +1,12 @@
 // Reading and writing single things, values and days worn. What a write replaces is remembered here, so that store.ts can undo it.
 import { EventEmitter } from 'node:events';
 import { and, desc, eq, gte, inArray } from 'drizzle-orm';
+import { Fail } from '../../../shared/fail.ts';
 import { UNKEPT } from '../../../shared/logic.ts';
 import type { WearLog } from '../../../shared/types.ts';
 import type { Db } from '../db.ts';
 import { type AnyTable, type Kind, type Kinds, TABLES, values, wearLog } from '../schema.ts';
 import { me } from '../user.ts';
-import { Fail } from './fail.ts';
 import { isVisible, rowFrom, thingFrom } from './rows.ts';
 
 /** How things were before a change, as JSON. Null: it was not there. This is kept in the undo table. */

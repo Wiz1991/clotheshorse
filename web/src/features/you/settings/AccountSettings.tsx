@@ -1,6 +1,7 @@
 import { Icon } from '../../../components/ui/Icon.tsx';
 import { api } from '../../../lib/api.ts';
 import { useInstallButton } from '../../../lib/install.tsx';
+import { sendOutbox } from '../../../lib/offline/outbox.ts';
 import { disablePush } from '../../../lib/push.ts';
 import { forget } from '../../../lib/pwa.tsx';
 import { useApp } from '../../../lib/store.tsx';
@@ -15,6 +16,8 @@ export function AccountSettings({ version }: { version?: string }) {
     try {
       // without a connection to the alert service they can still leave
       await disablePush().catch(() => {});
+      // what was done without a connection must not get lost with the rest
+      await sendOutbox(() => {});
       await api('POST', '/api/logout');
       location.hash = '#today';
       // App reloads and clears this browser

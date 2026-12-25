@@ -28,7 +28,9 @@ const measureArea = (element: Element) => {
 /** The one that was tapped, else the one in a sheet, because that lies on top, else the largest. */
 export function findPicture(id: string): HTMLElement | undefined {
   const all = [...document.querySelectorAll<HTMLElement>(`[data-picture="${CSS.escape(id)}"]`)];
-  const seen = all.filter(isSeen).sort((one, other) => measureArea(other) - measureArea(one));
+  const seen = all
+    .filter(picture => isSeen(picture) && !picture.closest('[data-leaving]'))
+    .sort((one, other) => measureArea(other) - measureArea(one));
   const isTapped = (picture: Element) =>
     !!lastTapped &&
     (picture.contains(lastTapped) || !!lastTapped.closest('a, button')?.contains(picture));

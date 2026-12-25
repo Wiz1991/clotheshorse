@@ -1,24 +1,34 @@
 // One garment at a time: how often it was worn, and where it goes afterwards.
-import { after, slot, wday, where } from '../../../../shared/logic.ts';
-import type { Did, Item, Outing } from '../../../../shared/types.ts';
-import { id, type Store } from '../../../core/store.ts';
+import { after, slot, wday, where } from '../logic.ts';
+import type { Did, Item, Outing } from '../types.ts';
+import type { DayStore } from './day-store.ts';
 
 /** How many of the pieces to wear again are remembered. */
 const MOST_AGAIN = 20;
 
+/** The way to the server takes a moment, which is no time in between. */
+const ON_ITS_WAY = 5000;
+export const isLater = (time: number, now: number) => time > now + ON_ITS_WAY;
+
 export type Pieces = ReturnType<typeof piecesOf>;
 
-export function piecesOf(store: Store) {
-  const isFresh = (item: Item) => where(item, Date.now(), store.settings()).fresh;
+export function piecesOf(store: DayStore) {
+  const isFresh = (item: Item) => where(item, store.now(), store.settings()).fresh;
   /** A washed item becomes clean for good: counters reset, nothing left to compute from the clock. */
   const settle = (item: Item): Item =>
     isFresh(item)
       ? { ...item, status: 'ready', wears: 0, washAt: undefined, load: undefined }
       : item;
-  const save = (item: Item) => store.put('item', { ...item, updated: Date.now() });
+  const save = (item: Item) =>
+    store.put('item', { ...item, updated: Math.max(item.updated ?? 0, store.now()) });
+  // both happen when a change waited for a connection
+  /** Somebody has put it in a wash after this was done, so it is not dirty any more. */
+  const isWashedSince = (item: Item) =>
+    item.status === 'washing' && isLater(item.washAt ?? 0, store.now());
+  const isWornSince = (item: Item) => isLater(item.last ?? 0, store.now());
   const isClean = (itemId: string) => {
     const item = store.get('item', itemId);
-    return !!item && where(item, Date.now(), store.settings()).k === 'ready';
+    return !!item && where(item, store.now(), store.settings()).k === 'ready';
   };
 
   const setAgain = (itemId: string, isAgain: boolean) => {
@@ -45,7 +55,7 @@ export function piecesOf(store: Store) {
       ...settled,
       wears: neverWashed ? 0 : wearsBefore + 1,
       total: (settled.total || 0) + 1,
-      last: at,
+      last: Math.max(settled.last ?? 0, at),
     };
   };
 
@@ -63,7 +73,7 @@ export function piecesOf(store: Store) {
     const isFirstAnswer = !!outing && !outing.did[itemId];
     const item = outing ? countWearing(found, outing.at) : settle(found);
     const did = chosen ?? (after(item) === 'laundry' ? 'basket' : 'worn');
-    const next: Item = { ...item, ...whereItLies(did) };
+    const next: Item = { ...item, ...whereItLies(did, store) };
     if (isTold && isFirstAnswer) {
       learnHabit(next, item, did);
     }
@@ -91,16 +101,26 @@ export function piecesOf(store: Store) {
     outing.did = { ...outing.did, [itemId]: isInLaundry ? status : 'worn' };
   };
 
-  return { settle, save, isClean, setAgain, countWearing, putAway, putAwayAsUsual };
+  return {
+    settle,
+    save,
+    isWashedSince,
+    isWornSince,
+    isClean,
+    setAgain,
+    countWearing,
+    putAway,
+    putAwayAsUsual,
+  };
 }
 
-function whereItLies(did: Did): Partial<Item> {
+function whereItLies(did: Did, store: DayStore): Partial<Item> {
   const isWashing = did === 'washing';
   return {
     status: did === 'basket' || isWashing ? did : 'ready',
-    washAt: isWashing ? Date.now() : undefined,
+    washAt: isWashing ? store.now() : undefined,
     washMin: undefined,
-    load: isWashing ? id('l') : undefined,
+    load: isWashing ? store.newId('l') : undefined,
   };
 }
 

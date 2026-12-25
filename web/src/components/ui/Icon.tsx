@@ -1,4 +1,5 @@
 import {
+  AppWindow,
   ArrowLeftRight,
   Barcode,
   Bell,
@@ -17,6 +18,7 @@ import {
   Download,
   Droplets,
   Ellipsis,
+  EllipsisVertical,
   Eye,
   EyeOff,
   Hand,
@@ -128,6 +130,8 @@ const ICONS = {
   share: Share,
   addhome: SquarePlus,
   dock: Dock,
+  menu: EllipsisVertical,
+  apps: AppWindow,
   pagemenu: TextAlignStart,
   house: House,
   refresh: RefreshCw,

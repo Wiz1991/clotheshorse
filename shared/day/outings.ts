@@ -1,21 +1,21 @@
 // The outfits of today: which are on, and how pieces move from one to the next.
 // `today` is the list as it was read. It is changed in place, and saved with saveToday().
-import { wday } from '../../../../shared/logic.ts';
-import type { Item, Outing, WearLog } from '../../../../shared/types.ts';
-import { id, type Store } from '../../../core/store.ts';
-import type { Pieces } from './pieces.ts';
+import { wday } from '../logic.ts';
+import type { Item, Outing, WearLog } from '../types.ts';
+import type { DayStore } from './day-store.ts';
+import { isLater, type Pieces } from './pieces.ts';
 
 export type Outings = ReturnType<typeof outingsOf>;
 type NewOuting = Pick<Outing, 'ids' | 'occ' | 'planId' | 'home'>;
 
-export function outingsOf(store: Store, pieces: Pieces) {
+export function outingsOf(store: DayStore, pieces: Pieces) {
   const today = () => store.kv<Outing[]>('day') ?? [];
   const saveToday = (outings: Outing[]) => store.setKv('day', outings.length ? outings : null);
   /** What is on outside. */
   const current = (outings: Outing[]) => outings.findLast(outing => !outing.end && !outing.home);
 
   const finish = (outing: Outing, more: Partial<WearLog> = {}) => {
-    outing.end ??= Date.now();
+    outing.end ??= store.now();
     if (outing.home) {
       return;
     }
@@ -54,7 +54,7 @@ export function outingsOf(store: Store, pieces: Pieces) {
       outing.was = { ...outing.was, [itemId]: laundryStateOf(item) };
     }
     const worn = outOfTheLaundry(item);
-    const wornSince = wornIn[0]?.at ?? (outing.home ? Date.now() : undefined);
+    const wornSince = wornIn[0]?.at ?? (outing.home ? store.now() : undefined);
     pieces.save(wornSince === undefined ? worn : pieces.countWearing(worn, wornSince));
     pieces.setAgain(itemId, false);
     for (const other of wornIn) {
@@ -98,8 +98,8 @@ export function outingsOf(store: Store, pieces: Pieces) {
   const start = ({ ids, occ, planId, home }: NewOuting) => {
     const outings = today();
     const outing: Outing = {
-      id: id('o'),
-      at: Date.now(),
+      id: store.newId('o'),
+      at: store.now(),
       ids,
       occ,
       ...(planId !== undefined && { planId }),
@@ -112,13 +112,51 @@ export function outingsOf(store: Store, pieces: Pieces) {
     saveToday([...outings, outing]);
   };
 
+  /** Something else was put on after this was done, which happens when a change waited for a connection. */
+  const isOvertaken = (outings: Outing[]) =>
+    outings.some(outing => isLater(outing.at, store.now()));
+  /** Worn before what is on now. It takes its place in the day, or in the log when that day is over. */
+  const startEarlier = ({ ids, occ, planId }: NewOuting) => {
+    const outings = today();
+    const at = store.now();
+    const next = outings.find(outing => isLater(outing.at, at))!;
+    const outing: Outing = {
+      id: store.newId('o'),
+      at,
+      ids: ids.filter(itemId => store.get('item', itemId)),
+      occ,
+      ...(planId !== undefined && { planId }),
+      did: {},
+    };
+    const isSameDay = wday(at) === wday(next.at);
+    for (const itemId of outing.ids) {
+      const item = store.need('item', itemId);
+      const isOnSince = outings.some(
+        other => other.at > at && other.ids.includes(itemId) && !other.did[itemId],
+      );
+      if (isOnSince || pieces.isWashedSince(item)) {
+        pieces.save(pieces.countWearing(item, at));
+        outing.did[itemId] = 'worn';
+      } else if (isSameDay) {
+        pieces.save(pieces.countWearing(item, at));
+      } else {
+        pieces.putAwayAsUsual(outing, itemId);
+      }
+    }
+    outing.end = next.at;
+    finish(outing);
+    if (isSameDay) {
+      saveToday(outings.toSpliced(outings.indexOf(next), 0, outing));
+    }
+  };
+
   /** The clothes for at home come off, because somebody leaves or says so. */
   const endHome = () => {
     const outings = today();
     for (const outing of outings) {
       if (outing.home && !outing.end) {
         putAwayTheRest(outing);
-        outing.end = Date.now();
+        outing.end = store.now();
       }
     }
     saveToday(outings);
@@ -134,10 +172,10 @@ export function outingsOf(store: Store, pieces: Pieces) {
     }
     store.setKv('day', null);
   };
-  const isFromToday = (outing: Outing) => wday(outing.at) === wday(Date.now());
+  const isFromToday = (outing: Outing) => wday(outing.at) === wday(store.now());
   const closeYesterday = () => {
     const outings = today();
-    if (outings.length > 0 && !outings.some(isFromToday)) {
+    if (outings.length > 0 && !outings.some(isFromToday) && !isOvertaken(outings)) {
       closeDay();
     }
   };
@@ -151,6 +189,8 @@ export function outingsOf(store: Store, pieces: Pieces) {
     putOn,
     takeOff,
     start,
+    isOvertaken,
+    startEarlier,
     endHome,
     closeDay,
     closeYesterday,

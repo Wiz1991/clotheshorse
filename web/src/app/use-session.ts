@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.ts';
-import { cleared, settle, turn } from '../lib/who.ts';
+import { readKeptAnswer } from '../lib/offline/kept-answer.ts';
+import { cleared, isStillHere, settle, turn } from '../lib/who.ts';
 
 export interface Session {
   /** Null: nobody is signed in. */
@@ -19,6 +20,13 @@ export function useSession() {
   const [error, setError] = useState('');
   const [visit, setVisit] = useState(0);
 
+  /** Whoever was signed in here last still is, until the server says something else. */
+  const showKept = async () => {
+    const kept = await readKeptAnswer<Session>('/api/session');
+    if (kept?.role && kept.who && isStillHere(kept.who)) {
+      setSession(current => current ?? kept);
+    }
+  };
   const check = async () => {
     let answer: Session;
     try {
@@ -39,6 +47,7 @@ export function useSession() {
 
   // a page keeps things of its person in memory, so it starts afresh when they are out or somebody else is in. Only a tablet on the wall changes places without a reload, which would end its full screen
   useEffect(() => {
+    showKept();
     check();
     const startAfresh = () => location.reload();
     const changePerson = async (event: Event) => {

@@ -39,6 +39,15 @@ function leaveScreen(element: HTMLElement, leaving: Leaving) {
   return play(element, [{ opacity, transform }, end], SPRINGS.move, { stays: true });
 }
 
+/** The sheet is taken out first, so the veil has to go back under it. */
+function leaveUnderSheet(veil: HTMLElement, leaving: Leaving) {
+  const before = veil.previousElementSibling;
+  if (before?.matches('[data-slot=dialog-content][data-leaving]')) {
+    before.before(veil);
+  }
+  return fadeAway(veil, leaving);
+}
+
 function DialogOverlay({
   className,
   ref,
@@ -46,7 +55,7 @@ function DialogOverlay({
 }: React.ComponentProps<typeof DialogPrimitive.Overlay> & {
   ref: React.RefObject<HTMLDivElement | null>;
 }) {
-  useLeaving(ref, fadeAway);
+  useLeaving(ref, leaveUnderSheet);
   return (
     <DialogPrimitive.Overlay
       ref={ref}
