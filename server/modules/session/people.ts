@@ -2,7 +2,7 @@
 import { asc, eq, gte, sql } from 'drizzle-orm';
 import type { State } from '../../../shared/types.ts';
 import type { Db } from '../../core/db.ts';
-import { accounts, sessions, spend, users, values } from '../../core/schema.ts';
+import { accounts, sessions, users, values } from '../../core/schema.ts';
 import type { Store } from '../../core/store.ts';
 import { as, me, OWNER } from '../../core/user.ts';
 import { isAllowed, ownerMail, plainMail } from './addresses.ts';
@@ -180,14 +180,5 @@ export class People {
       .where(eq(values.key, key))
       .all()
       .map(({ value }) => JSON.parse(value) as T);
-  }
-
-  /** What everybody together has cost. */
-  spent(since: number): number {
-    return this.db
-      .select({ total: sql<number>`coalesce(sum(${spend.usd}),0)` })
-      .from(spend)
-      .where(gte(spend.at, since))
-      .get()!.total;
   }
 }

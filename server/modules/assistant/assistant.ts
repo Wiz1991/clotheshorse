@@ -2,7 +2,7 @@
 // Everything goes through the store for me(). Ids are looked up there, so what somebody else owns simply does not exist here.
 import type { ModelMessage } from 'ai';
 import type { ChatMessage } from '../../../shared/types.ts';
-import { needShareOfDay, quoted, talk } from '../../ai/language.ts';
+import { quoted, talk } from '../../ai/language.ts';
 import { cardKit } from './card-tools.ts';
 import { clothesRules } from './clothes-rules.ts';
 import { clothesKit } from './clothes-tools.ts';
@@ -78,13 +78,12 @@ export const history = (m: ChatMessage[], context = ''): ModelMessage[] => {
     : l;
 };
 /** For one answer. Planning a trip with every tool stays well below it. */
-const LIMITS = { usd: 0.5, steps: 12 };
+const MOST_STEPS = 12;
 export async function* modelTurn(t: Turn, messages: ChatMessage[], signal: AbortSignal) {
-  needShareOfDay(t.r, 'chat');
   const s = state(t);
   const answer = talk(t.r, {
     what: 'chat',
-    limits: LIMITS,
+    mostSteps: MOST_STEPS,
     messages: history(messages, describeNow(t, messages)),
     tools: tools(t),
     signal,

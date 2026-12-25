@@ -1,4 +1,4 @@
-// What belongs to the server: keys, trying connections and the budget. Backup and restore are in backup.test.ts.
+// What belongs to the server: keys, and trying connections. Backup and restore are in backup.test.ts.
 
 import { createServer as createHttpServer } from 'node:http';
 import { type AddressInfo, createServer as createTcpServer, type Server } from 'node:net';
@@ -6,9 +6,7 @@ import fastify from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { abilities, report } from '../../../server/ai/abilities.ts';
 import { ai } from '../../../server/ai/ai.routes.ts';
-import { budget, needBudget } from '../../../server/ai/language.ts';
 import type { Dresser } from '../../../server/core/context.ts';
-import { spend } from '../../../server/core/schema.ts';
 import { OWNER } from '../../../server/core/user.ts';
 import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';
 import { withEnv } from '../../fixtures/environment.ts';
@@ -32,7 +30,6 @@ const NOTHING_SET = {
   GEMINI_BASE_URL: undefined,
   GEMINI_API_KEY: undefined,
   OPEN_METEO_BASE_URL: undefined,
-  DRESSER_MONTHLY_BUDGET_USD: undefined,
   DRESSER_PASSWORD: undefined,
   DRESSER_ALLOW_PRIVATE_FETCH: undefined,
 };
@@ -297,29 +294,6 @@ describe('trying a connection', () => {
 
   it('is refused for a name that is not a connection', async () => {
     expect((await dresser.post('/api/integrations/nothing/test')).status).toBe(400);
-  });
-});
-
-describe('the monthly limit', () => {
-  beforeEach(() => {
-    const { store } = dresser.server;
-    store.spend('label', 0.5);
-    store.spend('flatlay', 1);
-    store.db
-      .insert(spend)
-      .values({ userId: OWNER, at: Date.now() - 40 * DAY, what: 'mail', usd: 9 })
-      .run();
-  });
-
-  it('counts what was spent this month', () => {
-    expect(budget(dresser.server).spent).toBeCloseTo(1.5);
-    expect(() => needBudget(dresser.server)).not.toThrow();
-  });
-
-  it('stops paid calls, in words without money', () => {
-    withEnv({ DRESSER_MONTHLY_BUDGET_USD: '1.5' });
-
-    expect(() => needBudget(dresser.server)).toThrow('Not available until the 1st.');
   });
 });
 

@@ -23,8 +23,6 @@ const NOTHING_SET = {
   OPENROUTER_API_KEY: undefined,
   AI_PROVIDER: undefined,
   IMAGE_PROVIDER: undefined,
-  DRESSER_MONTHLY_BUDGET_USD: undefined,
-  DRESSER_PERSON_BUDGET_USD: undefined,
   DRESSER_SECRET: undefined,
 };
 

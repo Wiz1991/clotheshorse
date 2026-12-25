@@ -155,7 +155,7 @@ function connectOpenRouter(model: string, effort: Effort, search?: Search): Conn
     },
   };
   return {
-    model: provider.chat(model, { usage: { include: true }, reasoning: { effort } }),
+    model: provider.chat(model, { reasoning: { effort } }),
     tools: settings && {
       web_search: provider.tools.webSearch(
         settings as Parameters<typeof provider.tools.webSearch>[0],

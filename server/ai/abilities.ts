@@ -71,10 +71,9 @@ export function report(log: { info: Function; warn: Function }) {
 const inOrder = (models: Chosen[]) =>
   models.map(({ from, model }) => `${from}:${model}`).join(', then ') || 'off';
 
-/* Pictures as screens get them: without the service that made them, what it was asked and what it cost. */
-export const plainFlat = ({ calls: _calls, cost: _cost, ...flatLay }: FlatLay): FlatLay => ({
+/* Pictures as screens get them: without the service that made them and what it was asked. */
+export const plainFlat = ({ calls: _calls, ...flatLay }: FlatLay): FlatLay => ({
   ...flatLay,
   candidates: flatLay.candidates.map(({ model: _model, ...candidate }) => candidate),
 });
-export const plainTry = ({ calls: _calls, cost: _cost, model: _model, ...tryOn }: TryOn): TryOn =>
-  tryOn;
+export const plainTry = ({ calls: _calls, model: _model, ...tryOn }: TryOn): TryOn => tryOn;

@@ -338,7 +338,6 @@ test.describe('with a model', () => {
       await dresser.until(state => !tripIn(state, trip.id));
       await button(sidebar(page), WORDS.undo).last().click();
       await dresser.until(state => tripIn(state, trip.id));
-      expect(await dresser.countPaid('chat')).toBeGreaterThan(5);
     });
 
     await test.step('clear the talk', async () => {

@@ -110,7 +110,7 @@ async function searchInstead(dresser: Dresser, missed: MissedPage): Promise<Foun
       throw error;
     }
     dresser.log.info({ code: error.code }, 'product search failed');
-    return error.code === 'budget'
+    return error.code === 'ai_used_up'
       ? { ...missed, message: `${missed.message} ${error.message}` }
       : missed;
   }

@@ -5,8 +5,6 @@ import { z } from 'zod';
 import {
   type Ask,
   ask as askModel,
-  budget as budgetOf,
-  costOf,
   hasAI,
   hasSearch,
   quoted,
@@ -37,7 +35,6 @@ const NOTHING_SET_UP = {
   AI_BASE_URL: undefined,
   AI_API_KEY: undefined,
   AI_MODEL: undefined,
-  DRESSER_MONTHLY_BUDGET_USD: undefined,
 };
 
 const aQuestion = {
@@ -102,7 +99,6 @@ const answerWith = (answer: unknown) => {
   fake.answers[aQuestion.what] = answer;
 };
 const ask = <T>(question: Ask<T>) => as(OWNER, () => askModel(dresser.server, question));
-const budget = () => as(OWNER, () => budgetOf(dresser.server));
 
 const aPicture = (width = 40) =>
   sharp({
@@ -142,19 +138,11 @@ describe.each(SERVICES)('a question to %s', service => {
       expect(call.text).toContain('What is it?');
     });
 
-    it('is paid for at the price of the model, and the log names the model', async () => {
-      answerWith({ name: 'Shirt', size: null, price: null, tags: ['a'], more: null });
+    it('names the model in the log', async () => {
+      answerWith(A_SHIRT);
 
       await ask(aQuestion);
 
-      const expectedCost = {
-        anthropic: (1003 * 2 + 200 * 10) / 1e6,
-        openai: (1003 * 2 + 200 * 10) / 1e6,
-        gemini: (1003 * 1.5 + 200 * 7.5) / 1e6,
-        openrouter: 0.0123, // it sends its own bill
-        other: 0, // a server at home costs nothing
-      };
-      expect(budget().spent).toBeCloseTo(expectedCost[service], 4);
       expect(log.join()).toContain(USUAL_MODEL[service]);
     });
   });
@@ -190,18 +178,13 @@ describe.each(SERVICES)('a question to %s', service => {
       expect(fake.calls).toHaveLength(3);
     }, 20_000);
 
-    it('ends in plain words when the model declines, and is still paid for', async () => {
-      const spentBefore = budget().spent;
+    it('ends in plain words when the model declines', async () => {
       fake.odd.push({ stop: 'refusal' });
 
       await expect(ask(aQuestion)).rejects.toMatchObject({
         code: 'unreadable',
         message: 'This could not be read. Fill it in by hand.',
       });
-
-      if (service !== 'other') {
-        expect(budget().spent).toBeGreaterThan(spentBefore);
-      }
     });
 
     it('explains a wrong key in the log alone, without the key', async () => {
@@ -221,7 +204,11 @@ describe.each(SERVICES)('a question to %s', service => {
     it('says that it is not available when there is no credit left', async () => {
       fake.odd.push({ status: 402 });
 
-      await expect(ask(aQuestion)).rejects.toMatchObject({ status: 409, code: 'ai_off' });
+      await expect(ask(aQuestion)).rejects.toMatchObject({
+        status: 402,
+        code: 'ai_used_up',
+        message: 'The AI credit or limit of this server is used up.',
+      });
     });
 
     it('points to AI_MODEL in the log when there is no such model', async () => {
@@ -324,12 +311,6 @@ describe('web search', () => {
 
     expect(listed).toEqual(['https://www.zara.com/p/1']);
     expect(answer.name).toContain('https://www.zara.com/p/1 and');
-  });
-
-  it.each(PUBLIC_SERVICES)('of %s is paid for', async service => {
-    await searchWith(service);
-
-    expect(budget().spent).toBeGreaterThan(service === 'gemini' ? 0.028 : 0.01);
   });
 
   it('limits Anthropic to the sites, the country and the number of searches', async () => {
@@ -514,45 +495,6 @@ describe('which model is used', () => {
   });
 });
 
-describe('the monthly limit', () => {
-  it('stops paid questions once it is used up', async () => {
-    useOnly('openai');
-    withEnv({ DRESSER_MONTHLY_BUDGET_USD: '1' });
-    as(OWNER, () => dresser.server.store.spend('x', 1.2));
-
-    await expect(ask(aQuestion)).rejects.toMatchObject({
-      status: 402,
-      code: 'budget',
-      message: 'Not available until the 1st.',
-    });
-
-    expect(fake.calls).toHaveLength(0);
-  });
-
-  it('is reached from the start when it is 0', () => {
-    withEnv({ DRESSER_MONTHLY_BUDGET_USD: '0' });
-
-    expect(budget().reached).toBe(true);
-  });
-
-  it('is 20 when the variable is not a number', () => {
-    withEnv({ DRESSER_MONTHLY_BUDGET_USD: 'oops' });
-
-    expect(budget().limit).toBe(20);
-  });
-
-  it('does not stop a server at home', async () => {
-    useOnly('other');
-    withEnv({ DRESSER_MONTHLY_BUDGET_USD: '0' });
-    as(OWNER, () => dresser.server.store.spend('x', 1.2));
-    answerWith(A_SHIRT);
-
-    const answer = await ask(aQuestion);
-
-    expect(answer.name).toBe('Shirt');
-  });
-});
-
 describe("a server of one's own", () => {
   it('needs no key', async () => {
     withEnv({ AI_BASE_URL: fake.home, AI_MODEL: 'llama-4' });
@@ -576,68 +518,6 @@ describe("a server of one's own", () => {
 
     expect(fake.calls).toHaveLength(0);
   }, 30_000);
-});
-
-describe('the cost of an answer', () => {
-  const usage = { inputTokens: 1e5, outputTokens: 1e5 };
-  const MILLION = 1e6;
-
-  it.each<[TextProvider, string, number]>([
-    ['anthropic', 'claude-sonnet-5-6', 1.2],
-    ['anthropic', 'claude-opus-5-6', 2.4],
-    ['anthropic', 'claude-haiku-4-5', 0.6],
-    ['openai', 'gpt-6-luna', 0.06],
-    ['openai', 'gpt-6.3-astra', 4.8],
-    ['gemini', 'gemini-4-neon', 1.8],
-  ])('follows the price list: %s %s', (from, model, usd) => {
-    expect(costOf({ from, model }, { usage })).toBeCloseTo(usd, 5);
-  });
-
-  it('is counted as expensive for an unknown model', () => {
-    expect(costOf({ from: 'openai', model: 'gpt-9-nova' }, { usage })).toBeCloseTo(6, 5);
-  });
-
-  it('is the bill of OpenRouter when it sends one', () => {
-    const providerMetadata = { openrouter: { usage: { cost: 0.5 } } };
-
-    expect(costOf({ from: 'openrouter', model: 'x' }, { usage, providerMetadata })).toBe(0.5);
-  });
-
-  it("is nothing on a server at home, and expensive on somebody else's", () => {
-    const atHome = { url: 'http://192.168.1.5:11434/v1' };
-    const elsewhere = { url: 'https://api.example.com/v1' };
-
-    expect(costOf({ from: 'other', model: 'x', own: atHome }, { usage })).toBe(0);
-    expect(costOf({ from: 'other', model: 'x', own: elsewhere }, { usage })).toBe(6);
-  });
-
-  it('has a price for each part when a second model answered after a refusal', () => {
-    const refused = {
-      type: 'message',
-      model: 'claude-sonnet-5-6',
-      input_tokens: MILLION,
-      output_tokens: 0,
-    };
-    const answered = {
-      type: 'fallback_message',
-      model: 'claude-opus-5',
-      input_tokens: MILLION,
-      output_tokens: MILLION,
-    };
-
-    const cost = costOf(
-      { from: 'anthropic', model: 'claude-sonnet-5-6' },
-      {
-        usage: {
-          inputTokens: MILLION,
-          outputTokens: MILLION,
-          raw: { iterations: [refused, answered] },
-        },
-      },
-    );
-
-    expect(cost).toBe(2 + 5 + 25);
-  });
 });
 
 describe('text from outside', () => {

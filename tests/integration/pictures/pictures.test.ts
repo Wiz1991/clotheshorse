@@ -402,7 +402,7 @@ test('an order from before 0.9.0 that still waits is given up, and not paid for 
 });
 test.each<[string, Odd, RegExp]>([
   ['the picture is turned down', 'content', /was turned down/],
-  ['no credit is left', { status: 402 }, /^Not available right now\.$/],
+  ['no credit is left', { status: 402 }, /^The AI credit or limit of this server is used up\.$/],
   ['the model is gone', { status: 404 }, /^Not available right now\.$/],
   ['the request is not taken', { status: 400 }, /Try a different photo/],
   ['the answer is empty', 'empty', /^No picture came back/],

@@ -61,7 +61,6 @@ beforeEach(async () => {
     'AI_PROVIDER',
     'AI_BASE_URL',
     'AI_MODEL',
-    'DRESSER_MONTHLY_BUDGET_USD',
   ]) {
     delete process.env[k];
   }
@@ -146,15 +145,15 @@ describe('OpenRouter, one key for everything', () => {
       type: 'audio/webm',
     });
   });
-  it('without credit or a right key it says so once, in the log only', async () => {
+  it('without credit it says so, and is asked once', async () => {
     ai.odd.push({ status: 402 }, { status: 500 });
     expect((await send(WEBM)).body).toEqual({
-      error: 'Speaking does not work right now. Type it instead.',
-      code: 'ai_down',
+      error: 'The AI credit or limit of this server is used up.',
+      code: 'ai_used_up',
     });
     expect(ai.odd, 'asked once').toHaveLength(1);
     ai.odd.length = 0;
-    expect(logged.join()).toContain('"status":402');
+    expect(logged.join()).toContain('no credit left');
   });
   it('comes after a named service and before none', () => {
     expect(choose()).toMatchObject({ from: 'openrouter' });

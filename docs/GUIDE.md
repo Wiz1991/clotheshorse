@@ -119,7 +119,7 @@ Events from Google Calendar get an outfit too, once you connect it in You, Conne
 
 When it does not understand something, it says so. When a date or a place is missing, it asks.
 
-**With an AI service** a language model answers. You write as you like and in your own language, and it can do several things in one go and change names, sizes, notes and tags. Each message costs a few cents and counts towards the monthly limit. The rules take over when the limit is reached or the model cannot use tools. It only talks about clothes and what belongs to them. In a day it can cost each person a tenth of the monthly limit, $2 unless that was changed; after that it answers again tomorrow, and until then the rules note what they understand. When the service is away, you get a button to try again.
+**With an AI service** a language model answers. You write as you like and in your own language, and it can do several things in one go and change names, sizes, notes and tags. Each message costs a few cents. When the credit or the limit of the server's key is used up, it says so, and the rules take over. They also do when the model cannot use tools. It only talks about clothes and what belongs to them. It takes 120 messages an hour from each person. When the service is away, you get a button to try again.
 
 **In both cases:** when several garments could be meant, you see their pictures, and nothing happens until you tap one. What was done stands under the answer, with **Undo** for ten minutes.
 
@@ -190,7 +190,7 @@ It is set up on the server, for everybody who uses it. Nobody chooses, sees or p
 
 The costs are estimates from the prices of the services in December 2026. OpenAI does not publish the price of one picture, so that figure is the least certain. As an example, adding 100 pieces with a product picture of each comes to about $6 with OpenRouter, fal.ai or Gemini, about $10 with OpenAI and up to $12 with FASHN, once. A picture that got something wrong is made a second time, which can double the price of that one. After that, a few new things and a few try-ons a month stay under about $3.
 
-Komoda stops using paid services when a month reaches $20, for everybody together. `DRESSER_MONTHLY_BUDGET_USD` on the server changes that.
+Komoda does not count or limit what is spent. That is set [at the service](DEPLOY.md#what-ai-may-cost), on the key.
 
 **Reading** means: naming what is in a photo, difficult labels, receipts and order emails, the manual of your washing machine, a description of each garment, the assistant, clothes to buy that suit you, each with a link to the shop, and advice on your style.
 

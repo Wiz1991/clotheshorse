@@ -27,7 +27,7 @@ const describer = defineAgent({
     images: garments.map(({ picture }) => picture),
   }),
   output: descriptions,
-  limits: { usd: 0.5, steps: 2 },
+  mostSteps: 2,
 });
 
 /** One description for each garment, in the same order. */

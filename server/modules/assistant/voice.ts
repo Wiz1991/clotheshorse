@@ -2,7 +2,7 @@
 import { createGoogle } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { NoTranscriptGeneratedError, transcribe } from 'ai';
-import { NOT_HERE, only, refusal } from '../../ai/language.ts';
+import { isOutOfCredit, NOT_HERE, only, refusal, USED_UP } from '../../ai/language.ts';
 import { BASE, keyOf, type Voice, voice } from '../../ai/models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
@@ -134,16 +134,20 @@ export async function hear(r: Dresser, sound: Buffer): Promise<string> {
       return '';
     }
     const refused = refusal(error);
+    const isUsedUp = !!refused && isOutOfCredit(refused);
     r.log.error(
       {
         from: chosen.from,
         model: chosen.model,
         ...(refused
-          ? { status: refused.status, code: refused.code }
+          ? { status: refused.status, code: isUsedUp ? 'no credit left' : refused.code }
           : { err: (error as Error).name }),
       },
       'speech',
     );
+    if (isUsedUp) {
+      throw new Fail(402, 'ai_used_up', USED_UP);
+    }
     throw refused && [400, 415, 422].includes(refused.status)
       ? new Fail(422, 'unreadable', 'That could not be understood. Try again.')
       : new Fail(502, 'ai_down', 'Speaking does not work right now. Type it instead.');

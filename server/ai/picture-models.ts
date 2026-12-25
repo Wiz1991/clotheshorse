@@ -5,7 +5,15 @@ import type { Dresser } from '../core/context.ts';
 import { Retry } from '../core/jobs.ts';
 import { Fail } from '../core/store.ts';
 import { openRouter } from './connect.ts';
-import { isOutOfCredit, isUnknownModel, isWrongKey, NOT_HERE, refusal } from './failures.ts';
+import {
+  isInFlight,
+  isOutOfCredit,
+  isUnknownModel,
+  isWrongKey,
+  NOT_HERE,
+  refusal,
+  USED_UP,
+} from './failures.ts';
 import { env, keyOf } from './providers.ts';
 
 export interface Shot {
@@ -197,12 +205,16 @@ function explain(r: Dresser, model: Model, error: unknown): Error {
       'This picture was turned down. The rules for photos of people are strict. Another photo may work.',
     );
   }
-  if (isOutOfCredit(refused) || isWrongKey(refused) || isUnknownModel(refused)) {
-    r.log.error(about, 'no pictures: the key, its credit or the model was not accepted');
+  if (isOutOfCredit(refused)) {
+    r.log.error(about, 'no pictures: no credit left, or the key reached its limit');
+    return final(402, 'ai_used_up', USED_UP);
+  }
+  if (isWrongKey(refused) || isUnknownModel(refused)) {
+    r.log.error(about, 'no pictures: the key or the model was not accepted');
     return final(409, 'images_off', 'Not available right now.');
   }
   r.log.warn(about, 'picture refused');
-  return refused.status === 429 || refused.status >= 500
+  return isInFlight(refused) || refused.status === 429 || refused.status >= 500
     ? new Retry('Busy. Trying again soon.', 30_000)
     : final(422, 'images_input', 'These pictures could not be used. Try a different photo.');
 }
