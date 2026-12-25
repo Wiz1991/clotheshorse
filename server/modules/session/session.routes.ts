@@ -4,6 +4,7 @@ import type { ReadableStream } from 'node:stream/web';
 import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { Dresser, Module, Req } from '../../core/context.ts';
+import { readSentChange, withSentChange } from '../../core/sent-change.ts';
 import { Fail, id } from '../../core/store.ts';
 import { as, me } from '../../core/user.ts';
 import { isAllowed, ownerMail } from './addresses.ts';
@@ -14,6 +15,7 @@ import { WALL_COOKIE } from './tablets.ts';
 export const session: Module = dresser => {
   dresser.app.decorateRequest('role', null);
   dresser.app.decorateRequest('me', null);
+  dresser.app.decorateRequest('change', undefined);
   checkEveryRequest(dresser);
   runRequestsAsTheirUser(dresser);
   addSignInRoutes(dresser);
@@ -56,6 +58,7 @@ function checkEveryRequest(dresser: Dresser) {
     }
     await identify(dresser, request);
     refuseWhatIsNotAllowed(request);
+    request.change = isReading(request) ? undefined : readSentChange(request.headers);
   });
 }
 
@@ -103,7 +106,7 @@ function runRequestsAsTheirUser({ app }: Dresser) {
   for (const hook of ['onRequest', 'preValidation', 'preHandler'] as const) {
     app.addHook(hook as 'onRequest', (request, _reply, done) => {
       if (request.me) {
-        as(request.me, done);
+        as(request.me, () => withSentChange(request.change, done));
       } else {
         done();
       }

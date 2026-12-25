@@ -1,7 +1,7 @@
 // Today: several outfits in one day, and one tap per piece.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { dayOf } from '../../../server/modules/wardrobe/day.ts';
+import { dayOf } from '../../../shared/day/day.ts';
 import { wday } from '../../../shared/logic.ts';
 import type { Did, Item, Outing, Trip } from '../../../shared/types.ts';
 import { type Answer, startDresser, type TestDresser } from '../../fixtures/dresser.ts';

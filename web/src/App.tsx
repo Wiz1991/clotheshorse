@@ -11,6 +11,7 @@ import { AssistantHost } from './features/assistant/AssistantButtons.tsx';
 import { SignInScreen } from './features/sign-in/SignInScreen.tsx';
 import { cn } from './lib/cn.ts';
 import { InstallBar, offerInstall } from './lib/install.tsx';
+import { OfflineLine } from './lib/offline/OfflineLine.tsx';
 import { UpdateBar } from './lib/pwa.tsx';
 import { moved, useRoute } from './lib/route.ts';
 import { AppProvider, useApp } from './lib/store.tsx';
@@ -87,7 +88,7 @@ function useCurrentAddress() {
 }
 
 function Shell() {
-  const { s: state, toast, offline } = useApp();
+  const { s: state, toast } = useApp();
   const route = useRoute();
   const isTablet = state.role === 'tablet';
   const name = chooseScreen(route.name, state);
@@ -104,14 +105,7 @@ function Shell() {
   return (
     <>
       {hasBars && <AppHeader screen={name} />}
-      {offline && !isWall && (
-        <div
-          className="border-b px-4 py-1.5 text-center text-[13px] text-muted-foreground"
-          role="status"
-        >
-          Offline
-        </div>
-      )}
+      {!isWall && <OfflineLine />}
       <main
         id="view"
         className={cn(
@@ -145,7 +139,7 @@ const Waiting = () => (
 export function App() {
   const { session, error, visit, check } = useSession();
   const route = useRoute();
-  if (error) {
+  if (error && !session) {
     return <ServerDown onRetry={check} />;
   }
   const firstPicture = route.name === 'today' ? <LoadingPage /> : <Waiting />;

@@ -128,7 +128,7 @@ function TripPage({ saved }: { saved: Trip }) {
         />
       </div>
       {!isWide && nextStep && (
-        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-10 -mx-4 mt-6 grid border-t bg-background px-4 py-3">
+        <div className="sticky bottom-[calc(54px+env(safe-area-inset-bottom,0px))] lg:bottom-0 z-10 -mx-4 mt-6 grid border-t bg-background px-4 py-3">
           {nextStep}
         </div>
       )}

@@ -8,13 +8,22 @@ What changed in each version, for people who use Dresser or run it. The format f
 
 ### Added
 
+- **Works offline.** Dresser opens at once and shows all your clothes with pictures and care labels, your outfits, laundry, plans and trips, also when the server or the VPN is off. What you wear, wash, pack, plan and save goes on, is kept on the device and is sent later with the time at which you did it.
+- **Install:** the steps for Firefox on Android and on Windows. The [guide](docs/GUIDE.md#on-your-phone-and-computer) has every device.
 - **Follow a Pinterest board.** Paste the link of a public board under You, Style, **Looks you like**. Dresser looks once a day for new pins and reads the clothes in them. What repeats becomes part of your taste, and outfits, finds and advice follow it. What you said yourself always comes first, and a like you remove does not come back. **Unfollow** takes it all back. Only words and colours are kept, never the pictures. Needs a service that reads.
 - **Wear this look.** The looks of the board are in Wardrobe, **Outfits**. Tap one to see it made from your own clean clothes, with what stands in for what. **Find** looks in shops for a piece you don't have. Putting a look together asks no AI and costs nothing.
 - **Shops that keep servers out**, such as Zara, H&M and Zalando: with a key of Channel3 on the server, links, price alerts and finds get the name, price, sizes and stock there. `ZARA_PICTURES=1` adds pictures of Zara products. [How to set it up](docs/DEPLOY.md#shops-that-keep-servers-out).
 - **Polish names** of products give the kind of garment, its colour and its pattern: "Czarne spodnie jeansowe w paski" are black striped jeans. Fibres and care in Polish are not read yet.
 
+### Changed
+
+- The app starts from what it last knew instead of waiting for the server.
+- When the server does not answer, a button says so after a few seconds. Before, nothing happened for a long time.
+
 ### Fixed
 
+- On very small phones the plus in Wardrobe lay over the button to You.
+- On the packing list, clothes showed through between **Done packing** and the tabs.
 - The page with which Zara checks visitors is recognised. Dresser said that there is no product on it, instead of that Zara keeps servers out.
 
 ## [0.2.1] - 2026-12-25

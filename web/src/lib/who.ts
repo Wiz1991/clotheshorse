@@ -119,6 +119,19 @@ function readLastPerson(fallback: string) {
   }
 }
 
+/** True when what this browser kept belongs to this person, and nobody signed out since. From then on everything is sent as theirs. */
+export function isStillHere(who: string) {
+  try {
+    if (localStorage.getItem(WHO_KEY) !== who || localStorage.getItem(LEFT_KEY)) {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+  setWho(who);
+  return true;
+}
+
 /** Called with the person who is signed in. False when somebody else was here before: their things are gone now, and the page has to start afresh. */
 export async function settle(who: string) {
   const before = readLastPerson(who);

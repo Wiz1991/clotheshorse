@@ -20,7 +20,7 @@ Dresser is a young project. Version 0.1.0 is the first public one. The daily par
 1. **The first screens** ask for photos of you, your sizes, what you like to wear, your town and your first clothes. You can skip any of them. The weather needs the town.
 2. **Add clothes.** Press the plus at the top. You can take photos, scan a barcode or the QR code on a care label, paste a link to a shop, add a receipt or read your order emails. Order emails need [Google sign-in](DEPLOY.md#google-sign-in-and-gmail) on the server. On a laptop you can also drop photos, receipts and saved emails on the page. What was found waits under **To review**: **Save** takes a piece as it is, a tap on it opens it to check first, and **Save all** takes everything that is clear.
 3. **Or look around first.** The sample wardrobe has made-up clothes and an example washer-dryer. Add and remove it under **You**, the person at the top right, in **Data**.
-4. **Install it.** You, Account, **Install app**. On the iPhone, open the page in Safari for that, then Share, Add to Home Screen. Open it from there and switch on alerts: You, Alerts, **This device**. Both need [HTTPS](DEPLOY.md#why-https).
+4. **Install it.** You, Account, **Install app**, and [here](#on-your-phone-and-computer) for each device. Open it from there and switch on alerts: You, Alerts, **This device**. Both need [HTTPS](DEPLOY.md#why-https).
 5. **Add your washing machine.** Laundry, **Machine**. Take a photo of the plate inside the door or type the model. The tumble dryer and your wash days are in the same place.
 
 Somebody else at home can have a wardrobe of their own on the same server. [Several people](DEPLOY.md#several-people) says how to let them in.
@@ -125,6 +125,29 @@ When it does not understand something, it says so. When a date or a place is mis
 
 The conversation stays on your server. You clear it under **…** at the top of the sidebar.
 
+## On your phone and computer
+
+Dresser is a web app that installs like any other app, with an icon of its own and without the bars of the browser. It needs [HTTPS](DEPLOY.md#why-https).
+
+| Device | How |
+|---|---|
+| iPhone and iPad | Share, **Add to Home Screen**. |
+| Android, Chrome, Edge or Samsung Internet | **Install** in Dresser, or the menu of the browser, **Install app** or **Add to Home screen**. |
+| Android, Firefox | Menu, **Install**. |
+| Windows, Linux, Mac and Chromebook, Chrome or Edge | **Install** in Dresser, or the button at the end of the address bar. |
+| Windows, Firefox 143 or later | The **Web apps** button in the address bar. |
+| Mac, Safari 17 or later | File, **Add to Dock**. |
+
+Updates come by themselves. A line in the app says when one is ready.
+
+**Without a connection** Dresser still opens and shows everything as it was last: your clothes with their pictures and care labels, outfits, laundry, plans and trips. That is also so when the server is off, or the VPN it is behind. Under the bar at the top stands **Offline**.
+
+- **What you do every day goes on:** putting an outfit on, Back home, sorting into laundry or worn, starting and emptying a wash, ticking off the packing list, plans and saved outfits. It is kept on the device, "2 to send", and sent when the server is there again, with the time at which you did it. Undo works too.
+- **New photos of clothes** wait on the device as well, under Add, and are read later.
+- **What needs the server waits for it:** the assistant, trying on, shop links, prices, receipts, settings and changes to a garment.
+
+The pictures are fetched a few seconds after you open Dresser with a connection, so leave it open for a moment the first time. With the data saver of the phone on, only pictures you have looked at are kept. Signing out removes all of it from the device.
+
 ## What works without AI
 
 Everything you do daily: outfits for the weather and the style, laundry, loads, drying times, plans, trips and packing, the assistant for the usual sentences, the calendar, fit in centimetres, colours and shapes that suit you, price alerts, reminders, backup.
@@ -206,6 +229,9 @@ The server also keeps a copy of its database for each of the last seven nights. 
 | Gmail stops after a week | The project at Google is still on "Testing". Publish it, then connect once more. |
 | "Too many tries" at sign-in | Wait five minutes. |
 | Signed out after moving to HTTPS | Sign in once more; the new address is a new site for the browser. |
+| "Offline", but the internet works | The device does not reach your server. Look whether the VPN is on, such as Tailscale, and whether the server runs. |
+| "2 to send" does not go away | It goes once the server answers. Keep Dresser open for a moment; it looks every eight seconds. |
+| No **Install** | It needs HTTPS and is not offered in a private window. Firefox on a Mac or on Linux can't install web apps; Chrome and Edge can. |
 | No alerts on the iPhone | They need HTTPS, iOS 16.4 or later, and Dresser opened from the home screen, not from Safari. You, Alerts has a test. |
 | The tablet goes dark | HTTPS again, or set the tablet's own screen lock to "Never" and keep it on power. |
 | Devices do not follow each other | The proxy in front holds back `/api/events`. See [Behind a proxy you already have](DEPLOY.md#behind-a-proxy-you-already-have). |

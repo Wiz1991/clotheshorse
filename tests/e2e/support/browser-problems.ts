@@ -7,10 +7,13 @@ export interface Problems {
   allow: (...patterns: RegExp[]) => void;
 }
 
+/** Chromium drops what it is loading when a network appears or goes on this computer, and every container of another test brings one. A page that does not get over that still fails its test. */
+const OF_THIS_COMPUTER = /ERR_NETWORK_CHANGED/;
+
 /** Collect console errors, crashes and failed requests of a page. */
 export function recordProblems(page: Page, list: string[]) {
   page.on('console', message => {
-    if (message.type() === 'error') {
+    if (message.type() === 'error' && !OF_THIS_COMPUTER.test(message.text())) {
       list.push(`console: ${message.text()} ${message.location().url ?? ''}`);
     }
   });
@@ -25,7 +28,7 @@ export function recordProblems(page: Page, list: string[]) {
   });
   page.on('requestfailed', request => {
     const reason = request.failure()?.errorText ?? '';
-    const wasGivenUp = /abort|cancel/i.test(reason);
+    const wasGivenUp = /abort|cancel/i.test(reason) || OF_THIS_COMPUTER.test(reason);
     if (!wasGivenUp && !request.url().includes('/api/events')) {
       list.push(`failed: ${request.method()} ${request.url()} ${reason}`);
     }

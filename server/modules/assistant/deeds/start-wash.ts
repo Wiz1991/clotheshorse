@@ -1,8 +1,8 @@
+import { dayOf } from '../../../../shared/day/day.ts';
 import { loadOf } from '../../../../shared/logic.ts';
 import type { Order } from '../../../../shared/orders.ts';
 import { settingText, type Wash, washes } from '../../../../shared/washing.ts';
 import { Fail, id } from '../../../core/store.ts';
-import { dayOf } from '../../wardrobe/day.ts';
 import { state, type Turn } from '../turn.ts';
 
 type LoadSaid = NonNullable<Order['load']>;
