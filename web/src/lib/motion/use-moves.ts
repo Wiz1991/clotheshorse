@@ -17,6 +17,7 @@ interface Layout {
 
 /** More than this at once is no longer a movement that can be followed. */
 const MOST_MOVES = 24;
+const BEFORE_A_CHANGE = ['pointerdown', 'click', 'keydown'];
 
 /** From the corner of the list. Movements that still run do not count. */
 function readLayout(list: HTMLElement): Layout {
@@ -114,24 +115,21 @@ export function useMoves<Box extends HTMLElement>() {
       showChange(list, before.layout, layout);
     }
   });
-  // pictures that load and rows that open move the others without a change of the list
+  // pictures that load and rows that open move the others without a change of the list, so look again before whatever somebody does next. No ResizeObserver: a long list draws its cards only near the screen, which Safari reports as an endless loop
   useEffect(() => {
-    const list = box.current;
-    if (!list) {
-      return;
-    }
-    let frame = 0;
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      // not at once: reading it draws cards that were out of sight, which changes the size again
-      frame = requestAnimationFrame(() => {
+    const look = () => {
+      const list = box.current;
+      if (list) {
         last.current = { list, layout: readLayout(list) };
-      });
-    });
-    observer.observe(list);
+      }
+    };
+    for (const name of BEFORE_A_CHANGE) {
+      addEventListener(name, look, { capture: true, passive: true });
+    }
     return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
+      for (const name of BEFORE_A_CHANGE) {
+        removeEventListener(name, look, { capture: true });
+      }
     };
   }, []);
   return box;

@@ -45,12 +45,19 @@ function usePlace(mark: RefObject<HTMLElement | null>, chosen: string) {
   // after every change of the row
   useLayoutEffect(() => place(true));
   useEffect(() => {
-    const observer = new ResizeObserver(() => place(false));
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => place(false));
+    });
     const row = mark.current?.parentElement;
     if (row) {
       observer.observe(row);
     }
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, []);
 }
 

@@ -25,7 +25,7 @@ export function Reveal({ children, className }: RevealProps) {
     running.current?.cancel();
     const now = element.offsetHeight;
     height.current = now;
-    if (before === null || before === now || isCalm() || !canLeave()) {
+    if (before === null || Math.abs(before - now) < 1 || isCalm() || !canLeave()) {
       return;
     }
     const path = [before, now].map(size => ({ height: `${size}px`, overflow: 'clip' }));
@@ -36,8 +36,8 @@ export function Reveal({ children, className }: RevealProps) {
     if (!element) {
       return;
     }
-    const observer = new ResizeObserver(() => {
-      height.current = element.offsetHeight;
+    const observer = new ResizeObserver(([{ borderBoxSize }]) => {
+      height.current = borderBoxSize[0].blockSize;
     });
     observer.observe(element);
     return () => observer.disconnect();
