@@ -1,7 +1,6 @@
 // Passwords, on a server where people sign in with one: your own, and a new one for somebody who has forgotten theirs.
 
-import { type FormEvent, useState } from 'react';
-import { Button } from '../../../components/ui/button.tsx';
+import { useState } from 'react';
 import { Field } from '../../../components/ui/field.tsx';
 import { Input } from '../../../components/ui/input.tsx';
 import { Sheet } from '../../../components/ui/Sheet.tsx';
@@ -9,27 +8,6 @@ import { api } from '../../../lib/api.ts';
 import { useApp } from '../../../lib/store.tsx';
 import { SettingButton } from './SettingControls.tsx';
 import { SettingRow } from './SettingRow.tsx';
-import { SheetButtons, SheetProblem } from './SheetParts.tsx';
-
-/** Sends a form and says in it what went wrong. */
-export function useSend(onDone: () => void) {
-  const { say } = useApp();
-  const [error, setError] = useState('');
-  const [isBusy, setIsBusy] = useState(false);
-  const send = async (address: string, body: unknown, done: string) => {
-    setIsBusy(true);
-    setError('');
-    try {
-      await api('POST', address, body);
-      say(done);
-      onDone();
-    } catch (problem) {
-      setError((problem as Error).message);
-      setIsBusy(false);
-    }
-  };
-  return { error, isBusy, send };
-}
 
 interface PasswordFieldProps {
   label: string;
@@ -70,23 +48,16 @@ export function PasswordRow() {
 function OwnPasswordSheet({ close }: { close: () => void }) {
   const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
-  const { error, isBusy, send } = useSend(close);
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    send('/api/password', { current, password }, 'Password changed');
+  const { say } = useApp();
+  const save = async () => {
+    await api('POST', '/api/password', { current, password });
+    say('Password changed');
+    return true;
   };
   return (
-    <Sheet title="Change password" close={close}>
-      <form className="grid gap-5" onSubmit={submit}>
-        <PasswordField label="Current password" value={current} onChange={setCurrent} />
-        <PasswordField label="New password" value={password} onChange={setPassword} isNew />
-        <SheetProblem text={error} />
-        <SheetButtons>
-          <Button type="submit" disabled={isBusy}>
-            Save
-          </Button>
-        </SheetButtons>
-      </form>
+    <Sheet title="Change password" close={close} onDo={save}>
+      <PasswordField label="Current password" value={current} onChange={setCurrent} />
+      <PasswordField label="New password" value={password} onChange={setPassword} isNew />
     </Sheet>
   );
 }
@@ -98,22 +69,15 @@ interface PersonPasswordSheetProps {
 
 export function PersonPasswordSheet({ person, close }: PersonPasswordSheetProps) {
   const [password, setPassword] = useState('');
-  const { error, isBusy, send } = useSend(close);
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    send(`/api/people/${person.id}/password`, { password }, 'Password changed');
+  const { say } = useApp();
+  const save = async () => {
+    await api('POST', `/api/people/${person.id}/password`, { password });
+    say('Password changed');
+    return true;
   };
   return (
-    <Sheet title={`New password for ${person.name}`} close={close}>
-      <form className="grid gap-5" onSubmit={submit}>
-        <PasswordField label="New password" value={password} onChange={setPassword} isNew />
-        <SheetProblem text={error} />
-        <SheetButtons>
-          <Button type="submit" disabled={isBusy}>
-            Save
-          </Button>
-        </SheetButtons>
-      </form>
+    <Sheet title={`New password for ${person.name}`} close={close} onDo={save}>
+      <PasswordField label="New password" value={password} onChange={setPassword} isNew />
     </Sheet>
   );
 }

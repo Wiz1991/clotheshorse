@@ -9,10 +9,6 @@ export const SheetNote = ({ children }: PartProps) => (
   <p className="text-[13px] text-muted-foreground">{children}</p>
 );
 
-export const SheetButtons = ({ children }: PartProps) => (
-  <div className="flex justify-end gap-2">{children}</div>
-);
-
 /** Nothing while there is no problem. */
 export function SheetProblem({ text }: { text: string }) {
   if (!text) {

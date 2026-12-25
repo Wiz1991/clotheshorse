@@ -1,6 +1,6 @@
 // Flat measurements of one garment, with a drawing that shows where the tape goes.
 
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { kindOf } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
 import { type GarmentFit, type GarmentType } from '../../../../shared/types.ts';
@@ -111,7 +111,7 @@ const findMeasuredTwin = (item: Item, items: Item[]) =>
   );
 
 /** The measurements while they are being filled in: by hand, from a twin, or from the size chart of the shop. */
-function useMeasurements(item: Item, onSaved: () => void) {
+function useMeasurements(item: Item) {
   const { s: state, act } = useApp();
   const [fit, setFit] = useState<GarmentFit>(item.fit ?? {});
   const [source, setSource] = useState<'you' | 'shop'>('you');
@@ -151,9 +151,7 @@ function useMeasurements(item: Item, onSaved: () => void) {
   const save = async () => {
     const filledIn = keepFilledIn(fit);
     const change = { fit: Object.keys(filledIn).length ? filledIn : null, src: { fit: source } };
-    if (await act('PATCH', `/api/items/${item.id}`, change, 'Measurements saved')) {
-      onSaved();
-    }
+    return act('PATCH', `/api/items/${item.id}`, change, 'Measurements saved');
   };
   return { fit, note, twin, isReading, setMeasure, typeMeasure, copyTwin, readSizeChart, save };
 }
@@ -162,14 +160,10 @@ const getFieldId = (measure: Measure) => `im-${measure}`;
 
 export function MeasureSheet({ item, close }: { item: Item; close: () => void }) {
   const measures = listMeasures(item);
-  const form = useMeasurements(item, close);
+  const form = useMeasurements(item);
   const [active, setActive] = useState<Measure | null>(null);
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    form.save();
-  };
   return (
-    <Sheet title="Measurements" close={close} isWide>
+    <Sheet title="Measurements" close={close} isWide onDo={form.save}>
       <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,.9fr)_minmax(0,1fr)]">
         <div className="mx-auto grid w-full max-w-60 gap-2 sm:max-w-none">
           <MeasureDiagram
@@ -180,7 +174,7 @@ export function MeasureSheet({ item, close }: { item: Item; close: () => void })
           />
           <p className="text-[13px] text-muted-foreground">Lay flat, do not stretch</p>
         </div>
-        <form className="grid gap-5" onSubmit={submit}>
+        <div className="grid gap-5">
           <Shortcuts item={item} form={form} />
           {form.note && (
             <p className="text-[13px] text-muted-foreground" role="status">
@@ -198,13 +192,7 @@ export function MeasureSheet({ item, close }: { item: Item; close: () => void })
               />
             ))}
           </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={close}>
-              Cancel
-            </Button>
-            <Button type="submit">Save</Button>
-          </div>
-        </form>
+        </div>
       </div>
     </Sheet>
   );

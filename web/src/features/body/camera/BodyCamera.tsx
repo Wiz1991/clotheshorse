@@ -2,7 +2,6 @@
 // After it, or without a camera, one box for each pose: take it again, choose a file, save. Nothing is stored before "Save" and the confirmation behind it.
 import { Dialog } from '@base-ui/react/dialog';
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '../../../components/ui/button.tsx';
 import { Sheet } from '../../../components/ui/Sheet.tsx';
 import { type ApiFail } from '../../../lib/api.ts';
 import { keepForExit } from '../../../lib/motion/keep-for-exit.ts';
@@ -179,14 +178,7 @@ export function BodyCamera({
 }
 
 const DiscardSheet = ({ onDiscard, close }: { onDiscard: () => void; close: () => void }) => (
-  <Sheet title="Discard photos?" close={close}>
-    <div className="flex justify-end gap-2">
-      <Button variant="outline" size="sm" onClick={close}>
-        Cancel
-      </Button>
-      <Button variant="destructive" size="sm" onClick={onDiscard}>
-        Discard
-      </Button>
-    </div>
+  <Sheet title="Discard photos?" close={close} onDo={onDiscard} action="Discard" isDestructive>
+    {null}
   </Sheet>
 );

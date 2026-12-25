@@ -13,7 +13,6 @@ import { MovingList } from '../../lib/motion/moving.tsx';
 import { usePrice } from '../../lib/price.ts';
 import { completeLink, looksLikeLink } from '../../lib/shop-link.ts';
 import { useApp } from '../../lib/store.tsx';
-import { useBusy } from '../../lib/use-busy.ts';
 import { cap, date } from '../../lib/words.ts';
 import { ShopRowMenu, ShopRowPicture, ShopRowPrice, ShopRowTitle } from './ShopRow.tsx';
 
@@ -30,8 +29,6 @@ function usePriceAlertForm({ watch, close }: PriceAlertSheetProps) {
   const [url, setUrl] = useState('');
   const [size, setSize] = useState(watch?.size ?? '');
   const [target, setTarget] = useState(watch?.target);
-  const [isSaving, run] = useBusy();
-  const [error, setError] = useState('');
 
   const sendNew = () =>
     act(
@@ -53,94 +50,51 @@ function usePriceAlertForm({ watch, close }: PriceAlertSheetProps) {
     );
   const save = async () => {
     if (!watch && !looksLikeLink(url)) {
-      setError('Paste a product link');
-      return;
+      throw new Error('Paste a product link');
     }
-    if (await run(() => (watch ? sendChange(watch.id) : sendNew()))) {
-      close();
-    }
+    return watch ? sendChange(watch.id) : sendNew();
   };
-  const changeUrl = (text: string) => {
-    setUrl(text);
-    setError('');
-  };
-  return { url, changeUrl, size, setSize, target, setTarget, isSaving, error, save };
+  return { url, setUrl, size, setSize, target, setTarget, save };
 }
 
 function PriceAlertSheet({ watch, close }: PriceAlertSheetProps) {
   const { s: state } = useApp();
   const form = usePriceAlertForm({ watch, close });
   return (
-    <Sheet title={watch ? 'Edit price alert' : 'Add price alert'} close={close}>
-      <form
-        noValidate
-        className="grid gap-5"
-        onSubmit={event => {
-          event.preventDefault();
-          form.save();
-        }}
-      >
-        {watch ? (
-          <p className="text-sm">{watch.title}</p>
-        ) : (
-          <LinkField url={form.url} error={form.error} onChange={form.changeUrl} />
-        )}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Size">
-            <Input
-              value={form.size}
-              maxLength={40}
-              autoComplete="off"
-              placeholder="Any"
-              onChange={event => form.setSize(event.target.value)}
-            />
-          </Field>
-          <Field label={`Below, ${watch?.currency ?? state.settings.currency}`}>
-            <NumberInput value={form.target} onChange={form.setTarget} placeholder="Any drop" />
-          </Field>
-        </div>
-        {watch && <PastPrices watch={watch} />}
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" size="sm" onClick={close}>
-            Cancel
-          </Button>
-          <Button type="submit" size="sm" disabled={form.isSaving}>
-            {form.isSaving ? <Spinner label="Saving" /> : 'Save'}
-          </Button>
-        </div>
-      </form>
+    <Sheet title={watch ? 'Edit price alert' : 'Add price alert'} close={close} onDo={form.save}>
+      {watch ? (
+        <p className="text-sm">{watch.title}</p>
+      ) : (
+        <Field label="Product link">
+          <Input
+            inputMode="url"
+            autoComplete="off"
+            autoFocus
+            placeholder="https://shop.com/product"
+            maxLength={2000}
+            value={form.url}
+            onChange={event => form.setUrl(event.target.value)}
+          />
+        </Field>
+      )}
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Size">
+          <Input
+            value={form.size}
+            maxLength={40}
+            autoComplete="off"
+            placeholder="Any"
+            onChange={event => form.setSize(event.target.value)}
+          />
+        </Field>
+        <Field label={`Below, ${watch?.currency ?? state.settings.currency}`}>
+          <NumberInput value={form.target} onChange={form.setTarget} placeholder="Any drop" />
+        </Field>
+      </div>
+      {watch && <PastPrices watch={watch} />}
     </Sheet>
   );
 }
-
-interface LinkFieldProps {
-  url: string;
-  error: string;
-  onChange: (url: string) => void;
-}
-
-const LinkField = ({ url, error, onChange }: LinkFieldProps) => (
-  <div>
-    <Field label="Product link">
-      <Input
-        type="url"
-        inputMode="url"
-        autoComplete="off"
-        autoFocus
-        placeholder="https://shop.com/product"
-        maxLength={2000}
-        aria-invalid={!!error}
-        value={url}
-        onChange={event => onChange(event.target.value)}
-      />
-    </Field>
-    {error && (
-      <p className="mt-1.5 text-[13px] text-destructive" role="alert">
-        {error}
-      </p>
-    )}
-  </div>
-);
 
 /** The last prices, the newest first. One alone says nothing. */
 function PastPrices({ watch }: { watch: Watch }) {

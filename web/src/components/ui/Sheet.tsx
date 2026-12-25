@@ -1,8 +1,18 @@
 import { Drawer } from '@base-ui/react/drawer';
 import { XIcon } from 'lucide-react';
-import { createContext, type ReactNode, useContext, useEffect, useRef } from 'react';
+import {
+  createContext,
+  type FormEvent,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { cn } from '../../lib/cn.ts';
 import { keepForExit } from '../../lib/motion/keep-for-exit.ts';
+import { useBusy } from '../../lib/use-busy.ts';
+import { Button } from './button.tsx';
 import { IconButton } from './IconButton.tsx';
 
 interface SheetProps {
@@ -10,18 +20,29 @@ interface SheetProps {
   close: () => void;
   children: ReactNode;
   isWide?: boolean;
+  /** What the button at the end does, or Enter. The sheet waits for it, closes when it gives something true and shows the error it throws. Without it there is no button. */
+  onDo?: () => unknown;
+  /** The word on that button. */
+  action?: ReactNode;
+  isDestructive?: boolean;
+  /** It cannot be done yet. */
+  isBlocked?: boolean;
+  /** Enter is needed for something else, such as a search. */
+  isEnterFree?: boolean;
+  /** Before the buttons. */
+  footer?: ReactNode;
 }
 
 /** Inside this a `Sheet` stands in the page, in the place it is given, so that what it is about stays in sight. */
 export const SheetInPlace = createContext(false);
 
 /** A dialog: centred on wide screens, on phones a sheet at the bottom that can be pulled down. */
-export function Sheet({ title, close, children, isWide }: SheetProps) {
+export function Sheet({ title, close, isWide, ...content }: SheetProps) {
   const box = useRef<HTMLDivElement>(null);
   if (useContext(SheetInPlace)) {
     return (
       <InPageSheet title={title} close={close}>
-        {children}
+        <SheetContent close={close} {...content} />
       </InPageSheet>
     );
   }
@@ -63,7 +84,7 @@ export function Sheet({ title, close, children, isWide }: SheetProps) {
                 className="absolute top-1.5 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-input sm:hidden"
               />
               <Drawer.Title className="pr-8 text-base leading-none">{title}</Drawer.Title>
-              {children}
+              <SheetContent close={close} {...content} />
               <Drawer.Close
                 aria-label="Close"
                 className="absolute top-2 right-2 grid size-11 press place-items-center rounded-md text-muted-foreground hover:text-foreground"
@@ -75,6 +96,77 @@ export function Sheet({ title, close, children, isWide }: SheetProps) {
         </div>
       </Drawer.Portal>
     </Drawer.Root>
+  );
+}
+
+/** The bar with the buttons at the bottom of a long sheet. It stays in sight. */
+export const SHEET_FOOTER =
+  'sticky -bottom-5 -mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2 border-t bg-background px-5 py-3 max-sm:shadow-[0_3rem_0_var(--background)]';
+
+/** The buttons at the end: a bar in a sheet, a plain row on the page. */
+export const SheetFooter = ({ children }: { children: ReactNode }) => (
+  <div className={useContext(SheetInPlace) ? 'flex justify-end gap-2' : SHEET_FOOTER}>
+    {children}
+  </div>
+);
+
+function SheetContent({
+  close,
+  children,
+  onDo,
+  action = 'Save',
+  isDestructive,
+  isBlocked,
+  isEnterFree,
+  footer,
+}: Omit<SheetProps, 'title' | 'isWide'>) {
+  const [isBusy, run] = useBusy();
+  const [error, setError] = useState('');
+  if (!onDo) {
+    return children;
+  }
+  const finish = async () => {
+    setError('');
+    try {
+      if (await run(async () => onDo())) {
+        close();
+      }
+    } catch (problem) {
+      setError((problem as Error).message);
+    }
+  };
+  const Box = isEnterFree ? 'div' : 'form';
+  return (
+    <Box
+      className="grid gap-5"
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        // a sheet can lie over another one
+        event.stopPropagation();
+        void finish();
+      }}
+    >
+      {children}
+      {error && (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      )}
+      <SheetFooter>
+        {footer}
+        <Button variant="outline" onClick={close}>
+          Cancel
+        </Button>
+        <Button
+          type={isEnterFree ? 'button' : 'submit'}
+          variant={isDestructive ? 'destructive' : 'default'}
+          disabled={isBlocked || isBusy}
+          onClick={isEnterFree ? finish : undefined}
+        >
+          {action}
+        </Button>
+      </SheetFooter>
+    </Box>
   );
 }
 

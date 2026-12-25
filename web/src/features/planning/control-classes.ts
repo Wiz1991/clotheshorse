@@ -1,8 +1,5 @@
 // Classes for controls that several screens place in the same way.
 
-/** The bar with the buttons at the bottom of a long dialog. It stays in sight. */
-export const SHEET_FOOTER =
-  'sticky -bottom-5 -mx-5 -mb-5 flex items-center justify-end gap-2 border-t bg-background px-5 py-3 max-sm:shadow-[0_3rem_0_var(--background)]';
 /** The three dots, lined up with the edge of the page. */
 export const EDGE_MENU_BUTTON = '-mr-3 pointer-fine:-mr-2';
 /** Height of a text field: a finger on touch, less with a mouse. */

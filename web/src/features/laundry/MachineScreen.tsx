@@ -1,6 +1,6 @@
 // The washing machine, the dryer and the wash days: everything about washing that is set once. Programmes that could not be read for certain ask to be checked.
 
-import { type FormEvent, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Programme } from '../../../../shared/types.ts';
 import { type Machine } from '../../../../shared/types.ts';
 import { Page } from '../../components/Page.tsx';
@@ -14,10 +14,8 @@ import { Switch } from '../../components/ui/switch.tsx';
 import { cn } from '../../lib/cn.ts';
 import { useList } from '../../lib/list.ts';
 import { useApp } from '../../lib/store.tsx';
-import { useBusy } from '../../lib/use-busy.ts';
 import { useWide } from '../../lib/wide.ts';
 import { FindMachine } from './FindMachine.tsx';
-import { FormButtons } from './FormButtons.tsx';
 import { MachineSection, type MachineSectionProps } from './MachineSection.tsx';
 import { ManualForm } from './ManualForm.tsx';
 import { getMachineUrl, MACHINE_NAMES, type Which } from './machine-text.ts';
@@ -47,72 +45,60 @@ interface ProgrammeEditorProps {
 /** One programme, as it is on the machine. */
 function ProgrammeEditor({ of, machine, programme, close }: ProgrammeEditorProps) {
   const [draft, setDraft] = useState(() => programme ?? createProgramme(of));
-  const { isBusy, save, remove } = useSaveProgramme({ of, machine, programme, close });
+  const { save, remove } = useSaveProgramme({ of, machine, programme });
   const change = (part: Partial<Programme>) => setDraft({ ...draft, ...part });
   const field = { draft, change };
   const page = programme?.page;
   const manual = page ? linkToManual(machine, page, of) : undefined;
   const isWash = canWash(draft);
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    void save(draft);
-  };
   return (
-    <Sheet title={programme?.name ?? 'Programme'} close={close}>
-      <form className="grid gap-5" onSubmit={submit}>
-        {manual && (
-          <a
-            href={manual}
-            target="_blank"
-            rel="noreferrer"
-            className="-mt-3 justify-self-start text-sm"
+    <Sheet
+      title={programme?.name ?? 'Programme'}
+      close={close}
+      onDo={() => save(draft)}
+      isBlocked={!canSave(draft)}
+      footer={
+        programme && (
+          <Button
+            variant="ghost"
+            className="mr-auto -ml-4 text-destructive"
+            onClick={async () => (await remove()) && close()}
           >
-            Manual, page {page}
-          </a>
-        )}
-        <NameField {...field} />
-        {of === 'machine' && <UseField {...field} />}
-        <FabricsField {...field} />
-        <ActionField {...field} />
-        {canDry(draft) && <DrynessField {...field} />}
-        {isWash && <TemperaturesField {...field} />}
-        <div className={cn('grid gap-3', isWash ? 'grid-cols-3' : 'grid-cols-2')}>
-          {isWash && <SpinField {...field} machine={machine} />}
-          <LoadField {...field} />
-          <MinutesField {...field} />
-        </div>
-        <FormButtons>
-          {programme && (
-            <Button
-              variant="ghost"
-              className="mr-auto -ml-4 text-destructive"
-              disabled={isBusy}
-              onClick={remove}
-            >
-              Delete
-            </Button>
-          )}
-          <Button variant="outline" onClick={close}>
-            Cancel
+            Delete
           </Button>
-          <Button type="submit" disabled={isBusy || !canSave(draft)}>
-            Save
-          </Button>
-        </FormButtons>
-      </form>
+        )
+      }
+    >
+      {manual && (
+        <a
+          href={manual}
+          target="_blank"
+          rel="noreferrer"
+          className="-mt-3 justify-self-start text-sm"
+        >
+          Manual, page {page}
+        </a>
+      )}
+      <NameField {...field} />
+      {of === 'machine' && <UseField {...field} />}
+      <FabricsField {...field} />
+      <ActionField {...field} />
+      {canDry(draft) && <DrynessField {...field} />}
+      {isWash && <TemperaturesField {...field} />}
+      <div className={cn('grid gap-3', isWash ? 'grid-cols-3' : 'grid-cols-2')}>
+        {isWash && <SpinField {...field} machine={machine} />}
+        <LoadField {...field} />
+        <MinutesField {...field} />
+      </div>
     </Sheet>
   );
 }
 
 /** The programmes of a machine are saved as a whole. */
-function useSaveProgramme({ of, machine, programme, close }: ProgrammeEditorProps) {
+function useSaveProgramme({ of, machine, programme }: Omit<ProgrammeEditorProps, 'close'>) {
   const { act } = useApp();
-  const [isBusy, run] = useBusy();
-  const send = async (programmes: Programme[], word: string) => {
-    if (await run(() => act('PATCH', getMachineUrl(of), { programmes }, word))) {
-      close();
-    }
-  };
+  const send = (programmes: Programme[], word: string) =>
+    act('PATCH', getMachineUrl(of), { programmes }, word);
   const save = (draft: Programme) => {
     const finished = finishProgramme(draft);
     const programmes = programme
@@ -125,7 +111,7 @@ function useSaveProgramme({ of, machine, programme, close }: ProgrammeEditorProp
       machine.programmes.filter(other => other.id !== programme?.id),
       'Deleted',
     );
-  return { isBusy, save, remove };
+  return { save, remove };
 }
 
 /** Whether clothes may be tumble dried, and in what: the washing machine itself, or a dryer beside it. */
