@@ -23,7 +23,7 @@ Words: Wear, Keep (worn, but fine to wear again, and all coats and shoes), Laund
 ## Layout
 1. One primary (black) button per view, normal size. Everything else is outline, ghost or an icon. Never full width on a laptop.
 2. Buttons are 36 px high with a mouse, 44 px on touch (`Button` does this). Never bigger, except on the wall tablet.
-3. Product boxes: picture on `bg-tile`, 4:5, square corners, no border, no shadow; below it name (14 px), one muted line, one status. Grid gap 8 px sideways, 32 px down. 2 columns on a phone, 3 on a tablet, 4 to 5 on a laptop.
+3. Product boxes: picture on `bg-tile`, 4:5, square corners, no border, no shadow, all of one size with the garment about equally large (`<GarmentPicture isTile>` in a `relative` box); below it name (14 px), one muted line, one status. Grid gap 8 px sideways, 32 px down. 2 columns on a phone, 3 on a tablet, 4 to 5 on a laptop.
 4. Group with space and one hairline. No cards in cards, no coloured panels, no shadows except dialogs and menus.
 5. One size of heading per level: page 24 px medium, section 16 px medium. Text 14 to 15 px. Muted text for the second line only.
 6. Colour only for meaning: red for delete and overdue, green tick for fits. Always with a word or icon.

@@ -4,6 +4,14 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+### Changed
+
+- **Garments are about as large in every product box**, also when the shop's picture has a wide white edge or is very tall. The box itself no longer turns white under a shop picture.
+
+### Fixed
+
+- In Wardrobe a tall picture made its box taller than the others. All boxes have one size now.
+
 ## [0.6.0] - 2026-12-25
 
 Claude has not been asked directly with a real key yet, only through OpenRouter.
