@@ -1,9 +1,11 @@
 // One zip holds everything of one person: the facts, a spreadsheet, and every picture.
 // Pictures go straight from the storage into the zip, a few in memory at a time.
+
 import { type Readable, Transform } from 'node:stream';
 import { ZipArchive } from 'archiver';
 import { eq } from 'drizzle-orm';
 import { TYPES } from '../../../../shared/logic.ts';
+import { dayKey } from '../../../../shared/time.ts';
 import type { Settings } from '../../../../shared/types.ts';
 import { type Item } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
@@ -16,7 +18,7 @@ import { home } from '../../../storage/storage.ts';
 import { listMemories } from '../../assistant/memory.ts';
 import { FORGOTTEN } from '../../shop/finds/lessons.ts';
 import { STYLE } from '../../shop/finds/style-from-pictures.ts';
-import { CSV_FILE, DATA_FILE, dateStamp, MB, PICTURES_FOLDER, README_FILE } from './common.ts';
+import { CSV_FILE, DATA_FILE, MB, PICTURES_FOLDER, README_FILE } from './common.ts';
 import { KINDS } from './records.ts';
 
 // The clothes as a spreadsheet.
@@ -33,9 +35,9 @@ const COLUMNS: [title: string, value: (item: Item) => unknown][] = [
   ['Price', item => item.price],
   ['Currency', item => (item.price === undefined ? '' : item.currency)],
   ['Shop', item => item.store],
-  ['Bought', item => item.bought && dateStamp(item.bought)],
+  ['Bought', item => item.bought && dayKey(item.bought)],
   ['Times worn', item => item.total],
-  ['Last worn', item => item.last && dateStamp(item.last)],
+  ['Last worn', item => item.last && dayKey(item.last)],
   ['Status', item => item.status],
   ['Tags', item => item.tags.join(', ')],
   ['Product code', item => item.code],
@@ -91,7 +93,7 @@ export async function exportZip(dresser: Dresser): Promise<{ zip: Readable; name
     bytes: row.bytes,
     name: `${PICTURES_FOLDER}${row.id}.${FILE_ENDINGS[row.mime]}`,
   }));
-  return { zip: streamZip(texts, pictures, media.files), name: `dresser-${dateStamp()}.zip` };
+  return { zip: streamZip(texts, pictures, media.files), name: `dresser-${dayKey()}.zip` };
 }
 
 /* ---------- the facts ---------- */

@@ -1,14 +1,16 @@
 // Looks things up for an answer: a garment, the laundry, the machine and its manual, what was worn, the person, what they want. Nothing here changes anything.
+
 import { z } from 'zod';
 import { CARE_RULES } from '../../../shared/care-rules.ts';
 import { care, DAY, lookOf, OCC, slot, wearsAgain, where } from '../../../shared/logic.ts';
 import { profileInWords } from '../../../shared/profile.ts';
+import { clock, dayKey } from '../../../shared/time.ts';
 import { type Item, type State } from '../../../shared/types.ts';
 import { Fail } from '../../core/store.ts';
 import { askManual } from '../laundry/manual-pages.ts';
 import { describeItem, placeOf } from './garment-facts.ts';
 import { describeLaundry, describeMachine } from './laundry-facts.ts';
-import { clock, iso, type Kit, make, nil, short, state, type Turn, text } from './turn.ts';
+import { type Kit, make, nil, short, state, type Turn, text } from './turn.ts';
 
 // What the app knows about single garments, what was worn, the person and what they want to buy, in the words the assistant works with.
 
@@ -21,12 +23,12 @@ const moment = (time: number) => `${short(time)} ${clock(time)}`;
 const describePurchase = (item: Item) => ({
   ...(item.store && { shop: item.store.slice(0, 60) }),
   ...(item.price !== undefined && { paid: `${item.price} ${item.currency ?? ''}`.trim() }),
-  ...(item.bought && { bought: iso(item.bought) }),
+  ...(item.bought && { bought: dayKey(item.bought) }),
 });
 const describeWear = (item: Item) => ({
   worn_in_all: item.total,
   worn_since_wash: item.wears,
-  ...(item.last && { last_worn: iso(item.last) }),
+  ...(item.last && { last_worn: dayKey(item.last) }),
 });
 
 /** Everything on file about one garment. */

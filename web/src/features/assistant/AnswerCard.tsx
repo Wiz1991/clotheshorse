@@ -1,6 +1,7 @@
 // What stands under an answer: a trip with its days, an event with its outfit, garments, what was done with a way back, and "Which one?" with pictures to tap.
 
 import { useMemo, useState } from 'react';
+import { cap } from '../../../../shared/clothes/names.ts';
 import { DAY, OCC, pieces, shortName, upcoming, weatherAt } from '../../../../shared/logic.ts';
 import type { ChatCard } from '../../../../shared/types.ts';
 import { type ChatAsk, type ChatDone, type Item } from '../../../../shared/types.ts';
@@ -15,7 +16,7 @@ import { MachineSettings } from '../laundry/MachineSettings.tsx';
 import { linkToManual } from '../laundry/manual-link.ts';
 import { GarmentStrip } from '../planning/GarmentStrip.tsx';
 import { describeWashBy, formatWeather } from '../planning/plan-words.ts';
-import { CardLink, capitalise, LabelledNote, NamedTile, NoOutfit } from './CardParts.tsx';
+import { CardLink, LabelledNote, NamedTile, NoOutfit } from './CardParts.tsx';
 import { ChoicesCard } from './ChoicesCard.tsx';
 import type { Message } from './conversation.ts';
 import { pickGarment, undoAction } from './conversation.ts';
@@ -55,7 +56,7 @@ function AskCard({ ask }: { ask: ChatAsk }) {
         chosen ? null : (
           <div key={group} role="group" aria-label={words}>
             {ask.groups.length > 1 && (
-              <p className="mb-2 text-[13px] text-muted-foreground">{capitalise(words)}</p>
+              <p className="mb-2 text-[13px] text-muted-foreground">{cap(words)}</p>
             )}
             <div className="grid grid-cols-3 gap-x-2 gap-y-3 @xl:grid-cols-5">
               {ids

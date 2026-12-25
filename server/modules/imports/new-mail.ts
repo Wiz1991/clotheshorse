@@ -1,7 +1,9 @@
 // Finds the messages in a mailbox that look like orders, returns or cancellations and were not read before.
 // Every kind of mailbox lists what is new, hands over single messages, and keeps in mind how far it got.
+
 import { createHash } from 'node:crypto';
 import type { ImapFlow } from 'imapflow';
+import { DAY } from '../../../shared/time.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { type GmailMessage, gmailList, gmailQuery, gmailRaw } from './gmail.ts';
@@ -22,7 +24,6 @@ interface Search {
 }
 type ReadAll = (messages: FoundMessage[]) => Promise<void>;
 
-const DAY = 864e5;
 const MONTH = 30.5 * DAY;
 const MONTHS_THE_FIRST_TIME = 18;
 const LARGEST = 15e6;

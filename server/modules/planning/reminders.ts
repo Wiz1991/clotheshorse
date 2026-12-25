@@ -11,11 +11,12 @@ import {
   pack,
   upcoming,
 } from '../../../shared/logic.ts';
+import { clock, dayKey } from '../../../shared/time.ts';
 import type { Occasion, State, Trip } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { isNight, notify, sendWaiting, unnotify } from '../notifications/notifications.ts';
-import { dayKey } from './dates.ts';
-import { clock, onDay } from './reminder-words.ts';
+
+import { onDay } from './reminder-words.ts';
 import {
   eveBefore,
   fullBasket,

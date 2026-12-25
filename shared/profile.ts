@@ -1,5 +1,6 @@
 // The person in a few lines, for every model that has to keep in mind who the clothes are for. Pure, no I/O.
 // Conclusions only: no name, no measurements, no birth year. It still says more than a web search may know, so it never goes into one.
+
 import {
   contrastOf,
   depthOf,
@@ -12,11 +13,11 @@ import {
   TONES,
 } from './stylist.ts';
 import type { Advice, Look, State, Tone } from './types.ts';
+import { oneLine } from './words.ts';
 
 const LONGEST_NOTE = 400;
 const DEPARTMENT = { any: '', men: "Wears men's clothes", women: "Wears women's clothes" };
 
-const oneLine = (text: string, longest = 200) => text.replace(/\s+/g, ' ').trim().slice(0, longest);
 const toneNames = (tones: Tone[]) => tones.map(tone => TONES[tone].name.toLowerCase()).join(', ');
 const nameOf = (hex: string, list: [string, string][]) =>
   nearest(hex, list, ([, colour]) => colour)[0].toLowerCase();

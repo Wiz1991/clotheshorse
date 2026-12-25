@@ -1,4 +1,5 @@
 // Which clothes to look for: what is to be replaced, what is missing, and more of what is worn most. Rules only, no AI.
+
 import {
   gaps,
   type Idea,
@@ -13,6 +14,7 @@ import {
 import { ideasFor } from '../../../../shared/sample.ts';
 import { judge, person, toneOf } from '../../../../shared/stylist.ts';
 import type { Advice, Item, SavedLook, Settings } from '../../../../shared/types.ts';
+import { listOf } from '../../../../shared/words.ts';
 import { called } from '../../planning/reminders.ts';
 import { tidySize } from '../../wardrobe/garment-words.ts';
 
@@ -37,9 +39,6 @@ export interface Want {
   /** Own pieces it was thought of with. */
   with: string[];
 }
-
-export const inWords = (parts: string[]) =>
-  parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
 
 /* ---------- sizes ---------- */
 function mostCommonSize(items: Item[]): string | undefined {
@@ -148,7 +147,7 @@ function wantFromIdea(idea: Idea, items: Item[], settings: Settings, advice?: Ad
     item: idea.item,
     size: sizeFor(items, settings.sizes, idea.item),
     why: companions.length
-      ? `Goes with your ${inWords(companions.slice(0, 3).map(called))}.`
+      ? `Goes with your ${listOf(companions.slice(0, 3).map(called))}.`
       : `Makes ${idea.total} new outfits with what you own.`,
     gap: idea.key,
     reasons: [...(advised ? [advised] : []), ...idea.why],

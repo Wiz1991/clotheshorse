@@ -5,6 +5,7 @@ import { OCCASIONS, slot, TYPES } from '../../../../shared/logic.ts';
 import { profileInWords } from '../../../../shared/profile.ts';
 import type { Advice, LookPiece, SavedLook } from '../../../../shared/types.ts';
 import { type Occasion } from '../../../../shared/types.ts';
+import { oneLine } from '../../../../shared/words.ts';
 import { defineAgent, quoted } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { contactSheet } from '../../shop/finds/contact-sheet.ts';
@@ -38,8 +39,6 @@ const LARGE_CELL = 520;
 const MOST_PIECES = 9;
 const LOOKS_IN_WORDS = 60;
 
-const tidy = (text: string, longest: number) => text.replace(/\s+/g, ' ').trim().slice(0, longest);
-
 /* ---------- what is worn in each picture ---------- */
 const lookReader = defineAgent({
   name: 'style:board',
@@ -61,7 +60,7 @@ function tidyPieces(seen: SeenPiece[]): LookPiece[] {
     if (/^#[0-9a-f]{6}$/i.test(hex) && slot({ type }) !== 'base' && !pieces.has(type)) {
       pieces.set(type, {
         type,
-        colour: tidy(colour, 40),
+        colour: oneLine(colour, 40),
         hex: hex.toLowerCase(),
         pattern,
         ...(cut && { cut }),
@@ -82,7 +81,7 @@ export async function seeLooks(
     const seen = looks.find(({ n }) => n === index + 1);
     return {
       style: seen?.style ?? 'casual',
-      about: tidy(seen?.about ?? '', 120),
+      about: oneLine(seen?.about ?? '', 120),
       pieces: tidyPieces(seen?.pieces ?? []),
     };
   });
@@ -129,9 +128,9 @@ export async function describeTaste(dresser: Dresser, looks: SavedLook[]) {
     profile,
   });
   return {
-    words: tidy(words, 500),
+    words: oneLine(words, 500),
     onYou: onYou
-      .map(phrase => tidy(phrase, 90).replace(/\.$/, ''))
+      .map(phrase => oneLine(phrase, 90).replace(/\.$/, ''))
       .filter(Boolean)
       .slice(0, 4),
   };

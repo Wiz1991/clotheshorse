@@ -58,5 +58,3 @@ export const LabelledNote = ({ label, children }: { label: string; children: Rea
     <span className="text-muted-foreground">{label}</span> {children}
   </>
 );
-
-export const capitalise = (text: string) => text && text[0].toUpperCase() + text.slice(1);

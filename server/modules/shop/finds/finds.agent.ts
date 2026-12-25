@@ -1,15 +1,18 @@
 // Finds clothes in shops that look as if they belong to this wardrobe. It looks at pictures of what is worn most, decides what to look for, searches, reads the pages of the shops, and compares the pictures. It runs only when somebody asks for it.
+
 import { DAY } from '../../../../shared/logic.ts';
 import { profileInWords } from '../../../../shared/profile.ts';
 import { person } from '../../../../shared/stylist.ts';
+import { dayKey } from '../../../../shared/time.ts';
 import type { Advice, Deal, Forecast, Item, Settings } from '../../../../shared/types.ts';
+import { listOf } from '../../../../shared/words.ts';
 import { ask, hasSearch, NOT_HERE } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { boardOf } from '../../../core/store/kept-board.ts';
 import { Fail } from '../../../core/store.ts';
 import { tidyUrl } from '../../imports/product/product-address.ts';
 import { notify, unnotify } from '../../notifications/notifications.ts';
-import { dayKey } from '../../planning/calendar.ts';
+
 import { dropPicture, money } from '../product-page.ts';
 import { type Candidate, type Checking, checkOffers } from './check-offers.ts';
 import { type Comparison, comparePictures } from './compare-pictures.ts';
@@ -17,7 +20,7 @@ import { SEARCH_SHOPS, searchText } from './finds.prompt.ts';
 import { SearchReply } from './finds.schema.ts';
 import { FORGOTTEN, type Forgotten, lessonsFrom, refusedProducts } from './lessons.ts';
 import { mostWorn, readStyle, type SeenStyle, wardrobeSheet } from './style-from-pictures.ts';
-import { inWords, type Want, whatToLookFor } from './what-to-look-for.ts';
+import { type Want, whatToLookFor } from './what-to-look-for.ts';
 
 // The few that are worth showing, best first.
 
@@ -217,7 +220,7 @@ async function tellResult(dresser: Dresser, deals: Deal[]) {
       key: `deals:${dayKey(now)}`,
       kind: 'deal',
       title: deals.length === 1 ? 'One new find' : `${deals.length} new finds`,
-      body: `${inWords(names)}.`,
+      body: `${listOf(names)}.`,
       link: LINK,
       due: now + 7 * DAY,
     },

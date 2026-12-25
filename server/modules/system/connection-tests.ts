@@ -1,5 +1,6 @@
 // Trying each connection for real, so that Settings can say in a sentence whether it works.
 
+import { DAY } from '../../../shared/time.ts';
 import type { Integration, Settings } from '../../../shared/types.ts';
 import type { Dresser, Req } from '../../core/context.ts';
 import { safeFetch } from '../../core/safe-fetch.ts';
@@ -8,7 +9,6 @@ import { gmailAddress, hasGmail } from '../imports/gmail.ts';
 import { type MailLogin, testMail } from '../imports/mail.ts';
 import { connected, googleEvents } from '../session/google.ts';
 
-const DAY = 864e5;
 export const CONNECTIONS = ['mail', 'calendar', 'weather', 'push', 'ntfy'] as const;
 
 type Result = { state: Integration['state']; detail: string };

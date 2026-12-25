@@ -1,10 +1,12 @@
 // What the tools about clothes share: how a model names garments, and what it hears about what was done with them.
+
 import { z } from 'zod';
 import { NOT_KEPT } from '../../../../shared/logic.ts';
+import { listOf } from '../../../../shared/words.ts';
 import type { Piece } from '../deeds/choose-garment.ts';
 import type { Deed } from '../deeds/deed.ts';
 import { type Outcome, propose } from '../deeds.ts';
-import { list, nil, type Turn, text } from '../turn.ts';
+import { nil, type Turn, text } from '../turn.ts';
 
 export const SaidPieces = z
   .array(
@@ -45,7 +47,7 @@ export function tellOutcome(outcome: Outcome) {
     };
   }
   const words = outcome.missing.map(missing => `"${missing.slice(0, 60)}"`);
-  return { not_done: `Nothing in the wardrobe fits ${list(words)}.` };
+  return { not_done: `Nothing in the wardrobe fits ${listOf(words)}.` };
 }
 
 export function carryOutFor(turn: Turn, deed: Deed, said: SaidPieces) {

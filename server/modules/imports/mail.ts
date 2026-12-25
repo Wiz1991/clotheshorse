@@ -1,11 +1,13 @@
 // Reading order emails, from Gmail with Google's permission (gmail.ts) or from any other mailbox over IMAP (mailbox.ts). What is new is found in new-mail.ts.
+
 import type { ParsedMail } from 'mailparser';
+import { dayKey } from '../../../shared/time.ts';
 import type { Dresser } from '../../core/context.ts';
 import { mark } from '../../core/integrations.ts';
 import { Retry } from '../../core/jobs.ts';
 import { Fail } from '../../core/store.ts';
 import { notify } from '../notifications/notifications.ts';
-import { dayKey } from '../planning/calendar.ts';
+
 import { hasGmail } from './gmail.ts';
 import { orderIn, parseMail, picturesInside } from './intake/mail-message.ts';
 import { addLines, lineKey } from './intake/order-drafts.ts';

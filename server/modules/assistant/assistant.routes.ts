@@ -1,8 +1,10 @@
 // The conversation with the assistant. One for each person, kept on the server; an answer goes on being made when the page is closed, and can be picked up again.
+
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { cap, type Packing, pack, shortName } from '../../../shared/logic.ts';
 import type { ChatMessage } from '../../../shared/types.ts';
+import { listOf } from '../../../shared/words.ts';
 import type { Module } from '../../core/context.ts';
 import { type Dresser } from '../../core/context.ts';
 import { Fail, id, type Store } from '../../core/store.ts';
@@ -20,7 +22,7 @@ import {
 } from './conversation/kept-conversation.ts';
 import { ReplyWriter } from './conversation/reply-writer.ts';
 import { fulfil } from './deeds.ts';
-import { list, short, type Turn, wd, wordsOf } from './turn.ts';
+import { short, type Turn, wd, wordsOf } from './turn.ts';
 
 /** The facts about a trip that nobody sees at once: what is not fresh, what has to be washed first, what is missing. */
 function remarks(packing: Packing): string[] {
@@ -33,11 +35,11 @@ function notFresh({ stale }: Packing): string {
     return '';
   }
   const verb = names.length > 1 || names[0].endsWith('s') ? 'are' : 'is';
-  return `${cap(list(names))} ${verb} worn again unwashed, nothing else is left.`;
+  return `${cap(listOf(names))} ${verb} worn again unwashed, nothing else is left.`;
 }
 function toWash({ wash, by }: Packing): string {
   const names = wash.slice(0, 4).map(({ i: item }) => shortName(item));
-  return names.length ? `To wash first: ${list(names)}, by ${short(by!)}.` : '';
+  return names.length ? `To wash first: ${listOf(names)}, by ${short(by!)}.` : '';
 }
 function daysWithoutOutfit({ days }: Packing): string {
   const without = days.filter(day => !day.outfit);
@@ -46,7 +48,7 @@ function daysWithoutOutfit({ days }: Packing): string {
   }
   return without.length === days.length
     ? 'Nothing suitable in the wardrobe.'
-    : `Nothing suitable for ${list(without.map(day => wd(day.at)))}.`;
+    : `Nothing suitable for ${listOf(without.map(day => wd(day.at)))}.`;
 }
 
 // Makes one answer. Neither the question nor the answer is logged.

@@ -1,9 +1,10 @@
 // The weather of a trip day by day, where the forecast reaches that far. The one figure for the whole trip comes from trip-temperature.ts.
 
 import { DAY, HOUR, skyKey } from '../../../shared/logic.ts';
+import { dayKey } from '../../../shared/time.ts';
 import type { Forecast, Trip, TripSky } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
-import { clockIn, dayKey, isDaytime } from './dates.ts';
+import { clockIn, isDaytime } from './dates.ts';
 import { FORECAST_DAYS, fetchForecast } from './open-meteo.ts';
 import { hasCoordinates } from './trip-temperature.ts';
 

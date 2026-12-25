@@ -1,10 +1,11 @@
 // One figure for the weather of a whole trip: from the forecast when it reaches that far, else what those dates usually are like.
 
 import { DAY, HOUR } from '../../../shared/logic.ts';
+import { dayKey } from '../../../shared/time.ts';
 import type { Trip } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
-import { clockIn, dayKey, isDaytime } from './dates.ts';
+import { clockIn, isDaytime } from './dates.ts';
 import { FORECAST_DAYS, fetchForecast, fetchPast, roundCoordinate } from './open-meteo.ts';
 
 const YEARS_AVERAGED = 5;

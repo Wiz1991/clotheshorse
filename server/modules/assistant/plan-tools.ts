@@ -1,4 +1,5 @@
 // Trips and events in the conversation, for a model: looking up places, the weather and what is planned. Outfits always keep to shared/logic.ts, whoever chose them.
+
 import { z } from 'zod';
 import {
   DAY,
@@ -11,6 +12,7 @@ import {
   upcoming,
   weatherAt,
 } from '../../../shared/logic.ts';
+import { clock, dayKey } from '../../../shared/time.ts';
 import type { State } from '../../../shared/types.ts';
 import { type Plan } from '../../../shared/types.ts';
 import { type Dresser } from '../../core/context.ts';
@@ -24,10 +26,8 @@ import { saveTripTool } from './plans/save-trip-tool.ts';
 import { plusDays } from './plans/trip-dates.ts';
 import {
   at,
-  clock,
   day,
   hour,
-  iso,
   type Kit,
   long,
   make,
@@ -100,7 +100,7 @@ function timeFor({ title, date, time }: Request, before: Plan | null): number | 
     return undefined;
   }
   const usual = before ? clock(before.at) : USUAL_TIME[eventIn(title ?? '') ?? 'day'];
-  return usable(at(date ?? iso(before!.at), time ?? usual), Date.now(), 'date');
+  return usable(at(date ?? dayKey(before!.at), time ?? usual), Date.now(), 'date');
 }
 
 function describeSaved(turn: Turn, { plan, items, toWash, fixes }: SavedEvent, unknown: string[]) {
@@ -251,7 +251,7 @@ const describeEvent = ({ plan, pick }: ReturnType<typeof upcoming>[number]) => (
   id: plan.id,
   title: plan.title.slice(0, 80),
   when: `${short(plan.at)} ${clock(plan.at)}`,
-  date: iso(plan.at),
+  date: dayKey(plan.at),
   style: OCC[plan.occ].label,
   ...(plan.place && { place: plan.place.slice(0, 80) }),
   ...(plan.source === 'calendar' && { from_calendar: true }),
@@ -271,7 +271,7 @@ const describeSuggestions = (now: State) =>
     .slice(0, 5)
     .map(notice => ({
       text: (notice.body ?? '').split('. ')[0].slice(0, 120),
-      date: notice.due && iso(notice.due),
+      date: notice.due && dayKey(notice.due),
     }));
 
 /* ---------- deleting ---------- */

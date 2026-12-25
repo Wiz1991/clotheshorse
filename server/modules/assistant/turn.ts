@@ -17,19 +17,10 @@ import type { Deed } from './deeds/deed.ts';
 
 const F = (t: number, o: Intl.DateTimeFormatOptions) =>
   new Date(t).toLocaleDateString('en-GB', o).replace(',', '');
-const pad = (n: number) => String(n).padStart(2, '0');
 export const long = (t: number) =>
     F(t, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
   short = (t: number) => F(t, { weekday: 'short', day: 'numeric', month: 'short' }),
-  wd = (t: number) => F(t, { weekday: 'short' }),
-  clock = (t: number) =>
-    new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-export const list = (a: string[]) =>
-    a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1),
-  iso = (t: number) => {
-    const d = new Date(t);
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  };
+  wd = (t: number) => F(t, { weekday: 'short' });
 export interface Turn {
   r: Dresser /** what is being done right now, for the screen */;
   step: (text: string) => void;

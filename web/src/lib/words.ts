@@ -1,10 +1,9 @@
 import { after, cap, care, dryClean, dryText, isWorn, where } from '../../../shared/logic.ts';
+import { daysBetween } from '../../../shared/time.ts';
 import type { Item, Settings, State } from '../../../shared/types.ts';
 import { heatOf } from '../../../shared/washing.ts';
 
-const DAY = 864e5;
-const at0 = (t: number) => new Date(t).setHours(0, 0, 0, 0);
-export const daysTo = (t: number) => Math.round((at0(t) - at0(Date.now())) / DAY);
+export const daysTo = (t: number) => daysBetween(Date.now(), t);
 const F = (t: number, o: Intl.DateTimeFormatOptions) => new Date(t).toLocaleString('en-GB', o);
 export const time = (t: number) => F(t, { hour: '2-digit', minute: '2-digit' });
 export const day = (t: number) => {
@@ -21,8 +20,6 @@ export const day = (t: number) => {
 };
 export const when = (t: number) => `${day(t)} at ${time(t)}`;
 export const n = (k: number, one: string, many = one + 's') => `${k} ${k === 1 ? one : many}`;
-export const list = (a: string[]) =>
-  a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
 export const money = (v: number | undefined, c = 'GBP') =>
   v === undefined
     ? ''

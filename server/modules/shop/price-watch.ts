@@ -1,10 +1,12 @@
 // Keeping an eye on the price of one product. Reads the shop's own page once a day and needs no AI.
+
 import { DAY, HOUR } from '../../../shared/logic.ts';
+import { dayKey } from '../../../shared/time.ts';
 import type { Watch } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { notify, unnotify } from '../notifications/notifications.ts';
-import { dayKey } from '../planning/calendar.ts';
+
 import {
   copyPicture,
   dropPicture,
