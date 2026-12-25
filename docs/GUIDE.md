@@ -2,7 +2,7 @@
 
 This is the manual for somebody who uses the app. How to put it on a server is in [DEPLOY.md](DEPLOY.md).
 
-Komoda is a young project. Version 0.1.0 is the first public one. The daily part runs without any outside account. Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have only been tested against stand-ins, not with real accounts and keys. Expect rough edges there, and keep a [backup](#backup).
+The daily part runs without any outside account. Komoda is young, so keep a [backup](#backup).
 
 - [First steps](#first-steps)
 - [Every day](#every-day)
@@ -186,7 +186,7 @@ It is set up on the server, for everybody who uses it. Nobody chooses, sees or p
 | `ANTHROPIC_API_KEY` | yes | no | no | Up to 5 cents for each thing you add, about 40 cents once for the manual of a washing machine, usually under 15 cents for a round of advice. A search for offers can cost more, as each web search is charged on top |
 | `AI_BASE_URL` with `AI_MODEL` | yes, without web search | no | with `VOICE_PROVIDER=other` and `VOICE_MODEL` | Nothing at an address in your home network |
 
-The costs are estimates from the prices of the services in December 2026. As an example, adding 100 pieces with a product picture of each comes to about $5, once. A picture that got something wrong is made a second time, which can double the price of that one. After that, a few new things and a few try-ons a month stay under about $3.
+The costs are estimates, with prices from December 2026. Adding 100 pieces with a product picture of each comes to about $5, once. A picture that got something wrong is made a second time, which can double the price of that one. After that, a few new things and a few try-ons a month stay under about $3.
 
 Komoda does not count or limit what is spent. That is set [at the service](DEPLOY.md#what-ai-may-cost), on the key.
 
