@@ -1,6 +1,7 @@
-// Which kind of garment a name means, in English, German, Dutch, French, Spanish and Italian, and what is not clothing at all.
+// Which kind of garment a name means, in English, German, Dutch, French, Spanish and Italian, and what is not clothing at all. Polish has a file of its own.
 
 import type { GarmentType } from '../../../shared/types.ts';
+import { polishKind } from './polish-words.ts';
 
 /** 'unkept': socks and underwear, which Dresser does not keep. They are known, so that they are left out and not taken for something else. */
 type Kind = GarmentType | 'unkept';
@@ -186,6 +187,10 @@ export const notClothes = (name: string) => {
   if (unkept(name)) {
     return true;
   }
+  const polish = polishKind(name);
+  if (polish) {
+    return polish === 'thing';
+  }
   const match = NOT_CLOTHES.exec(name);
   if (!match || DECORATION.test(name.slice(match.index))) {
     return false;
@@ -202,6 +207,10 @@ export const typeOf = (name: string): GarmentType | null => {
 export const unkept = (name: string) => kindOf(name) === 'unkept';
 
 function kindOf(name: string): Kind | null {
+  const polish = polishKind(name);
+  if (polish) {
+    return polish === 'thing' ? null : polish === 'loafer' ? kindOfShoe(name) : polish;
+  }
   for (const text of [mainPart(name), name]) {
     const kind = kindByLastWord(text) ?? kindByFirstWord(text);
     if (kind) {
@@ -216,7 +225,7 @@ const mainPart = (name: string) =>
   name
     .replace(/\(.*?\)|\[.*?\]/g, ' ')
     .split(
-      /\s+(?:with|mit|avec|con|made of|made from|aus|in|en|im|à|featuring)\s+|\s+[-–|]\s+|,|\//i,
+      /\s+(?:with|mit|avec|con|made of|made from|aus|in|en|im|à|featuring|z|ze|w|na|bez)\s+|\s+[-–|]\s+|,|\//i,
     )
     .filter(part => part.trim())[0] ?? name;
 

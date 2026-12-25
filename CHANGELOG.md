@@ -8,6 +8,7 @@ What changed in each version, for people who use Dresser or run it. The format f
 
 - **Motion:** pages, sheets, lists and pictures move the way they do in the apps of a phone. A sheet is pulled down to close it and a message is pushed up. The picture of a garment grows into its page, and a photo in full screen follows the finger. Whoever asks their device for less motion gets short fades.
 - **Shops that keep servers out**, such as Zara, H&M and Zalando: with a key of Channel3 on the server, links, price alerts and finds get the name, price, sizes and stock there. `ZARA_PICTURES=1` adds pictures of Zara products. [How to set it up](docs/DEPLOY.md#shops-that-keep-servers-out).
+- **Polish names** of products give the kind of garment, its colour and its pattern: "Czarne spodnie jeansowe w paski" are black striped jeans. Fibres and care in Polish are not read yet.
 
 ### Fixed
 

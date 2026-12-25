@@ -80,6 +80,12 @@ function mayLookUp({ people, store, log }: Dresser): boolean {
   return true;
 }
 
+/** Refusals that somebody who runs the server can do something about. */
+const FOR_THE_OWNER: Record<number, string> = {
+  401: 'Channel3 does not accept CHANNEL3_API_KEY',
+  402: 'Channel3 wants to be paid: the free lookups of this month are used up',
+};
+
 /* ---------- the question ---------- */
 /** Null without a key, over the limit, or when nothing is known about this address. */
 export async function lookUpProduct(dresser: Dresser, url: string): Promise<Product | null> {
@@ -101,10 +107,10 @@ export async function lookUpProduct(dresser: Dresser, url: string): Promise<Prod
     });
     if (!response.ok) {
       await response.body?.cancel();
-      const isAboutUs = response.status === 401 || response.status === 402;
-      dresser.log[isAboutUs ? 'warn' : 'info'](
+      const forTheOwner = FOR_THE_OWNER[response.status];
+      dresser.log[forTheOwner ? 'warn' : 'info'](
         { status: response.status, shop: new URL(url).hostname },
-        isAboutUs ? 'Channel3 does not accept CHANNEL3_API_KEY' : 'Channel3 has no such product',
+        forTheOwner ?? 'Channel3 has no such product',
       );
       return null;
     }

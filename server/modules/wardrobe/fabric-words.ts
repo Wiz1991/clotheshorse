@@ -5,14 +5,17 @@ import type { Fibre, GarmentType, Pattern, Texture } from '../../../shared/types
 /** The first one that is mentioned wins. */
 const PATTERNS: [Pattern, RegExp][] = [
   ['colourblock', /colou?r ?-?block/i],
-  ['stripe', /strip(?:e|ed|es)\b|breton|gestreift|streifen|rayé|rayures|rayas|righe/i],
+  [
+    'stripe',
+    /strip(?:e|ed|es)\b|breton|gestreift|streifen|rayé|rayures|rayas|righe|(?<!\p{L})(?:w|we) (?:\p{L}+ )?(?:paski|prążki)|w pasy/iu,
+  ],
   [
     'check',
-    /check(?:ed|s)?\b|plaid|tartan|gingham|houndstooth|kariert|karo|carreaux|cuadros|quadri/i,
+    /check(?:ed|s)?\b|plaid|tartan|gingham|houndstooth|kariert|karo|carreaux|cuadros|quadri|w krat[ęk]|w pepitkę/i,
   ],
   [
     'print',
-    /print|graphic|floral|flower|logo|motif|camo|leopard|paisley|bedruckt|imprimé|estampad/i,
+    /print|graphic|floral|flower|logo|motif|camo|leopard|paisley|bedruckt|imprimé|estampad|nadruk|kwiatow|w kwiaty|w groszki|panterk|moro(?!\p{L})/iu,
   ],
 ];
 
@@ -21,19 +24,19 @@ export const patternOf = (text: string): Pattern =>
 
 /** The first one that is mentioned wins. */
 const TEXTURES: [Texture, RegExp][] = [
-  ['cord', /cord(?:uroy)?\b|velours côtelé|pana\b/i],
-  ['cable', /cable|zopf|torsad/i],
+  ['cord', /cord(?:uroy)?\b|velours côtelé|pana\b|sztruks/i],
+  ['cable', /cable|zopf|torsad|warkocz/i],
   ['waffle', /waffle|waffel/i],
-  ['rib', /\brib(?:bed)?\b|gerippt|côtelé/i],
-  ['fleece', /fleece|sherpa|teddy|borg/i],
-  ['leather', /leather|leder|\bcuir\b|suede|nubuck|cuero|piel\b/i],
-  ['satin', /satin|silk|seide|soie/i],
-  ['linen', /linen|leinen|\blin\b|lino/i],
+  ['rib', /\brib(?:bed)?\b|gerippt|côtelé|prążkowan/i],
+  ['fleece', /fleece|sherpa|teddy|borg|polar(?:ow|\b)/i],
+  ['leather', /leather|leder|\bcuir\b|suede|nubuck|cuero|piel\b|skórzan|ze skóry|zamsz/i],
+  ['satin', /satin|silk|seide|soie|satyn|jedwab/i],
+  ['linen', /linen|leinen|\blin\b|lino|lnian/i],
   ['oxford', /oxford/i],
-  ['denim', /denim|jeans/i],
+  ['denim', /denim|jeans|dżins/i],
   ['twill', /twill|gabardine|chinos?\b|canvas/i],
   ['melange', /marl|melange|heather|flannel|tweed|herringbone|overcoat/i],
-  ['knit', /knit|strick|maille|jumper|sweater|merino|cashmere/i],
+  ['knit', /knit|strick|maille|jumper|sweater|merino|cashmere|dzianin|sweter|kaszmir/i],
   ['jersey', /jersey/i],
 ];
 /** What a kind of garment usually looks like, when no word says it. */
