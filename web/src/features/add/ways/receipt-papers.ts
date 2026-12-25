@@ -1,5 +1,6 @@
 // The files and the text of receipts. What was chosen stays here until the server has it.
-import { useSyncExternalStore } from 'react';
+import { create } from 'zustand';
+import { forThisTab, readStored, writeStored } from '../../../lib/stored.ts';
 
 interface Papers {
   files: File[];
@@ -12,45 +13,19 @@ const MOST_FILES = 12;
 export const PAPER_TYPES =
   'image/jpeg,image/png,image/webp,application/pdf,message/rfc822,.eml,.pdf';
 
-let papers: Papers = { files: [], text: loadText() };
-const subscribers = new Set<() => void>();
-
-function loadText() {
-  try {
-    return sessionStorage.getItem(STORAGE_KEY) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-function saveText() {
-  try {
-    if (papers.text) {
-      sessionStorage.setItem(STORAGE_KEY, papers.text);
-    } else {
-      sessionStorage.removeItem(STORAGE_KEY);
-    }
-  } catch {
-    // memory is enough
-  }
-}
+export const usePapers = create<Papers>(() => ({
+  files: [],
+  text: readStored(STORAGE_KEY, forThisTab) ?? '',
+}));
 
 export function changePapers(changes: Partial<Papers>) {
-  papers = { ...papers, ...changes };
-  saveText();
-  subscribers.forEach(onChange => onChange());
+  usePapers.setState(changes);
+  writeStored(STORAGE_KEY, usePapers.getState().text, forThisTab);
 }
-
-const subscribe = (onChange: () => void) => {
-  subscribers.add(onChange);
-  return () => subscribers.delete(onChange);
-};
-
-export const usePapers = () => useSyncExternalStore(subscribe, () => papers);
 
 /** A PDF or a saved email. A picture may be one of a receipt too, but nobody can tell from the file. */
 export const isPaper = (file: File) =>
   /pdf|rfc822/.test(file.type) || /\.(pdf|eml)$/i.test(file.name);
 
 export const addPapers = (files: File[]) =>
-  changePapers({ files: [...papers.files, ...files].slice(0, MOST_FILES) });
+  changePapers({ files: [...usePapers.getState().files, ...files].slice(0, MOST_FILES) });

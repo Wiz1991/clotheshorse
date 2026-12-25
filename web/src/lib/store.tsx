@@ -24,12 +24,11 @@ import {
   isUnreachable,
   keepSending,
   listSentKeys,
-  listWaiting,
   SHORT_WAIT,
   sendChange,
   takeBack,
+  useOutbox,
   type WaitingChange,
-  watchOutbox,
 } from './offline/outbox.ts';
 
 const MINUTE = 60_000;
@@ -154,9 +153,8 @@ function useServerState() {
 }
 
 /** What waits for a connection, and sending it once there is one. */
-function useOutbox(isOffline: boolean, refresh: () => Promise<void>, say: Dresser['say']) {
-  const [waiting, setWaiting] = useState(listWaiting);
-  useEffect(() => watchOutbox(setWaiting), []);
+function useSending(isOffline: boolean, refresh: () => Promise<void>, say: Dresser['say']) {
+  const waiting = useOutbox();
   const unsentCount = waiting.filter(change => !change.isSent).length;
   const isReady = !isOffline && unsentCount > 0;
   // also with every new one: it goes at once, and so does what got stuck before it
@@ -296,7 +294,7 @@ export function AppProvider({ children, loading }: AppProviderProps) {
   const { toast, say, dismiss } = useToast();
   useServerEvents({ refresh, revision, setIsOffline }, isOffline);
 
-  const { waiting, unsentCount } = useOutbox(isOffline, refresh, say);
+  const { waiting, unsentCount } = useSending(isOffline, refresh, say);
   const shown = useMemo(() => state && applyChanges(state, waiting), [state, waiting]);
   /** As they are now, for a tap that comes before the next drawing. */
   const now = useRef({ shown, isOffline });

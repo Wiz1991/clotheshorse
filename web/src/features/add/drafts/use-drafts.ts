@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { create } from 'zustand';
 import type { Draft, Item } from '../../../../../shared/types.ts';
 import { api } from '../../../lib/api.ts';
 import { useApp } from '../../../lib/store.tsx';
+import { readStored, writeStored } from '../../../lib/stored.ts';
 import { clearEmptyFields } from '../../garment/form/clear-empty-fields.ts';
 
 // Answers typed on this screen: shown at once, sent after a pause, kept until the server has them.
@@ -10,8 +12,8 @@ type Edits = Record<string, Partial<Item>>;
 
 const STORAGE_KEY = 'dresser.draft-edits';
 
-let edits = loadEdits();
-const subscribers = new Set<() => void>();
+const useEdits = create<Edits>(loadEdits);
+const getEdits = useEdits.getState;
 const timers = new Map<string, number>();
 
 /** JSON has no undefined, so a field that was cleared is stored as null. */
@@ -20,7 +22,7 @@ const restoreCleared = (item: Partial<Item>) =>
 
 function loadEdits(): Edits {
   try {
-    const stored: Edits = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+    const stored: Edits = JSON.parse(readStored(STORAGE_KEY) ?? '{}');
     return Object.fromEntries(
       Object.entries(stored).map(([id, item]) => [id, restoreCleared(item)]),
     );
@@ -29,42 +31,23 @@ function loadEdits(): Edits {
   }
 }
 
-function saveEdits() {
-  try {
-    if (Object.keys(edits).length) {
-      const text = JSON.stringify(edits, (_, value) => (value === undefined ? null : value));
-      localStorage.setItem(STORAGE_KEY, text);
-    } else {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-  } catch {
-    // private mode: memory is enough
-  }
+function setEdits(edits: Edits) {
+  useEdits.setState(edits, true);
+  const text = JSON.stringify(edits, (_, value) => (value === undefined ? null : value));
+  writeStored(STORAGE_KEY, Object.keys(edits).length ? text : null);
 }
-
-function setEdits(next: Edits) {
-  edits = next;
-  saveEdits();
-  subscribers.forEach(onChange => onChange());
-}
-
-const subscribeToEdits = (onChange: () => void) => {
-  subscribers.add(onChange);
-  return () => subscribers.delete(onChange);
-};
-
-const getEdits = () => edits;
 
 const cancelSending = (id: string) => clearTimeout(timers.get(id));
 
 function forgetEdits(id: string) {
   cancelSending(id);
-  const { [id]: _forgotten, ...rest } = edits;
+  const { [id]: _forgotten, ...rest } = getEdits();
   setEdits(rest);
 }
 
 /** Answers for drafts that are gone are of no use to anyone. */
 function keepEditsOf(draftIds: string[]) {
+  const edits = getEdits();
   const kept = Object.entries(edits).filter(([id]) => draftIds.includes(id));
   if (kept.length < Object.keys(edits).length) {
     setEdits(Object.fromEntries(kept));
@@ -82,6 +65,7 @@ const mergeItems = (older: Partial<Item>, newer: Partial<Item>): Partial<Item> =
 const SEND_DELAY = 900;
 
 function addEdit(id: string, change: Partial<Item>, send: (id: string) => void) {
+  const edits = getEdits();
   setEdits({ ...edits, [id]: mergeItems(edits[id] ?? {}, change) });
   cancelSending(id);
   timers.set(
@@ -188,7 +172,7 @@ function useDraftDecisions() {
 
 export function useDrafts() {
   const { s: state, act, say } = useApp();
-  const edits = useSyncExternalStore(subscribeToEdits, getEdits);
+  const edits = useEdits();
   const send = useSendEdits();
   useEffect(() => keepEditsOf(state.drafts.map(draft => draft.id)), [state.drafts]);
   /** What is known about it, with the answers that were just typed. */

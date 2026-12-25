@@ -1,5 +1,5 @@
 // The garments being photographed or sent, for this tab. It lives outside React, so nothing is lost by leaving the screen.
-import { useSyncExternalStore } from 'react';
+import { create } from 'zustand';
 import {
   deleteGarment,
   deletePictures,
@@ -11,36 +11,23 @@ import { listPhotos, type QueuedGarment, type QueuedPhoto, type ShotSlot } from 
 
 const URL_LIFETIME = 30_000;
 
-let garments: QueuedGarment[] = [];
-const subscribers = new Set<() => void>();
+export const useQueue = create<QueuedGarment[]>(() => []);
+export const listGarments = useQueue.getState;
+export const setGarments = (garments: QueuedGarment[]) => useQueue.setState(garments, true);
 
-const subscribe = (onChange: () => void) => {
-  subscribers.add(onChange);
-  return () => subscribers.delete(onChange);
-};
-
-export const listGarments = () => garments;
-export const useQueue = () => useSyncExternalStore(subscribe, listGarments);
-
-export const announceChange = () => subscribers.forEach(onChange => onChange());
-
-/** Does not tell the screen yet: call `announceChange` after the last of several changes. */
-export function setGarments(next: QueuedGarment[]) {
-  garments = next;
-}
-
-export const findGarment = (id: string) => garments.find(garment => garment.id === id);
+export const findGarment = (id: string) => listGarments().find(garment => garment.id === id);
 
 /** The one that is being photographed. */
-export const findOpenGarment = (list = garments) => list.find(garment => !garment.closed);
+export const findOpenGarment = (list = listGarments()) => list.find(garment => !garment.closed);
 
 export function updateGarment(id: string, changes: Partial<QueuedGarment>) {
-  setGarments(garments.map(garment => (garment.id === id ? { ...garment, ...changes } : garment)));
+  setGarments(
+    listGarments().map(garment => (garment.id === id ? { ...garment, ...changes } : garment)),
+  );
   const changed = findGarment(id);
   if (changed) {
     saveGarment(changed);
   }
-  announceChange();
 }
 
 /** Photos are looked for by their id: their place changes when one before them is removed. */
@@ -74,17 +61,18 @@ export function removeGarment(id: string) {
   removedIds.add(id);
   const garment = findGarment(id);
   const photos = garment ? listPhotos(garment) : [];
-  setGarments(garments.filter(other => other.id !== id));
+  setGarments(listGarments().filter(other => other.id !== id));
   deleteGarment(id);
   deletePictures(photos.map(photo => photo.id));
-  announceChange();
   // the screen may still show the pictures for a moment
   setTimeout(() => photos.forEach(({ url }) => url && URL.revokeObjectURL(url)), URL_LIFETIME);
 }
 
 export function keepPicture(photoId: string, copy: PictureCopy, picture: Blob) {
   savePicture(photoId, copy, picture, () => {
-    const photo = garments.flatMap(listPhotos).find(({ id }) => id === photoId);
+    const photo = listGarments()
+      .flatMap(listPhotos)
+      .find(({ id }) => id === photoId);
     // sent or removed in the meantime
     return copy === 'f' ? !!photo?.file : !!photo;
   });

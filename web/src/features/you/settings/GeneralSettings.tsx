@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { LANGUAGES, type Language, languageName } from '../../../../../shared/languages.ts';
 import { SegmentedControl } from '../../../components/ui/SegmentedControl.tsx';
 import { useApp } from '../../../lib/store.tsx';
+import { writeStored } from '../../../lib/stored.ts';
 import { able } from '../../../lib/words.ts';
 import { countries, currencies, currencyOf } from '../../../lib/world.ts';
 import { SettingInput, SettingSelect, SettingSwitch } from './SettingControls.tsx';
@@ -24,15 +25,7 @@ function readTheme(): Theme {
 
 /** Kept on this device. web/public/theme.js applies it before the first paint. */
 function applyTheme(theme: Theme) {
-  try {
-    if (theme === 'system') {
-      localStorage.removeItem(STORAGE_KEY);
-    } else {
-      localStorage.setItem(STORAGE_KEY, theme);
-    }
-  } catch {
-    /* private window: lasts until it is closed */
-  }
+  writeStored(STORAGE_KEY, theme === 'system' ? null : theme);
   const { dresserTheme } = window as unknown as { dresserTheme?: (theme: string) => void };
   dresserTheme?.(theme);
 }
