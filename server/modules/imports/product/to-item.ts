@@ -30,7 +30,7 @@ export function toItem(
   put('name', product.name);
   put('brand', product.brand);
   put('colour', product.colour);
-  put('comp', product.comp, isFromSearch);
+  put('comp', product.comp, isFromSearch || product.how === 'lookup');
   put('care', product.care, isFromSearch);
   put('price', product.price, isFromSearch);
   put('code', product.code);

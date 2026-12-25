@@ -80,7 +80,7 @@ const PROBLEM = {
   down: 'The shop did not answer.',
 };
 
-/** Reads the page itself, never a search: a price from a search can be weeks old. */
+/** Reads the page itself, or asks a product service that does. Never a search: its price can be weeks old. */
 export async function readProductPage(
   dresser: Dresser,
   url: string,
