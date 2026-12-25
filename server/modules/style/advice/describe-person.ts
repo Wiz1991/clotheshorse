@@ -14,7 +14,14 @@ import {
   TONES,
   toneOf,
 } from '../../../../shared/stylist.ts';
-import type { Item, Look, Occasion, Settings, WearLog } from '../../../../shared/types.ts';
+import type {
+  Item,
+  LikedLooks,
+  Look,
+  Occasion,
+  Settings,
+  WearLog,
+} from '../../../../shared/types.ts';
 import { quoted } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 
@@ -30,8 +37,8 @@ export function describePerson({ store }: Dresser): string {
     sayAge(look, dressAge(person(items, settings))),
     ...sayTones(look),
     ...sayRules(look),
-    look.liked &&
-      `Pictures of looks they like show: ${quoted('liked', tidy([look.liked.words, ...look.liked.onYou].join('. '), 700))}`,
+    look.liked && `Pictures of looks they like show: ${quoted('liked', sayTaste(look.liked))}`,
+    look.board && `The board they save looks on shows: ${quoted('board', sayTaste(look.board))}`,
     look.note && `In their own words: ${quoted('note', tidy(look.note, 400))}`,
     sayOccasions(store.log(Date.now() - 90 * DAY)),
     sayWardrobe(items),
@@ -128,6 +135,7 @@ function sayTones({ tones }: Look): string[] {
     disliked && `Not liked next to the face: ${disliked}.`,
   ].filter(line => !!line) as string[];
 }
+const sayTaste = ({ words, onYou }: LikedLooks) => tidy([words, ...onYou].join('. '), 700);
 function sayRules({ rules = [] }: Look): string[] {
   const namesOf = (say: 'never' | 'love') =>
     rules

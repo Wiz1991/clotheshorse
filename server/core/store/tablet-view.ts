@@ -38,7 +38,7 @@ function lookForTablet(items: Item[], settings: Settings): Look {
   const wearer = person(items, settings);
   const age = dressAge(wearer);
   return {
-    ...without(settings.look, ['note', 'born', 'src', 'seems', 'build', 'liked']),
+    ...without(settings.look, ['note', 'born', 'src', 'seems', 'build', 'liked', 'board']),
     derived: { shape: wearer.shape, ...(age && { age: ageBand(age) }) },
   };
 }

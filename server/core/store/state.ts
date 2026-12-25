@@ -10,6 +10,7 @@ import type {
   Settings,
   State,
 } from '../../../shared/types.ts';
+import { boardOf } from './kept-board.ts';
 import type { Store } from './store.ts';
 import { isNoticeForTablet, itemForTablet, settingsForTablet } from './tablet-view.ts';
 
@@ -29,7 +30,8 @@ type OwnersLists = Pick<
   | 'integrations'
   | 'tablets'
 >;
-type ForRole = OwnersLists & Pick<State, 'items' | 'settings' | 'notices' | 'rates' | 'advice'>;
+type ForRole = OwnersLists &
+  Pick<State, 'items' | 'settings' | 'notices' | 'rates' | 'advice' | 'board'>;
 
 export function stateOf(store: Store, role: State['role']): State {
   const unkept = new Set(store.unkept().map(item => item.id));
@@ -69,6 +71,7 @@ export function stateOf(store: Store, role: State['role']): State {
 function forOwner(store: Store, items: Item[], settings: Settings, unkept: Set<string>): ForRole {
   const rates = store.kv<Rates>('rates');
   const advice = store.kv<Advice>('advice');
+  const board = boardOf(store);
   const outfits = store.all('outfit').map(outfit => ({
     ...outfit,
     ids: withoutThese(outfit.ids, unkept),
@@ -79,6 +82,7 @@ function forOwner(store: Store, items: Item[], settings: Settings, unkept: Set<s
     notices: newestNotices(store),
     ...(rates && { rates }),
     ...(advice && { advice }),
+    ...(board && { board }),
     outfits: outfits.sort(newestFirst),
     drafts: store.all('draft').sort(newestFirst),
     deals: store

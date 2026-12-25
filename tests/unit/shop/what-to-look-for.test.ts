@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS } from '../../../server/core/store.ts';
 import { sizeFor, whatToLookFor } from '../../../server/modules/shop/finds/what-to-look-for.ts';
 import { similar } from '../../../shared/logic.ts';
 import { sample } from '../../../shared/sample.ts';
+import type { SavedLook } from '../../../shared/types.ts';
 import { anItem, NOW } from '../../fixtures/wardrobe.ts';
 
 const settings = DEFAULT_SETTINGS;
@@ -41,6 +42,23 @@ describe('what to look for', () => {
     const [again] = whatToLookFor(items, settings, { only: 'again-s1' });
 
     expect(again.why).toMatch(/^Another one like your/);
+  });
+  it('looks for one piece of a saved look, by its kind and colour alone', () => {
+    const jeans = {
+      type: 'jeans',
+      colour: 'Ecru',
+      hex: '#e4dcc8',
+      pattern: 'plain',
+      cut: 'wide',
+    } as const;
+    const looks: SavedLook[] = [{ id: '12', style: 'casual', about: '', pieces: [jeans] }];
+
+    const wants = whatToLookFor(wardrobe(), settings, { only: 'look-12-jeans', looks });
+
+    expect(wants).toMatchObject([
+      { item: { type: 'jeans', name: 'Wide jeans', colour: 'Ecru' }, size: expect.any(String) },
+    ]);
+    expect(whatToLookFor(wardrobe(), settings, { only: 'look-12-coat', looks })).toEqual([]);
   });
   it('says which own pieces an idea goes with', () => {
     const items = wardrobe();

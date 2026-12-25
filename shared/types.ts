@@ -423,8 +423,8 @@ export interface StyleRule {
   cut?: Cut;
   pattern?: Pattern;
   at: number;
-  /** Read from pictures of looks they like, not said by them. */
-  from?: 'pictures';
+  /** Read from pictures of looks they like or from the board they follow, not said by them. */
+  from?: 'pictures' | 'board';
 }
 /** What pictures of looks somebody likes say about their taste. The pictures themselves are not kept. */
 export interface LikedLooks {
@@ -434,6 +434,35 @@ export interface LikedLooks {
   words: string;
   /** How to wear that with this build and colouring. */
   onYou: string[];
+}
+/** One garment in a picture of a look, as a model saw it. */
+export interface LookPiece {
+  type: GarmentType;
+  /** as people say it: "washed black" */
+  colour: string;
+  hex: string;
+  pattern: Pattern;
+  cut?: Cut;
+}
+/** A picture somebody saved on their board, and what is worn in it. The picture itself stays with Pinterest. */
+export interface SavedLook {
+  id: string;
+  style: Occasion;
+  /** The whole look in a few words. */
+  about: string;
+  pieces: LookPiece[];
+}
+/** The public Pinterest board that is followed. What it says about their taste is in `look.board`. */
+export interface LookBoard {
+  url: string;
+  name: string;
+  /** New pictures are being read. */
+  reading?: boolean;
+  checked?: number;
+  /** gone: not there any more, or private. away: it could not be read the last time. */
+  problem?: 'gone' | 'away';
+  /** Newest first. */
+  looks: SavedLook[];
 }
 /** What a stylist would look at. Colours are hex. Everything is optional, set or confirmed by the person, and only used where it is known. */
 export interface Look {
@@ -448,6 +477,7 @@ export interface Look {
   rules?: StyleRule[];
   note?: string;
   liked?: LikedLooks;
+  board?: LikedLooks; // the same, read from the board they follow
   src?: Partial<Record<'skin' | 'hair' | 'eyes' | 'build', 'photo' | 'you'>>;
   derived?: {
     shape: {
@@ -751,6 +781,7 @@ export interface State {
   } /** on a tablet of a server with several people: whose walls it can show */;
   wall?: { id: string; name: string; on: boolean }[];
   advice?: Advice;
+  board?: LookBoard;
   machine?: Machine /** a dryer of its own beside the washing machine */;
   dryer?: Machine;
   flatlays: FlatLay[];
