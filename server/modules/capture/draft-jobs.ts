@@ -14,7 +14,6 @@ import { cutGarment } from './cut-garment.ts';
 import { addLabel, hasPages, labelPages, readLabelPhotos } from './draft-label.ts';
 import { NOT_FOUND, searchProduct } from './draft-product.ts';
 import { join } from './join-facts.ts';
-import type { SayMissing } from './missing-parts.ts';
 import { dropLater } from './unused-pictures.ts';
 
 // Changing a draft while jobs work on it and the person may be typing.
@@ -78,12 +77,12 @@ interface ById {
   id: string;
 }
 
-export function draftJobs(r: Dresser, sayMissing: SayMissing) {
+export function draftJobs(r: Dresser) {
   const { jobs } = r;
   const failed = ({ id }: ById) => {
     failDraft(r, id);
   };
-  jobs.on('draft.photos', ({ id }: ById) => readPhotos(r, id, sayMissing), {
+  jobs.on('draft.photos', ({ id }: ById) => readPhotos(r, id), {
     lane: 'cpu',
     tries: 2,
     dead: failed,
@@ -110,7 +109,7 @@ export function draftJobs(r: Dresser, sayMissing: SayMissing) {
 
 /* ---------- photos ---------- */
 /** Every part is stored as soon as it is known, so a restart goes on where it stopped. */
-async function readPhotos(r: Dresser, id: string, sayMissing: SayMissing) {
+async function readPhotos(r: Dresser, id: string) {
   let draft = r.store.get('draft', id);
   if (draft?.state !== 'working') {
     return;
@@ -118,7 +117,7 @@ async function readPhotos(r: Dresser, id: string, sayMissing: SayMissing) {
   const { front, back, cut } = draft.item.photos ?? {};
   const photo = front ?? back;
   if (photo && !cut) {
-    draft = await cutOut(r, id, photo, sayMissing);
+    draft = await cutOut(r, id, photo);
     if (!draft) {
       return;
     }
@@ -139,9 +138,9 @@ async function readPhotos(r: Dresser, id: string, sayMissing: SayMissing) {
 }
 
 /** Undefined when the draft is gone by the time it is cut out. */
-async function cutOut(r: Dresser, id: string, photo: string, sayMissing: SayMissing) {
+async function cutOut(r: Dresser, id: string, photo: string) {
   sayStep(r, id, 'Reading the colour');
-  const { item: found, why } = await cutGarment(r, photo, sayMissing);
+  const { item: found, why } = await cutGarment(r, photo);
   const draft = changeDraft(r, id, now => {
     const item = join(now.item, found);
     return {

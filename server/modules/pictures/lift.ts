@@ -1,5 +1,6 @@
 // Taking a garment off the person who wears it in a shop's picture: a new picture of only that garment, drawn from all the views the shop has, then compared with them.
 // It is only made when the shop has no picture of the garment alone (gallery.ts), it is always marked as made by AI, and the shop's pictures stay.
+
 import sharp from 'sharp';
 import type { z } from 'zod';
 import { kindOf } from '../../../shared/logic.ts';
@@ -8,6 +9,7 @@ import { ask, hasAI } from '../../ai/language.ts';
 import { type Book, hasPictures, make, productModel } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { clothDeltaE, type Lab, lab, rgb } from '../capture/colour-space.ts';
+import { rgbaOf } from '../capture/pixels.ts';
 import type { Check, Verdict } from './check.ts';
 import { ground } from './ground.ts';
 import {
@@ -28,12 +30,7 @@ const FEWEST_PATCHES = 6;
 
 /** Measured the same way as on the shop's picture: small patches, the middle one of many. Null when too little cloth is seen. */
 async function clothOf(picture: Buffer): Promise<Lab | null> {
-  const { data, info } = await sharp(picture)
-    .ensureAlpha()
-    .toColourspace('srgb')
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const { width, height } = info;
+  const { data, width, height } = await rgbaOf(sharp(picture).toColourspace('srgb'));
   const reach = Math.round(width * 0.015);
   const patches: Lab[] = [];
   for (let y = reach; y < height - reach; y += reach * 3) {
@@ -77,10 +74,7 @@ function patchColour(rgba: Buffer, width: number, x: number, y: number, reach: n
 
 /** Moves the whole picture by an even step in colour, which takes out the usual warm or cool cast. */
 async function shiftColour(picture: Buffer, [byL, byA, byB]: Lab): Promise<Buffer> {
-  const { data, info } = await sharp(picture)
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
+  const { data, width, height } = await rgbaOf(sharp(picture));
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3]) {
       const [L, a, b] = lab(data[i], data[i + 1], data[i + 2]);
@@ -90,7 +84,7 @@ async function shiftColour(picture: Buffer, [byL, byA, byB]: Lab): Promise<Buffe
       data[i + 2] = moved[2];
     }
   }
-  return sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } })
+  return sharp(data, { raw: { width, height, channels: 4 } })
     .png()
     .toBuffer();
 }

@@ -9,6 +9,7 @@ import { type Look, nearestDistance, settle } from './settle-looks.ts';
 import {
   type Blobs,
   blobs,
+  countAtEdge,
   countOn,
   grow,
   overlap,
@@ -252,13 +253,7 @@ function looksOdd(look: Look, { lab, width, height }: SmallCopy, plain: Flooded)
   if (area < width * height * 0.02) {
     return true;
   }
-  let atEdge = 0;
-  for (let x = 0; x < width; x++) {
-    atEdge += shape[x] + shape[(height - 1) * width + x];
-  }
-  for (let y = 0; y < height; y++) {
-    atEdge += shape[y * width] + shape[y * width + width - 1];
-  }
+  const atEdge = countAtEdge(shape, width, height);
   let doubtful = 0;
   for (const likelihood of look) {
     if (likelihood > 0.1 && likelihood < 0.9) {

@@ -1,9 +1,12 @@
 // What one shop picture shows, measured without a model: one garment by itself on plain ground, or something else.
+
 import sharp from 'sharp';
 import { slot } from '../../../shared/logic.ts';
 import { type Bounds, boundsOf } from '../../../shared/pose.ts';
 import type { GarmentType } from '../../../shared/types.ts';
 import { clothDeltaE, lab } from '../capture/colour-space.ts';
+import { blobs, countAtEdge } from '../capture/cutout/shapes.ts';
+import { rgbaOf } from '../capture/pixels.ts';
 import { maskOf } from '../pictures/plain-ground.ts';
 
 export type Lab = [number, number, number];
@@ -46,14 +49,16 @@ interface Shape {
 }
 
 export async function look(picture: Buffer, type?: GarmentType): Promise<Look> {
-  const { data: pixels, info } = await sharp(picture, { limitInputPixels: 80e6 })
-    .rotate()
-    .resize({ width: 260, height: 260, fit: 'inside' })
-    .toColourspace('srgb')
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const { width, height } = info;
+  const {
+    data: pixels,
+    width,
+    height,
+  } = await rgbaOf(
+    sharp(picture, { limitInputPixels: 80e6 })
+      .rotate()
+      .resize({ width: 260, height: 260, fit: 'inside' })
+      .toColourspace('srgb'),
+  );
   const mask = maskOf(pixels, width, height);
   const box = boundsOf(mask, width, height);
   if (!box) {
@@ -79,10 +84,10 @@ interface Measured {
   skinAtTop: number;
 }
 function whyNotAlone(shape: Shape, { count, skin, skinAtTop }: Measured, type?: GarmentType) {
-  const { width, height, box } = shape;
+  const { mask, width, height, box } = shape;
   const garmentSlot = type && slot({ type });
   const isShoes = garmentSlot === 'shoes';
-  if (pixelsOnEdge(shape) > (width + height) * 0.012) {
+  if (countAtEdge(mask, width, height) > (width + height) * 0.012) {
     return 'cut off';
   }
   const fill = count / (width * height);
@@ -90,7 +95,10 @@ function whyNotAlone(shape: Shape, { count, skin, skinAtTop }: Measured, type?: 
     return 'size';
   }
   // a pair of shoes is two pieces
-  const [largest, second = 0] = pieceSizes(shape);
+  const [largest, second = 0] = blobs(mask, width, height)
+    .list.slice(1)
+    .map(piece => piece.n)
+    .sort((a, b) => b - a);
   if ((largest + (isShoes ? second : 0)) / count < 0.9) {
     return 'several';
   }
@@ -111,7 +119,7 @@ function whyNotAlone(shape: Shape, { count, skin, skinAtTop }: Measured, type?: 
 const colourAt = (pixels: Buffer, i: number) =>
   lab(pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2]);
 
-function isSkin(red: number, green: number, blue: number) {
+export function isSkin(red: number, green: number, blue: number) {
   const cb = 128 - 0.169 * red - 0.331 * green + 0.5 * blue;
   const cr = 128 + 0.5 * red - 0.419 * green - 0.081 * blue;
   return red > 80 && cr > 138 && cr < 172 && cb > 85 && cb < 125 && red - blue > 25;
@@ -153,43 +161,6 @@ export function medianColour(colours: Lab[]): Lab {
     return values[values.length >> 1];
   };
   return [middle(0), middle(1), middle(2)];
-}
-
-function pixelsOnEdge({ mask, width, height }: Shape) {
-  let count = 0;
-  for (let x = 0; x < width; x++) {
-    count += mask[x] + mask[(height - 1) * width + x];
-  }
-  for (let y = 0; y < height; y++) {
-    count += mask[y * width] + mask[y * width + width - 1];
-  }
-  return count;
-}
-
-/** The sizes of the pieces that hang together, largest first. */
-function pieceSizes({ mask, width, height }: Shape) {
-  const seen = new Uint8Array(width * height);
-  const sizes: number[] = [];
-  for (let start = 0; start < width * height; start++) {
-    if (!mask[start] || seen[start]) {
-      continue;
-    }
-    const piece = [start];
-    seen[start] = 1;
-    // the piece grows while it is walked through
-    for (const i of piece) {
-      const x = i % width;
-      const neighbours = [x ? i - 1 : -1, x < width - 1 ? i + 1 : -1, i - width, i + width];
-      for (const next of neighbours) {
-        if (next >= 0 && next < width * height && mask[next] && !seen[next]) {
-          seen[next] = 1;
-          piece.push(next);
-        }
-      }
-    }
-    sizes.push(piece.length);
-  }
-  return sizes.sort((a, b) => b - a);
 }
 
 /** How much of the outline is the same in a mirror, from 0 to 1. */

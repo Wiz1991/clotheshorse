@@ -7,7 +7,7 @@ import { Fail } from '../../core/store.ts';
 import { toItem } from '../imports/product/to-item.ts';
 import { canSearchBy, type LabelClues } from '../imports/product-finder/product-finder.agent.ts';
 import { isEmpty, type LabelRead } from './care-label/check-label.ts';
-import { cutGarment } from './cut-garment.ts';
+import { cutGarment, sayNotInstalled } from './cut-garment.ts';
 import { hasModel } from './cutout/model.ts';
 import { NO_LABEL_READER, RETAKE_LABEL } from './draft-jobs.ts';
 import {
@@ -22,7 +22,6 @@ import {
 import { productOnLabel } from './draft-product.ts';
 import { join } from './join-facts.ts';
 import { mediaId, needPicture } from './known-picture.ts';
-import type { SayMissing } from './missing-parts.ts';
 import { dropLater } from './unused-pictures.ts';
 import { drawIfNeeded } from './which-picture.ts';
 
@@ -86,7 +85,7 @@ const labelKey = ({ id, media }: LabelJob) => `label:${id}:${media}`;
 const cutoutKey = (id: string) => 'cutout:' + id;
 const gone = () => new Fail(404, 'not_found', 'That is not here any more.');
 
-export function itemPhotoRoutes(r: Dresser, sayMissing: SayMissing) {
+export function itemPhotoRoutes(r: Dresser) {
   const { app, store, jobs } = r;
   const held = new HeldRequests();
 
@@ -138,7 +137,7 @@ export function itemPhotoRoutes(r: Dresser, sayMissing: SayMissing) {
     async ({ id }: { id: string }) => {
       for (let round = 0; round < MOST_PHOTOS; round++) {
         const answer = held.find(cutoutKey(id));
-        const outcome = await cutItem(r, id, sayMissing);
+        const outcome = await cutItem(r, id);
         if (outcome) {
           answer?.(outcome);
           const item = store.get('item', id);
@@ -290,21 +289,17 @@ function factsWithDoubts(label: LabelRead): Partial<Item> {
 /* ---------- the cut-out ---------- */
 const photoToCut = ({ photos }: Item) => photos.front ?? photos.shop;
 /** Undefined when the photo was changed in the meantime. */
-async function cutItem(
-  r: Dresser,
-  id: string,
-  sayMissing: SayMissing,
-): Promise<ItemAnswer | Fail | undefined> {
+async function cutItem(r: Dresser, id: string): Promise<ItemAnswer | Fail | undefined> {
   const { store } = r;
   const item = store.get('item', id);
   const photo = item && photoToCut(item);
   if (!photo) {
     return gone();
   }
-  const { item: found, ok } = await cutGarment(r, photo, sayMissing);
+  const { item: found, ok } = await cutGarment(r, photo);
   if (!ok && !hasModel()) {
     dropLater(r, found.photos);
-    return new Fail(409, 'no_cutter', sayMissing('cut'));
+    return new Fail(409, 'no_cutter', sayNotInstalled(r));
   }
   if (!found.photos?.cut) {
     return new Fail(422, 'no_garment', 'Use a plain background');
