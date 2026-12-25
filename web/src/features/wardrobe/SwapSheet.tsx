@@ -1,10 +1,8 @@
 import { type Ctx, type Outfit, SLOT_NAMES } from '../../../../shared/logic.ts';
 import type { Item, Slot } from '../../../../shared/types.ts';
-import { Button } from '../../components/ui/button.tsx';
-import { Sheet } from '../../components/ui/Sheet.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { date, statusText } from '../../lib/words.ts';
-import { CurrentPieceActions, DetailsButton, GarmentChoices } from './GarmentChoices.tsx';
+import { PieceSheet } from './GarmentChoices.tsx';
 import { OPTIONAL_SLOTS, useSlotChoices } from './use-slot-choices.ts';
 
 interface SwapSheetProps {
@@ -40,30 +38,19 @@ export function SwapSheet({
   };
   const describe = (item: Item) => {
     const plan = planned?.get(item.id);
-    return plan ? `Planned ${date(plan.at)}` : statusText(item, state.settings) || item.colour;
+    return plan ? `Planned ${date(plan.at)}` : statusText(item, state.settings);
   };
   return (
-    <Sheet title={SLOT_NAMES[place]} close={close} isWide>
-      {current && (
-        <CurrentPieceActions>
-          {state.role !== 'tablet' && <DetailsButton item={current} />}
-          {OPTIONAL_SLOTS.includes(place) && (
-            <Button variant="outline" onClick={() => pick(null)}>
-              Take off
-            </Button>
-          )}
-        </CurrentPieceActions>
-      )}
-      <GarmentChoices
-        ready={ready}
-        unavailable={unavailable}
-        currentId={current?.id}
-        describe={describe}
-        describeUnavailable={item =>
-          used.has(item.id) ? 'Worn' : statusText(item, state.settings)
-        }
-        onPick={item => pick(item.id)}
-      />
-    </Sheet>
+    <PieceSheet
+      title={SLOT_NAMES[place]}
+      current={current}
+      ready={ready}
+      unavailable={unavailable}
+      describe={describe}
+      describeUnavailable={item => (used.has(item.id) ? 'Worn' : statusText(item, state.settings))}
+      onPick={item => pick(item.id)}
+      onTakeOff={OPTIONAL_SLOTS.includes(place) ? () => pick(null) : undefined}
+      close={close}
+    />
   );
 }

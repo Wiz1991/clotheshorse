@@ -7,7 +7,7 @@ import { Sheet } from '../../components/ui/Sheet.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { statusText } from '../../lib/words.ts';
 import { findHomeOutfit } from '../today/home-outfit.ts';
-import { DIALOG_GRID, GarmentChoice } from './GarmentChoices.tsx';
+import { DIALOG_GRID, GarmentBox } from './GarmentChoices.tsx';
 import { listHomeClothes } from './home-clothes.ts';
 import { findNotReady } from './looks.ts';
 
@@ -72,7 +72,7 @@ export function HomeClothesSheet({ close }: { close: () => void }) {
     >
       <div className={DIALOG_GRID}>
         {all.map(item => (
-          <GarmentChoice
+          <GarmentBox
             key={item.id}
             item={item}
             isOn={chosenIds.includes(item.id)}

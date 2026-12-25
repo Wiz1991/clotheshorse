@@ -20,8 +20,3 @@ export const Textarea = ({ className, ...props }: ComponentProps<'textarea'>) =>
     }
   />
 );
-
-/** The list of the system. */
-export const NativeSelect = ({ className, ...props }: ComponentProps<'select'>) => (
-  <InputPrimitive render={<select className={cn(FIELD, ONE_LINE, className)} {...props} />} />
-);

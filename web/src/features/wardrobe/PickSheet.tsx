@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { slot } from '../../../../shared/logic.ts';
 import type { Item, Slot } from '../../../../shared/types.ts';
 import { Sheet } from '../../components/ui/Sheet.tsx';
+import { GarmentBox } from './GarmentChoices.tsx';
 import { createSearch } from './garment-search.ts';
 import { KIND_ORDER } from './kinds.ts';
-import { GarmentFinder, PickBox, PickGrid } from './PickerParts.tsx';
+import { GarmentFinder, PickGrid } from './PickerParts.tsx';
 
 interface PickSheetProps {
   title: string;
@@ -51,13 +52,14 @@ export function PickSheet({ title, items, describe, onSave, close }: PickSheetPr
         {shown.map(item => {
           const about = describe?.(item);
           return (
-            <PickBox
+            <GarmentBox
+              isTickable
               key={item.id}
               item={item}
               isOn={ids.includes(item.id)}
               line={about?.text}
               isRed={about?.isRed}
-              onTap={() => toggle(item.id)}
+              onPick={() => toggle(item.id)}
             />
           );
         })}

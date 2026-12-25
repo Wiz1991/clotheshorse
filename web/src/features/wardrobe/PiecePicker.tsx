@@ -14,9 +14,10 @@ import { cn } from '../../lib/cn.ts';
 import { useApp } from '../../lib/store.tsx';
 import { GarmentStrip } from '../planning/GarmentStrip.tsx';
 import { describeAvailability, isDueSoon } from '../planning/plan-words.ts';
+import { GarmentBox } from './GarmentChoices.tsx';
 import { createSearch } from './garment-search.ts';
 import { KIND_ORDER } from './kinds.ts';
-import { GarmentFinder, PickBox, PickGrid } from './PickerParts.tsx';
+import { GarmentFinder, PickGrid } from './PickerParts.tsx';
 
 // Putting an outfit together by hand: what can be put in, and what is still missing.
 
@@ -189,14 +190,15 @@ export function PiecePicker({
           const place = slot(item);
           const isOn = outfit[place]?.id === item.id;
           return (
-            <PickBox
+            <GarmentBox
+              isTickable
               key={item.id}
               item={item}
               isOn={isOn}
               isDisabled={availability.k === 'no' && !isOn}
               line={describeAvailability(availability, item)}
               isRed={isUrgent(availability, state.now)}
-              onTap={() => setOutfit(isOn ? takeOut(outfit, place) : putIn(outfit, item))}
+              onPick={() => setOutfit(isOn ? takeOut(outfit, place) : putIn(outfit, item))}
             />
           );
         })}
