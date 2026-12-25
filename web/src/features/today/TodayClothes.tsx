@@ -1,4 +1,4 @@
-import { forYou, outfitName, pieces, styling } from '../../../../shared/logic.ts';
+import { dryWhen, forYou, outfitName, pieces, styling } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
 import { AddTile, OutfitGrid, OutfitTile } from '../../components/stage/OutfitTiles.tsx';
 import { StageMessage } from '../../components/stage/StageMessage.tsx';
@@ -9,8 +9,38 @@ import { Reveal } from '../../components/ui/Reveal.tsx';
 import { describeGarment } from '../../lib/garment.ts';
 import { useApp } from '../../lib/store.tsx';
 import { statusText, wornNote } from '../../lib/words.ts';
-import { NothingToWear } from './NothingToWear.tsx';
+import { explainNothing } from './nothing-to-wear.ts';
+import { type Suggestion } from './suggestion.ts';
 import type { Today, View } from './use-today.ts';
+
+/** Why there is no outfit, and the way to where that can be changed. */
+function NothingToWear({ suggestion }: { suggestion: Suggestion }) {
+  const { s: state } = useApp();
+  const { title, drawing, toWash, link } = explainNothing(state, suggestion, at =>
+    dryWhen(at, state.now),
+  );
+  if (toWash?.length) {
+    return (
+      <StageMessage text={title} drawing={drawing}>
+        <Button asChild size="sm">
+          <a href="#laundry">
+            <Icon name="basket" />
+            Laundry
+          </a>
+        </Button>
+      </StageMessage>
+    );
+  }
+  return (
+    <StageMessage text={title} drawing={drawing}>
+      {link && (
+        <Button asChild variant="outline" size="sm">
+          <a href={link[0]}>{link[1]}</a>
+        </Button>
+      )}
+    </StageMessage>
+  );
+}
 
 type ClothesProps = { today: Today };
 

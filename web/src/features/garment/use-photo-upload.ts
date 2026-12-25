@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Item } from '../../../../shared/types.ts';
-import { api } from '../../lib/api.ts';
 import { useApp } from '../../lib/store.tsx';
+import { uploadMedia } from '../../lib/upload-media.ts';
 
 /** The photos a person can take of a garment. */
 export type PhotoKind = 'front' | 'back' | 'texture' | 'label';
@@ -15,14 +15,6 @@ const MOST_BESIDE = 12;
 /** Every part of the label that was photographed. */
 export const labelPhotos = ({ photos }: Pick<Item, 'photos'>) =>
   [photos.label, ...(photos.labelMore ?? [])].filter(id => !!id) as string[];
-
-async function sendPhoto(kind: PhotoKind, file: File) {
-  const form = new FormData();
-  form.append('kind', kind);
-  form.append('file', file);
-  const { data } = await api<{ data: { id: string } }>('POST', '/api/media', form);
-  return data.id;
-}
 
 /** Uploads a picture and lets the server do what follows from it: measure the colour of a front, read a label. `step` says what is going on. */
 export function usePhotoUpload(item: Item) {
@@ -73,7 +65,7 @@ export function usePhotoUpload(item: Item) {
     }
   };
   const sendAll = (kind: PhotoKind, files: File[]) =>
-    Promise.all(files.map(file => sendPhoto(kind, file)));
+    Promise.all(files.map(file => uploadMedia(kind, file, file.name)));
 
   /** Several at once only make sense for a label. */
   const upload = (kind: PhotoKind, files: File[]) =>
@@ -92,7 +84,7 @@ export function usePhotoUpload(item: Item) {
           say(`${MOST_LABEL_PHOTOS} at most, ${leftOut} left out`);
         }
       } else {
-        await keepPhoto(kind, await sendPhoto(kind, files[0]));
+        await keepPhoto(kind, await uploadMedia(kind, files[0], files[0].name));
       }
     });
   /** Beside the one of this kind that is there. */

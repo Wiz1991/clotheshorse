@@ -1,17 +1,18 @@
 // Copies of the database, of everybody together: for the one who runs the server.
+
 import { createWriteStream } from 'node:fs';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import Database from 'better-sqlite3';
+import { DAY, dayKey } from '../../../../shared/time.ts';
 import type { Dresser } from '../../../core/context.ts';
 import type { MediaRow } from '../../../core/media.ts';
 import { as, OWNER } from '../../../core/user.ts';
 import { isCopy } from '../../../storage/moving.ts';
 import { room, temp } from '../../../storage/temp.ts';
-import { dateStamp, MB, noSpace } from './common.ts';
+import { MB, noSpace } from './common.ts';
 
 const FOLDER = 'backups/';
-const DAY = 864e5;
 const NIGHTLY = 'dresser-';
 const BEFORE_RESTORE = 'before-restore-';
 const NIGHTS_KEPT = 7;
@@ -49,7 +50,7 @@ export const openCopy = ({ media }: Dresser, name: string) =>
 export async function nightly(dresser: Dresser, now = Date.now()) {
   const existing = await copies(dresser);
   const names = existing.map(copy => copy.name).filter(name => name.startsWith(NIGHTLY));
-  const tonight = `${NIGHTLY}${dateStamp(now)}.db`;
+  const tonight = `${NIGHTLY}${dayKey(now)}.db`;
   const isTime = new Date(now).getHours() >= EARLIEST_HOUR || !names.length;
   if (isTime && !names.includes(tonight)) {
     await copyDatabase(dresser, tonight);

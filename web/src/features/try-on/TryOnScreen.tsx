@@ -1,5 +1,6 @@
 // Clothes on the person, made from their own photo. First what goes on, then the picture with the fit beside it. The fit is worked out from sizes and never read from the picture, because pictures flatter.
-import { useEffect, useState } from 'react';
+
+import { type ReactNode, useEffect, useState } from 'react';
 import { ctxOf, slot } from '../../../../shared/logic.ts';
 import type { Item, Slot, TryOn } from '../../../../shared/types.ts';
 import { Page } from '../../components/Page.tsx';
@@ -8,40 +9,121 @@ import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
+import { Spinner } from '../../components/ui/Spinner.tsx';
 import { cn } from '../../lib/cn.ts';
+import { getMediaUrl } from '../../lib/garment.ts';
 import { go } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
+import { useBusy } from '../../lib/use-busy.ts';
 import { useWide } from '../../lib/wide.ts';
 import { sortCoatDown } from '../wardrobe/looks.ts';
 import { PiecePicker } from '../wardrobe/PiecePicker.tsx';
 import { usePhotoConsent } from '../you/use-photo-consent.tsx';
 import { ClothesToTry } from './ClothesToTry.tsx';
-import { EarlierTryOns } from './EarlierTryOns.tsx';
 import { SendTryOn } from './SendTryOn.tsx';
+import { TriedOn } from './TriedOn.tsx';
 import { TryOnActions } from './TryOnActions.tsx';
 import { TryOnFit } from './TryOnFit.tsx';
-import { TryOnPicture } from './TryOnPicture.tsx';
 import {
   findItems,
   hasPhoto,
   listClothesOfToday,
+  listOwnTryOns,
   nameClothes,
   photoForAnother,
   toOutfit,
 } from './try-ons.ts';
 
+const FRAME = 'relative aspect-[2/3] w-full overflow-hidden';
+
+const Message = ({ title, text }: { title: ReactNode; text: string }) => (
+  <div
+    className={cn(
+      FRAME,
+      'grid place-content-center justify-items-center gap-1 bg-card p-6 text-center',
+    )}
+  >
+    {title}
+    <p className="text-sm text-muted-foreground">{text}</p>
+  </div>
+);
+
+/** The picture, or how far it is. */
+function TryOnPicture({ tried, name }: { tried: TryOn; name: string }) {
+  if (tried.state === 'ready' && tried.media) {
+    return (
+      <figure className={cn(FRAME, 'bg-tile')}>
+        <img
+          src={getMediaUrl(tried.media, 1100)}
+          alt={`${name} on you, made by AI`}
+          className="absolute inset-0 size-full object-contain"
+        />
+        <figcaption className="absolute top-2 left-2 rounded-sm bg-black/75 px-2 py-1 text-[13px] text-white">
+          AI picture
+        </figcaption>
+      </figure>
+    );
+  }
+  if (tried.state === 'working') {
+    const title = (
+      <>
+        <Spinner />
+        <p className="mt-3 text-[15px]" role="status">
+          {tried.step || 'Making the picture'}
+        </p>
+      </>
+    );
+    return <Message title={title} text="About 1 minute. You can leave." />;
+  }
+  const title = (
+    <>
+      <Icon name="warn" />
+      <p className="mt-2 text-[15px] font-medium" role="alert">
+        No picture this time
+      </p>
+    </>
+  );
+  return <Message title={title} text={tried.error?.replace(/\.$/, '') ?? 'Try again'} />;
+}
+
+interface EarlierTryOnsProps {
+  chosenId: string;
+  onChoose: (id: string) => void;
+}
+
+function EarlierTryOns({ chosenId, onChoose }: EarlierTryOnsProps) {
+  const { s: state } = useApp();
+  const tryOns = listOwnTryOns(state);
+  // the one on screen already is no choice
+  const hasChoice = tryOns.length > 1 || (tryOns.length === 1 && tryOns[0].id !== chosenId);
+  if (!hasChoice) {
+    return null;
+  }
+  return (
+    <section aria-label="Earlier">
+      <h2 className="mb-2 font-medium">Earlier</h2>
+      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {tryOns.map(tried => (
+          <li key={tried.id} className="min-w-0">
+            <button
+              type="button"
+              aria-pressed={tried.id === chosenId}
+              className="block w-full text-left"
+              onClick={() => onChoose(tried.id)}
+            >
+              <TriedOn tried={tried} isChosen={tried.id === chosenId} className="aspect-[2/3]" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 const TryOnTitle = ({ items, onBack }: { items: Item[]; onBack: () => void }) => (
   <>
-    <Button
-      variant="ghost"
-      size="icon"
-      className="-ml-3 shrink-0"
-      aria-label="Back"
-      title="Back"
-      onClick={onBack}
-    >
-      <Icon name="back" />
-    </Button>
+    <IconButton icon="back" label="Back" className="-ml-3 shrink-0" onClick={onBack} />
     <h1 className="truncate text-base font-medium lg:text-lg">
       {items.length ? nameClothes(items) : 'Try on'}
     </h1>
@@ -52,11 +134,9 @@ const TryOnTitle = ({ items, onBack }: { items: Item[]; onBack: () => void }) =>
 function useTryOn(startId: string) {
   const { s: state, act } = useApp();
   const [chosenId, setChosenId] = useState(startId);
-  const [isSending, setIsSending] = useState(false);
+  const [isSending, run] = useBusy();
   const send = async (ids: string[], photo?: string) => {
-    setIsSending(true);
-    const answer = await act('POST', '/api/tryon', { ids, ...(photo && { photo }) });
-    setIsSending(false);
+    const answer = await run(() => act('POST', '/api/tryon', { ids, ...(photo && { photo }) }));
     if (answer) {
       setChosenId((answer.data as TryOn).id);
     }

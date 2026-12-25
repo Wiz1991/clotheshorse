@@ -1,7 +1,7 @@
 import { kindOf, slot } from '../../../../shared/logic.ts';
 import type { GarmentType } from '../../../../shared/types.ts';
+import { listOf } from '../../../../shared/words.ts';
 import { formatDifference, type Unit } from '../figure/units.ts';
-import { list } from '../words.ts';
 
 /** The same against the best-fitting piece. */
 export function describeDifference(row: { part: string; d: number }, unit: Unit): string {
@@ -18,7 +18,7 @@ export function describeDifference(row: { part: string; d: number }, unit: Unit)
 export function writeQuestion(type: GarmentType, sizes: string[], name?: string): string {
   const kind = kindOf({ type });
   const verb = /[^s]s$/.test(kind) ? 'measure' : 'measures';
-  const inSizes = sizes.length ? ` in ${sizes.length > 1 ? 'sizes' : 'size'} ${list(sizes)}` : '';
+  const inSizes = sizes.length ? ` in ${sizes.length > 1 ? 'sizes' : 'size'} ${listOf(sizes)}` : '';
   return `Hello, could you tell me what the ${name?.trim() || kind} ${verb} laid flat${inSizes}? I need ${listMeasurements(type)}, in centimetres. I mean the garment itself, not the body size it is made for. Thank you.`;
 }
 

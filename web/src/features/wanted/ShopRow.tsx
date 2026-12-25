@@ -1,13 +1,9 @@
 // The parts of a row for something in a shop: a price alert, or a find that was saved.
+
 import type { ReactNode } from 'react';
-import { ShopPicture } from '../../components/ShopPicture.tsx';
-import { Button } from '../../components/ui/button.tsx';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '../../components/ui/dropdown-menu.tsx';
-import { Icon } from '../../components/ui/Icon.tsx';
+import { ShopPicture } from '../../components/RemotePicture.tsx';
+
+import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { usePrice } from '../../lib/price.ts';
 import { getShopLink } from '../../lib/shop-link.ts';
 
@@ -58,18 +54,7 @@ export function ShopRowPrice({ price, before, currency }: ShopRowPriceProps) {
 }
 
 export const ShopRowMenu = ({ title, children }: { title: string; children: ReactNode }) => (
-  <DropdownMenu>
-    <DropdownMenuTrigger asChild>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="-mr-2"
-        aria-label={`More for ${title}`}
-        title="More"
-      >
-        <Icon name="more" size={18} />
-      </Button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end">{children}</DropdownMenuContent>
-  </DropdownMenu>
+  <MoreMenu label={`More for ${title}`} title="More" iconSize={18} className="-mr-2">
+    {children}
+  </MoreMenu>
 );

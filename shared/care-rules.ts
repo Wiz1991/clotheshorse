@@ -2,7 +2,7 @@
 import type { CareRule, Item } from './types.ts';
 
 /** Every rule, as it is said to the person. */
-export const CARE_RULES: Record<CareRule, string> = {
+export const CARE_RULES = {
   'inside-out': 'Wash inside out',
   'like-colours': 'Wash with like colours',
   alone: 'Wash separately',
@@ -15,7 +15,7 @@ export const CARE_RULES: Record<CareRule, string> = {
   'dry-inside-out': 'Dry inside out',
   shade: 'Dry away from sunlight',
   reshape: 'Reshape while damp',
-};
+} satisfies Record<string, string>;
 export const CARE_RULE_NAMES = Object.keys(CARE_RULES) as [CareRule, ...CareRule[]];
 
 export const hasRule = (item: Pick<Item, 'careRules'>, rule: CareRule) =>

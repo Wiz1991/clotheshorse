@@ -1,18 +1,90 @@
 // The packing list: what has to be washed first, the garments, and the basics. Once the person has left, what was packed.
+
 import { slot } from '../../../../shared/logic.ts';
 import type { Item, Slot } from '../../../../shared/types.ts';
+import { GarmentThumb } from '../../components/GarmentThumb.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Checkbox } from '../../components/ui/checkbox.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { MovingList } from '../../components/ui/MovingList.tsx';
-import { soon } from '../../lib/words.ts';
+import { cn } from '../../lib/cn.ts';
+import { soon, wornNote } from '../../lib/words.ts';
 import { getNoteClass, TICK_BOX } from './control-classes.ts';
-import { PackedGarment } from './PackedGarment.tsx';
-import { getPackingNote } from './packing-note.ts';
-import { isDueSoon } from './plan-words.ts';
+import { type Note } from './outfit-note.ts';
+import { describeAvailability, isDueSoon } from './plan-words.ts';
 import { type Basic, getBasicId, type Suitcase } from './suitcase.ts';
 import type { TripActions, TripView } from './use-trip.ts';
+
+interface PackedGarmentProps {
+  item: Item;
+  note: Note;
+  isPacked: boolean;
+  /** Left out when there is nothing to tick any more. */
+  onTick?: (isTicked: boolean) => void;
+}
+
+/** One piece of the list, ticked once it is in the suitcase. */
+function PackedGarment({ item, note, isPacked, onTick }: PackedGarmentProps) {
+  const isDealtWith = !!onTick && isPacked;
+  return (
+    <li>
+      <label
+        className={cn(
+          'flex min-h-14 items-center gap-3 py-1 text-sm font-normal',
+          onTick && 'cursor-pointer',
+        )}
+      >
+        {onTick && (
+          <Checkbox
+            className={TICK_BOX}
+            aria-label={item.name}
+            checked={isPacked}
+            onCheckedChange={isTicked => onTick(!!isTicked)}
+          />
+        )}
+        <GarmentThumb item={item} className="h-[46px] w-[38px] p-0.5" isFaded={isDealtWith} />
+        <span className={cn('min-w-0 flex-1 truncate', isDealtWith && 'text-muted-foreground')}>
+          {item.name}
+        </span>
+        <span
+          className={cn(
+            'shrink-0 text-[13px]',
+            note.isUrgent ? 'text-destructive' : 'text-muted-foreground',
+          )}
+        >
+          {note.text}
+        </span>
+      </label>
+    </li>
+  );
+}
+
+const BULKY_TYPES = ['coat', 'jacket', 'boot', 'hoodie'];
+const KNIT_TYPES = ['knit', 'cardigan'];
+const THICK_TEXTURES = ['cable', 'waffle', 'fleece'];
+
+/** Worn on the way instead of packed: it takes a third of a cabin bag by itself. */
+const isBulky = ({ type, texture }: Item) =>
+  BULKY_TYPES.includes(type) || (KNIT_TYPES.includes(type) && THICK_TEXTURES.includes(texture));
+
+/** Beside a garment on the packing list: what is in the way of packing it, else why it is there. */
+function getPackingNote(item: Item, view: TripView): Note {
+  const { suitcase, state, now, isPlanned, isPacked, getAvailability } = view;
+  if (isPlanned && !isPacked(item)) {
+    const availability = getAvailability(item);
+    const { k: answer, by } = availability;
+    const text = describeAvailability(availability, item);
+    if (text) {
+      return { text, isUrgent: answer === 'no' || (answer === 'wash' && isDueSoon(by!, now)) };
+    }
+  }
+  const firstOutfit = suitcase.packing.days[0]?.outfit;
+  if (isBulky(item) && firstOutfit?.ids.includes(item.id)) {
+    return { text: 'Wear to travel' };
+  }
+  return { text: suitcase.addedIds.has(item.id) ? 'Added' : wornNote(item, state) };
+}
 
 const ROW = 'flex min-h-14 items-center justify-between gap-3 py-2 text-sm';
 

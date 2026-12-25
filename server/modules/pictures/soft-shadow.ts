@@ -1,5 +1,7 @@
 // A garment without its ground looks cut out with scissors. The shadow it would throw on the table of a photo studio puts it back on one.
+
 import sharp from 'sharp';
+import { rgbaOf } from '../capture/pixels.ts';
 
 interface Layer {
   blur: number;
@@ -29,11 +31,7 @@ async function shadowOf(cover: Uint8Array, width: number, height: number, layer:
 
 /** The garment keeps every pixel, the shadow lies under it. */
 export async function withSoftShadow(garment: Buffer): Promise<Buffer> {
-  const { data, info } = await sharp(garment)
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const { width, height } = info;
+  const { data, width, height } = await rgbaOf(sharp(garment));
   const cover = Uint8Array.from({ length: width * height }, (_, i) => data[i * 4 + 3]);
   const shadows = await Promise.all(LAYERS.map(layer => shadowOf(cover, width, height, layer)));
   const ground = Buffer.alloc(width * height * 4); // black, and clear where no shadow falls

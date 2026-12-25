@@ -11,7 +11,7 @@ export interface OrderShop {
 }
 
 /** Only letters and digits, to compare words however they are written. */
-export const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\d]/gu, '');
+export const squash = (text = '') => text.toLowerCase().replace(/[^\p{L}\d]/gu, '');
 
 export const wearable = (lines: Line[], shop: OrderShop) =>
   lines.filter(line => !notClothes(line.name)).map(line => tidy(line, shop));

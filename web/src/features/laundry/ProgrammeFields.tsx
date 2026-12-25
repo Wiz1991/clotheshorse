@@ -1,18 +1,13 @@
 // The fields of the form for one programme. What could not be read for certain is marked "Check".
+
 import type { ReactNode } from 'react';
 import type { Action, Dryness, Fabric, Machine, Programme } from '../../../../shared/types.ts';
 import { degrees } from '../../../../shared/washing.ts';
 import { Chip } from '../../components/ui/Chip.tsx';
+import { ChoiceSelect } from '../../components/ui/ChoiceSelect.tsx';
 import { Field } from '../../components/ui/Field.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../../components/ui/select.tsx';
 import { NumberInput } from '../garment/form/NumberInput.tsx';
 import { FIELD_HEIGHT } from './machine-styles.ts';
 import { DRYNESS_NAMES } from './machine-text.ts';
@@ -54,31 +49,6 @@ interface FieldProps {
   draft: Programme;
   change: (part: Partial<Programme>) => void;
 }
-
-const ChoiceSelect = ({
-  value,
-  onChange,
-  options,
-  placeholder,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  options: [value: string, text: string][];
-  placeholder?: string;
-}) => (
-  <Select value={value} onValueChange={onChange}>
-    <SelectTrigger className="h-11! w-full pointer-fine:h-9!">
-      <SelectValue placeholder={placeholder} />
-    </SelectTrigger>
-    <SelectContent>
-      {options.map(([option, text]) => (
-        <SelectItem key={option} value={option}>
-          {text}
-        </SelectItem>
-      ))}
-    </SelectContent>
-  </Select>
-);
 
 /** Several that can be on at once. */
 const ChipGroup = ({

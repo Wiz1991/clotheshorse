@@ -1,6 +1,8 @@
 // The subject of a picture on plain ground, by simple image maths.
+
 import sharp from 'sharp';
 import { boundsOf } from '../../../shared/pose.ts';
+import { rgbaOf } from '../capture/pixels.ts';
 import { median, quantile } from './statistics.ts';
 
 const CLEAR = '#0000';
@@ -104,13 +106,11 @@ function offTheGround(rgba: Buffer, width: number, height: number) {
 
 /** Simple background removal for a picture on plain ground, on the same 1000 x 1200 canvas as every other tile. Used only when the proper cut-out is not available. */
 export async function plainCut(picture: Buffer): Promise<Buffer> {
-  const { data, info } = await sharp(picture)
-    .rotate()
-    .resize({ width: 1400, height: 1400, fit: 'inside', withoutEnlargement: true })
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const { width, height } = info;
+  const { data, width, height } = await rgbaOf(
+    sharp(picture)
+      .rotate()
+      .resize({ width: 1400, height: 1400, fit: 'inside', withoutEnlargement: true }),
+  );
   let mask = maskOf(data, width, height);
   // the outermost pixels are half background
   for (let round = 0; round < (height > 800 ? 2 : 1); round++) {

@@ -1,6 +1,8 @@
 // The question about names from shops: the same in the language of the person.
+
 import { info } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
+import { oneLine } from '../../../../shared/words.ts';
 import { quoted } from '../../../ai/language.ts';
 import type { ToWord } from './namer.agent.ts';
 
@@ -30,4 +32,3 @@ export const namerQuestion = (garments: ToWord[]) =>
       )
       .join('\n'),
   );
-const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();

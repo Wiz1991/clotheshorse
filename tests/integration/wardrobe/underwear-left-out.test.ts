@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { items } from '../../../server/core/schema.ts';
 import { identify } from '../../../server/modules/capture/identify.ts';
 import { notClothes, typeOf, unkept } from '../../../server/modules/wardrobe/garment-words.ts';
-import { namesUnkept } from '../../../shared/language/garment-words.ts';
+import { namesUnkept } from '../../../shared/clothes/garment-words.ts';
 import { NOT_KEPT, TYPES } from '../../../shared/logic.ts';
 import { sample } from '../../../shared/sample.ts';
 import type { GarmentType, Item } from '../../../shared/types.ts';

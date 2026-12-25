@@ -1,13 +1,23 @@
 // Turns what a search claims into finds that can be shown: the address leads to one product, the shop's page says what it costs, and the rules say it suits this person.
-import { gaps, similar, slot } from '../../../../shared/logic.ts';
-import { judge, type Person, toneOf, whyNotes } from '../../../../shared/stylist.ts';
+import pMap from 'p-map';
+import { itemFrom } from '../../../../shared/clothes/item-from.ts';
+import { dressy, gaps, similar, slot, TYPES } from '../../../../shared/logic.ts';
+import {
+  colourDistance,
+  cutOf,
+  judge,
+  type Person,
+  toneOf,
+  whyNotes,
+} from '../../../../shared/stylist.ts';
 import type { Deal, Item, Settings } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { Fail, id } from '../../../core/store.ts';
 import { cutShop, picturesOf } from '../../imports/product/garment-pictures.ts';
 import { codeIn, tidyUrl } from '../../imports/product/product-address.ts';
+import { type Product } from '../../imports/product/product-types.ts';
 import { shopOf } from '../../imports/product/shops.ts';
-import { describe } from '../../wardrobe/garment-words.ts';
+import { describe, hexOf } from '../../wardrobe/garment-words.ts';
 import {
   copyPicture,
   dropPicture,
@@ -16,9 +26,68 @@ import {
   readProductPage,
 } from '../product-page.ts';
 import type { Offer } from './finds.schema.ts';
-import { asItem, closestColour, factsOf } from './found-item.ts';
 import { goesAgainst, type Lesson, productKey } from './lessons.ts';
 import type { Want } from './what-to-look-for.ts';
+
+// A product from a shop as a piece of clothing, so that the same rules can judge it as judge the wardrobe.
+
+type Known = Partial<Pick<Product, 'brand' | 'colour' | 'comp'>> & { name: string };
+
+/** Only what the page leaves out comes from the piece that was looked for. */
+function asItem(wanted: Item, known: Known, size?: string, measuredHex?: string): Item {
+  const words = describe(known.name, known.colour);
+  const type = words.type ?? wanted.type;
+  const hex = words.hex ?? measuredHex ?? wanted.hex;
+  const isColourKnown = !!(words.hex || measuredHex);
+  const item = itemFrom(
+    {
+      id: 'find',
+      type,
+      name: known.name.slice(0, 120),
+      brand: known.brand ?? '',
+      colour: words.colour ?? (isColourKnown ? '' : wanted.colour),
+      hex,
+      pattern: words.pattern ?? 'plain',
+      texture: words.texture ?? wanted.texture,
+      size: size ?? '',
+      comp: known.comp ?? [],
+      f: type === wanted.type ? dressy(wanted) : TYPES[type].f,
+      ...(words.rain && { rain: true }),
+    },
+    Date.now(),
+  );
+  const cut = cutOf(item);
+  return { ...item, art: { type, color: hex, ...(cut && { cut }) } };
+}
+
+/** What stays with a find: enough to try it on now, and to learn from later. */
+function factsOf(item: Item): Partial<Item> {
+  const { type, name, brand, colour, hex, pattern, texture, size, comp, f, rain, art } = item;
+  return {
+    type,
+    name,
+    brand,
+    colour,
+    hex,
+    pattern,
+    texture,
+    size,
+    comp,
+    f,
+    ...(rain && { rain }),
+    art,
+  };
+}
+
+/** Several colours on the page and no word on which one this is: the one closest to what was looked for. */
+function closestColour(product: Product, wantedHex: string): string | undefined {
+  return (product.colours ?? [])
+    .flatMap(({ name }) => {
+      const hex = hexOf(name);
+      return hex ? [{ name, far: colourDistance(hex, wantedHex) }] : [];
+    })
+    .sort((a, b) => a.far - b.far)[0]?.name;
+}
 
 const MOST_OFFERS = 14;
 const AT_ONCE = 4;
@@ -248,11 +317,8 @@ async function checkOffer(checking: Checking, offer: Offer): Promise<Candidate |
 }
 
 export async function checkOffers(checking: Checking, offers: Offer[]): Promise<Candidate[]> {
-  const checked: (Candidate | null)[] = [];
-  const queue = offers.slice(0, MOST_OFFERS);
-  for (let start = 0; start < queue.length; start += AT_ONCE) {
-    const together = queue.slice(start, start + AT_ONCE);
-    checked.push(...(await Promise.all(together.map(offer => checkOffer(checking, offer)))));
-  }
+  const checked = await pMap(offers.slice(0, MOST_OFFERS), offer => checkOffer(checking, offer), {
+    concurrency: AT_ONCE,
+  });
   return checked.filter(candidate => candidate !== null);
 }

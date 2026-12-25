@@ -1,7 +1,9 @@
 // Picture models keep the print and lose the colour. This brings each cloth of a made picture back to the colour measured on the real one.
+
 import sharp from 'sharp';
 import { clothDist, type Lab, palette, toLab } from '../capture/colour.ts';
 import { clothDeltaE, rgb } from '../capture/colour-space.ts';
+import { rgbaOf } from '../capture/pixels.ts';
 
 /** Further apart than this is another garment, not another light. */
 const ANOTHER_COLOUR = 12;
@@ -29,13 +31,8 @@ interface Move {
 }
 
 async function readPixels(picture: Buffer, width?: number): Promise<Pixels> {
-  const { data, info } = await sharp(picture)
-    .ensureAlpha()
-    .resize({ width, withoutEnlargement: true })
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const { width: w, height: h } = info;
-  return { data, width: w, height: h, lab: toLab(data, w * h, 4) };
+  const pixels = await rgbaOf(sharp(picture).resize({ width, withoutEnlargement: true }));
+  return { ...pixels, lab: toLab(pixels.data, pixels.width * pixels.height, 4) };
 }
 
 const middle = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];

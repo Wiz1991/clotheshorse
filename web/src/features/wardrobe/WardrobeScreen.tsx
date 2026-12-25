@@ -25,7 +25,7 @@ const TABS = [
 type TabName = (typeof TABS)[number][0];
 
 const TAB =
-  'h-11 flex-none px-3 max-[359px]:px-2 text-[15px] font-normal bg-transparent! duration-200 data-[state=active]:text-background! after:hidden';
+  'h-11 flex-none px-3 max-[359px]:px-2 text-[15px] font-normal bg-transparent! duration-200 data-[state=active]:text-background!';
 
 const chooseTab = (id: string): TabName => (id === 'wanted' || id === 'outfits' ? id : 'clothes');
 const openTab = (name: string) => go(name === 'clothes' ? 'wardrobe' : `wardrobe-${name}`);

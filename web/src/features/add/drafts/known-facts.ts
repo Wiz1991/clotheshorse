@@ -1,6 +1,8 @@
 // What is settled about a draft, and where each fact came from.
+
 import type { Item, Source } from '../../../../../shared/types.ts';
-import { careWords, list as joinWords, money } from '../../../lib/words.ts';
+import { listOf } from '../../../../../shared/words.ts';
+import { careWords, money } from '../../../lib/words.ts';
 
 /** In the order they are shown. */
 const SOURCE_NAMES: [Source, string][] = [
@@ -28,7 +30,7 @@ interface Fact {
 }
 
 const describeMaterial = (item: Partial<Item>) =>
-  joinWords(
+  listOf(
     [...(item.comp ?? [])]
       .sort((a, b) => b.pct - a.pct)
       .map(({ pct, fibre }) => `${pct}% ${fibre}`),

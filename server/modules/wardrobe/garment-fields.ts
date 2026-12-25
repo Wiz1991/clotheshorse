@@ -1,6 +1,8 @@
 // The fields of a garment that a request may set, and a garment with nothing filled in.
+
 import { z } from 'zod';
 import { CARE_RULE_NAMES } from '../../../shared/care-rules.ts';
+import { itemFrom } from '../../../shared/clothes/item-from.ts';
 import { isKept, NOT_KEPT } from '../../../shared/logic.ts';
 import type { Item } from '../../../shared/types.ts';
 import { id } from '../../core/store.ts';
@@ -137,23 +139,4 @@ export const itemPatch = z
   .partial();
 export type ItemPatch = z.infer<typeof itemPatch>;
 
-export const blank = (now = Date.now()): Item => ({
-  id: id('i'),
-  type: 'tee',
-  name: '',
-  brand: '',
-  colour: '',
-  hex: '#8a8d94',
-  pattern: 'plain',
-  texture: 'jersey',
-  size: '',
-  comp: [],
-  tags: [],
-  status: 'ready',
-  wears: 0,
-  total: 0,
-  photos: {},
-  src: {},
-  created: now,
-  updated: now,
-});
+export const blank = (now = Date.now()): Item => itemFrom({ id: id('i') }, now);

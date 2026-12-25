@@ -1,14 +1,141 @@
 // Signing in, in the way this server is set up for, and pairing a tablet with a code.
-import { useEffect, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import type { Session } from '../../app/use-session.ts';
+import { type Profile } from '../../app/use-session.ts';
 import { Drawing } from '../../components/Drawing.tsx';
 import { Logo } from '../../components/Logo.tsx';
 import { Button } from '../../components/ui/button.tsx';
+import { Field } from '../../components/ui/Field.tsx';
+import { Input } from '../../components/ui/input.tsx';
+import { Spinner } from '../../components/ui/Spinner.tsx';
 import { api } from '../../lib/api.ts';
 import { CodePad } from '../wall/CodePad.tsx';
-import { GoogleMark } from './GoogleMark.tsx';
-import { PasswordForm } from './PasswordForm.tsx';
-import { ProfilePicker } from './ProfilePicker.tsx';
+
+interface PasswordFormProps {
+  /** Nobody has used this server yet: the first person chooses a name and a password. */
+  isNew: boolean;
+  setError: (message: string) => void;
+  onSignedIn: () => void;
+}
+
+function PasswordForm({ isNew, setError, onSignedIn }: PasswordFormProps) {
+  const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
+  const [isBusy, setIsBusy] = useState(false);
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setIsBusy(true);
+    setError('');
+    try {
+      await api('POST', isNew ? '/api/setup' : '/api/sign-in', { name, password });
+      onSignedIn();
+    } catch (problem) {
+      setError((problem as Error).message);
+      setIsBusy(false);
+    }
+  };
+  return (
+    <form className="grid gap-4" onSubmit={submit}>
+      {isNew && <h2 className="text-base font-medium">Create your account</h2>}
+      <Field label="Name">
+        <Input
+          className="h-11"
+          value={name}
+          onChange={event => setName(event.target.value)}
+          autoComplete="username"
+          autoCapitalize={isNew ? 'words' : 'none'}
+          spellCheck={false}
+          maxLength={200}
+          required
+        />
+      </Field>
+      <Field label="Password" hint={isNew && 'At least 8 characters'}>
+        <Input
+          className="h-11"
+          type="password"
+          value={password}
+          onChange={event => setPassword(event.target.value)}
+          autoComplete={isNew ? 'new-password' : 'current-password'}
+          minLength={isNew ? 8 : undefined}
+          required
+        />
+      </Field>
+      <Button size="lg" className="h-12!" disabled={isBusy}>
+        {isNew ? 'Create account' : 'Sign in'}
+      </Button>
+    </form>
+  );
+}
+
+interface ProfilePickerProps {
+  profiles: Profile[];
+  setError: (message: string) => void;
+  onSignedIn: () => void;
+}
+
+/** A name to tap. Somebody who is alone here has nothing to choose and goes straight in. */
+function ProfilePicker({ profiles, setError, onSignedIn }: ProfilePickerProps) {
+  const [isBusy, setIsBusy] = useState(false);
+  const enter = async (id: string) => {
+    setIsBusy(true);
+    setError('');
+    try {
+      await api('POST', `/api/profiles/${id}`);
+      onSignedIn();
+    } catch (problem) {
+      setError((problem as Error).message);
+      setIsBusy(false);
+    }
+  };
+  const onlyOne = profiles.length === 1 ? profiles[0].id : undefined;
+  useEffect(() => {
+    if (onlyOne) {
+      enter(onlyOne);
+    }
+  }, [onlyOne]);
+  if (onlyOne && isBusy) {
+    return <Spinner />;
+  }
+  return (
+    <div className="grid gap-2" role="group" aria-label="Who are you?">
+      {profiles.map(({ id, name }) => (
+        <Button
+          key={id}
+          type="button"
+          variant="outline"
+          size="lg"
+          className="h-14! text-base"
+          disabled={isBusy}
+          onClick={() => enter(id)}
+        >
+          <span className="truncate">{name}</span>
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/** Google's mark in its own colours, as its rules for the sign-in button ask. */
+const GoogleMark = () => (
+  <svg viewBox="0 0 48 48" className="size-5!" aria-hidden="true">
+    <path
+      fill="#EA4335"
+      d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+    />
+    <path
+      fill="#4285F4"
+      d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+    />
+    <path
+      fill="#34A853"
+      d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+    />
+  </svg>
+);
 
 /** Why Google sent somebody back without letting them in. */
 const REASONS: Record<string, string> = {

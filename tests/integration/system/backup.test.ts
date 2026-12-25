@@ -10,7 +10,7 @@ import type { MediaRow } from '../../../server/core/media.ts';
 import { as } from '../../../server/core/user.ts';
 import { addMemory, listMemories } from '../../../server/modules/assistant/memory.ts';
 import { nightly } from '../../../server/modules/system/backup/database-copies.ts';
-import { csv } from '../../../server/modules/system/backup/items-csv.ts';
+import { csv } from '../../../server/modules/system/backup/export.ts';
 import type { State } from '../../../shared/types.ts';
 import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';
 import { CLOTHES } from '../../fixtures/nothing-on.ts';

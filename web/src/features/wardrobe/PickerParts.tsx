@@ -2,11 +2,11 @@
 import type { ReactNode } from 'react';
 import type { Item, Slot } from '../../../../shared/types.ts';
 import { GarmentPicture } from '../../components/GarmentPicture.tsx';
+import { SearchField } from '../../components/SearchField.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { cn } from '../../lib/cn.ts';
 import { TALL_FIELD } from '../planning/control-classes.ts';
 import { KIND_NAMES } from './kinds.ts';
-import { SearchField } from './SearchField.tsx';
 import { TickMark } from './TickMark.tsx';
 
 interface PickBoxProps {

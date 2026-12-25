@@ -1,4 +1,6 @@
 // Finds the shop page of a garment: from words, from a code on a tag, or from everything its care label says. A model searches the web, then every page it names is opened here, because a model can be wrong about what a page says.
+
+import { z } from 'zod';
 import type { ShopMatch } from '../../../../shared/types.ts';
 import { ask, hasSearch } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
@@ -9,11 +11,102 @@ import type { Product } from '../product/product-types.ts';
 import { readProduct } from '../product/read-product.ts';
 import { shopPicture } from '../product/shop-pictures.ts';
 import { shopNamed, shopOf } from '../product/shops.ts';
+import { findInZaraLists } from '../product/zara-pictures.ts';
 import type { Code } from '../product-code.ts';
-import { articleOf } from './article-number.ts';
-import { findByNumber } from './find-by-number.ts';
+import { codeOf } from '../product-code.ts';
+import { articleOf, colourCodeOf } from './article-number.ts';
 import { findPrompt, findQuestion, labelPrompt, labelQuestion } from './product-finder.prompt.ts';
-import { type FoundMatch, matches } from './product-finder.schema.ts';
+
+// Opens the page of a product straight from the number on its label, for shops whose addresses can be made from it. Quicker than a web search, and it costs nothing.
+
+const MOST_NUMBERS = 4;
+
+interface ByNumber {
+  product: Product;
+  /** as it is on the label */
+  number: string;
+}
+
+async function findByNumber(
+  dresser: Dresser,
+  { style, numbers = [], brand, site, maker }: LabelClues,
+): Promise<ByNumber | null> {
+  const { country } = dresser.store.settings();
+  const shop = shopNamed([brand, site, maker].filter(Boolean).join(' '))?.name;
+  const printed = [style, ...numbers].filter(number => !!number) as string[];
+  for (const number of printed.slice(0, MOST_NUMBERS)) {
+    const code = codeOf(number, country);
+    const product = code && (await openByCode(dresser, code, { shop, brand, country }));
+    if (product) {
+      return { product, number };
+    }
+  }
+  return null;
+}
+
+interface Whose {
+  /** the known shop that the label names */
+  shop?: string;
+  brand?: string;
+  country: string;
+}
+
+async function openByCode(dresser: Dresser, code: Code, { shop, brand, country }: Whose) {
+  if (code.kind === 'zara') {
+    // its sister brands number in the same way, so another name on the label rules it out
+    return brand && shop !== 'Zara' ? null : openAtZara(dresser, code, country);
+  }
+  // six or ten digits alone could be anybody's
+  if (!code.shop || code.shop !== shop) {
+    return null;
+  }
+  for (const url of code.urls) {
+    const page = await readProduct(dresser, url, { web: false }).catch(() => null);
+    if (page?.state === 'ok') {
+      return page.product;
+    }
+  }
+  return null;
+}
+
+async function openAtZara(dresser: Dresser, code: Code, country: string): Promise<Product | null> {
+  const colour = colourCodeOf(code);
+  const listed = await findInZaraLists(code.code, country);
+  if (!listed) {
+    return null;
+  }
+  const { url, name, pictures, isColourShownFirst } = listed;
+  const page = await readProduct(dresser, url, { web: false }).catch(() => null);
+  const product: Product =
+    page?.state === 'ok'
+      ? page.product
+      : { name, brand: 'Zara', sizes: [], comp: [], images: [], url, shop: 'Zara', how: 'search' };
+  // the page is about the colour that is shown first, which need not be the one on the label
+  const isOtherColour = !!colour && !isColourShownFirst;
+  return {
+    ...product,
+    ...(isOtherColour && { colour: undefined, colours: undefined }),
+    // none at all is better than one in another colour
+    ...((pictures.length || isOtherColour) && { images: pictures, more: undefined }),
+  };
+}
+
+// What the model that searches the web gives back.
+
+const match = z.object({
+  name: z.string().max(200),
+  brand: z.string().max(80).nullable(),
+  url: z.string(),
+  image: z.string().nullable(),
+  price: z.number().nullable(),
+  currency: z.string().max(3).nullable(),
+  colour: z.string().max(60).nullable(),
+  code: z.string().max(40).nullable(),
+  composition: z.string().max(600).nullable(),
+  why: z.string().max(160),
+});
+type FoundMatch = z.infer<typeof match>;
+const matches = z.object({ matches: z.array(match).max(8) });
 
 /** What a label gives to search with. */
 export interface LabelClues {

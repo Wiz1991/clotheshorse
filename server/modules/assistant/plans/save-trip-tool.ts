@@ -1,26 +1,14 @@
 // The tool a model makes and changes trips with.
+
 import { z } from 'zod';
 import { asStyle, TYPES } from '../../../../shared/logic.ts';
+import { clock, dayKey, daysBetween } from '../../../../shared/time.ts';
 import type { Occasion, Trip } from '../../../../shared/types.ts';
 import { Fail } from '../../../core/store.ts';
-import {
-  at,
-  clock,
-  day,
-  hour,
-  iso,
-  make,
-  nil,
-  state,
-  style,
-  type Turn,
-  text,
-  usable,
-} from '../turn.ts';
+import { at, day, hour, make, nil, state, style, type Turn, text, usable } from '../turn.ts';
 import { describeTrip } from './describe-trip.ts';
 import { lookUpPlace } from './find-town.ts';
 import { saveTrip, type TripChange } from './save-trip.ts';
-import { daysBetween } from './trip-dates.ts';
 
 const Days = z
   .array(
@@ -117,7 +105,7 @@ function startOf(request: Request, before: Trip | null, now: number): number | u
     return usable(at(request.from, leave), now, 'from');
   }
   if (before && request.leave) {
-    return usable(at(iso(before.from), request.leave), now, 'leave');
+    return usable(at(dayKey(before.from), request.leave), now, 'leave');
   }
   return before?.from;
 }

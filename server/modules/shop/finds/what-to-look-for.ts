@@ -1,4 +1,6 @@
 // Which clothes to look for: what is to be replaced, what is missing, and more of what is worn most. Rules only, no AI.
+
+import { itemFrom } from '../../../../shared/clothes/item-from.ts';
 import {
   gaps,
   type Idea,
@@ -10,9 +12,11 @@ import {
   similar,
   slot,
 } from '../../../../shared/logic.ts';
+import { mostCommon } from '../../../../shared/most-common.ts';
 import { ideasFor } from '../../../../shared/sample.ts';
 import { judge, person, toneOf } from '../../../../shared/stylist.ts';
 import type { Advice, Item, SavedLook, Settings } from '../../../../shared/types.ts';
+import { listOf } from '../../../../shared/words.ts';
 import { called } from '../../planning/reminders.ts';
 import { tidySize } from '../../wardrobe/garment-words.ts';
 
@@ -38,20 +42,11 @@ export interface Want {
   with: string[];
 }
 
-export const inWords = (parts: string[]) =>
-  parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
-
 /* ---------- sizes ---------- */
-function mostCommonSize(items: Item[]): string | undefined {
-  const count = new Map<string, number>();
-  for (const item of items) {
-    if (item.size && item.src.size !== 'guess') {
-      const size = tidySize(item.size);
-      count.set(size, (count.get(size) ?? 0) + 1);
-    }
-  }
-  return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
-}
+const mostCommonSize = (items: Item[]) =>
+  mostCommon(
+    items.filter(item => item.size && item.src.size !== 'guess').map(item => tidySize(item.size)),
+  );
 
 /** The size to ask for: what the person set, or what they own most of. */
 export function sizeFor(
@@ -148,7 +143,7 @@ function wantFromIdea(idea: Idea, items: Item[], settings: Settings, advice?: Ad
     item: idea.item,
     size: sizeFor(items, settings.sizes, idea.item),
     why: companions.length
-      ? `Goes with your ${inWords(companions.slice(0, 3).map(called))}.`
+      ? `Goes with your ${listOf(companions.slice(0, 3).map(called))}.`
       : `Makes ${idea.total} new outfits with what you own.`,
     gap: idea.key,
     reasons: [...(advised ? [advised] : []), ...idea.why],
@@ -165,23 +160,11 @@ function wantFromLook(key: string, looks: SavedLook[], items: Item[], settings: 
     return [];
   }
   const { cut, ...seen } = piece;
-  const item: Item = {
+  const item = itemFrom({
     ...seen,
     id: key,
     name: lookPieceName({ ...piece, colour: cut ?? '' }),
-    brand: '',
-    texture: 'jersey',
-    size: '',
-    comp: [],
-    tags: [],
-    status: 'ready',
-    wears: 0,
-    total: 0,
-    photos: {},
-    src: {},
-    created: 0,
-    updated: 0,
-  };
+  });
   return [
     {
       item,

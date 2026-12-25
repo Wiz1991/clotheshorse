@@ -1,19 +1,20 @@
 // One draft for each piece that was bought, from the lines of an order or a receipt.
+
 import { asWritten } from '../../../../shared/logic.ts';
+import { DAY } from '../../../../shared/time.ts';
 import type { Draft, Item } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { id } from '../../../core/store.ts';
+import { squash } from '../order-tidy.ts';
 import { type Line, lineItem, type Order } from '../orders.ts';
 
-const DAY = 864e5;
 /** Pieces from one message or receipt: more is a mistake or a prank. */
 const MOST_PIECES = 100;
 /** Without an order number, the same thing in the same shop within this time is the same purchase. */
 const SAME_PURCHASE = 45 * DAY;
 
-const flatten = (text = '') => text.toLowerCase().replace(/[^\p{L}\d]/gu, '');
 export const lineKey = (line: Pick<Line, 'name' | 'size'>) =>
-  `${flatten(line.name)}|${flatten(line.size)}`;
+  `${squash(line.name)}|${squash(line.size)}`;
 
 /** Drafts and garments that are what this line describes. */
 export const matching = (dresser: Dresser, line: Line, shop: string) => ({
@@ -27,10 +28,10 @@ function isSameThing(item: Partial<Item>, line: Line, shop: string) {
   }
   const isSameCode =
     !!line.code &&
-    flatten(item.code) === flatten(line.code) &&
+    squash(item.code) === squash(line.code) &&
     (!line.size || item.size === line.size);
   const isSameName =
-    flatten(asWritten(item, 'name')) === flatten(line.name) &&
+    squash(asWritten(item, 'name')) === squash(line.name) &&
     (item.size ?? '') === (line.size ?? '');
   return isSameCode || isSameName;
 }
@@ -91,7 +92,7 @@ function* eachPiece(lines: Line[]) {
 }
 
 const pieceKey = (purchase: Purchase, line: Line, nth: number) =>
-  `line:${flatten(purchase.shop)}:${purchase.id ?? Math.floor(purchase.at / DAY)}:${lineKey(line)}:${nth}`;
+  `line:${squash(purchase.shop)}:${purchase.id ?? Math.floor(purchase.at / DAY)}:${lineKey(line)}:${nth}`;
 
 function isBoughtAlready(dresser: Dresser, line: Line, { shop, at }: Purchase) {
   const isNear = (time?: number) => time !== undefined && Math.abs(time - at) < SAME_PURCHASE;

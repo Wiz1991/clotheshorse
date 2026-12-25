@@ -1,6 +1,6 @@
 // What every screen may know about the assistant: whether it is open, what is being typed, and what it is about. Kept small, because it is loaded with the first page; the conversation itself is in conversation.ts.
-import { useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
+import { create } from 'zustand';
 import { fadePage } from '../../lib/motion/fade-page.ts';
 
 /** What the next message is about, what is typed for the person, and whether it is sent or listened to at once. */
@@ -28,7 +28,7 @@ interface AssistantState {
   voiceProblem: string;
 }
 
-let state: AssistantState = {
+export const useAssistant = create<AssistantState>(() => ({
   isOpen: false,
   takesRoom: false,
   text: '',
@@ -36,28 +36,16 @@ let state: AssistantState = {
   step: '',
   voice: 'off',
   voiceProblem: '',
-};
-const listeners = new Set<() => void>();
-
-export const getAssistant = () => state;
+}));
+export const getAssistant = useAssistant.getState;
 
 export function updateAssistant(change: Partial<AssistantState>) {
+  const state = getAssistant();
   const names = Object.keys(change) as (keyof AssistantState)[];
-  if (names.every(name => state[name] === change[name])) {
-    return;
+  if (names.some(name => state[name] !== change[name])) {
+    useAssistant.setState(change);
   }
-  state = { ...state, ...change };
-  listeners.forEach(listener => listener());
 }
-
-const listen = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-export const useAssistant = () => useSyncExternalStore(listen, getAssistant);
 
 /** From here on the sidebar stands beside the page. */
 export const BESIDE_PAGE = '(min-width: 1024px)';
@@ -100,8 +88,8 @@ export function openAssistant(context: Context = {}) {
 
 /** The page gets another shape. Only after the field has the focus, because a fade begins a moment later than the tap. */
 function makeRoom() {
-  const change = () => updateAssistant({ takesRoom: state.isOpen });
-  if (isBesidePage() && !state.takesRoom) {
+  const change = () => updateAssistant({ takesRoom: getAssistant().isOpen });
+  if (isBesidePage() && !getAssistant().takesRoom) {
     fadePage(change);
   } else {
     change();
@@ -135,7 +123,7 @@ export function followHistory() {
 
 /** Sends what stands in the box. */
 export async function sendMessage() {
-  const text = state.text.trim();
+  const text = getAssistant().text.trim();
   if (!text) {
     return;
   }

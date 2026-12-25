@@ -1,11 +1,20 @@
 // Puts names and colours from shops into the language of the person.
+
+import { z } from 'zod';
 import { type Language, languageName } from '../../../../shared/languages.ts';
 import { cap } from '../../../../shared/logic.ts';
 import type { GarmentType } from '../../../../shared/types.ts';
 import { ask } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { namerPrompt, namerQuestion } from './namer.prompt.ts';
-import { wordings } from './namer.schema.ts';
+
+// What the model gives back for each garment.
+
+const wordings = z.object({
+  garments: z.array(
+    z.object({ n: z.number().int(), name: z.string().nullable(), colour: z.string().nullable() }),
+  ),
+});
 
 export interface ToWord {
   type?: GarmentType;

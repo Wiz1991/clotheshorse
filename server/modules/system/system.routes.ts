@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { Dresser, Module, Req } from '../../core/context.ts';
 import { mark } from '../../core/integrations.ts';
 import { PACKAGE_FILE } from '../../core/paths.ts';
+import { limited } from '../../core/route-options.ts';
 import { Fail } from '../../core/store.ts';
 import { me, OWNER } from '../../core/user.ts';
 import { room, sweep, temp } from '../../storage/temp.ts';
@@ -28,18 +29,14 @@ export const system: Module = dresser => {
 
   app.get('/api/secrets', async () => ({ data: connectionsSet(dresser) }));
 
-  app.post<{ Params: { id: string } }>(
-    '/api/integrations/:id/test',
-    { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
-    async request => {
-      const id = z
-        .enum(CONNECTIONS, 'There is no connection with that name.')
-        .parse(request.params.id);
-      const result = await CONNECTION_TESTS[id](dresser, request);
-      mark(dresser, id, result.state, result.detail);
-      return { ok: true, rev: store.rev(), data: { id, ...result } };
-    },
-  );
+  app.post<{ Params: { id: string } }>('/api/integrations/:id/test', limited(20), async request => {
+    const id = z
+      .enum(CONNECTIONS, 'There is no connection with that name.')
+      .parse(request.params.id);
+    const result = await CONNECTION_TESTS[id](dresser);
+    mark(dresser, id, result.state, result.detail);
+    return { ok: true, rev: store.rev(), data: { id, ...result } };
+  });
 
   const version = readVersion();
   app.get('/api/system', async () => {

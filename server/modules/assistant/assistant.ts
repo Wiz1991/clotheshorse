@@ -1,16 +1,128 @@
 // The assistant: one conversation for the whole wardrobe. What it can do comes in kits of tools, one for each part of the app; add a kit to KITS and it is there.
 // Everything goes through the store for me(). Ids are looked up there, so what somebody else owns simply does not exist here.
 import type { ModelMessage } from 'ai';
+import { z } from 'zod';
+import { shortName } from '../../../shared/logic.ts';
 import type { ChatMessage } from '../../../shared/types.ts';
+import { dryOf, settingText, washes } from '../../../shared/washing.ts';
 import { quoted, talk } from '../../ai/language.ts';
-import { cardKit } from './card-tools.ts';
+import { Fail, id } from '../../core/store.ts';
 import { clothesKit } from './clothes-tools.ts';
 import { describeNow } from './context.ts';
-import { onlyShortWords } from './conversation/only-short-words.ts';
 import { knowledgeKit } from './knowledge-tools.ts';
 import { memoryKit } from './memory-tools.ts';
 import { planKit } from './plan-tools.ts';
-import { type Kit, state, type Turn, wordsOf } from './turn.ts';
+import { type Kit, make, nil, state, type Turn, text, wordsOf } from './turn.ts';
+
+// What the assistant can put under its answer besides words: buttons to answer with, and how to set the machine. The cards carry ids, and the app draws them from what is on file.
+
+const Choice = z.object({
+  label: text(60).describe('What the button says, and what is sent when it is tapped'),
+  garment: nil(text(60)).describe('Id of the garment it is about, to show its picture'),
+});
+const Question = z.object({
+  question: text(120),
+  choices: z.array(Choice).min(2).max(4),
+});
+
+/** Ids that do not exist are left out, so a made-up one only costs its picture. */
+const offerChoices = (turn: Turn) =>
+  make(
+    turn,
+    'Buttons to answer with, instead of typing. For a question you really have to ask when the answer is one of a few, or to let them choose between garments after a comparison. Several questions only when all of them are needed to go on.',
+    z.object({ questions: z.array(Question).min(1).max(3) }),
+    ({ questions }) => {
+      const owned = new Set(state(turn).items.map(item => item.id));
+      turn.card({
+        kind: 'choices',
+        id: id('q'),
+        questions: questions.map(({ question, choices }) => ({
+          question,
+          choices: choices.map(({ label, garment }) => ({
+            label,
+            ...(garment && owned.has(garment) && { item: garment }),
+          })),
+        })),
+      });
+      return { shown: true, answer_with: 'Only the question, or one sentence on what you found.' };
+    },
+  );
+
+const showWash = (turn: Turn) =>
+  make(
+    turn,
+    'Show how to wash garments on their own machine: programme, temperature, spin and drying, large under the answer. One card for each load they have to go in. Changes nothing.',
+    z.object({ garments: z.array(text(60)).min(1).max(30) }),
+    ({ garments }) => {
+      const now = state(turn);
+      const items = now.items.filter(item => garments.includes(item.id));
+      if (!items.length) {
+        throw new Fail(404, 'not_found', 'That is not in the wardrobe.');
+      }
+      const loads = washes(items, now.machine, now.settings);
+      turn.card({ kind: 'wash', id: id('w'), ids: items.map(item => item.id) });
+      return {
+        loads: loads.map(load => ({
+          garments: load.items.map(shortName),
+          select: settingText(load),
+          afterwards: dryOf(load),
+        })),
+      };
+    },
+  );
+
+const cardKit: Kit = turn => ({
+  offer_choices: offerChoices(turn),
+  show_wash: showWash(turn),
+});
+
+// The last check on what the assistant says, for when somebody talks the model into something else: an answer about clothes is a few sentences, never code and never an essay.
+
+interface Words {
+  id: string;
+  text: string;
+}
+/** Far more than the few sentences it is asked for, and too little to be of use for other work. */
+export const LONGEST_ANSWER = 1500;
+export const OFF_TOPIC = 'I only help with clothes, laundry, outfits and packing.';
+const CODE = '```';
+
+/** Passes the words on until there is code in them or there are too many. Then the answer ends, and with it what it costs. */
+export async function* onlyShortWords(answer: AsyncIterable<Words>): AsyncGenerator<Words> {
+  let length = 0;
+  let heldBack = '';
+  let lastId = '';
+  for await (const { id, text } of answer) {
+    if (heldBack && id !== lastId) {
+      yield { id: lastId, text: heldBack };
+      heldBack = '';
+    }
+    lastId = id;
+    const words = heldBack + text;
+    const code = words.indexOf(CODE);
+    if (code >= 0) {
+      if (words.slice(0, code)) {
+        yield { id, text: words.slice(0, code) };
+      }
+      yield { id: 'off-topic', text: OFF_TOPIC };
+      return;
+    }
+    // the mark of code can come in two pieces
+    heldBack = /`{1,2}$/.exec(words)?.[0] ?? '';
+    const ready = words.slice(0, words.length - heldBack.length);
+    if (length + ready.length > LONGEST_ANSWER) {
+      yield { id, text: `${ready.slice(0, LONGEST_ANSWER - length)}…` };
+      return;
+    }
+    length += ready.length;
+    if (ready) {
+      yield { id, text: ready };
+    }
+  }
+  if (heldBack) {
+    yield { id: lastId, text: heldBack };
+  }
+}
 
 const KITS: Kit[] = [planKit, clothesKit, knowledgeKit, cardKit, memoryKit];
 const tools: Kit = t => Object.assign({}, ...KITS.map(k => k(t)));

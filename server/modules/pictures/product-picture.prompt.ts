@@ -1,18 +1,12 @@
 // The words that turn a photo taken at home into a product picture.
 // The shadow is added afterwards (soft-shadow.ts): a drawn one gets cut along with the garment.
 // Colour is not described: a named colour pulls the picture towards that name. It is measured and put right afterwards (cloth-colour.ts).
+
 import { kindOf, slot } from '../../../shared/logic.ts';
 import type { Item } from '../../../shared/types.ts';
+import { PATTERN } from './garment-name.ts';
 import { ground } from './ground.ts';
 import { plainText } from './plain-text.ts';
-
-const PATTERN: Record<Item['pattern'], string> = {
-  plain: '',
-  stripe: 'striped ',
-  check: 'checked ',
-  print: 'printed ',
-  colourblock: 'colour-block ',
-};
 
 export interface References {
   /** Which picture is a close-up of the cloth, counted from 1. */

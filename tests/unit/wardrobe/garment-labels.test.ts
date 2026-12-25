@@ -1,7 +1,7 @@
 // The words a garment can be found by, tidied up after the model wrote them.
 import { describe, expect, it } from 'vitest';
+import type { AnsweredLabels } from '../../../server/modules/wardrobe/describer/describer.agent.ts';
 import { tidyLabels } from '../../../server/modules/wardrobe/describer/describer.agent.ts';
-import type { AnsweredLabels } from '../../../server/modules/wardrobe/describer/describer.schema.ts';
 
 const answered = (details: Partial<AnsweredLabels>): AnsweredLabels => ({
   says: [],

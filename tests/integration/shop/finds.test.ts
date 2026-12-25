@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { recheckFinds } from '../../../server/modules/shop/recheck-finds.ts';
+import { recheckFinds } from '../../../server/modules/shop/shop.routes.ts';
 import type { Good } from '../../fakes/prices.ts';
 import { withEnv } from '../../fixtures/environment.ts';
 import { type ShopSearch, startShopSearch } from '../../fixtures/shop-search.ts';

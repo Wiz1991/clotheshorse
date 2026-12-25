@@ -1,9 +1,11 @@
 // Looking for clothes that go with what is owned, and what the person says about the finds.
+
 import { z } from 'zod';
 import type { FindsInfo } from '../../../shared/types.ts';
 import { plainTry } from '../../ai/abilities.ts';
-import { hasSearch, NOT_HERE } from '../../ai/language.ts';
+import { needSearch } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
+import { limited } from '../../core/route-options.ts';
 import { Fail } from '../../core/store.ts';
 import { tryFind } from '../pictures/try-on.ts';
 import { lastRun, stopFinding } from './finds/finds.agent.ts';
@@ -13,7 +15,6 @@ import { correctStyle, savedStyle } from './finds/style-from-pictures.ts';
 const STATES = ['new', 'saved', 'hidden', 'bought'] as const;
 const REFUSALS = ['style', 'colour', 'fit', 'price', 'have'] as const;
 const SAID = { new: 'Changed', saved: 'Saved', hidden: 'Discarded', bought: 'Bought' };
-const atMost = (max: number) => ({ config: { rateLimit: { max, timeWindow: '10 minutes' } } });
 
 const SearchBody = z.object({ only: z.string().max(60).optional() });
 const AnswerBody = z.object({ state: z.enum(STATES), refused: z.enum(REFUSALS).optional() });
@@ -44,11 +45,9 @@ export function findsRoutes(dresser: Dresser) {
 
   app.get('/api/finds', async () => ({ data: findsInfo(dresser) }));
 
-  app.post('/api/deals/run', atMost(6), async request => {
+  app.post('/api/deals/run', limited(6, 10), async request => {
     const { only } = SearchBody.parse(request.body ?? {});
-    if (!hasSearch()) {
-      throw new Fail(409, 'no_ai', NOT_HERE);
-    }
+    needSearch();
     if (jobs.open('deals.run').length) {
       throw new Fail(409, 'busy', 'Komoda is already looking.');
     }
@@ -79,7 +78,7 @@ export function findsRoutes(dresser: Dresser) {
   });
 
   /** The person wearing it. Asked for by hand: the first picture, or another one. */
-  app.post<{ Params: { id: string } }>('/api/deals/:id/tryon', atMost(30), async request => ({
+  app.post<{ Params: { id: string } }>('/api/deals/:id/tryon', limited(30, 10), async request => ({
     data: plainTry(await tryFind(dresser, request.params.id)),
   }));
 

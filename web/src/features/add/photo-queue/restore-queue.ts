@@ -9,13 +9,7 @@ import {
   saveGarment,
   TAB_ID,
 } from './browser-store.ts';
-import {
-  announceChange,
-  findGarment,
-  listGarments,
-  setGarments,
-  wasRemoved,
-} from './garment-list.ts';
+import { findGarment, listGarments, setGarments, wasRemoved } from './garment-list.ts';
 import {
   findFreeSlot,
   kindOf,
@@ -96,7 +90,6 @@ async function pickUp() {
     await restoreGarment(garment);
   }
   deleteUnused(pictureIds, stored);
-  announceChange();
   sendWaiting();
 }
 

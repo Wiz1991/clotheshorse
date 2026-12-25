@@ -1,4 +1,5 @@
 // What is worn in a try-on: which clothes, which picture of each, and which cannot be tried on.
+import { itemFrom } from '../../../../shared/clothes/item-from.ts';
 import { kindOf, slot } from '../../../../shared/logic.ts';
 import type { Deal, Item, TryOn } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
@@ -64,28 +65,19 @@ export const layers = (items: Item[]) =>
   [...items].sort((a, b) => ORDER.indexOf(slot(a)) - ORDER.indexOf(slot(b)));
 
 /** A shop find as a piece of clothing. Its only picture is the shop's. */
-export const findItem = (find: Deal): Item => ({
-  type: 'tee',
-  name: find.title,
-  brand: '',
-  colour: '',
-  hex: '#808080',
-  pattern: 'plain',
-  texture: 'jersey',
-  size: find.size ?? '',
-  comp: [],
-  ...describe(find.title),
-  ...find.item,
-  id: find.id,
-  tags: [],
-  status: 'ready',
-  wears: 0,
-  total: 0,
-  photos: find.image ? { shop: find.image } : {},
-  src: {},
-  created: find.checked,
-  updated: find.checked,
-});
+export const findItem = (find: Deal): Item =>
+  itemFrom(
+    {
+      name: find.title,
+      hex: '#808080',
+      size: find.size ?? '',
+      ...describe(find.title),
+      ...find.item,
+      id: find.id,
+      photos: find.image ? { shop: find.image } : {},
+    },
+    find.checked,
+  );
 
 /** Everything a try-on shows, inside out. Own pieces around a shop find that are gone by now are left out. */
 export function wornItems({ store }: Dresser, { ids, deal }: Pick<TryOn, 'ids' | 'deal'>): Item[] {

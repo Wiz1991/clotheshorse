@@ -1,10 +1,10 @@
 // Pictures nobody uses any more are removed, but not while something can still bring them back.
+import { DAY } from '../../../shared/time.ts';
 import type { ItemPhotos } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { labelPages } from './draft-label.ts';
 
 const MINUTE = 6e4;
-const DAY = 864e5;
 /** Undo can still bring a draft back for ten minutes. */
 const AFTER_UNDO = 12 * MINUTE;
 const OLD = 7 * DAY;

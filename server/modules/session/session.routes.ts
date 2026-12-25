@@ -1,9 +1,11 @@
 // Who is calling. Signing in itself is done by Better Auth (modules/session/auth.ts); here a request gets its user, tablets are let in, and the owner keeps the list of addresses.
+
 import { Readable } from 'node:stream';
 import type { ReadableStream } from 'node:stream/web';
 import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { Dresser, Module, Req } from '../../core/context.ts';
+import { ALSO_TABLETS } from '../../core/route-options.ts';
 import { readSentChange, withSentChange } from '../../core/sent-change.ts';
 import { Fail, id } from '../../core/store.ts';
 import { as, me, OWNER } from '../../core/user.ts';
@@ -277,7 +279,7 @@ function addTabletRoutes(dresser: Dresser) {
     return store.change(() => store.del('tablet', request.params.id));
   });
   /** Whose wall this tablet shows from now on. */
-  app.post('/api/wall', { config: { tablet: true } }, async request => {
+  app.post('/api/wall', ALSO_TABLETS, async request => {
     const { person } = z.object({ person: z.string().max(60) }).parse(request.body);
     if (!request.wall) {
       throw new Fail(400, 'not_tablet', 'Only a paired tablet can do that.');

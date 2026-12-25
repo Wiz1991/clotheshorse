@@ -24,6 +24,16 @@ export const dayName = (time: number, now = Date.now()) => {
     .replace(',', '');
 };
 
+/** YYYY-MM-DD. */
+export const dayKey = (time: number | Date = Date.now()) => {
+  const date = new Date(time);
+  const twoDigits = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
+};
+/** 09:05 */
+export const clock = (time: number) =>
+  new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
 /** The day turns at 04:00, so a late night still belongs to the evening before. */
 export const wday = (time: number) => new Date(time - 4 * HOUR).toDateString();
 /** Clothes come off at the end of the day. The day turns at 04:00. */

@@ -1,4 +1,5 @@
 // A trip as the model hears about it: only what is so, and what the rules changed.
+
 import {
   after,
   basicText,
@@ -10,8 +11,10 @@ import {
   sweatOn,
   tripWashes,
 } from '../../../../shared/logic.ts';
+import { dayKey } from '../../../../shared/time.ts';
 import type { Trip } from '../../../../shared/types.ts';
-import { iso, list, short } from '../turn.ts';
+import { listOf } from '../../../../shared/words.ts';
+import { short } from '../turn.ts';
 import type { SavedTrip } from './save-trip.ts';
 import { plusDays } from './trip-dates.ts';
 
@@ -22,14 +25,14 @@ export function describeTrip({ trip, packing, fixes, state }: SavedTrip) {
   return {
     id: trip.id,
     place: trip.place,
-    from: iso(trip.from),
-    to: iso(plusDays(trip.from, trip.days - 1)),
+    from: dayKey(trip.from),
+    to: dayKey(plusDays(trip.from, trip.days - 1)),
     days: packing.days.map(day => describeDay(trip, day)),
     ...describeWeather(trip),
     changed_by_the_rules: fixes.map(describeFix),
     worn_more_than_once: wornAgain(packing).map(item => {
       const days = packing.days.filter(day => day.outfit?.ids.includes(item.id));
-      return `${item.name}: ${list(days.map(day => dayName(day.d)))}`;
+      return `${item.name}: ${listOf(days.map(day => dayName(day.d)))}`;
     }),
     worn_although_not_fresh: packing.stale.map(
       ({ item, d }) => `${item.name} on ${dayName(d)}, nothing else is left`,

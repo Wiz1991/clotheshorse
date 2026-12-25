@@ -1,24 +1,71 @@
 // Finds clothes in shops that look as if they belong to this wardrobe. It looks at pictures of what is worn most, decides what to look for, searches, reads the pages of the shops, and compares the pictures. It runs only when somebody asks for it.
+
 import { DAY } from '../../../../shared/logic.ts';
 import { profileInWords } from '../../../../shared/profile.ts';
 import { person } from '../../../../shared/stylist.ts';
+import { dayKey } from '../../../../shared/time.ts';
 import type { Advice, Deal, Forecast, Item, Settings } from '../../../../shared/types.ts';
-import { ask, hasSearch, NOT_HERE } from '../../../ai/language.ts';
+import { listOf } from '../../../../shared/words.ts';
+import { ask, needSearch } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { boardOf } from '../../../core/store/kept-board.ts';
-import { Fail } from '../../../core/store.ts';
 import { tidyUrl } from '../../imports/product/product-address.ts';
 import { notify, unnotify } from '../../notifications/notifications.ts';
-import { dayKey } from '../../planning/calendar.ts';
+
 import { dropPicture, money } from '../product-page.ts';
 import { type Candidate, type Checking, checkOffers } from './check-offers.ts';
-import { type Compared, chooseFinds } from './choose-finds.ts';
-import { comparePictures } from './compare-pictures.ts';
+import { type Comparison, comparePictures } from './compare-pictures.ts';
 import { SEARCH_SHOPS, searchText } from './finds.prompt.ts';
 import { SearchReply } from './finds.schema.ts';
 import { FORGOTTEN, type Forgotten, lessonsFrom, refusedProducts } from './lessons.ts';
 import { mostWorn, readStyle, type SeenStyle, wardrobeSheet } from './style-from-pictures.ts';
-import { inWords, type Want, whatToLookFor } from './what-to-look-for.ts';
+import { type Want, whatToLookFor } from './what-to-look-for.ts';
+
+// The few that are worth showing, best first.
+
+const MOST_FINDS = 5;
+const MOST_ALIKE = 2;
+const MOST_UNCONFIRMED = 2;
+
+export interface Compared extends Candidate {
+  /** Undefined when there was no picture to compare. */
+  looks?: Comparison;
+}
+
+/** Turned down before counts against a piece, unless it looks as if it is theirs already. */
+const isWorthShowing = ({ looks, isUnwanted }: Compared) =>
+  looks?.verdict !== 'no' && (!isUnwanted || looks?.verdict === 'belongs');
+
+const rank = ({ looks, isUnwanted, deal }: Compared) =>
+  (looks?.verdict === 'belongs' ? 4 : 0) +
+  (deal.verified ? 2 : 0) +
+  (deal.was ? 1 : 0) -
+  (isUnwanted ? 3 : 0);
+
+/** At most five, two of a kind and two from one shop. Those without a confirmed price come last, and are two at most. */
+export function chooseFinds(candidates: Compared[]): Compared[] {
+  const count = new Map<string, number>();
+  const hasRoom = (key: string, most: number) => (count.get(key) ?? 0) < most;
+  const chosen: Compared[] = [];
+  const isConfirmed = (candidate: Compared) => candidate.deal.priceConfirmed === true;
+  const inOrder = candidates
+    .filter(isWorthShowing)
+    .sort((a, b) => +isConfirmed(b) - +isConfirmed(a) || rank(b) - rank(a));
+  for (const candidate of inOrder) {
+    const { deal } = candidate;
+    const limits: [key: string, most: number][] = [
+      ['all', MOST_FINDS],
+      [`kind ${deal.item?.type}`, MOST_ALIKE],
+      [`shop ${deal.shop}`, MOST_ALIKE],
+      ...(isConfirmed(candidate) ? [] : [['unconfirmed', MOST_UNCONFIRMED] as [string, number]]),
+    ];
+    if (limits.every(([key, most]) => hasRoom(key, most))) {
+      limits.forEach(([key]) => count.set(key, (count.get(key) ?? 0) + 1));
+      chosen.push(candidate);
+    }
+  }
+  return chosen;
+}
 
 export const RUNNING = 'deals:running';
 const TURN = 'deals:turn';
@@ -173,7 +220,7 @@ async function tellResult(dresser: Dresser, deals: Deal[]) {
       key: `deals:${dayKey(now)}`,
       kind: 'deal',
       title: deals.length === 1 ? 'One new find' : `${deals.length} new finds`,
-      body: `${inWords(names)}.`,
+      body: `${listOf(names)}.`,
       link: LINK,
       due: now + 7 * DAY,
     },
@@ -250,9 +297,7 @@ export async function findClothes(
   { only, askedAt = Date.now() }: FindOptions = {},
 ) {
   const { store } = dresser;
-  if (!hasSearch()) {
-    throw new Fail(409, 'no_ai', NOT_HERE);
-  }
+  needSearch();
   if (isStopped(dresser, askedAt)) {
     return 0;
   }

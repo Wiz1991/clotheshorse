@@ -1,5 +1,7 @@
 // The laundry and the machines in the words the assistant works with.
+
 import { washTasks, where } from '../../../shared/logic.ts';
+import { clock } from '../../../shared/time.ts';
 import type { Item, Machine, Programme, State } from '../../../shared/types.ts';
 import {
   degrees,
@@ -10,7 +12,7 @@ import {
   washes,
 } from '../../../shared/washing.ts';
 import type { Which } from '../laundry/machine.ts';
-import { clock, short } from './turn.ts';
+import { short } from './turn.ts';
 
 const nameWithId = (item: Item) => ({ id: item.id, name: item.name.slice(0, 60) });
 const moment = (time: number) => `${short(time)} ${clock(time)}`;

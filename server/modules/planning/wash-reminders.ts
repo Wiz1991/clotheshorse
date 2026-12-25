@@ -1,4 +1,5 @@
 // Reminders about laundry: what has to be washed for a plan, wet clothes in the machine, and a full basket on a wash day.
+
 import {
   availability,
   cap,
@@ -13,11 +14,13 @@ import {
   washTasks,
   where,
 } from '../../../shared/logic.ts';
+import { clock, dayKey, daysBetween } from '../../../shared/time.ts';
 import type { Item, State } from '../../../shared/types.ts';
 import { drying, settingText, washes } from '../../../shared/washing.ts';
+import { listOf } from '../../../shared/words.ts';
 import type { NewNotice } from '../notifications/notifications.ts';
-import { dayKey } from './dates.ts';
-import { called, clock, daysUntil, itOrThem, listOf, onDay, theItems } from './reminder-words.ts';
+
+import { called, itOrThem, onDay, theItems } from './reminder-words.ts';
 
 export type Reminder = NewNotice & { push?: boolean };
 
@@ -87,7 +90,7 @@ function cleanerReminder(state: State, task: WashTask, items: Item[]): Reminder 
   if (now < eveBefore(by, settings.notifyAt)) {
     return null;
   }
-  const isTooLateToday = daysUntil(by, now) > 0 && new Date(now).getHours() >= 17;
+  const isTooLateToday = daysBetween(now, by) > 0 && new Date(now).getHours() >= 17;
   return {
     ...reminder,
     key: `clean1:${taskKey(task)}`,

@@ -6,15 +6,13 @@ import { readCode } from './codes.ts';
 import { draftJobs } from './draft-jobs.ts';
 import { draftRoutes } from './drafts.routes.ts';
 import { itemPhotoRoutes } from './item-photos.routes.ts';
-import { missingParts } from './missing-parts.ts';
 import { unusedPictures } from './unused-pictures.ts';
 
 export const capture: Module = r => {
-  const sayMissing = missingParts(r);
   checkRoutes(r);
   draftRoutes(r);
-  draftJobs(r, sayMissing);
-  itemPhotoRoutes(r, sayMissing);
+  draftJobs(r);
+  itemPhotoRoutes(r);
   unusedPictures(r);
 };
 
@@ -29,18 +27,16 @@ function checkRoutes({ app, log }: Dresser) {
     throw new Fail(415, 'bad_image', 'Use a JPEG, PNG or WebP picture');
   };
   app.post('/api/capture/code', async req => {
-    const { picture } = await receivePicture(req);
+    const picture = await receivePicture(req);
     const code = await readCode(picture, 1300).catch(unreadable);
     return { data: code && { text: code.text, format: code.format } };
   });
 }
 
-async function receivePicture(req: Req): Promise<{ picture: Buffer; kind: unknown }> {
+async function receivePicture(req: Req): Promise<Buffer> {
   const file: MultipartFile | undefined = await req.file();
   if (!file) {
     throw new Fail(400, 'no_file', 'Choose a picture first');
   }
-  const picture = await file.toBuffer();
-  const kind = (file.fields.kind as { value?: unknown } | undefined)?.value;
-  return { picture, kind };
+  return file.toBuffer();
 }

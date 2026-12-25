@@ -1,7 +1,8 @@
 // Buttons to answer the assistant with. One question is answered with a tap; several are asked one after the other and sent together.
+
 import { Questionnaire } from '@shadcn/react/questionnaire';
 import type { ChatCard, Item } from '../../../../shared/types.ts';
-import { GarmentPicture } from '../../components/GarmentPicture.tsx';
+import { GarmentThumb } from '../../components/GarmentThumb.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { say } from './conversation.ts';
@@ -10,14 +11,7 @@ type Questions = Extract<ChatCard, { kind: 'choices' }>['questions'];
 type Choice = Questions[number]['choices'][number];
 
 const Picture = ({ item }: { item: Item }) => (
-  <span className="h-14 w-11 shrink-0 bg-tile p-1">
-    <GarmentPicture
-      item={item}
-      width={160}
-      alt=""
-      className="size-full object-contain [&.photo]:object-cover"
-    />
-  </span>
+  <GarmentThumb item={item} className="h-14 w-11 p-1" />
 );
 
 function ChoiceText({ choice }: { choice: Choice }) {

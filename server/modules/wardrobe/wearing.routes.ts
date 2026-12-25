@@ -1,11 +1,13 @@
 // Today: one or more outfits, and what happens to each piece afterwards. How a day works is in shared/day/.
+
 import { z } from 'zod';
 import { comeHome } from '../../../shared/day/come-home.ts';
 import { DID, dayOf } from '../../../shared/day/day.ts';
 import { wearAtHome, wearOutfit } from '../../../shared/day/wearing.ts';
 import type { Did } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
-import { ALSO_TABLETS, itemIds, occasion } from './input.ts';
+import { ALSO_TABLETS } from '../../core/route-options.ts';
+import { itemIds, occasion } from './input.ts';
 
 const MINUTE = 60_000;
 const SAID: Record<Did, string> = {

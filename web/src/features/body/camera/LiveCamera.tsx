@@ -1,19 +1,142 @@
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../components/ui/Icon.tsx';
+import { Spinner } from '../../../components/ui/Spinner.tsx';
+import { cn } from '../../../lib/cn.ts';
 import type { Kind } from '../../../lib/pose/index.ts';
+import { isTilted } from '../../../lib/pose/index.ts';
+import { useScreenAwake } from '../../../lib/use-screen-awake.ts';
+import { PoseGuide } from '../PoseOutline.tsx';
 import type { BodyShot } from './body-shot.ts';
 import { CameraControls } from './CameraControls.tsx';
 import { CameraTool } from './CameraTool.tsx';
-import { writeInstruction } from './camera-phase.ts';
+import { type Phase, writeInstruction } from './camera-phase.ts';
 import type { CameraProblem } from './camera-problem.ts';
 import { lastUsed, type WantedCamera } from './camera-settings.ts';
 import type { Camera } from './open-camera.ts';
+import { openCamera } from './open-camera.ts';
 import { useBeeps } from './use-beeps.ts';
-import { useCamera } from './use-camera.ts';
-import { useScreenAwake, useTilt } from './use-device.ts';
 import { usePhotoRun } from './use-photo-run.ts';
 import { usePoseHint } from './use-pose-hint.ts';
-import { Viewfinder } from './Viewfinder.tsx';
+
+const FILLING = 'absolute inset-0 size-full object-cover';
+/** The front camera is shown like a mirror. */
+const MIRRORED = '-scale-x-100';
+
+interface ViewfinderProps {
+  video: RefObject<HTMLVideoElement | null>;
+  kind: Kind;
+  phase: Phase;
+  hasPicture: boolean;
+  isFront?: boolean;
+  /** The picture just taken, over the live one. */
+  stillUrl?: string;
+  isInPlace: boolean;
+  secondsLeft: number;
+}
+
+/** The live picture with the outline to stand in, and the seconds that are left. */
+const Viewfinder = ({
+  video,
+  kind,
+  phase,
+  hasPicture,
+  isFront,
+  stillUrl,
+  isInPlace,
+  secondsLeft,
+}: ViewfinderProps) => (
+  <div className="grid min-h-0 place-items-center [container-type:size] [@media(max-height:480px)]:col-start-2 [@media(max-height:480px)]:row-span-2 [@media(max-height:480px)]:row-start-1 [@media(max-height:480px)]:w-[66vh]">
+    <div className="relative aspect-[2/3] w-[min(100cqw,66.666cqh)] overflow-hidden bg-neutral-900 [container-type:size]">
+      <video
+        ref={video}
+        playsInline
+        muted
+        autoPlay
+        aria-hidden="true"
+        className={cn(FILLING, isFront && MIRRORED, !hasPicture && 'opacity-0')}
+      />
+      {stillUrl && <img src={stillUrl} alt="" className={cn(FILLING, isFront && MIRRORED)} />}
+      {phase !== 'done' && phase !== 'check' && (
+        <PoseGuide kind={kind} isMirrored={!hasPicture || isFront} isInPlace={isInPlace} />
+      )}
+      {!hasPicture && (
+        <span className="absolute inset-0 grid place-items-center [&_*]:text-white">
+          <Spinner />
+        </span>
+      )}
+      {phase === 'count' && <Countdown kind={kind} seconds={secondsLeft} />}
+      {phase === 'shoot' && (
+        <span className="absolute inset-0 animate-out bg-white duration-500 fade-out fill-mode-forwards motion-reduce:hidden" />
+      )}
+    </div>
+  </div>
+);
+
+/** Large in the middle, but never over a face. */
+const Countdown = ({ kind, seconds }: { kind: Kind; seconds: number }) => (
+  <span
+    role="timer"
+    aria-live="assertive"
+    className={`absolute inset-0 grid justify-items-center leading-none font-medium tabular-nums [text-shadow:0_0_.08em_rgb(0_0_0/.55)] ${kind === 'face' ? 'items-end pb-[3cqh] text-[28cqh]' : 'items-center text-[46cqh]'}`}
+  >
+    {seconds}
+  </span>
+);
+
+// What the phone itself does while somebody stands in front of it.
+
+/** iPhones ask before they tell which way they are held. */
+function canReadTilt() {
+  const orientation = globalThis.DeviceOrientationEvent as
+    | { requestPermission?: unknown }
+    | undefined;
+  return !!orientation && typeof orientation.requestPermission !== 'function';
+}
+
+const MOST_COUNTED = 20;
+const TILTED_FROM = 12;
+
+/** Is the phone crooked? Only where the browser tells without asking; an iPhone would put a question in the way. */
+function useTilt() {
+  const [isCrooked, setIsCrooked] = useState(false);
+  useEffect(() => {
+    if (!canReadTilt()) {
+      return;
+    }
+    // a short movement does not count
+    let count = 0;
+    const handleOrientation = ({ beta, gamma }: DeviceOrientationEvent) => {
+      if (beta === null || gamma === null) {
+        return;
+      }
+      count = isTilted(beta, gamma) ? Math.min(MOST_COUNTED, count + 1) : Math.max(0, count - 2);
+      setIsCrooked(count > TILTED_FROM);
+    };
+    addEventListener('deviceorientation', handleOrientation);
+    return () => removeEventListener('deviceorientation', handleOrientation);
+  }, []);
+  return isCrooked;
+}
+
+/** The camera, on only while this is on screen and the page is in front. */
+function useCamera(
+  video: RefObject<HTMLVideoElement | null>,
+  wanted: WantedCamera,
+  onFail: (problem: CameraProblem) => void,
+) {
+  const [camera, setCamera] = useState<Camera | null>(null);
+  const failRef = useRef(onFail);
+  failRef.current = onFail;
+  useEffect(
+    () =>
+      openCamera(() => video.current, wanted, {
+        onChange: setCamera,
+        onFail: problem => failRef.current(problem),
+      }),
+    [wanted.facing, wanted.id],
+  );
+  return camera;
+}
 
 interface LiveCameraProps {
   kinds: Kind[];

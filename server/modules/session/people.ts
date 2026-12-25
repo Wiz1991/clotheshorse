@@ -1,4 +1,6 @@
 // Who is here: the owner, everybody else who may come in, and what a screen may know about them.
+
+import { randomBytes } from 'node:crypto';
 import { asc, eq } from 'drizzle-orm';
 import type { State } from '../../../shared/types.ts';
 import type { Db } from '../../core/db.ts';
@@ -14,13 +16,65 @@ import {
 import type { Store } from '../../core/store.ts';
 import { as, me, OWNER } from '../../core/user.ts';
 import { ownerMail, plainMail } from './addresses.ts';
+import { sha256 } from './hash.ts';
 import { isLocal, NOBODY } from './local-names.ts';
 import { LocalPeople } from './local-people.ts';
 import { mayEnter } from './may-enter.ts';
 import { PairingCodes } from './pairing-codes.ts';
-import { ShareKeys } from './share-keys.ts';
 import { Tablets } from './tablets.ts';
 import { type SignInWay, signInWay } from './way.ts';
+
+// The key that lets the Shortcut on an iPhone add things. It opens one route, which can only add (modules/share), so whoever finds it sees nothing.
+
+class ShareKeys {
+  db: Db;
+  constructor(db: Db) {
+    this.db = db;
+  }
+
+  /** Makes a new one, and the one before stops working. Only its hash is stored, so this is the only time it can be read. */
+  create(userId: string): string {
+    const key = randomBytes(24).toString('base64url');
+    const row = { hash: sha256(key), created: Date.now(), used: null };
+    this.db
+      .insert(shareKeys)
+      .values({ userId, ...row })
+      .onConflictDoUpdate({ target: shareKeys.userId, set: row })
+      .run();
+    return key;
+  }
+
+  /** Whose key it is. Nobody's once they may no longer come in. */
+  ownerOf(key: string): string | null {
+    const found = this.db
+      .select({ userId: shareKeys.userId, email: users.email })
+      .from(shareKeys)
+      .innerJoin(users, eq(users.id, shareKeys.userId))
+      .where(eq(shareKeys.hash, sha256(key)))
+      .get();
+    return found && mayEnter(this.db, { id: found.userId, email: found.email })
+      ? found.userId
+      : null;
+  }
+
+  markUsed(userId: string) {
+    this.db.update(shareKeys).set({ used: Date.now() }).where(eq(shareKeys.userId, userId)).run();
+  }
+
+  /** What a person may see of theirs: that there is one, and when it was last used. */
+  view(userId: string) {
+    const row = this.db
+      .select({ created: shareKeys.created, used: shareKeys.used })
+      .from(shareKeys)
+      .where(eq(shareKeys.userId, userId))
+      .get();
+    return row ?? null;
+  }
+
+  remove(userId: string) {
+    this.db.delete(shareKeys).where(eq(shareKeys.userId, userId)).run();
+  }
+}
 
 /** Kept with the owner: how people got in when the server last started. */
 const LAST_WAY = 'sign-in:way';

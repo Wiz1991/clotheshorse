@@ -1,9 +1,9 @@
 // Uploaded PDFs and emails wait in the inbox folder until their job has read them. Pictures nobody uses any more are cleared here too.
+
 import { basename } from 'node:path';
+import { DAY } from '../../../../shared/time.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { id } from '../../../core/store.ts';
-
-const DAY = 864e5;
 
 export interface Upload {
   name: string;

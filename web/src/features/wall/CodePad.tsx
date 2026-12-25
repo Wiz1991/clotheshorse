@@ -1,8 +1,10 @@
 // Six digits from somebody's phone, on keys large enough for a finger on a wall. A keyboard works as well.
+
 import { clsx } from 'clsx';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { useBusy } from '../../lib/use-busy.ts';
 
 const LENGTH = 6;
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
@@ -23,16 +25,14 @@ interface CodePadProps {
 function useCode({ start = '', onSubmit }: CodePadProps) {
   const [code, setCode] = useState(keepDigits(start));
   const [problem, setProblem] = useState('');
-  const [isBusy, setIsBusy] = useState(false);
+  const [isBusy, run] = useBusy();
   const change = (next: string) => {
     setCode(keepDigits(next));
     setProblem('');
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    setIsBusy(true);
-    const wrong = await onSubmit(code);
-    setIsBusy(false);
+    const wrong = await run(() => onSubmit(code));
     if (wrong) {
       setProblem(wrong);
       setCode('');

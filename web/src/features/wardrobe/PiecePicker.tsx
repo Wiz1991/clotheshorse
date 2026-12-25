@@ -4,6 +4,7 @@ import {
   type Ctx,
   type Outfit,
   pieces,
+  score,
   slot,
   upper,
 } from '../../../../shared/logic.ts';
@@ -14,22 +15,95 @@ import { cn } from '../../lib/cn.ts';
 import { useApp } from '../../lib/store.tsx';
 import { SHEET_FOOTER } from '../planning/control-classes.ts';
 import { GarmentStrip } from '../planning/GarmentStrip.tsx';
-import { describeAvailability } from '../planning/plan-words.ts';
+import { describeAvailability, isDueSoon } from '../planning/plan-words.ts';
 import { createSearch } from './garment-search.ts';
 import { KIND_ORDER } from './kinds.ts';
-import {
-  type Choice,
-  chooseFirstKind,
-  findObstacle,
-  isUrgent,
-  isWhole,
-  listCandidates,
-  putIn,
-  rankChoices,
-  takeOut,
-} from './outfit-draft.ts';
 import { GarmentFinder, PickBox, PickGrid } from './PickerParts.tsx';
 import { useSave } from './use-save.ts';
+
+// Putting an outfit together by hand: what can be put in, and what is still missing.
+
+interface Choice {
+  item: Item;
+  availability: Avail;
+}
+type CheckAvailability = (item: Item) => Avail;
+
+/** Ready ones first, then those that have to be washed. */
+const RANK: Record<Avail['k'], number> = { yes: 0, wash: 1, no: 2 };
+
+/** Put one piece in, and take out what cannot be worn with it. */
+function putIn(outfit: Outfit, item: Item): Outfit {
+  const place = slot(item);
+  const next = { ...outfit, [place]: item };
+  if (place === 'full') {
+    delete next.top;
+    delete next.bottom;
+  }
+  if (place === 'top' || place === 'bottom') {
+    delete next.full;
+  }
+  return next;
+}
+
+function takeOut(outfit: Outfit, place: Slot): Outfit {
+  const next = { ...outfit };
+  delete next[place];
+  return next;
+}
+
+function chooseFirstKind(outfit: Outfit): Slot {
+  if (outfit.full) {
+    return 'full';
+  }
+  return outfit.mid ? 'mid' : 'top';
+}
+
+/** Sports clothes only for sport, home clothes and nightwear never, but always what is in the outfit already. */
+function listCandidates(items: Item[], start: Outfit, context: Ctx): Item[] {
+  const startIds = pieces(start).map(piece => piece.id);
+  return items.filter(item => {
+    if (slot(item) === 'base') {
+      return false;
+    }
+    const isForOccasion = !item.sport || context.occ === 'sporty' || slot(item) === 'shoes';
+    return (!item.home && isForOccasion) || startIds.includes(item.id);
+  });
+}
+
+/** The best match with the rest of the outfit first. */
+function rankChoices(
+  items: Item[],
+  outfit: Outfit,
+  context: Ctx,
+  checkAvailability: CheckAvailability,
+): Choice[] {
+  return items
+    .map(item => ({
+      item,
+      availability: checkAvailability(item),
+      score: score(putIn(outfit, item), context),
+    }))
+    .sort(
+      (one, other) =>
+        RANK[one.availability.k] - RANK[other.availability.k] || other.score - one.score,
+    );
+}
+
+/** The piece that is most in the way of wearing it. */
+function findObstacle(items: Item[], checkAvailability: CheckAvailability) {
+  const obstacles = items
+    .map((item): Choice => ({ item, availability: checkAvailability(item) }))
+    .filter(choice => choice.availability.k !== 'yes')
+    .sort((one, other) => (one.availability.by ?? 0) - (other.availability.by ?? 0));
+  return obstacles.at(0);
+}
+
+/** Not there at all, or it has to be washed very soon. */
+const isUrgent = ({ k, by }: Avail, now: number) =>
+  k === 'no' || (k === 'wash' && isDueSoon(by!, now));
+
+const isWhole = (outfit: Outfit) => !!outfit.full || (!!upper(outfit) && !!outfit.bottom);
 
 /** What is missing, or which piece cannot be worn just like that. Red when it cannot wait. */
 function OutfitNote({ outfit, obstacle }: { outfit: Outfit; obstacle?: Choice }) {

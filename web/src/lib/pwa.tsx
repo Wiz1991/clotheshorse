@@ -1,5 +1,5 @@
 // Installing, updating and forgetting. The service worker itself is web/public/sw.js.
-import { useSyncExternalStore } from 'react';
+import { create } from 'zustand';
 import { getLogoUrl } from '../components/Logo.tsx';
 import { Button } from '../components/ui/button.tsx';
 
@@ -7,33 +7,20 @@ const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 
 /* ---------- the new version ---------- */
-let waitingWorker: ServiceWorker | null = null;
+/** The new version, when one is ready. */
+const useWaitingWorker = create<{ worker?: ServiceWorker }>(() => ({}));
 let isApplying = false;
 let lastTouch = Date.now();
-const listeners = new Set<() => void>();
-
-function setWaitingWorker(worker: ServiceWorker) {
-  waitingWorker = worker;
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-function watchWaiting(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
 
 /** True when a new version is ready. */
-export const useUpdate = () => useSyncExternalStore(watchWaiting, () => !!waitingWorker);
+export const useUpdate = () => useWaitingWorker(({ worker }) => !!worker);
 
 /** Switch to the new version. Every open window reloads once it has taken over. */
 function applyUpdate() {
   isApplying = true;
-  if (waitingWorker) {
-    waitingWorker.postMessage('apply');
+  const { worker } = useWaitingWorker.getState();
+  if (worker) {
+    worker.postMessage('apply');
   } else {
     location.reload();
   }
@@ -68,7 +55,7 @@ async function waitForServer() {
 async function heal() {
   await waitForServer();
   sessionStorage.setItem(HEALED_KEY, String(Date.now()));
-  if (waitingWorker) {
+  if (useWaitingWorker.getState().worker) {
     applyUpdate();
     return;
   }
@@ -137,7 +124,7 @@ function watchInstalled(workers: ServiceWorkerContainer, registration: ServiceWo
     const worker = registration.waiting;
     // on a first visit Safari names the new one as controller before it is active: nothing to update then
     if (worker && registration.active && workers.controller) {
-      setWaitingWorker(worker);
+      useWaitingWorker.setState({ worker });
     }
   };
   findWaiting();
@@ -169,7 +156,12 @@ function checkForUpdates(registration: ServiceWorkerRegistration) {
 function updateWallByItself() {
   setInterval(() => {
     const isUntouched = Date.now() - lastTouch > 3 * MINUTE;
-    if (waitingWorker && !isApplying && isUntouched && location.hash.startsWith('#wall')) {
+    if (
+      useWaitingWorker.getState().worker &&
+      !isApplying &&
+      isUntouched &&
+      location.hash.startsWith('#wall')
+    ) {
       applyUpdate();
     }
   }, MINUTE);

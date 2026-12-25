@@ -1,12 +1,13 @@
 // Opening an email: its words, the pictures inside it, and an order in it or in a PDF that is attached.
+
 import { type ParsedMail, simpleParser } from 'mailparser';
+import { DAY } from '../../../../shared/time.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { apart } from '../../../core/isolate.ts';
 import { isAway } from '../../../storage/storage.ts';
 import { type Line, type Message, type Order, orderId, understand } from '../orders.ts';
 import { receiptLines } from './receipt-lines.ts';
 
-const DAY = 864e5;
 const LONGEST_HTML = 3e6;
 const LONGEST_TEXT = 200_000;
 const LARGEST_PDF = 10e6;

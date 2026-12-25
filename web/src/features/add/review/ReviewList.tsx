@@ -1,4 +1,5 @@
 // What was found and is not in the wardrobe yet, one row each. A row opens the form to check it, its button saves it as it is.
+
 import { type ReactNode, useState } from 'react';
 import type { Draft, Item } from '../../../../../shared/types.ts';
 import { SectionHeading } from '../../../components/SectionHeading.tsx';
@@ -7,6 +8,7 @@ import { Icon } from '../../../components/ui/Icon.tsx';
 import { MovingList } from '../../../components/ui/MovingList.tsx';
 import { cn } from '../../../lib/cn.ts';
 import { getMediaUrl } from '../../../lib/garment.ts';
+import { useBusy } from '../../../lib/use-busy.ts';
 import { n as countWord } from '../../../lib/words.ts';
 import { DraftPicture } from '../DraftPicture.tsx';
 import { describeDoubts, listDoubts } from '../drafts/draft-doubts.ts';
@@ -150,15 +152,11 @@ interface DraftRowProps {
 }
 
 function DraftRow({ draft, drafts, isSelected, isDisabled }: DraftRowProps) {
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSaving, run] = useBusy();
   const item = drafts.getItem(draft);
   const name = item.name || suggestName(item) || item.code || 'New item';
   const href = linkToReview(draft.id);
-  const save = async () => {
-    setIsSaving(true);
-    await drafts.accept(draft, item.name ? {} : { extra: { name } });
-    setIsSaving(false);
-  };
+  const save = () => run(() => drafts.accept(draft, item.name ? {} : { extra: { name } }));
   return (
     <li className={cn(REVIEW_ROW, isSelected && 'bg-accent')}>
       <a

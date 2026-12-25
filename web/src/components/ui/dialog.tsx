@@ -8,13 +8,7 @@ import { SPRINGS } from '../../lib/motion/spring.ts';
 import { type Leaving, useLeaving } from '../../lib/motion/use-leaving.ts';
 import { useSwipeAway } from '../../lib/motion/use-swipe-away.ts';
 
-function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
-}
-
-function DialogPortal({ ...props }: React.ComponentProps<typeof DialogPrimitive.Portal>) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
-}
+const Dialog = DialogPrimitive.Root;
 
 /** From here on a dialog stands in the middle; below, it is a sheet at the bottom. `sm` of Tailwind. */
 const IN_THE_MIDDLE = '(min-width: 640px)';
@@ -71,9 +65,9 @@ interface DialogContentProps extends React.ComponentProps<typeof DialogPrimitive
 
 function DialogContent({ children, ...props }: DialogContentProps) {
   return (
-    <DialogPortal data-slot="dialog-portal">
+    <DialogPrimitive.Portal>
       <DialogBox {...props}>{children}</DialogBox>
-    </DialogPortal>
+    </DialogPrimitive.Portal>
   );
 }
 

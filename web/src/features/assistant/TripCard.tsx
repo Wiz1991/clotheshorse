@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { cap } from '../../../../shared/clothes/names.ts';
 import {
   after,
   DAY,
@@ -16,7 +17,7 @@ import { GarmentStrip } from '../planning/GarmentStrip.tsx';
 import { describeWashBy, formatDateSpan } from '../planning/plan-words.ts';
 import { TripDayWeather } from '../planning/TripDayWeather.tsx';
 import { describeTripWeather, nameTripDay } from '../planning/trip-words.ts';
-import { CardLink, capitalise, LabelledNote, NoOutfit } from './CardParts.tsx';
+import { CardLink, LabelledNote, NoOutfit } from './CardParts.tsx';
 
 const DAYS_SHOWN = 7;
 
@@ -109,7 +110,7 @@ function PackingNotes({ packing }: { packing: ReturnType<typeof pack> }) {
       )}
       {wash.length > 0 && (
         <p>
-          <LabelledNote label={capitalise(describeWashBy(wash[0].i, by!))}>
+          <LabelledNote label={cap(describeWashBy(wash[0].i, by!))}>
             {wash.map(({ i: item }) => shortName(item)).join(', ')}
           </LabelledNote>
         </p>

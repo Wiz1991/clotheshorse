@@ -1,7 +1,10 @@
 // Putting Dresser on a phone's home screen or in a computer's dock. Chrome and Edge can ask; Safari and Firefox cannot, so there the steps are shown.
-import { useState, useSyncExternalStore } from 'react';
+
+import { useState } from 'react';
+import { create } from 'zustand';
 import { Button } from '../components/ui/button.tsx';
 import { Icon, type IconName } from '../components/ui/Icon.tsx';
+import { IconButton } from '../components/ui/IconButton.tsx';
 import { Sheet } from '../components/ui/Sheet.tsx';
 import { isIos, standalone, useUpdate } from './pwa.tsx';
 
@@ -14,22 +17,8 @@ type How = 'ask' | ManualHow | 'https' | null;
 /** The browser cannot ask, so its own steps are shown. */
 type ManualHow = 'ios' | 'mac' | 'android' | 'windows';
 
-let installPrompt: InstallPrompt | null = null;
-let isInstalled = false;
-const listeners = new Set<() => void>();
-
-function notify() {
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+/** Whether it is installed, and what the browser gave to ask with. */
+const useBrowser = create<{ prompt?: InstallPrompt; isInstalled?: boolean }>(() => ({}));
 
 const findSafariVersion = () => Number(/Version\/(\d+)/.exec(navigator.userAgent)?.[1] ?? 0);
 
@@ -59,44 +48,39 @@ function findManualHow(): ManualHow | null {
 
 /** Nothing when Dresser runs as an app already, or this browser has no way: Chrome stays silent when Dresser is installed. */
 function findHow(): How {
+  const { prompt, isInstalled } = useBrowser.getState();
   if (isInstalled || standalone()) {
     return null;
   }
   if (!isSecureContext) {
     return 'https';
   }
-  return installPrompt ? 'ask' : findManualHow();
+  return prompt ? 'ask' : findManualHow();
 }
 
-const useInstall = () => useSyncExternalStore(subscribe, findHow);
+const useInstall = () => useBrowser(findHow);
 
 /** Called once at the start: the browser says only once that it can ask. */
 export function watchInstall() {
   addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
-    installPrompt = event as InstallPrompt;
-    notify();
+    useBrowser.setState({ prompt: event as InstallPrompt });
   });
   addEventListener('appinstalled', () => {
-    isInstalled = true;
-    installPrompt = null;
+    useBrowser.setState({ isInstalled: true, prompt: undefined });
     endOffer();
   });
 }
 
 async function askToInstall() {
-  const prompt = installPrompt;
+  const { prompt } = useBrowser.getState();
   if (!prompt) {
     return;
   }
-  // it can be used only once
-  installPrompt = null;
   await prompt.prompt();
   const { outcome } = await prompt.userChoice;
-  if (outcome === 'accepted') {
-    isInstalled = true;
-  }
-  notify();
+  // it can be used only once
+  useBrowser.setState({ prompt: undefined, isInstalled: outcome === 'accepted' });
 }
 
 /* ---- the offer after the first sign-in on a phone, once ---- */
@@ -116,7 +100,8 @@ function writeOffer(value: 'offer' | 'done') {
   } catch {
     // private window: no offer
   }
-  notify();
+  // looks again at what is stored
+  useBrowser.setState({});
 }
 
 const endOffer = () => writeOffer('done');
@@ -208,7 +193,7 @@ export function useInstallButton() {
 
 /** Above the tab bar, where the update message also comes; that one goes first. */
 export function InstallBar() {
-  const isOnOffer = useSyncExternalStore(subscribe, isOffered);
+  const isOnOffer = useBrowser(isOffered);
   const hasUpdate = useUpdate();
   const { how, press, sheet } = useInstallButton();
   const isShown = isOnOffer && !hasUpdate && (how === 'ask' || how === 'ios' || how === 'android');
@@ -228,16 +213,7 @@ export function InstallBar() {
             <Icon name="addhome" size={18} />
             Install app
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Dismiss"
-            title="Dismiss"
-            onClick={endOffer}
-          >
-            <Icon name="close" size={16} />
-          </Button>
+          <IconButton icon="close" label="Dismiss" iconSize={16} onClick={endOffer} />
         </div>
       )}
       {sheet}
