@@ -1,6 +1,6 @@
 // Finds the shop page of a garment: from words, from a code on a tag, or from everything its care label says. A model searches the web, then every page it names is opened here, because a model can be wrong about what a page says.
-import type { Settings, ShopMatch } from '../../../../shared/types.ts';
-import { defineAgent, hasSearch } from '../../../ai/language.ts';
+import type { ShopMatch } from '../../../../shared/types.ts';
+import { ask, hasSearch } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { tidyColour, tidyName } from '../product/names.ts';
 import { fibresInText } from '../product/page-text.ts';
@@ -39,36 +39,6 @@ interface OpenedMatch {
   text: string;
 }
 
-/** Pauses of a long search count as steps too. */
-const mostSteps = 6;
-
-const byWords = defineAgent({
-  name: 'link:search',
-  job: 'search',
-  instructions: ({ code }) => findPrompt(code),
-  prompt: ({ text, code, settings }: { text: string; code: Code | null; settings: Settings }) => ({
-    text: findQuestion(text, code, settings),
-  }),
-  output: matches,
-  web: ({ text, code, settings }) => ({
-    maxUses: 5,
-    country: settings.country,
-    domains: code ? code.domains : sitesIn(text),
-  }),
-  mostSteps,
-});
-const byLabel = defineAgent({
-  name: 'find',
-  job: 'search',
-  instructions: labelPrompt,
-  prompt: ({ clues, settings }: { clues: LabelClues; settings: Settings }) => ({
-    text: labelQuestion(clues, settings),
-  }),
-  output: matches,
-  web: ({ settings }) => ({ maxUses: 4, country: settings.country }),
-  mostSteps,
-});
-
 /** Shop pages that may be the garment, best first, each checked and with its picture stored here. */
 export async function findProducts(
   dresser: Dresser,
@@ -76,7 +46,14 @@ export async function findProducts(
   code: Code | null,
 ): Promise<ShopMatch[]> {
   const settings = dresser.store.settings();
-  const answer = await byWords.run(dresser, { text, code, settings });
+  const answer = await ask(dresser, {
+    what: 'link:search',
+    job: 'search',
+    system: findPrompt(code),
+    text: findQuestion(text, code, settings),
+    schema: matches,
+    web: { maxUses: 5, country: settings.country, domains: code ? code.domains : sitesIn(text) },
+  });
   const opened = await openAll(dresser, answer.matches);
   return Promise.all(opened.map(one => toShopMatch(dresser, one)));
 }
@@ -109,7 +86,14 @@ export async function findByLabel(dresser: Dresser, clues: LabelClues): Promise<
     return { others: [], maybe: [] };
   }
   const settings = dresser.store.settings();
-  const answer = await byLabel.run(dresser, { clues, settings });
+  const answer = await ask(dresser, {
+    what: 'find',
+    job: 'search',
+    system: labelPrompt,
+    text: labelQuestion(clues, settings),
+    schema: matches,
+    web: { maxUses: 4, country: settings.country },
+  });
   const opened = await openAll(dresser, answer.matches);
   const [best, ...rest] = opened.filter(one => numberOn(one, clues));
   if (best) {

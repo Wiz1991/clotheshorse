@@ -1,12 +1,11 @@
 // Pictures: which model draws what, and one order at a time. Every model runs on OpenRouter, behind generateImage() of the AI SDK.
-import { type GenerateImageResult, generateImage, NoImageGeneratedError } from 'ai';
+import { generateImage, NoImageGeneratedError } from 'ai';
 import type { PictureCall } from '../../shared/types.ts';
 import type { Dresser } from '../core/context.ts';
 import { Retry } from '../core/jobs.ts';
 import { Fail } from '../core/store.ts';
 import { openRouter } from './connect.ts';
 import {
-  isInFlight,
   isOutOfCredit,
   isUnknownModel,
   isWrongKey,
@@ -14,7 +13,7 @@ import {
   refusal,
   USED_UP,
 } from './failures.ts';
-import { env, keyOf } from './providers.ts';
+import { env, keyOf } from './services.ts';
 
 export interface Shot {
   what: 'flatlay' | 'tryon';
@@ -101,7 +100,6 @@ export interface Book {
   /** False once the person has thrown the job away. */
   alive: () => boolean;
 }
-export const NO_KEY = NOT_HERE;
 export const CANCELLED = 'Cancelled';
 export class Gone extends Error {
   final = true;
@@ -137,7 +135,7 @@ export async function make(
     throw lost('The server stopped just as this picture was ordered.');
   }
   if (!hasPictures()) {
-    throw final(409, 'no_images', NO_KEY);
+    throw final(409, 'no_images', NOT_HERE);
   }
   if (!book.alive()) {
     throw new Gone();
@@ -158,7 +156,7 @@ export async function make(
 
 /** One long call. It is never tried again by itself, so nothing is ordered twice. */
 async function draw(model: Model, shot: Shot): Promise<Buffer> {
-  const { image }: GenerateImageResult = await generateImage({
+  const { image } = await generateImage({
     model: openRouter().imageModel(model.id),
     prompt: { text: shot.prompt, images: shot.images.slice(0, model.refs) },
     ...sizeFor(model, shot),
@@ -214,7 +212,7 @@ function explain(r: Dresser, model: Model, error: unknown): Error {
     return final(409, 'images_off', 'Not available right now.');
   }
   r.log.warn(about, 'picture refused');
-  return isInFlight(refused) || refused.status === 429 || refused.status >= 500
+  return refused.status === 429 || refused.status >= 500
     ? new Retry('Busy. Trying again soon.', 30_000)
     : final(422, 'images_input', 'These pictures could not be used. Try a different photo.');
 }

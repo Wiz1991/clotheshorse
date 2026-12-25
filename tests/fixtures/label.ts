@@ -13,5 +13,12 @@ export const aLabelAnswer = (details: Partial<LabelAnswer> = {}): LabelAnswer =>
   size: null,
   code: null,
   brand: null,
+  dots: null,
+  rules: null,
+  numbers: null,
+  maker: null,
+  product: null,
+  colour: null,
+  origin: null,
   ...details,
 });

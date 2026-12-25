@@ -1,7 +1,7 @@
 // Describes garments from their pictures, in words somebody would use to point at them.
 import { OCCASIONS } from '../../../../shared/logic.ts';
 import type { GarmentLabels, Item, Occasion } from '../../../../shared/types.ts';
-import { defineAgent } from '../../../ai/language.ts';
+import { ask } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { DESCRIBE_PROMPT, describeQuestion } from './describer.prompt.ts';
 import { type AnsweredLabels, descriptions } from './describer.schema.ts';
@@ -18,24 +18,20 @@ interface Pictured {
   item: Item;
   picture: Buffer;
 }
-const describer = defineAgent({
-  name: 'look',
-  job: 'look',
-  instructions: DESCRIBE_PROMPT,
-  prompt: (garments: Pictured[]) => ({
-    text: describeQuestion(garments.map(({ item }) => item)),
-    images: garments.map(({ picture }) => picture),
-  }),
-  output: descriptions,
-  mostSteps: 2,
-});
 
 /** One description for each garment, in the same order. */
 export async function describeGarments(
   dresser: Dresser,
   garments: Pictured[],
 ): Promise<Description[]> {
-  const answer = await describer.run(dresser, garments);
+  const answer = await ask(dresser, {
+    what: 'look',
+    job: 'look',
+    system: DESCRIBE_PROMPT,
+    text: describeQuestion(garments.map(({ item }) => item)),
+    images: garments.map(({ picture }) => picture),
+    schema: descriptions,
+  });
   return garments.map((_, index) => {
     const seen = answer.garments.find(({ n }) => n === index + 1);
     if (!seen) {

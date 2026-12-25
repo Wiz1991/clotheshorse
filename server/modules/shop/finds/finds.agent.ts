@@ -73,7 +73,8 @@ async function searchShops(dresser: Dresser, text: string, country: string) {
   const listed = new Set<string>();
   const { offers } = await ask(dresser, {
     what: 'finds:search',
-    model: 'think',
+    job: 'search',
+    effort: 'medium',
     system: SEARCH_SHOPS,
     text,
     schema: SearchReply,

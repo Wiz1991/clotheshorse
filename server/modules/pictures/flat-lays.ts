@@ -3,13 +3,8 @@ import { z } from 'zod';
 import { hasShopPicture } from '../../../shared/logic.ts';
 import type { FlatLay, Item } from '../../../shared/types.ts';
 import { plainFlat } from '../../ai/abilities.ts';
-import {
-  CANCELLED,
-  hasPictures,
-  type Model,
-  NO_KEY,
-  productModel,
-} from '../../ai/picture-models.ts';
+import { NOT_HERE } from '../../ai/language.ts';
+import { CANCELLED, hasPictures, type Model, productModel } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
 import { tile } from './lift/tile.ts';
@@ -195,7 +190,7 @@ async function extraPicture({ media }: Dresser, photo: string | undefined) {
 /* ---------- asked for by the person ---------- */
 async function orderFlatLay(r: Dresser, item: Item): Promise<FlatLay> {
   if (!hasPictures()) {
-    throw new Fail(409, 'no_images', NO_KEY);
+    throw new Fail(409, 'no_images', NOT_HERE);
   }
   const { cut, front, shop } = item.photos ?? {};
   if (!cut && !front && !shop) {

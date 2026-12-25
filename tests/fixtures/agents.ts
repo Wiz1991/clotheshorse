@@ -1,9 +1,7 @@
-// For the test of an agent: a stand-in service on this machine, what it answers to each agent, and what it was sent.
-import type { Agent } from '../../server/ai/language.ts';
+// For the test of a question to a model: a stand-in service on this machine, what it answers, and what it was sent.
 import { type Call, type Odd, type Say, type Service, startFakeAI } from '../fakes/ai.ts';
 import { withEnv } from './environment.ts';
 
-type AnyAgent = Pick<Agent<never, unknown>, 'name'>;
 /** What the model does in one step: it answers, or it uses tools first. */
 type ModelStep = Say & { toJSON?: () => unknown };
 
@@ -13,7 +11,7 @@ export const answers = (answer: unknown): ModelStep => ({
   say: JSON.stringify(answer),
   toJSON: () => answer,
 });
-/** The model uses a tool of the agent. */
+/** The model uses a tool. */
 export const uses = (name: string, input: unknown): ModelStep => ({ use: [{ name, input }] });
 
 const NOTHING_SET_UP = {
@@ -36,18 +34,18 @@ export async function startAgentService(service: Service = 'anthropic') {
       ? { AI_BASE_URL: fake.home, AI_MODEL: 'llama-4' }
       : { [`${service.toUpperCase()}_API_KEY`]: 'fake' },
   );
-  const sentTo = (agent: AnyAgent): Call[] => fake.calls.filter(call => call.what === agent.name);
+  const sentTo = (what: string): Call[] => fake.calls.filter(call => call.what === what);
 
   return {
     fake,
-    /** What the model does at each step of this agent. The last one is repeated. */
-    script: (agent: AnyAgent, ...steps: ModelStep[]) => {
+    /** What the model does at each step, by the `what` of the question. The last one is repeated. */
+    script: (what: string, ...steps: ModelStep[]) => {
       let next = 0;
-      fake.answers[agent.name] = () => steps[Math.min(next++, steps.length - 1)];
+      fake.answers[what] = () => steps[Math.min(next++, steps.length - 1)];
     },
-    /** The next request gets this instead, whichever agent sends it: an error, another way to stop, or raw text. */
+    /** The next request gets this instead, whatever it asks: an error, another way to stop, or raw text. */
     failNext: (...failures: Odd[]) => fake.odd.push(...failures),
-    /** Everything this agent sent, oldest first: model, text, system, images, pdfs, web, and in `results` what its tools returned. */
+    /** Everything that was sent for this question, oldest first: model, text, system, images, pdfs, web, and in `results` what its tools returned. */
     sentTo,
     close: fake.close,
   };

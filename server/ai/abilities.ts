@@ -1,19 +1,11 @@
 // What this deployment can do with AI. Screens show only what is there, and never hear which service does it.
+import { isIP } from 'node:net';
 import type { FlatLay, State, TryOn } from '../../shared/types.ts';
-import { choicesFor } from './jobs.ts';
+import { isPublic } from '../core/network-address.ts';
 import { hasAI, hasSearch } from './language.ts';
-import {
-  atHome,
-  type Chosen,
-  choices,
-  env,
-  own,
-  PROVIDERS,
-  type ProviderId,
-  voice,
-  wanted,
-} from './models.ts';
+import { type Chosen, choices } from './models.ts';
 import { hasPictures, productModel, tryOnModel } from './picture-models.ts';
+import { env, own, SERVICES, type Service, voice, wanted } from './services.ts';
 
 export const abilities = (): State['can'] => ({
   read: hasAI(),
@@ -29,16 +21,24 @@ export function where(): { read?: string; tryon?: string } {
   return {
     // each of them may get the photo: the second one when the first turns this server down
     ...(readers.size && { read: [...readers].join(' or ') }),
-    ...(hasPictures() && { tryon: PROVIDERS.openrouter.name }),
+    ...(hasPictures() && { tryon: SERVICES.openrouter.name }),
   };
 }
-function serviceName(provider: ProviderId) {
-  if (provider !== 'other') {
-    return PROVIDERS[provider].name;
+function serviceName(service: Service) {
+  if (service !== 'other') {
+    return SERVICES[service].name;
   }
   const { url } = own()!;
   return atHome(url) ? 'a server of its own' : new URL(url).host;
 }
+
+/** On this machine or in the home network. */
+const atHome = (url: string) => {
+  const host = new URL(url).hostname.replace(/^\[|\]$/g, '');
+  return isIP(host)
+    ? !isPublic(host)
+    : !host.includes('.') || /\.(localhost|local|internal|lan|home|arpa)$/i.test(host);
+};
 
 /** Said once at the start: what is used, and why something stays off. */
 export function report(log: { info: Function; warn: Function }) {
@@ -60,7 +60,7 @@ export function report(log: { info: Function; warn: Function }) {
     {
       voice: speech.model ? `${speech.from}:${speech.model}` : 'off',
       text: inOrder(choices()),
-      search: inOrder(choicesFor('search', { web: true }).filter(({ can }) => can.web)),
+      search: inOrder(choices({ web: true }, 'search').filter(({ can }) => can.web)),
       flatlay: hasPictures() ? productModel().id : 'off',
       tryon: hasPictures() ? tryOnModel().id : 'off',
     },

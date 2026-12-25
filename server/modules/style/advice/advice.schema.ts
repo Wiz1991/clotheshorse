@@ -33,9 +33,9 @@ const Idea = z.object({
 const AboutPiece = z.object({ number: z.number().int(), works: z.boolean(), text: z.string() });
 export const AdviceReply = z.object({
   sum: z.string(),
-  suits: z.array(z.string()).optional(),
-  avoid: z.array(z.string()).optional(),
-  pieces: z.array(AboutPiece).optional(),
+  suits: z.array(z.string()).nullable(),
+  avoid: z.array(z.string()).nullable(),
+  pieces: z.array(AboutPiece).nullable(),
   ideas: z.array(Idea),
 });
 export type SaidIdea = z.infer<typeof Idea>;
