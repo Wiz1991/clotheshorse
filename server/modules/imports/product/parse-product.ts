@@ -260,8 +260,12 @@ function picturesNamed({ $, url }: Page, title: string) {
 const WALL =
   /access denied|are you (?:a )?(?:human|robot)|captcha|just a moment|pardon our interruption|unusual traffic|verify (?:that )?you are|request (?:has been )?blocked|enable javascript and cookies|bot detection|zugriff verweigert|accès refusé/i;
 
+/** Akamai, for example at Zara: an empty page that comes back with the answer of a script. */
+const CHECK = /[?&]bm-verify=/;
+
 /** The product on a page, and whether the page is only a wall in front of it. Runs apart, see core/isolate.ts. */
 export const readPage = (html: string, url: string, isPage: boolean, isSmall: boolean) => ({
   parsed: isPage ? parseProduct(html, url) : null,
-  isWall: isSmall && WALL.test(pageText(html, 3000) + load(html)('title').text()),
+  isWall:
+    isSmall && (CHECK.test(html) || WALL.test(pageText(html, 3000) + load(html)('title').text())),
 });
