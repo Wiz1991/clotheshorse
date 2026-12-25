@@ -29,7 +29,7 @@ function matchSource(picture: HTMLImageElement, source: HTMLImageElement) {
 const canUse = (source: HTMLImageElement | null | undefined): source is HTMLImageElement =>
   !!source?.isConnected && source.naturalWidth > 0 && !isCalm();
 
-/** There is one picture, and it is on its way. */
+/** There is one picture, and it is on its way back. */
 function hideWhile(source: HTMLImageElement, animation: Animation) {
   source.style.visibility = 'hidden';
   const show = () => source.style.removeProperty('visibility');
@@ -42,8 +42,7 @@ export const darken = (dialog: HTMLElement) => play(dialog, [CLEAR, {}], SPRINGS
 
 export function growFrom(picture: HTMLImageElement, source: HTMLImageElement | null | undefined) {
   if (canUse(source) && picture.offsetWidth) {
-    const path = [{ transform: matchSource(picture, source) }, {}];
-    hideWhile(source, play(picture, path, SPRINGS.page));
+    play(picture, [{ transform: matchSource(picture, source) }, {}], SPRINGS.page);
   } else {
     play(picture, [{ opacity: 0 }, {}], SPRINGS.move);
   }

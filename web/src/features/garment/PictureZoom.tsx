@@ -1,4 +1,11 @@
-import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Icon, type IconName } from '../../components/ui/Icon.tsx';
 import { cn } from '../../lib/cn.ts';
 import { getMediaUrl } from '../../lib/garment.ts';
@@ -47,7 +54,7 @@ export function PictureZoom({
   const view = views[index];
   const close = () => onClose(index);
   const arrival = useRef<{ step: 1 | -1; from: number } | null>(null);
-  const isGrown = useRef(false);
+  const [isShown, setIsShown] = useState(false);
   const go = (step: 1 | -1) => {
     const picture = zoom.picture.current;
     if (views.length > 1 && picture) {
@@ -59,6 +66,12 @@ export function PictureZoom({
   };
   const shownIndex = useRef(index);
   shownIndex.current = index;
+  // there is one picture, also while it is pulled down and the page shows behind it
+  useLayoutEffect(() => {
+    const source = isShown ? findSource(index) : null;
+    source?.style.setProperty('visibility', 'hidden');
+    return () => void source?.style.removeProperty('visibility');
+  }, [index, isShown]);
   useLeaving(dialog, element => shrinkInto(element, findSource(shownIndex.current)));
   useModal(dialog);
   const zoom = usePictureZoom(dialog, { onSwipeAside: go, onSwipeDown: close });
@@ -71,8 +84,8 @@ export function PictureZoom({
   }, [index]);
   const showLoaded = (picture: HTMLImageElement) => {
     zoom.paint();
-    if (!isGrown.current) {
-      isGrown.current = true;
+    if (!isShown) {
+      setIsShown(true);
       growFrom(picture, findSource(index));
     }
   };
