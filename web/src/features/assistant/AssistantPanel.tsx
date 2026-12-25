@@ -1,6 +1,6 @@
 import { useChat } from '@ai-sdk/react';
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef } from 'react';
-import { GarmentPicture } from '../../components/GarmentPicture.tsx';
+import { GarmentThumb } from '../../components/GarmentThumb.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
@@ -135,16 +135,7 @@ const Bubble = ({ isOwn, children }: { isOwn: boolean; children: ReactNode }) =>
 /** What the next message is about, over the field to write in. */
 const AboutLabel = ({ subject: { name, item } }: { subject: Subject }) => (
   <p className="mb-2 flex w-fit max-w-full items-center rounded-md border text-sm">
-    {item && (
-      <span className="ml-1 h-9 w-7 shrink-0 bg-tile p-px">
-        <GarmentPicture
-          item={item}
-          width={160}
-          alt=""
-          className="size-full object-contain [&.photo]:object-cover"
-        />
-      </span>
-    )}
+    {item && <GarmentThumb item={item} className="ml-1 h-9 w-7 p-px" />}
     <span className="truncate py-1.5 pl-3">{name}</span>
     <button
       type="button"

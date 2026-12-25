@@ -1,7 +1,8 @@
 // The packing list: what has to be washed first, the garments, and the basics. Once the person has left, what was packed.
+
 import { slot } from '../../../../shared/logic.ts';
 import type { Item, Slot } from '../../../../shared/types.ts';
-import { GarmentPicture } from '../../components/GarmentPicture.tsx';
+import { GarmentThumb } from '../../components/GarmentThumb.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Checkbox } from '../../components/ui/checkbox.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
@@ -42,19 +43,7 @@ function PackedGarment({ item, note, isPacked, onTick }: PackedGarmentProps) {
             onCheckedChange={isTicked => onTick(!!isTicked)}
           />
         )}
-        <span
-          className={cn(
-            'block h-[46px] w-[38px] shrink-0 bg-tile p-0.5',
-            isDealtWith && 'opacity-40',
-          )}
-        >
-          <GarmentPicture
-            item={item}
-            width={160}
-            alt=""
-            className="size-full object-contain [&.photo]:object-cover"
-          />
-        </span>
+        <GarmentThumb item={item} className="h-[46px] w-[38px] p-0.5" isFaded={isDealtWith} />
         <span className={cn('min-w-0 flex-1 truncate', isDealtWith && 'text-muted-foreground')}>
           {item.name}
         </span>

@@ -1,18 +1,12 @@
 // Parts that several cards share.
+
 import type { ReactNode } from 'react';
 import type { Item } from '../../../../shared/types.ts';
-import { GarmentPicture } from '../../components/GarmentPicture.tsx';
+import { GarmentThumb } from '../../components/GarmentThumb.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 
 export const GarmentTile = ({ item, width = 240 }: { item: Item; width?: number }) => (
-  <span className="block aspect-[4/5] overflow-hidden bg-tile p-1">
-    <GarmentPicture
-      item={item}
-      width={width}
-      alt=""
-      className="size-full object-contain [&.photo]:object-cover"
-    />
-  </span>
+  <GarmentThumb item={item} width={width} className="aspect-[4/5] overflow-hidden p-1" />
 );
 
 /** A picture with the name and one line below it. */

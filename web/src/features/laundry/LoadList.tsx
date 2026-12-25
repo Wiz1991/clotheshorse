@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useLayoutEffect, useRef } from 'react';
 import type { Item, State } from '../../../../shared/types.ts';
-import { GarmentPicture } from '../../components/GarmentPicture.tsx';
+import { GarmentThumb } from '../../components/GarmentThumb.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { MovingList } from '../../components/ui/MovingList.tsx';
@@ -103,14 +103,13 @@ function EntryStatus({ entry, state, isLong }: EntryStatusProps) {
 const Pictures = ({ items, max, className }: { items: Item[]; max: number; className: string }) => (
   <span className="flex min-w-0 gap-1">
     {items.slice(0, max).map(item => (
-      <span key={item.id} title={item.name} className={cn('block shrink-0 bg-tile p-1', className)}>
-        <GarmentPicture
-          item={item}
-          width={240}
-          alt=""
-          className="size-full object-contain [&.photo]:object-cover"
-        />
-      </span>
+      <GarmentThumb
+        key={item.id}
+        item={item}
+        width={240}
+        className={cn('p-1', className)}
+        title={item.name}
+      />
     ))}
     {items.length > max && (
       <span className="grid w-7 shrink-0 place-items-center text-[13px] text-muted-foreground">

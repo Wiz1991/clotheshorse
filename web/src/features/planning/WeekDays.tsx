@@ -1,8 +1,9 @@
 // The seven days of a week: columns on a laptop, rows on a phone.
+
 import { weatherAt } from '../../../../shared/logic.ts';
 import type { State } from '../../../../shared/types.ts';
 import { type Item } from '../../../../shared/types.ts';
-import { GarmentPicture } from '../../components/GarmentPicture.tsx';
+import { GarmentThumb } from '../../components/GarmentThumb.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { cn } from '../../lib/cn.ts';
@@ -15,14 +16,7 @@ import { type DayOutfit, isToday } from './week.ts';
 const MOST_PICTURES = 5;
 
 const OutfitPicture = ({ item, className }: { item: Item; className: string }) => (
-  <span className={cn('block bg-tile p-1', className)}>
-    <GarmentPicture
-      item={item}
-      width={240}
-      alt=""
-      className="size-full object-contain [&.photo]:object-cover"
-    />
-  </span>
+  <GarmentThumb item={item} width={240} className={cn('p-1', className)} />
 );
 
 /** One outfit fills the column, more of them stand under each other with smaller pictures. */
