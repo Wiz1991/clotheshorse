@@ -16,6 +16,7 @@ import { system } from './system/system.routes.ts';
 import { describe } from './wardrobe/describe.routes.ts';
 import { outfits } from './wardrobe/outfits.routes.ts';
 import { core } from './wardrobe/wardrobe.routes.ts';
+import { wording } from './wardrobe/wording.ts';
 
 export const MODULES = {
   ai,
@@ -34,5 +35,6 @@ export const MODULES = {
   style,
   system,
   voice,
+  wording,
 } satisfies Record<string, Module>;
 export type ModuleName = keyof typeof MODULES;

@@ -1,4 +1,6 @@
 // The one description of the data that server and web both use. Times are epoch milliseconds, lengths are centimetres, temperatures are °C.
+import type { Language } from './languages.ts';
+
 export type GarmentType =
   | 'tee'
   | 'shirt'
@@ -141,6 +143,12 @@ export interface ItemPhotos {
   shown?: 'flat' | 'cut' | 'shop' | 'front'; // which one the wardrobe shows; default: flat, else shop, else front. 'cut' is from before and counts as none
 }
 export type After = 'laundry' | 'worn' | 'wardrobe';
+/** `from`: as the shop wrote it. Counts only while the garment still says `to`. */
+export interface Worded {
+  from: string;
+  to: string;
+  lang: Language;
+}
 export interface Item {
   id: string;
   type: GarmentType;
@@ -166,6 +174,7 @@ export interface Item {
   warm?: number; // clo, overrides the type default
   look?: string; // what it looks like in one plain sentence, so that it can be found by talking about it
   labels?: GarmentLabels; // {} when there was nothing to say
+  words?: { name?: Worded; colour?: Worded }; // the name and colour that Komoda put into the language of the person
   calls?: string[]; // what the person calls it: "my Berlin shirt". Only ever from the person
   styles?: Occasion[]; // the styles it belongs to, overrides the rule for its type
   after?: After; // where it goes after wearing, overrides the rule for its type
@@ -515,6 +524,7 @@ export interface Settings {
   place?: { name: string; lat: number; lon: number };
   country: string;
   currency: string;
+  language: Language /** what names and colours of clothes are written in */;
   dept: 'men' | 'women' | 'any';
   dryer: boolean /** 0 is Sunday. Empty: any day */;
   washDays: number[] /** the drying programmes on file, worked out by the server from the machines and never stored */;

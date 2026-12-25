@@ -1,3 +1,4 @@
+import { LANGUAGES, type Language, languageName } from '../../../../../shared/languages.ts';
 import { useApp } from '../../../lib/store.tsx';
 import { able } from '../../../lib/words.ts';
 import { countries, currencies, currencyOf } from '../../../lib/world.ts';
@@ -6,10 +7,14 @@ import { SettingRow, SettingRows } from './SettingRow.tsx';
 import { ThemeRow } from './ThemeRow.tsx';
 import { useSaveSettings } from './use-save-settings.ts';
 
+const LANGUAGE_NAMES = LANGUAGES.map((code): [string, string] => [code, languageName(code)]).sort(
+  ([, one], [, other]) => one.localeCompare(other),
+);
+
 export function GeneralSettings() {
   const { s: state } = useApp();
   const save = useSaveSettings();
-  const { name, country, currency, flatAuto } = state.settings;
+  const { name, country, currency, language, flatAuto } = state.settings;
   return (
     <SettingRows>
       <SettingRow title="Name">
@@ -22,6 +27,14 @@ export function GeneralSettings() {
         />
       </SettingRow>
       <ThemeRow />
+      <SettingRow title="Language" note="For names and colours of clothes">
+        <SettingSelect
+          label="Language"
+          value={language}
+          onChange={code => save({ language: code as Language })}
+          options={LANGUAGE_NAMES}
+        />
+      </SettingRow>
       <SettingRow title="Country">
         <SettingSelect
           label="Country"

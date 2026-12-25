@@ -3,6 +3,7 @@ import type { Settings } from '../../../shared/types.ts';
 export const DEFAULT_SETTINGS: Settings = {
   country: process.env.DRESSER_COUNTRY ?? 'GB',
   currency: process.env.DRESSER_CURRENCY ?? 'GBP',
+  language: 'en',
   dept: 'any',
   dryer: false,
   washDays: [],

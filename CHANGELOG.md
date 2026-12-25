@@ -9,6 +9,7 @@ Studio photos and the new try-ons were tried with GPT Image 2.5 on an invented p
 ### Added
 
 - **Studio photo.** Under You, Photos, Komoda makes one good picture of you from your front and face photos: shot like a model for a shop, in one of four poses, with the same face and build. Make as many as you like, press **Use** on the best one, and try-ons from the front start from it. Each one costs about as much as a try-on, and none is made by itself.
+- **Clothes are named in your language.** A shirt from a Polish shop gets an English name and colour, and so do the clothes that are in your wardrobe already. You choose the language in You, General, **Language**; it is English until you do. Names you typed yourself stay. This needs an AI service.
 
 ### Changed
 
@@ -18,6 +19,8 @@ Studio photos and the new try-ons were tried with GPT Image 2.5 on an invented p
 - **Try-ons are larger** with GPT Image 2.5, 1360 by 2048 pixels, so faces and cloth are sharper. With the close-ups a try-on costs about 9 cents, up from 6.
 - **Try-ons know the cut.** Oversized, relaxed, slim or regular, from the name, your tags and notes or the description, and whether the size is the one you usually wear. An oversized shirt no longer has to follow the outline of what you wear in your photo.
 - **Try-ons get the cloth from close up.** Your close-up photo of the fabric goes along. Without one, a piece of the garment's picture does when the cloth has ribs or a weave to show.
+- A garment that no shop knows and nothing else names is called what it is, such as "Navy shirt", and marked to check.
+- The database gets a new column. To go back to an older version, restore the copy from before the update.
 
 ### Fixed
 

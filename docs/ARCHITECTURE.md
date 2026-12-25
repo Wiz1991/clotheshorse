@@ -122,6 +122,12 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store/store.ts`
 - `item.labels` are short words from the same look at the picture: lettering, logos, prints, details, other names for it. `item.calls` is what the person calls it. Both are for finding a garment by talking about it.
 - Without a model, without one that sees pictures, or at the monthly limit it stays away, and `lookOf()` puts a sentence together from what is known.
 
+### What a garment is called
+
+- `settings.language` is the language of names and colours. The screens and `item.look` are in English.
+- `server/modules/wardrobe/wording.ts` puts what shops, labels and orders wrote into it: `wordDraft()` before a draft is shown, the job `item.words` for everything else (30 at a time, also after the language has changed). Names from a photo are written in it straight away (`identify.ts`).
+- `item.words` keeps what the shop wrote (`from`) beside what was made of it (`to`). It counts only while the garment still says `to`, so a name changed by hand is left alone. Compare with orders and search shops by `asWritten(item, 'name')`, not by `item.name`.
+
 ### A day and its outfits
 
 - A day at home is the normal case, and all of it is in `shared/day/`, which the browser runs too ([Without a connection](#without-a-connection)). `settings.homeSet` is what is worn at home. It goes on by itself in the morning as far as it is clean, after "Back home", when an outfit is cancelled, and after a trip.
@@ -272,7 +278,7 @@ JSON unless noted. A change answers `Changed`: `{ok, rev, undo?, data?}`. `POST 
 
 ### Jobs
 
-`draft.photos` `draft.identify` `draft.label` `draft.product` `item.label` `item.product` `item.cutout` `media.drop` (capture) · `mail.gmail` `mail.scan` `draft.link` `draft.shop` `draft.cut` `draft.lift` `draft.receipt` (imports) · `flatlay` `{itemId}` `tryon` `{id}` (images; capture queues `flatlay` after accepting when `settings.flatAuto` and pictures are on) · `deals.run` `deals.check` `watch.check` (deals) · `machine.read` `dryer.read` (machine) · `style.advice` `board.read` (style) · `item.look` (describe) · `weather` `weather.trips` `rates` `calendar` `reminders` (planner).
+`draft.photos` `draft.identify` `draft.label` `draft.product` `item.label` `item.product` `item.cutout` `media.drop` (capture) · `mail.gmail` `mail.scan` `draft.link` `draft.shop` `draft.cut` `draft.lift` `draft.receipt` (imports) · `flatlay` `{itemId}` `tryon` `{id}` (images; capture queues `flatlay` after accepting when `settings.flatAuto` and pictures are on) · `deals.run` `deals.check` `watch.check` (deals) · `machine.read` `dryer.read` (machine) · `style.advice` `board.read` (style) · `item.look` (describe) · `item.words` (wording) · `weather` `weather.trips` `rates` `calendar` `reminders` (planner).
 
 ### Environment
 

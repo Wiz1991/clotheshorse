@@ -1,5 +1,6 @@
 // What dresser.json in a backup looks like.
 import { z } from 'zod';
+import { LANGUAGES } from '../../../../shared/languages.ts';
 import { TYPES } from '../../../../shared/logic.ts';
 import { LONGEST_MEMORY, MOST_MEMORIES } from '../../assistant/memory.ts';
 import { LIMITS } from './common.ts';
@@ -85,6 +86,7 @@ export const backupFormat = z.object({
       place: z.object({ name: text, lat: z.number(), lon: z.number() }),
       country: z.string().regex(/^[A-Z]{2}$/),
       currency: z.string().regex(/^[A-Z]{3}$/),
+      language: z.enum(LANGUAGES),
       dept: z.enum(['men', 'women', 'any']),
       dryer: z.boolean(),
       // before there could be several; settings() takes it over

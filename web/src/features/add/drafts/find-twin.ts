@@ -1,4 +1,4 @@
-import { dressy, hsl, similar, slot } from '../../../../../shared/logic.ts';
+import { asWritten, dressy, hsl, similar, slot } from '../../../../../shared/logic.ts';
 import type { Item } from '../../../../../shared/types.ts';
 import { family } from '../../../lib/colour.ts';
 
@@ -35,7 +35,8 @@ export function findTwin(found: Partial<Item>, owned: Item[]): Twin | null {
     own.find(other => isSameText(item.code, other.code)) ??
     own.find(
       other =>
-        isSameText(item.name, other.name) &&
+        (isSameText(item.name, other.name) ||
+          isSameText(asWritten(item, 'name'), asWritten(other, 'name'))) &&
         isSameText(item.brand, other.brand) &&
         isNearColour(other, item),
     );

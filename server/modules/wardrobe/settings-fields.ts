@@ -1,5 +1,6 @@
 // The settings that a request may change.
 import { z } from 'zod';
+import { LANGUAGES } from '../../../shared/languages.ts';
 import { TONES } from '../../../shared/stylist.ts';
 import type { Tone } from '../../../shared/types.ts';
 import {
@@ -88,6 +89,7 @@ export const settingsPatch = z
     place: z.object({ name: text(80), lat: number, lon: number }).nullable(),
     country: z.string().regex(/^[A-Z]{2}$/),
     currency: currencyCode,
+    language: z.enum(LANGUAGES),
     dept: z.enum(['men', 'women', 'any']),
     dryer: z.boolean(),
     washDays: z

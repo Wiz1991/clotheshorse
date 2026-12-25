@@ -1,5 +1,6 @@
 // What a garment is, from its pictures. Fibre content is never read from a photo: that comes from a label, a shop page or the person.
 import { z } from 'zod';
+import { type Language, languageName } from '../../../shared/languages.ts';
 import { cap, NOT_KEPT, TYPES } from '../../../shared/logic.ts';
 import type { Draft, GarmentType, Item, Pattern, Texture } from '../../../shared/types.ts';
 import { ask, hasAI, quoted } from '../../ai/language.ts';
@@ -50,7 +51,7 @@ const seen = z.object({
   rain: z.boolean().nullable(),
   unsure: z.array(z.enum(FIELDS)),
 });
-const HOW = `Identify one garment from its pictures.
+const howIn = (language: Language) => `Identify one garment from its pictures.
 - type: ${Object.entries(TYPES)
   .map(([k, t]) => `${k} (${t.label})`)
   .join(', ')}. ${KIND_NOTES} ${UNDER}: socks, tights, bras, briefs and other underwear.
@@ -60,7 +61,7 @@ const HOW = `Identify one garment from its pictures.
 - brand: only when a logo, print or label in the pictures shows it. Otherwise null.
 - dressiness: 1 for the sofa, 2 casual, 3 smart casual, 4 office or dinner, 5 black tie. Halves are allowed.
 - warmth: compared with others of its type. rain: true only when it is clearly made to keep rain out.
-- unsure: every field you would not bet on. Never state what it is made of; pictures cannot show that.`;
+- unsure: every field you would not bet on. Never state what it is made of; pictures cannot show that.${language === 'en' ? '' : `\nWrite name and colour in ${languageName(language)}.`}`;
 const FIBRE =
   /\b(?:organic |pure |supima |lambs?)?(?:cotton|wool(?:len)?|merino|cashmere|silk|linen|polyester|nylon|viscose|acrylic|alpaca|mohair)(?:[- ](?:blend|mix|rich))?\b\s*/gi;
 const strong = (s?: string) => !!s && s !== 'photo' && s !== 'guess';
@@ -89,11 +90,12 @@ export async function identify(r: Dresser, d: Draft): Promise<Partial<Draft>> {
   if (!hasAI() || !have.length) {
     return {};
   }
+  const { language } = r.store.settings();
   let a: z.infer<typeof seen>;
   try {
     a = await ask(r, {
       what: 'identify',
-      system: HOW,
+      system: howIn(language),
       text: `${have.map(([n], i) => `Picture ${i + 1} shows ${n}.`).join(' ')}${knownFacts(d.item)} Identify the garment.`,
       images: await Promise.all(have.map(([, m]) => r.media.read(m))),
       schema: seen,
@@ -126,6 +128,9 @@ export async function identify(r: Dresser, d: Draft): Promise<Partial<Draft>> {
       return;
     }
     item[k] = v;
+    if (k === 'name' || k === 'colour') {
+      item.words = { ...item.words, [k]: { from: v, to: v, lang: language } };
+    }
     src[k] = doubt.has(k) ? 'guess' : 'photo';
     doubt.has(k) ? unsure.add(k) : unsure.delete(k);
   };
