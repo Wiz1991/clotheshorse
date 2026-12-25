@@ -1,8 +1,9 @@
 // Without room for two columns, the list, each way in and each draft is a page of its own.
+
 import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
-import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { Arriving } from './Arriving.tsx';
 import type { Way } from './add-ways.ts';
 import { BackLink } from './BackLink.tsx';
@@ -78,7 +79,5 @@ interface StepButtonProps {
 }
 
 const StepButton = ({ icon, name, onClick }: StepButtonProps) => (
-  <Button variant="ghost" size="icon" aria-label={name} title={name} onClick={onClick}>
-    <Icon name={icon} size={18} />
-  </Button>
+  <IconButton icon={icon} label={name} iconSize={18} onClick={onClick} />
 );

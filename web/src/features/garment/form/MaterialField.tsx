@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fibre } from '../../../../../shared/types.ts';
 import { Button } from '../../../components/ui/button.tsx';
-import { Icon } from '../../../components/ui/Icon.tsx';
+import { IconButton } from '../../../components/ui/IconButton.tsx';
 import { FieldMark } from './FormField.tsx';
 import { NumberInput } from './NumberInput.tsx';
 import { TextInput } from './TextInput.tsx';
@@ -176,16 +176,13 @@ const FibreInputs = ({ row, number, onName, onShare, onRemove }: FibreInputsProp
       </span>
     </span>
     {onRemove && (
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={`Remove ${row.fibre || 'fibre'}`}
+      <IconButton
+        icon="close"
+        label={`Remove ${row.fibre || 'fibre'}`}
         title="Remove"
+        iconSize={16}
         onClick={onRemove}
-      >
-        <Icon name="close" size={16} />
-      </Button>
+      />
     )}
   </div>
 );

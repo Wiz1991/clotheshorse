@@ -1,4 +1,5 @@
 // Finds in Wanted: a search through the shops for clothes that go with what is owned. It costs money, so it runs only when somebody presses the button.
+
 import { type KeyboardEvent, useState } from 'react';
 import type { FindsInfo } from '../../../../shared/types.ts';
 import { type Settings } from '../../../../shared/types.ts';
@@ -7,6 +8,7 @@ import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Field } from '../../components/ui/Field.tsx';
 import { FIELD_BOX, FIELD_HEIGHT } from '../../components/ui/field-classes.ts';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { MovingList } from '../../components/ui/MovingList.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
@@ -173,15 +175,12 @@ export function FindsSection() {
       <div className="mb-3 flex min-h-11 items-center gap-3">
         <FindsTitle last={info?.last} />
         {canSearch && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Budget and shops"
-            title="Budget and shops"
+          <IconButton
+            icon="sliders"
+            label="Budget and shops"
+            iconSize={18}
             onClick={() => setHasPreferences(true)}
-          >
-            <Icon name="sliders" size={18} />
-          </Button>
+          />
         )}
         <SearchButtons search={search} canSearch={canSearch} hasSearched={!!info?.last} />
       </div>

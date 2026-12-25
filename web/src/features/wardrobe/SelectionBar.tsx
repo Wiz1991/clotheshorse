@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '../../components/ui/dropdown-menu.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { cn } from '../../lib/cn.ts';
 import { slideDown } from '../../lib/motion/leave.ts';
 import { useLeaving } from '../../lib/motion/use-leaving.ts';
@@ -16,9 +17,7 @@ import type { BulkAction } from './use-bulk-actions.ts';
 const MoreActions = ({ actions, isDisabled }: { actions: BulkAction[]; isDisabled: boolean }) => (
   <DropdownMenu>
     <DropdownMenuTrigger asChild>
-      <Button variant="ghost" size="icon" aria-label="More" title="More" disabled={isDisabled}>
-        <Icon name="more" />
-      </Button>
+      <IconButton icon="more" label="More" disabled={isDisabled} />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end">
       {actions.map(({ icon, label, isPossible, run }) => (

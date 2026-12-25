@@ -9,6 +9,7 @@ import { SectionHeading } from '../../components/SectionHeading.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { MovingList } from '../../components/ui/MovingList.tsx';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
 import { linkToGarment } from '../../lib/garment.ts';
@@ -74,16 +75,14 @@ function ReplacementRow({ item }: { item: Item }) {
           {[reason, item.size].filter(Boolean).join(', ')}
         </span>
       </p>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="-mr-2"
-        aria-label={`Remove ${item.name}`}
+      <IconButton
+        icon="close"
+        label={`Remove ${item.name}`}
         title="Remove"
+        iconSize={18}
+        className="-mr-2"
         onClick={remove}
-      >
-        <Icon name="close" size={18} />
-      </Button>
+      />
     </li>
   );
 }

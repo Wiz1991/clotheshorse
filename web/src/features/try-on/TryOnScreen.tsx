@@ -1,4 +1,5 @@
 // Clothes on the person, made from their own photo. First what goes on, then the picture with the fit beside it. The fit is worked out from sizes and never read from the picture, because pictures flatter.
+
 import { type ReactNode, useEffect, useState } from 'react';
 import { ctxOf, slot } from '../../../../shared/logic.ts';
 import type { Item, Slot, TryOn } from '../../../../shared/types.ts';
@@ -8,6 +9,7 @@ import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { cn } from '../../lib/cn.ts';
 import { getMediaUrl } from '../../lib/garment.ts';
@@ -120,16 +122,7 @@ function EarlierTryOns({ chosenId, onChoose }: EarlierTryOnsProps) {
 
 const TryOnTitle = ({ items, onBack }: { items: Item[]; onBack: () => void }) => (
   <>
-    <Button
-      variant="ghost"
-      size="icon"
-      className="-ml-3 shrink-0"
-      aria-label="Back"
-      title="Back"
-      onClick={onBack}
-    >
-      <Icon name="back" />
-    </Button>
+    <IconButton icon="back" label="Back" className="-ml-3 shrink-0" onClick={onBack} />
     <h1 className="truncate text-base font-medium lg:text-lg">
       {items.length ? nameClothes(items) : 'Try on'}
     </h1>

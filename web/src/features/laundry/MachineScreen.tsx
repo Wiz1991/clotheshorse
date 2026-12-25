@@ -1,4 +1,5 @@
 // The washing machine, the dryer and the wash days: everything about washing that is set once. Programmes that could not be read for certain ask to be checked.
+
 import { type FormEvent, useEffect, useState } from 'react';
 import type { Programme } from '../../../../shared/types.ts';
 import { type Machine } from '../../../../shared/types.ts';
@@ -7,6 +8,7 @@ import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Chip } from '../../components/ui/Chip.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { Switch } from '../../components/ui/switch.tsx';
 import { cn } from '../../lib/cn.ts';
@@ -259,11 +261,7 @@ export function MachineScreen({ of }: { of?: Which }) {
 function MachineHeader({ isWide }: { isWide: boolean }) {
   const content = (
     <>
-      <Button asChild variant="ghost" size="icon" className="-ml-3 shrink-0">
-        <a href="#laundry" aria-label="Laundry" title="Laundry">
-          <Icon name="back" />
-        </a>
-      </Button>
+      <IconButton icon="back" label="Laundry" href="#laundry" className="-ml-3 shrink-0" />
       <h1 className="text-base font-medium">Machine</h1>
     </>
   );

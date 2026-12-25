@@ -1,4 +1,5 @@
 // The style profile: colouring, build, age, likes. Everything the stylist concludes from it is shown here, so it can be corrected.
+
 import { type ReactNode, useMemo, useState } from 'react';
 import { guide, ruleName as nameRule, person, TONES } from '../../../../shared/stylist.ts';
 import { type StyleRule, type Tone } from '../../../../shared/types.ts';
@@ -6,6 +7,7 @@ import { SectionHeading } from '../../components/SectionHeading.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { FIELD_BOX } from '../../components/ui/field-classes.ts';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
 import { cn } from '../../lib/cn.ts';
 import { useApp } from '../../lib/store.tsx';
@@ -212,14 +214,12 @@ function RuleRow({ rule, onRemove }: { rule: StyleRule; onRemove: () => void }) 
         {name}
         <span className="sr-only">{isLoved ? ', more of this' : ', never'}</span>
       </span>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={`Remove ${name.toLowerCase()}`}
+      <IconButton
+        icon="close"
+        label={`Remove ${name.toLowerCase()}`}
+        iconSize={16}
         onClick={onRemove}
-      >
-        <Icon name="close" size={16} />
-      </Button>
+      />
     </li>
   );
 }

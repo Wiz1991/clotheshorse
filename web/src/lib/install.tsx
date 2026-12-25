@@ -1,8 +1,10 @@
 // Putting Dresser on a phone's home screen or in a computer's dock. Chrome and Edge can ask; Safari and Firefox cannot, so there the steps are shown.
+
 import { useState } from 'react';
 import { create } from 'zustand';
 import { Button } from '../components/ui/button.tsx';
 import { Icon, type IconName } from '../components/ui/Icon.tsx';
+import { IconButton } from '../components/ui/IconButton.tsx';
 import { Sheet } from '../components/ui/Sheet.tsx';
 import { isIos, standalone, useUpdate } from './pwa.tsx';
 
@@ -211,16 +213,7 @@ export function InstallBar() {
             <Icon name="addhome" size={18} />
             Install app
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Dismiss"
-            title="Dismiss"
-            onClick={endOffer}
-          >
-            <Icon name="close" size={16} />
-          </Button>
+          <IconButton icon="close" label="Dismiss" iconSize={16} onClick={endOffer} />
         </div>
       )}
       {sheet}

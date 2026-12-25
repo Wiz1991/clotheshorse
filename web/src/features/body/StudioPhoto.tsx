@@ -1,4 +1,5 @@
 // One good picture of the person, made by AI from their own photos. Try-ons start from the one they choose.
+
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import {
@@ -10,6 +11,7 @@ import {
 import { type State } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { getMediaUrl } from '../../lib/garment.ts';
@@ -166,17 +168,15 @@ const StudioPicture = ({ media, name, isBusy, onDelete, children }: StudioPictur
     </a>
     <div className="flex min-h-11 items-center justify-between gap-1 text-[13px]">
       {children ?? <span>{name}</span>}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="-mr-2 shrink-0"
-        aria-label="Delete studio photo"
+      <IconButton
+        icon="trash"
+        label="Delete studio photo"
         title="Delete"
+        iconSize={16}
+        className="-mr-2 shrink-0"
         disabled={isBusy}
         onClick={onDelete}
-      >
-        <Icon name="trash" size={16} />
-      </Button>
+      />
     </div>
   </li>
 );

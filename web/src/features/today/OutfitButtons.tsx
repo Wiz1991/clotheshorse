@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from '../../components/ui/dropdown-menu.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { tryOn } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
@@ -44,15 +45,7 @@ export const OutfitButtons = ({ today }: { today: Today }) =>
 const WornMenu = ({ onCancel }: { onCancel: () => void }) => (
   <DropdownMenu>
     <DropdownMenuTrigger asChild>
-      <Button
-        variant="ghost"
-        size="icon"
-        className={EDGE_MENU_BUTTON}
-        aria-label="More"
-        title="More"
-      >
-        <Icon name="more" />
-      </Button>
+      <IconButton icon="more" label="More" className={EDGE_MENU_BUTTON} />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end">
       <DropdownMenuItem onSelect={onCancel}>Not wearing this</DropdownMenuItem>

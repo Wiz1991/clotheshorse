@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '../../components/ui/dropdown-menu.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { openAssistant } from '../assistant/assistant-store.ts';
 import { MENU_ROW } from './control-classes.ts';
 import type { TripActions, TripView } from './use-trip.ts';
@@ -21,9 +22,7 @@ function TripMenu({ view, actions }: { view: TripView; actions: TripActions }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="shrink-0" aria-label="More" title="More">
-          <Icon name="more" />
-        </Button>
+        <IconButton icon="more" label="More" className="shrink-0" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {canReset && (
@@ -46,11 +45,7 @@ function TripMenu({ view, actions }: { view: TripView; actions: TripActions }) {
 }
 
 const BackToPlan = ({ className }: { className: string }) => (
-  <Button asChild variant="ghost" size="icon" className={className}>
-    <a href="#plan" aria-label="Plan" title="Plan">
-      <Icon name="back" />
-    </a>
-  </Button>
+  <IconButton icon="back" label="Plan" href="#plan" className={className} />
 );
 
 interface TripHeaderProps {
@@ -84,18 +79,7 @@ export function TripHeader({ view, actions, isWide, nextStep }: TripHeaderProps)
     <TopBar isAlone>
       <BackToPlan className="-ml-3 shrink-0" />
       <h1 className="mr-auto truncate text-base font-medium">{trip.place}</h1>
-      {!isDone && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="shrink-0"
-          aria-label="Change"
-          title="Change"
-          onClick={change}
-        >
-          <Icon name="edit" />
-        </Button>
-      )}
+      {!isDone && <IconButton icon="edit" label="Change" className="shrink-0" onClick={change} />}
       {menu}
     </TopBar>
   );

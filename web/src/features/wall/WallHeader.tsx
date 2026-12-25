@@ -1,7 +1,6 @@
 import { clsx } from 'clsx';
 import type { State } from '../../../../shared/types.ts';
-import { Button } from '../../components/ui/button.tsx';
-import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { time } from '../../lib/words.ts';
 import { summariseWeather } from '../weather/forecast.ts';
 import { SkyIcon } from '../weather/SkyIcon.tsx';
@@ -80,17 +79,12 @@ const Clock = ({ now, onOpen }: { now: number; onOpen: () => void }) => (
 
 /** Only where somebody is signed in: a tablet on the wall has nowhere else to go. */
 const LeaveButton = () => (
-  <Button
-    asChild
-    variant="ghost"
-    size="icon"
+  <IconButton
+    icon="close"
+    label="Close"
+    href="#today"
     className="-mr-2 sm:size-14 sm:pointer-fine:size-14 [&_svg]:size-6!"
-    title="Close"
-  >
-    <a href="#today" aria-label="Close">
-      <Icon name="close" />
-    </a>
-  </Button>
+  />
 );
 
 interface WeatherProps {

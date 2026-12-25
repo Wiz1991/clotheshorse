@@ -7,7 +7,7 @@ import {
   AccordionTrigger,
 } from '../../../components/ui/accordion.tsx';
 import { Button } from '../../../components/ui/button.tsx';
-import { Icon } from '../../../components/ui/Icon.tsx';
+import { IconButton } from '../../../components/ui/IconButton.tsx';
 import { Input } from '../../../components/ui/input.tsx';
 import { SegmentedControl } from '../../../components/ui/SegmentedControl.tsx';
 import { Sheet } from '../../../components/ui/Sheet.tsx';
@@ -94,16 +94,13 @@ function MailShops() {
             {shops.map(shop => (
               <li key={shop} className="flex items-center justify-between gap-3 py-0.5 text-sm">
                 {shop}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
+                <IconButton
+                  icon="close"
+                  label={`Remove ${shop}`}
                   title="Remove"
-                  aria-label={`Remove ${shop}`}
+                  iconSize={16}
                   onClick={() => remove(shop)}
-                >
-                  <Icon name="close" size={16} />
-                </Button>
+                />
               </li>
             ))}
           </ul>

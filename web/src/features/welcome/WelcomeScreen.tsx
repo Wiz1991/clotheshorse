@@ -1,4 +1,5 @@
 // First run. Five short steps, each can be skipped. #welcome opens it again.
+
 import { useEffect, useRef, useState } from 'react';
 import { type State } from '../../../../shared/types.ts';
 import { Drawing } from '../../components/Drawing.tsx';
@@ -6,6 +7,7 @@ import { Logo } from '../../components/Logo.tsx';
 import { PlaceSearch } from '../../components/PlaceSearch.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon, type IconName } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { Passing } from '../../components/ui/Passing.tsx';
 import { cn } from '../../lib/cn.ts';
 import { MAIN } from '../../lib/pose/index.ts';
@@ -31,17 +33,12 @@ const WelcomeTop = ({ step, canClose }: { step: number; canClose: boolean }) => 
       </span>
     </div>
     {canClose && (
-      <Button
-        asChild
-        variant="ghost"
-        size="icon"
-        title="Close"
+      <IconButton
+        icon="close"
+        label="Close"
+        href="#you-settings"
         className="absolute top-3 right-2 lg:top-[calc(12vh-.5rem)]"
-      >
-        <a href="#you-settings" aria-label="Close">
-          <Icon name="close" />
-        </a>
-      </Button>
+      />
     )}
   </>
 );

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { SectionHeading } from '../../../components/SectionHeading.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import { Icon } from '../../../components/ui/Icon.tsx';
+import { IconButton } from '../../../components/ui/IconButton.tsx';
 import { MovingList } from '../../../components/ui/MovingList.tsx';
 import { api } from '../../../lib/api.ts';
 import { useApp } from '../../../lib/store.tsx';
@@ -41,15 +42,13 @@ function Remembered() {
         {memories.map(memory => (
           <li key={memory.id} className="flex min-h-12 items-center gap-4 text-sm">
             <span className="min-w-0 flex-1 py-2 break-words">{memory.text}</span>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={`Delete ${memory.text}`}
+            <IconButton
+              icon="trash"
+              label={`Delete ${memory.text}`}
               title="Delete"
+              iconSize={18}
               onClick={() => void act('DELETE', `/api/memory/${memory.id}`, undefined, 'Deleted')}
-            >
-              <Icon name="trash" size={18} />
-            </Button>
+            />
           </li>
         ))}
       </MovingList>

@@ -1,4 +1,5 @@
 // One day of the week: a button for each outfit of it, and below that what belongs to the one that is chosen.
+
 import { useState } from 'react';
 import {
   availFor,
@@ -16,6 +17,7 @@ import { STYLE_ICONS } from '../../components/stage/style-icons.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { MovingList } from '../../components/ui/MovingList.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
@@ -108,16 +110,14 @@ function OutfitTabs({ outfits, open, isAdding, onAdd, onShow }: OutfitTabsProps)
         );
       })}
       {onAdd && (
-        <Button
+        <IconButton
+          icon="plus"
+          label="Add outfit"
+          iconSize={18}
           variant={isAdding ? 'default' : 'outline'}
-          size="icon"
-          aria-label="Add outfit"
-          title="Add outfit"
           aria-pressed={isAdding}
           onClick={onAdd}
-        >
-          <Icon name="plus" size={18} />
-        </Button>
+        />
       )}
     </div>
   );

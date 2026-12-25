@@ -1,4 +1,5 @@
 // Looks the person likes: single pictures, or a whole Pinterest board that is followed. A model says what they have in common and how to wear that; the pictures are not kept.
+
 import { useState } from 'react';
 import type { Look } from '../../../../shared/types.ts';
 import { type LookBoard } from '../../../../shared/types.ts';
@@ -15,6 +16,7 @@ import {
 import { Field } from '../../components/ui/Field.tsx';
 import { FIELD_HEIGHT } from '../../components/ui/field-classes.ts';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { Reveal } from '../../components/ui/Reveal.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
@@ -136,9 +138,7 @@ function BoardMenu({ isReading }: { isReading: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="-mr-2" aria-label="More" title="More">
-          <Icon name="more" />
-        </Button>
+        <IconButton icon="more" label="More" className="-mr-2" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {canDo(state, 'read') && !isReading && (

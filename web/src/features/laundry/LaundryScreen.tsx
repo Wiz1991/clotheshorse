@@ -1,4 +1,5 @@
 // What to wash and by when, what is in the machine and what is worn. The first load is open: beside the list, or in it on a phone.
+
 import { useEffect, useState } from 'react';
 import { after, isWorn, where } from '../../../../shared/logic.ts';
 import type { Item, State } from '../../../../shared/types.ts';
@@ -10,6 +11,7 @@ import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { MovingList } from '../../components/ui/MovingList.tsx';
 import { cn } from '../../lib/cn.ts';
 import { pictureOf } from '../../lib/motion/shared-picture.ts';
@@ -62,22 +64,14 @@ const WideHeader = ({ heading, isWashDay, hasClothes, onAdd }: HeaderProps) => (
 const PhoneHeader = ({ heading, hasClothes, onAdd }: HeaderProps) => (
   <TopBar>
     <h1 className="mr-auto truncate text-base font-medium">{heading}</h1>
-    <Button asChild variant="ghost" size="icon" className="shrink-0">
-      <a href="#laundry-settings" aria-label="Machine" title="Machine">
-        <Icon name="sliders" />
-      </a>
-    </Button>
-    <Button
-      variant="ghost"
-      size="icon"
+    <IconButton icon="sliders" label="Machine" href="#laundry-settings" className="shrink-0" />
+    <IconButton
+      icon="plus"
+      label="Add clothes"
       className="shrink-0"
-      aria-label="Add clothes"
-      title="Add clothes"
       disabled={!hasClothes}
       onClick={onAdd}
-    >
-      <Icon name="plus" />
-    </Button>
+    />
   </TopBar>
 );
 

@@ -1,4 +1,5 @@
 // The photos of the person that try-ons and the stylist work from. They stay on this server until one of the two is asked for.
+
 import { useRef, useState } from 'react';
 import { Button } from '../../components/ui/button.tsx';
 import {
@@ -8,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '../../components/ui/dropdown-menu.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { type ApiFail } from '../../lib/api.ts';
 import { cn } from '../../lib/cn.ts';
@@ -152,16 +154,14 @@ function PhotoBox({ kind, isBusy, isLocked, onAdd, onOpenCamera }: PhotoBoxProps
       <div className="flex min-h-11 items-center justify-between gap-1 text-[13px]">
         <span className="truncate">{name}</span>
         {photo && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="-mr-2 shrink-0"
-            aria-label={`Delete ${name.toLowerCase()} photo`}
+          <IconButton
+            icon="trash"
+            label={`Delete ${name.toLowerCase()} photo`}
             title="Delete"
+            iconSize={16}
+            className="-mr-2 shrink-0"
             onClick={() => remove(photo.id)}
-          >
-            <Icon name="trash" size={16} />
-          </Button>
+          />
         )}
       </div>
     </li>

@@ -1,4 +1,5 @@
 // A week, and what is worn on each day of it. A day can hold several outfits. What was tapped opens beside the week, or in a sheet on a phone.
+
 import { DAY } from '../../../../shared/logic.ts';
 import type { State, Trip } from '../../../../shared/types.ts';
 import { Page } from '../../components/Page.tsx';
@@ -6,6 +7,7 @@ import { SIDE_COLUMN, TWO_COLUMNS } from '../../components/SidePanel.tsx';
 import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { MovingList } from '../../components/ui/MovingList.tsx';
 import { Passing } from '../../components/ui/Passing.tsx';
 import { useApp } from '../../lib/store.tsx';
@@ -24,17 +26,13 @@ const startTrip = () => openAssistant({ text: 'Trip to ' });
 
 const WeekArrows = ({ week }: { week: Week }) => (
   <>
-    <Button
-      variant="ghost"
-      size="icon"
+    <IconButton
+      icon="back"
+      label="Week before"
       className="-ml-3 shrink-0"
-      aria-label="Week before"
-      title="Week before"
       disabled={!week.canGoBack}
       onClick={() => week.moveBy(-1)}
-    >
-      <Icon name="back" />
-    </Button>
+    />
     {/* as wide as the longest one, so that the arrow stays under the finger */}
     <h1
       className="min-w-32 shrink-0 text-center text-base font-medium tabular-nums"
@@ -42,17 +40,13 @@ const WeekArrows = ({ week }: { week: Week }) => (
     >
       {formatWeek(week.days.map(({ day }) => day))}
     </h1>
-    <Button
-      variant="ghost"
-      size="icon"
+    <IconButton
+      icon="next"
+      label="Next week"
       className="mr-auto shrink-0"
-      aria-label="Next week"
-      title="Next week"
       disabled={!week.canGoOn}
       onClick={() => week.moveBy(1)}
-    >
-      <Icon name="next" />
-    </Button>
+    />
   </>
 );
 
@@ -76,26 +70,13 @@ function WeekHeader({ week, isWide }: { week: Week; isWide: boolean }) {
   return (
     <TopBar>
       <WeekArrows week={week} />
-      <Button
-        variant="ghost"
-        size="icon"
+      <IconButton
+        icon="luggage"
+        label="Trip"
         className="shrink-0 max-[359px]:hidden"
-        aria-label="Trip"
-        title="Trip"
         onClick={startTrip}
-      >
-        <Icon name="luggage" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="shrink-0"
-        aria-label="Plan"
-        title="Plan"
-        onClick={week.addPlan}
-      >
-        <Icon name="plus" />
-      </Button>
+      />
+      <IconButton icon="plus" label="Plan" className="shrink-0" onClick={week.addPlan} />
     </TopBar>
   );
 }

@@ -1,6 +1,6 @@
 import { FileInput } from '../../../components/FileButton.tsx';
 import { Button } from '../../../components/ui/button.tsx';
-import { Icon } from '../../../components/ui/Icon.tsx';
+import { IconButton } from '../../../components/ui/IconButton.tsx';
 import { Spinner } from '../../../components/ui/Spinner.tsx';
 import { StateIcon } from '../../../components/ui/StateIcon.tsx';
 import { cn } from '../../../lib/cn.ts';
@@ -129,9 +129,7 @@ export function ShotReview(props: ShotReviewProps) {
   return (
     <div className="mx-auto grid h-full w-full max-w-3xl grid-rows-[auto_minmax(0,1fr)_auto] pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]">
       <div className="flex h-14 items-center gap-1 px-2 sm:px-4">
-        <Button variant="ghost" size="icon" aria-label="Close" title="Close" onClick={close}>
-          <Icon name="close" />
-        </Button>
+        <IconButton icon="close" label="Close" onClick={close} />
         <h1 className="text-lg font-medium">Photos</h1>
       </div>
       <div className="overflow-y-auto px-4 pt-2 pb-6 sm:px-6">

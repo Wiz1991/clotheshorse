@@ -1,4 +1,5 @@
 // Everything about one piece: pictures, what it is made of, how to wash it, what it cost. On a laptop it takes the place of the list, and the panel beside it stays.
+
 import { type ComponentProps, type FormEvent, useEffect, useRef, useState } from 'react';
 import { after, OCC, where } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
@@ -15,6 +16,7 @@ import {
 } from '../../components/ui/dropdown-menu.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { cn } from '../../lib/cn.ts';
 import { linkToGarment } from '../../lib/garment.ts';
 import { useApp } from '../../lib/store.tsx';
@@ -72,9 +74,7 @@ function GarmentMenu({ item, onMeasure }: { item: Item; onMeasure: () => void })
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="More" title="More">
-          <Icon name="more" />
-        </Button>
+        <IconButton icon="more" label="More" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {canMeasure(item) && (
@@ -137,18 +137,20 @@ const WideHeader = ({ item, isEditing, onMeasure }: HeaderProps) => (
 
 const PhoneHeader = ({ item, isEditing, onMeasure }: HeaderProps) => (
   <TopBar isAlone>
-    <Button asChild variant="ghost" size="icon" className="-ml-3 shrink-0">
-      <a href={isEditing ? linkToGarment(item) : '#wardrobe'} aria-label="Back" title="Back">
-        <Icon name="back" />
-      </a>
-    </Button>
+    <IconButton
+      icon="back"
+      label="Back"
+      href={isEditing ? linkToGarment(item) : '#wardrobe'}
+      className="-ml-3 shrink-0"
+    />
     <h1 className="mr-auto truncate text-base font-medium">{item.name}</h1>
     {!isEditing && (
-      <Button asChild variant="ghost" size="icon" className="shrink-0">
-        <a href={`${linkToGarment(item)}/edit`} aria-label="Edit" title="Edit">
-          <Icon name="edit" />
-        </a>
-      </Button>
+      <IconButton
+        icon="edit"
+        label="Edit"
+        href={`${linkToGarment(item)}/edit`}
+        className="shrink-0"
+      />
     )}
     <GarmentMenu item={item} onMeasure={onMeasure} />
   </TopBar>

@@ -9,6 +9,7 @@ import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
 import { able } from '../../lib/words.ts';
@@ -212,11 +213,12 @@ export function YouScreen({ id }: { id: string }) {
 
 const SectionTopBar = ({ section }: { section?: SectionName }) => (
   <TopBar isAlone>
-    <Button asChild variant="ghost" size="icon" className="-ml-3 shrink-0" title="Back">
-      <a href={section ? '#you' : '#today'} aria-label="Back">
-        <Icon name="back" />
-      </a>
-    </Button>
+    <IconButton
+      icon="back"
+      label="Back"
+      href={section ? '#you' : '#today'}
+      className="-ml-3 shrink-0"
+    />
     <h1 className="truncate text-base font-medium">{section ? SECTION_TITLES[section] : 'You'}</h1>
   </TopBar>
 );

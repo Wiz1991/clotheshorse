@@ -3,6 +3,7 @@ import { type Draft } from '../../../../shared/types.ts';
 import { FileButton } from '../../components/FileButton.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { Textarea } from '../../components/ui/textarea.tsx';
 import { cn } from '../../lib/cn.ts';
@@ -113,16 +114,13 @@ const PaperList = ({ files }: { files: File[] }) => (
       <li key={index} className="flex items-center gap-3 py-1 text-sm">
         <Icon name="receipt" size={18} />
         <span className="flex-1 truncate">{file.name}</span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={`Remove ${file.name}`}
+        <IconButton
+          icon="close"
+          label={`Remove ${file.name}`}
           title="Remove"
+          iconSize={18}
           onClick={() => changePapers({ files: files.filter((_, at) => at !== index) })}
-        >
-          <Icon name="close" size={18} />
-        </Button>
+        />
       </li>
     ))}
   </ul>
