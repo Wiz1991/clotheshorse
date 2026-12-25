@@ -2,12 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { ShopPicture } from '../../components/ShopPicture.tsx';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '../../components/ui/dropdown-menu.tsx';
-import { IconButton } from '../../components/ui/IconButton.tsx';
+import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { usePrice } from '../../lib/price.ts';
 import { getShopLink } from '../../lib/shop-link.ts';
 
@@ -58,16 +53,7 @@ export function ShopRowPrice({ price, before, currency }: ShopRowPriceProps) {
 }
 
 export const ShopRowMenu = ({ title, children }: { title: string; children: ReactNode }) => (
-  <DropdownMenu>
-    <DropdownMenuTrigger asChild>
-      <IconButton
-        icon="more"
-        label={`More for ${title}`}
-        title="More"
-        iconSize={18}
-        className="-mr-2"
-      />
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end">{children}</DropdownMenuContent>
-  </DropdownMenu>
+  <MoreMenu label={`More for ${title}`} title="More" iconSize={18} className="-mr-2">
+    {children}
+  </MoreMenu>
 );

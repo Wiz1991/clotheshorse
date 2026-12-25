@@ -128,12 +128,8 @@ function PhotoBox({ kind, isBusy, isLocked, onAdd, onOpenCamera }: PhotoBoxProps
           {isBusy && <PhotoBusy />}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <DropdownMenuItem className="min-h-11" onSelect={onOpenCamera}>
-            Take photo
-          </DropdownMenuItem>
-          <DropdownMenuItem className="min-h-11" onSelect={() => input.current?.click()}>
-            Choose photo
-          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={onOpenCamera}>Take photo</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => input.current?.click()}>Choose photo</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <input

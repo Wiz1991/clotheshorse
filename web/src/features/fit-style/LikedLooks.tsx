@@ -7,23 +7,17 @@ import { FileButton } from '../../components/FileButton.tsx';
 import { PinPicture } from '../../components/PinPicture.tsx';
 import { SectionHeading } from '../../components/SectionHeading.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '../../components/ui/dropdown-menu.tsx';
+import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
 import { Field } from '../../components/ui/Field.tsx';
 import { FIELD_HEIGHT } from '../../components/ui/field-classes.ts';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { IconButton } from '../../components/ui/IconButton.tsx';
 import { Input } from '../../components/ui/input.tsx';
+import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { Reveal } from '../../components/ui/Reveal.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { makeSmallCopy } from '../../lib/photo/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able as canDo, n as count, date } from '../../lib/words.ts';
-import { MENU_ROW } from '../planning/control-classes.ts';
 import { usePhotoServices } from '../you/use-photo-services.ts';
 
 /** What pictures of looks have in common, and how to wear that. */
@@ -136,27 +130,16 @@ const BoardLine = ({ board }: { board: LookBoard }) => (
 function BoardMenu({ isReading }: { isReading: boolean }) {
   const { s: state, act } = useApp();
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <IconButton icon="more" label="More" className="-mr-2" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {canDo(state, 'read') && !isReading && (
-          <DropdownMenuItem
-            className={MENU_ROW}
-            onSelect={() => act('POST', '/api/style/board/read')}
-          >
-            Check now
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem
-          className={MENU_ROW}
-          onSelect={() => act('DELETE', '/api/style/board', undefined, 'Unfollowed')}
-        >
-          Unfollow
+    <MoreMenu className="-mr-2">
+      {canDo(state, 'read') && !isReading && (
+        <DropdownMenuItem onSelect={() => act('POST', '/api/style/board/read')}>
+          Check now
         </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      )}
+      <DropdownMenuItem onSelect={() => act('DELETE', '/api/style/board', undefined, 'Unfollowed')}>
+        Unfollow
+      </DropdownMenuItem>
+    </MoreMenu>
   );
 }
 

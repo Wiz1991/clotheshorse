@@ -12,7 +12,6 @@ import { SheetInPlace } from '../../components/ui/Sheet.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
-import { MENU_ROW } from '../planning/control-classes.ts';
 import { FindMachine } from './FindMachine.tsx';
 import { FormButtons } from './FormButtons.tsx';
 import { ManualForm } from './ManualForm.tsx';
@@ -75,17 +74,12 @@ function ChangeMenu({ of, onOpen }: MachineSectionProps) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem className={MENU_ROW} onSelect={() => onOpen('which')}>
-          Model
-        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => onOpen('which')}>Model</DropdownMenuItem>
         {able(state, 'read') && (
-          <DropdownMenuItem className={MENU_ROW} onSelect={() => onOpen('manual')}>
-            Manual
-          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onOpen('manual')}>Manual</DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          className={MENU_ROW}
           variant="destructive"
           onSelect={() => act('DELETE', getMachineUrl(of), undefined, 'Deleted')}
         >

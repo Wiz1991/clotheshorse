@@ -1,12 +1,7 @@
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '../../components/ui/dropdown-menu.tsx';
+import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
+import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { useApp } from '../../lib/store.tsx';
-import { MENU_ROW } from '../planning/control-classes.ts';
 import { clearConversation } from './conversation.ts';
 
 interface PanelHeaderProps {
@@ -31,15 +26,8 @@ function ConversationMenu() {
     clearConversation().catch((error: Error) => showMessage(error.message, { bad: true }));
   };
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <IconButton icon="more" label="More" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="z-[60]">
-        <DropdownMenuItem className={MENU_ROW} onSelect={clear}>
-          Clear
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <MoreMenu menuClassName="z-[60]">
+      <DropdownMenuItem onSelect={clear}>Clear</DropdownMenuItem>
+    </MoreMenu>
   );
 }

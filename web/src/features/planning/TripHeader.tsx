@@ -1,16 +1,11 @@
 import type { ReactNode } from 'react';
 import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '../../components/ui/dropdown-menu.tsx';
+import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
+import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { openAssistant } from '../assistant/assistant-store.ts';
-import { MENU_ROW } from './control-classes.ts';
 import type { TripActions, TripView } from './use-trip.ts';
 
 /** The menu has to be gone before the page is printed. */
@@ -20,27 +15,16 @@ function TripMenu({ view, actions }: { view: TripView; actions: TripActions }) {
   const { trip, isPlanned } = view;
   const canReset = isPlanned && !!trip.swaps && !trip.packed.length;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <IconButton icon="more" label="More" className="shrink-0" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {canReset && (
-          <DropdownMenuItem className={MENU_ROW} onSelect={actions.resetOutfits}>
-            Reset outfits
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem className={MENU_ROW} onSelect={actions.copyList}>
-          Copy list
-        </DropdownMenuItem>
-        <DropdownMenuItem className={MENU_ROW} onSelect={printPage}>
-          Print
-        </DropdownMenuItem>
-        <DropdownMenuItem className={MENU_ROW} variant="destructive" onSelect={actions.remove}>
-          Delete
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <MoreMenu className="shrink-0">
+      {canReset && (
+        <DropdownMenuItem onSelect={actions.resetOutfits}>Reset outfits</DropdownMenuItem>
+      )}
+      <DropdownMenuItem onSelect={actions.copyList}>Copy list</DropdownMenuItem>
+      <DropdownMenuItem onSelect={printPage}>Print</DropdownMenuItem>
+      <DropdownMenuItem variant="destructive" onSelect={actions.remove}>
+        Delete
+      </DropdownMenuItem>
+    </MoreMenu>
   );
 }
 

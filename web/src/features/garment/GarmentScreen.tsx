@@ -1,22 +1,17 @@
 // Everything about one piece: pictures, what it is made of, how to wash it, what it cost. On a laptop it takes the place of the list, and the panel beside it stays.
 
-import { type ComponentProps, type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { after, OCC, where } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
 import { Page } from '../../components/Page.tsx';
 import { SIDE_COLUMN, TWO_COLUMNS } from '../../components/SidePanel.tsx';
 import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '../../components/ui/dropdown-menu.tsx';
+import { DropdownMenuItem, DropdownMenuSeparator } from '../../components/ui/dropdown-menu.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
+import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { cn } from '../../lib/cn.ts';
 import { linkToGarment } from '../../lib/garment.ts';
 import { useApp } from '../../lib/store.tsx';
@@ -31,10 +26,6 @@ import { MeasureSheet } from './MeasureSheet.tsx';
 import { canMeasure, listMeasurements } from './measurements.ts';
 import { REPLACE_TAG } from './replace-tag.ts';
 import { useGarmentViews } from './use-garment-views.ts';
-
-const MenuRow = (props: ComponentProps<typeof DropdownMenuItem>) => (
-  <DropdownMenuItem className="min-h-11 pointer-fine:min-h-9" {...props} />
-);
 
 function useGarmentActions(item: Item) {
   const { act } = useApp();
@@ -72,33 +63,30 @@ function GarmentMenu({ item, onMeasure }: { item: Item; onMeasure: () => void })
   // what goes back in the wardrobe after wearing has no other way to the laundry
   const canGoToLaundry = place === 'ready' && after(item) === 'wardrobe';
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <IconButton icon="more" label="More" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {canMeasure(item) && (
-          <MenuRow onSelect={onMeasure}>
-            {isMeasured ? 'Edit measurements' : 'Add measurements'}
-          </MenuRow>
-        )}
-        <MenuRow onSelect={actions.duplicate}>Duplicate</MenuRow>
-        <MenuRow onSelect={actions.toggleReplace}>
-          {actions.isToReplace ? 'Do not replace' : 'Replace'}
-        </MenuRow>
-        {canGoToLaundry && <MenuRow onSelect={actions.sendToLaundry}>Needs cleaning</MenuRow>}
-        {place !== 'away' && (
-          <>
-            <MenuRow onSelect={actions.putAway}>Lent or stored</MenuRow>
-            <MenuRow onSelect={actions.sendToRepair}>In repair</MenuRow>
-          </>
-        )}
-        <DropdownMenuSeparator />
-        <MenuRow variant="destructive" onSelect={actions.remove}>
-          Delete
-        </MenuRow>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <MoreMenu>
+      {canMeasure(item) && (
+        <DropdownMenuItem onSelect={onMeasure}>
+          {isMeasured ? 'Edit measurements' : 'Add measurements'}
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuItem onSelect={actions.duplicate}>Duplicate</DropdownMenuItem>
+      <DropdownMenuItem onSelect={actions.toggleReplace}>
+        {actions.isToReplace ? 'Do not replace' : 'Replace'}
+      </DropdownMenuItem>
+      {canGoToLaundry && (
+        <DropdownMenuItem onSelect={actions.sendToLaundry}>Needs cleaning</DropdownMenuItem>
+      )}
+      {place !== 'away' && (
+        <>
+          <DropdownMenuItem onSelect={actions.putAway}>Lent or stored</DropdownMenuItem>
+          <DropdownMenuItem onSelect={actions.sendToRepair}>In repair</DropdownMenuItem>
+        </>
+      )}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem variant="destructive" onSelect={actions.remove}>
+        Delete
+      </DropdownMenuItem>
+    </MoreMenu>
   );
 }
 
