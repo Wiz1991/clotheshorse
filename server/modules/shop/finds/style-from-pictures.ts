@@ -95,6 +95,7 @@ export async function readStyle(
   try {
     const reply = await ask(dresser, {
       what: 'finds:style',
+      job: 'look',
       system: DESCRIBE_STYLE,
       images: [sheet],
       text: 'The numbered pictures are the clothes this person wears most. Describe their style.',

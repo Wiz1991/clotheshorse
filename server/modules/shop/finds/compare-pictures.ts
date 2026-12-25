@@ -26,6 +26,7 @@ export async function comparePictures(
   try {
     const { pieces } = await ask(dresser, {
       what: 'finds:compare',
+      job: 'look',
       system: COMPARE_PICTURES,
       images: [wardrobe, await contactSheet(found)],
       text: `First picture: what the person owns. Second picture: ${found.length} pieces from shops, numbered from 1.${styleWords && ` Their style: ${styleWords}`}${profile && `\n${quoted('person', profile)}`}\nJudge every shop piece.`,

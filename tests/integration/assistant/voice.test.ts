@@ -4,7 +4,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, test } from 'vitest';
-import { voice as choose } from '../../../server/ai/models.ts';
+import { voice as choose } from '../../../server/ai/services.ts';
 import type { Dresser } from '../../../server/core/context.ts';
 import { soundKind } from '../../../server/modules/assistant/voice.ts';
 import { SpeechDetector } from '../../../web/src/features/assistant/record-speech.ts';

@@ -1,19 +1,17 @@
-// The only door to a language model, whichever service it runs on: defineAgent() for a job of a module, ask() for one question with checked JSON, talk() for a conversation.
+// The only door to a language model, whichever service it runs on: ask() for one question with checked JSON, talk() for a conversation.
 import { Fail } from '../core/store.ts';
 import { NOT_HERE } from './failures.ts';
-import { chosen } from './models.ts';
+import { choices } from './models.ts';
 
-export { type Agent, defineAgent } from './agent.ts';
 export { type Ask, ask } from './ask.ts';
 export { quoted } from './attachments.ts';
-export { only } from './connect.ts';
-export { isOutOfCredit, NOT_HERE, refusal, USED_UP } from './failures.ts';
+export { NOT_HERE } from './failures.ts';
 export { talk } from './talk.ts';
 
 /** This deployment has a model that reads. */
-export const hasAI = () => !!chosen();
+export const hasAI = () => choices().length > 0;
 /** It can search the web as well. */
-export const hasSearch = () => !!chosen({ web: true })?.can.web;
+export const hasSearch = () => !!choices({ web: true })[0]?.can.web;
 
 /** For a request that is of no use without a model. */
 export function needAI() {

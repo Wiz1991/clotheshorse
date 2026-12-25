@@ -9,7 +9,7 @@ import { readPicture } from '../shop/finds/style-from-pictures.ts';
 import { coloursAt, findSpots } from './colours-in-photo.ts';
 
 const BUILDS = ['slim', 'average', 'athletic', 'broad', 'full'] as const;
-const BuildReply = z.object({ build: z.enum(BUILDS).optional() });
+const BuildReply = z.object({ build: z.enum(BUILDS).nullable() });
 const NAME_BUILD =
   'You help a tailor choose cuts. Name the build of the person in the picture, as clothes have to follow it. Say nothing else about them, and never judge.';
 

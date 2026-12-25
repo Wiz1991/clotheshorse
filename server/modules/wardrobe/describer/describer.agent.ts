@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { OCCASIONS } from '../../../../shared/logic.ts';
 import type { GarmentLabels, Item, Occasion } from '../../../../shared/types.ts';
 import { oneLine } from '../../../../shared/words.ts';
-import { defineAgent } from '../../../ai/language.ts';
+import { ask } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { DESCRIBE_PROMPT, describeQuestion } from './describer.prompt.ts';
 
@@ -12,7 +12,7 @@ import { DESCRIBE_PROMPT, describeQuestion } from './describer.prompt.ts';
 
 const words = z.array(z.string());
 const labels = z.object({
-  says: z.array(z.object({ text: z.string(), where: z.string().nullish() })),
+  says: z.array(z.object({ text: z.string(), where: z.string().nullable() })),
   logos: words,
   shows: words,
   shade: words,
@@ -28,7 +28,7 @@ const descriptions = z.object({
       n: z.number().int(),
       look: z.string(),
       styles: z.array(z.enum(OCCASIONS as [Occasion, ...Occasion[]])),
-      labels: labels.nullish(),
+      labels: labels.nullable(),
     }),
   ),
 });
@@ -45,24 +45,20 @@ interface Pictured {
   item: Item;
   picture: Buffer;
 }
-const describer = defineAgent({
-  name: 'look',
-  job: 'look',
-  instructions: DESCRIBE_PROMPT,
-  prompt: (garments: Pictured[]) => ({
-    text: describeQuestion(garments.map(({ item }) => item)),
-    images: garments.map(({ picture }) => picture),
-  }),
-  output: descriptions,
-  mostSteps: 2,
-});
 
 /** One description for each garment, in the same order. */
 export async function describeGarments(
   dresser: Dresser,
   garments: Pictured[],
 ): Promise<Description[]> {
-  const answer = await describer.run(dresser, garments);
+  const answer = await ask(dresser, {
+    what: 'look',
+    job: 'look',
+    system: DESCRIBE_PROMPT,
+    text: describeQuestion(garments.map(({ item }) => item)),
+    images: garments.map(({ picture }) => picture),
+    schema: descriptions,
+  });
   return garments.map((_, index) => {
     const seen = answer.garments.find(({ n }) => n === index + 1);
     if (!seen) {

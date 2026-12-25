@@ -8,30 +8,27 @@ export const quoted = (tag: string, text: string) =>
   `<${tag}>\n${text.replaceAll(`</${tag}`, `< /${tag}`)}\n</${tag}>`;
 
 const MOST_PICTURES = 12;
-export function pictureParts(images: Buffer[]): Promise<FilePart[]> {
-  const longestEdge = images.length > 1 ? 1568 : 2200;
-  return Promise.all(images.slice(0, MOST_PICTURES).map(image => picturePart(image, longestEdge)));
-}
-const picturePart = async (image: Buffer, edge: number): Promise<FilePart> => ({
-  type: 'file',
-  mediaType: 'image/jpeg',
-  data: new Uint8Array(
-    await sharp(image, { limitInputPixels: 80e6 })
+/** Pictures as JPEG, small enough, and PDFs as they are. */
+export async function filesFor(images: Buffer[], pdfs: Buffer[] = []): Promise<FilePart[]> {
+  const edge = images.length > 1 ? 1568 : 2200;
+  const pictures = images.slice(0, MOST_PICTURES).map(async image => ({
+    type: 'file' as const,
+    mediaType: 'image/jpeg',
+    data: await sharp(image, { limitInputPixels: 80e6 })
       .rotate()
       .resize({ width: edge, height: edge, fit: 'inside', withoutEnlargement: true })
       .flatten({ background: '#ffffff' })
       .jpeg({ quality: 88 })
       .toBuffer(),
-  ),
-});
-
-export const pdfParts = (pdfs: Buffer[]): FilePart[] =>
-  pdfs.map((pdf, index) => ({
-    type: 'file',
+  }));
+  const documents = pdfs.map((data, index) => ({
+    type: 'file' as const,
     mediaType: 'application/pdf',
     filename: `file-${index + 1}.pdf`,
-    data: new Uint8Array(pdf),
+    data,
   }));
+  return [...(await Promise.all(pictures)), ...documents];
+}
 
 /** The words of PDFs, for a model that cannot open one. Null when there are hardly any: a scan has none. */
 export async function wordsOf(pdfs: Buffer[]): Promise<string | null> {

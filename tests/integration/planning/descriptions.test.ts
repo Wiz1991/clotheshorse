@@ -47,7 +47,7 @@ const change = (item: Item, changes: Partial<Item>) =>
 const describedAs = (item: Item, look: string) =>
   until(async () => (await dresser.item(item.id)).look === look);
 const modelSays = (look: string, styles: string[]) => {
-  ai.answers.look = { garments: [{ n: 1, look, styles }] };
+  ai.answers.look = { garments: [{ n: 1, look, styles, labels: null }] };
 };
 const questions = () => ai.calls.filter(call => call.what === 'look');
 
@@ -140,6 +140,7 @@ describe('a garment the model has nothing to say about', () => {
         n: index + 1,
         look: line.includes('Broken') ? unreadable : 'Fine',
         styles: ['casual'],
+        labels: null,
       })),
     });
     const broken = await addWithPicture({ name: 'Broken' });

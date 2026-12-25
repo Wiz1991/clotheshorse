@@ -44,9 +44,9 @@ const Idea = z.object({
 const AboutPiece = z.object({ number: z.number().int(), works: z.boolean(), text: z.string() });
 const AdviceReply = z.object({
   sum: z.string(),
-  suits: z.array(z.string()).optional(),
-  avoid: z.array(z.string()).optional(),
-  pieces: z.array(AboutPiece).optional(),
+  suits: z.array(z.string()).nullable(),
+  avoid: z.array(z.string()).nullable(),
+  pieces: z.array(AboutPiece).nullable(),
   ideas: z.array(Idea),
 });
 type SaidIdea = z.infer<typeof Idea>;
@@ -67,7 +67,7 @@ export async function advise(
   const clothes = await numberedSheet(dresser, mostWorn(items));
   const reply = await ask(dresser, {
     what: 'style',
-    model: 'think',
+    job: 'think',
     system: GIVE_ADVICE,
     images: [...ofPerson, ...(clothes ? [clothes.sheet] : [])],
     schema: AdviceReply,
@@ -123,8 +123,8 @@ function sayPicturesOfPerson(count: number, before?: Advice | null): string {
 /* ---------- reading the answer ---------- */
 const withoutStop = (text: string, length: number) =>
   text.trim().replace(/\.$/, '').slice(0, length);
-const phrases = (said: string[] = []) =>
-  said
+const phrases = (said: string[] | null) =>
+  (said ?? [])
     .map(phrase => withoutStop(phrase, 60))
     .filter(Boolean)
     .slice(0, 5);

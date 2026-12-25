@@ -6,7 +6,7 @@ import { profileInWords } from '../../../../shared/profile.ts';
 import type { Advice, LookPiece, SavedLook } from '../../../../shared/types.ts';
 import { type Occasion } from '../../../../shared/types.ts';
 import { oneLine } from '../../../../shared/words.ts';
-import { defineAgent, quoted } from '../../../ai/language.ts';
+import { ask, quoted } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { contactSheet } from '../../shop/finds/contact-sheet.ts';
 import { DESCRIBE_TASTE, SEE_LOOKS } from './board.prompt.ts';
@@ -40,19 +40,6 @@ const MOST_PIECES = 9;
 const LOOKS_IN_WORDS = 60;
 
 /* ---------- what is worn in each picture ---------- */
-const lookReader = defineAgent({
-  name: 'style:board',
-  job: 'look',
-  instructions: SEE_LOOKS,
-  prompt: ({ sheet, count }: { sheet: Buffer; count: number }) => ({
-    images: [sheet],
-    text: `There ${count === 1 ? 'is 1 picture' : `are ${count} pictures`} on this sheet.`,
-  }),
-  output: SeenLooks,
-  maxTokens: 6000,
-  mostSteps: 2,
-});
-
 /** One of each kind, and only with a colour that can be compared. */
 function tidyPieces(seen: SeenPiece[]): LookPiece[] {
   const pieces = new Map<string, LookPiece>();
@@ -75,8 +62,17 @@ export async function seeLooks(
   dresser: Dresser,
   pictures: Buffer[],
 ): Promise<Omit<SavedLook, 'id'>[]> {
+  const count = pictures.length;
   const sheet = await contactSheet(pictures, LARGE_CELL);
-  const { looks } = await lookReader.run(dresser, { sheet, count: pictures.length });
+  const { looks } = await ask(dresser, {
+    what: 'style:board',
+    job: 'look',
+    system: SEE_LOOKS,
+    images: [sheet],
+    text: `There ${count === 1 ? 'is 1 picture' : `are ${count} pictures`} on this sheet.`,
+    schema: SeenLooks,
+    maxTokens: 6000,
+  });
   return pictures.map((_, index) => {
     const seen = looks.find(({ n }) => n === index + 1);
     return {
@@ -97,23 +93,6 @@ const inWords = ({ style, about, pieces }: SavedLook) => {
   return `${style}: ${about ? `${about}. ` : ''}${worn.join(', ')}`;
 };
 
-const tasteWriter = defineAgent({
-  name: 'style:board-taste',
-  job: 'look',
-  instructions: DESCRIBE_TASTE,
-  prompt: ({ looks, profile }: { looks: SavedLook[]; profile: string }) => ({
-    text: [
-      `The looks:\n${quoted('looks', looks.map(inWords).join('\n'))}`,
-      profile && `About the client:\n${quoted('client', profile)}`,
-    ]
-      .filter(Boolean)
-      .join('\n\n'),
-  }),
-  output: Taste,
-  maxTokens: 2000,
-  mostSteps: 2,
-});
-
 export async function describeTaste(dresser: Dresser, looks: SavedLook[]) {
   const { store } = dresser;
   const settings = store.settings();
@@ -123,9 +102,18 @@ export async function describeTaste(dresser: Dresser, looks: SavedLook[]) {
     items: store.all('item'),
     advice: store.kv<Advice>('advice') ?? undefined,
   });
-  const { words, onYou } = await tasteWriter.run(dresser, {
-    looks: looks.slice(0, LOOKS_IN_WORDS),
-    profile,
+  const { words, onYou } = await ask(dresser, {
+    what: 'style:board-taste',
+    job: 'look',
+    system: DESCRIBE_TASTE,
+    text: [
+      `The looks:\n${quoted('looks', looks.slice(0, LOOKS_IN_WORDS).map(inWords).join('\n'))}`,
+      profile && `About the client:\n${quoted('client', profile)}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    schema: Taste,
+    maxTokens: 2000,
   });
   return {
     words: oneLine(words, 500),

@@ -102,6 +102,7 @@ describe('with a model that can search', () => {
       currency: null,
       colour: null,
       code: null,
+      composition: null,
       why: 'Same code',
       ...details,
     });

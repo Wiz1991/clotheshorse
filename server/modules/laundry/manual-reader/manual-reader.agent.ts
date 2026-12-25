@@ -1,6 +1,6 @@
 // Reads the programmes out of a manual.
 // A wrong figure can ruin clothes, so the manual is read twice on its own, both readings are compared, and every figure is looked up on the page it is said to come from.
-import { defineAgent } from '../../../ai/language.ts';
+import { ask } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { apart } from '../../../core/isolate.ts';
 import { Fail } from '../../../core/store.ts';
@@ -125,19 +125,17 @@ interface OneReading extends Source {
   pages?: number[];
   isSecond: boolean;
 }
-const manualReader = defineAgent({
-  name: 'read-manual',
-  job: 'think',
-  effort: ({ isSecond }: OneReading) => (isSecond ? 'medium' : 'high'),
-  maxTokens: 16_000,
-  instructions: READING_RULES,
-  prompt: source => ({
+const readOnce = (r: Dresser, source: OneReading) =>
+  ask(r, {
+    what: 'read-manual',
+    job: 'think',
+    effort: source.isSecond ? 'medium' : 'high',
+    maxTokens: 16_000,
+    system: READING_RULES,
     text: whatIsSent(source),
     ...(source.pdf ? { pdfs: [source.pdf] } : { images: source.photos }),
-  }),
-  output: Reading,
-  mostSteps: 2,
-});
+    schema: Reading,
+  });
 
 /** The whole reading: pages picked, read twice, compared. */
 export async function readManual(r: Dresser, src: Source, step: (t: string) => void) {
@@ -165,7 +163,7 @@ export async function readManual(r: Dresser, src: Source, step: (t: string) => v
     step(pages ? `Reading ${pages.length} pages` : 'Reading');
   }
   const [a, b] = await Promise.all(
-    [false, true].map(isSecond => manualReader.run(r, { ...src, pdf, pages, isSecond })),
+    [false, true].map(isSecond => readOnce(r, { ...src, pdf, pages, isSecond })),
   );
   const got = settle(a, b, texts);
   if (!got.programmes.some(p => p.use === (src.of === 'dryer' ? 'dry' : 'wash'))) {

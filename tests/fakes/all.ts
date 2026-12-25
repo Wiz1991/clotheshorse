@@ -151,6 +151,9 @@ export async function startAll(): Promise<{
   if (answers) {
     answers.style = {
       sum: 'Clean straight shapes suit you, and mid blue next to your face.',
+      suits: null,
+      avoid: null,
+      pieces: null,
       ideas: [
         {
           type: 'overshirt',

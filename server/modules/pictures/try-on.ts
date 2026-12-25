@@ -1,6 +1,7 @@
 // Clothes on the person's own photo. The picture shows style; whether it fits is calculated elsewhere.
 import type { Deal, Item, TryOn } from '../../../shared/types.ts';
-import { hasPictures, type Model, NO_KEY } from '../../ai/picture-models.ts';
+import { NOT_HERE } from '../../ai/language.ts';
+import { hasPictures, type Model } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
 import { bestPhoto } from './try-on/body-photo.ts';
@@ -16,7 +17,7 @@ export const NOT_YET = {
       'First confirm that the photos show you, and that you are an adult.',
     ),
   photo: () => new Fail(409, 'no_photo', 'Add a photo of yourself, head to toe, first.'),
-  key: () => new Fail(409, 'no_images', NO_KEY),
+  key: () => new Fail(409, 'no_images', NOT_HERE),
 };
 
 /** Nobody is dressed before saying that the photos show them, and that they are an adult. */
