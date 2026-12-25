@@ -164,7 +164,8 @@ test('a sheet on a phone is pulled down to close it', async ({ page }) => {
   await openScreen(page, 'wardrobe');
   await garments(page).first().click();
   const sheet = page.getByRole('dialog');
-  await expect(sheet).toBeVisible();
+  // one that is caught while it still comes in is so low that a little is enough
+  await expect(sheet).toBeInViewport({ ratio: 0.99 });
 
   await test.step('a little is not enough: it springs back', async () => {
     await pullDown(page, 60);
