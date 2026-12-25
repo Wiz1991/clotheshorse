@@ -3,6 +3,8 @@ import { FileButton, type FileButtonProps } from '../../../components/FileButton
 import { Button } from '../../../components/ui/button.tsx';
 import { Icon } from '../../../components/ui/Icon.tsx';
 import { StateIcon } from '../../../components/ui/StateIcon.tsx';
+import { useApp } from '../../../lib/store.tsx';
+import { able as canDo } from '../../../lib/words.ts';
 import type { QueuedGarment } from '../photo-queue/index.ts';
 import { PhotoCount } from './PhotoCount.tsx';
 import { PhotoVerdict } from './PhotoVerdict.tsx';
@@ -66,6 +68,7 @@ function ShotPicture({ shot }: Pick<ShotProps, 'shot'>) {
 }
 
 function ShotStatus({ garment, shot }: ShotProps) {
+  const { s: state } = useApp();
   if (shot.isDone) {
     return (
       <p className="flex items-center gap-2 text-sm" role="status">
@@ -78,10 +81,13 @@ function ShotStatus({ garment, shot }: ShotProps) {
     return <PhotoVerdict photo={shot.photo} />;
   }
   const { name, tip } = SHOT_WORDS[shot.kind];
+  const isKeptOnly = shot.kind === 'label' && !canDo(state, 'read');
   return (
     <p className="text-sm">
       {name}
-      <span className="ml-2 text-muted-foreground">{tip}</span>
+      <span className="ml-2 text-muted-foreground">
+        {isKeptOnly ? 'Kept as a photo. This server does not read it' : tip}
+      </span>
     </p>
   );
 }

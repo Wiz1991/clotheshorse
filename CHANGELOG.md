@@ -11,6 +11,7 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ### Changed
 
+- **Care labels are read once, by the AI model.** Komoda no longer compares that with a second reading of its own, so it always asks you to check fibres and care before a new garment is saved. A temperature that no label has is left out, and you are told.
 - **New licence: no commercial use.** Komoda is now under the [PolyForm Noncommercial License 1.0.0](LICENSE) instead of AGPL-3.0. You may still use, change and share it for anything that is not commercial. Versions up to 0.8.2 stay under AGPL-3.0.
 - Storage in an S3 bucket now goes through Amazon's own client instead of our own code. Nothing to set up: it finds the same files under the same names.
 - The large picture of a garment comes from a ready-made viewer. Pinch, wheel, double tap, swipe and pulling down work as before. It fades in now instead of growing out of the page, and on a laptop one click no longer zooms, two do.
@@ -22,6 +23,7 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ### Removed
 
+- **Reading care labels and receipts from a photo without an AI key.** The reader built into the server is gone. Without a key you choose fibres and care by hand; barcodes, shop links, order emails and receipts as text or PDF still work.
 - **The assistant without an AI key.** Before, it understood a set of English sentences by fixed rules. Now it needs a key, and so does making or changing a trip by writing. Noting what you wear, wash and plan by tapping works without one as before.
 - **The monthly limit**, the share of it for each person, the daily limit of the assistant and the most one answer could cost. Komoda no longer counts money. Set a limit on the key at the service instead: [What AI may cost](docs/DEPLOY.md#what-ai-may-cost). `DRESSER_MONTHLY_BUDGET_USD`, `DRESSER_PERSON_BUDGET_USD` and `IMAGE_PRICE_USD` do nothing any more and can be deleted from `.env`.
 - Pictures from fal.ai, FASHN, OpenAI, Gemini and a server of your own. `FAL_KEY`, `FASHN_API_KEY`, `IMAGE_BASE_URL` and `IMAGE_API_KEY` do nothing any more and can be deleted from `.env`.

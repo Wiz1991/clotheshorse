@@ -561,16 +561,10 @@ export interface Draft {
   unsure: string[];
   notes?: string[];
   candidates?: ShopMatch[] /** sizes the shop sells, to pick from */;
-  sizes?: string[] /** facts of the label that were read in two ways */;
-  either?: Either[];
+  sizes?: string[];
   orderId?: string;
   orderedAt?: number;
   created: number;
-}
-/** One fact with every reading of it, for the person to pick from. */
-export interface Either {
-  k: 'comp' | 'care' | 'size' | 'code' | 'brand';
-  options: { text: string; item: Partial<Item> }[];
 }
 export interface ShopMatch {
   name: string;

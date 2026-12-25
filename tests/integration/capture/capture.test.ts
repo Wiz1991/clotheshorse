@@ -294,20 +294,22 @@ describe('the cut-out of a garment', () => {
 });
 
 describe('a label', () => {
+  const NOT_READ = 'Labels are not read on this server. Enter fibres and care by hand.';
+
   it('needs a photo', async () => {
     const { id } = await addItem({ photos: { front: await savePicture() } });
 
     expect((await dresser.post(`/api/items/${id}/label`, {})).status).toBe(400);
   });
 
-  it('is not blamed when the reading data is missing, and its photo is kept', async () => {
+  it('is not blamed without an AI key, and its photo is kept', async () => {
     const label = await savePicture('label');
     const { id } = await addItem();
 
     const read = await dresser.post(`/api/items/${id}/label`, { media: label });
 
     expect(read.status).toBe(409);
-    expect(read.body).toEqual({ code: 'no_reader', error: 'Label reading is not installed' });
+    expect(read.body).toEqual({ code: 'no_reader', error: NOT_READ });
     expect(storedItem(id).photos.label).toBe(label);
   });
 
@@ -319,7 +321,7 @@ describe('a label', () => {
 
     expect(storedDraft(started.body.data.id)).toMatchObject({
       state: 'ready',
-      notes: ['Label reading is not installed'],
+      notes: [NOT_READ],
     });
   });
 });

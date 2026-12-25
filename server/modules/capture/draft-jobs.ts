@@ -1,22 +1,23 @@
 // Reading the photos of a draft, step by step: cut out, label, product, what it is.
 import type { Draft, Item } from '../../../shared/types.ts';
+import { hasAI } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Retry } from '../../core/jobs.ts';
 import { Fail } from '../../core/store.ts';
 import { isAway } from '../../storage/storage.ts';
 import { canSearchBy, type LabelClues } from '../imports/product-finder/product-finder.agent.ts';
 import { wordDraft } from '../wardrobe/wording.ts';
-import { ocrWhole } from './care-label/label-ocr.ts';
-import type { LabelRead } from './care-label/merge-readings.ts';
+import { isEmpty, type LabelRead } from './care-label/check-label.ts';
 import { cutGarment } from './cut-garment.ts';
 import { changeDraft, failDraft, finishDraft, identifyOrFinish, sayStep } from './draft-changes.ts';
 import { addLabel, hasPages, labelPages, readLabelPhotos } from './draft-label.ts';
 import { NOT_FOUND, searchProduct } from './draft-product.ts';
 import { join } from './join-facts.ts';
-import { MISSING, type SayMissing } from './missing-parts.ts';
+import type { SayMissing } from './missing-parts.ts';
 import { dropLater } from './unused-pictures.ts';
 
 export const RETAKE_LABEL = 'Retake the label, flat and close';
+export const NO_LABEL_READER = 'Labels are not read on this server. Enter fibres and care by hand.';
 
 interface ById {
   id: string;
@@ -45,7 +46,7 @@ export function draftJobs(r: Dresser, sayMissing: SayMissing) {
       finishDraft(r, id);
     },
   });
-  jobs.on('draft.label', (job: LabelJob) => readNewLabel(r, job, sayMissing), {
+  jobs.on('draft.label', (job: LabelJob) => readNewLabel(r, job), {
     lane: 'label',
     tries: 2,
     dead: failed,
@@ -71,7 +72,7 @@ async function readPhotos(r: Dresser, id: string, sayMissing: SayMissing) {
   if (pages.length) {
     sayStep(r, id, 'Reading the label');
     const { label, clues } = await readLabelPhotos(r, pages);
-    if (!changeDraft(r, id, now => withLabel(now, label, sayMissing))) {
+    if (!changeDraft(r, id, now => withLabel(now, label))) {
       return;
     }
     if (canSearchBy(clues)) {
@@ -107,7 +108,7 @@ interface LabelJob extends ById {
   searched?: string;
 }
 /** A label that was added after the photos were read. */
-async function readNewLabel(r: Dresser, { id, media, searched }: LabelJob, sayMissing: SayMissing) {
+async function readNewLabel(r: Dresser, { id, media, searched }: LabelJob) {
   const photos = r.store.get('draft', id)?.item.photos;
   if (photos?.label !== media) {
     return;
@@ -116,9 +117,7 @@ async function readNewLabel(r: Dresser, { id, media, searched }: LabelJob, sayMi
   const { label, clues } = await readLabelPhotos(r, pages);
   const isCurrent = ({ item }: Draft) =>
     item.photos?.label === media && hasPages(item.photos, pages);
-  const draft = changeDraft(r, id, now =>
-    isCurrent(now) ? withLabel(now, label, sayMissing) : {},
-  );
+  const draft = changeDraft(r, id, now => (isCurrent(now) ? withLabel(now, label) : {}));
   if (draft && !isCurrent(draft)) {
     return; // another reading is on its way
   }
@@ -130,11 +129,10 @@ async function readNewLabel(r: Dresser, { id, media, searched }: LabelJob, sayMi
   }
 }
 
-function withLabel(draft: Draft, label: LabelRead, sayMissing: SayMissing) {
-  const nothingRead = () => (ocrWhole() ? RETAKE_LABEL : sayMissing('label'));
+function withLabel(draft: Draft, label: LabelRead) {
   return addLabel(draft, label, {
-    unread: label.by === 'none' ? nothingRead() : undefined,
-    settled: [RETAKE_LABEL, MISSING.label, NOT_FOUND],
+    unread: !isEmpty(label) ? undefined : hasAI() ? RETAKE_LABEL : NO_LABEL_READER,
+    settled: [RETAKE_LABEL, NO_LABEL_READER, NOT_FOUND],
   });
 }
 

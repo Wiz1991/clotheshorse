@@ -8,7 +8,6 @@ import type { Finding } from './fidelity/finding.ts';
 import { garmentPixels } from './fidelity/garment-pixels.ts';
 import { compareShape, turnBetween } from './fidelity/shape.ts';
 import { compareStripes } from './fidelity/stripes.ts';
-import { compareWords, type ReadWords } from './fidelity/words.ts';
 
 export interface Check {
   name: string;
@@ -23,7 +22,6 @@ export interface Verdict {
 export interface Known {
   type?: GarmentType;
   pattern?: Item['pattern'];
-  read?: ReadWords;
 }
 
 /** Heights the garments are measured at. The weave and buttons need the larger one. */
@@ -59,9 +57,6 @@ export async function compare(real: Buffer, made: Buffer, known: Known = {}): Pr
   // stripes and checks are lines everywhere, so looking for an extra line there says nothing
   if (!stripes.length) {
     findings.push(compareDetails(smallReal, smallMade));
-    if (known.read && known.pattern !== 'check') {
-      findings.push(await compareWords(real, made, known.read));
-    }
   }
   return toVerdict(findings.filter(finding => finding !== null));
 }

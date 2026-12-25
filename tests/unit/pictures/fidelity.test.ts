@@ -4,9 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { deltaE, type Lab } from '../../../server/modules/capture/colour-space.ts';
 import { matchColour } from '../../../server/modules/pictures/cloth-colour.ts';
 import { plainCut } from '../../../server/modules/pictures/fidelity/plain-ground.ts';
-import { alike } from '../../../server/modules/pictures/fidelity/words.ts';
 import { type Check, compare, type Known } from '../../../server/modules/pictures/fidelity.ts';
-import { printReader } from '../../../server/modules/pictures/print-reader.ts';
 import { photoProblems } from '../../../server/modules/pictures/try-on/body-photo.ts';
 import { drift } from '../../../server/modules/pictures/try-on/drift.ts';
 import { hemAt } from '../../../server/modules/pictures/try-on/fit-words.ts';
@@ -78,53 +76,6 @@ describe('a made picture and the garment on a home photo', () => {
     expect(verdict.checks.find(check => check.name === name)!.note).toMatch(note);
     expect(verdict.score).toBeLessThan(0.75);
   });
-});
-
-describe('the words of a print', () => {
-  const textCheck = (checks: Check[]) => checks.find(check => check.name === 'Text');
-
-  it('are compared when something can read them', async () => {
-    const real = await shirt({ print: 'NORTH' });
-    const made = await shirt({ print: 'NORHT' });
-    const readings = [['NORTH']];
-
-    const verdict = await compare(real, made, {
-      type: 'tee',
-      read: async () => readings.shift() ?? ['NORHT'],
-    });
-
-    expect(textCheck(verdict.checks)).toMatchObject({ ok: false });
-    expect(verdict.score).toBeLessThan(0.4);
-  });
-
-  it('are the same in small letters and capitals', () => {
-    expect(alike('North', 'NORTH')).toBe(1);
-  });
-
-  it('are read from the picture itself, and plain or striped cloth is not taken for words', async context => {
-    const read = await printReader();
-    if (!read) {
-      return context.skip();
-    }
-    const real = await shirt({ print: 'NORTH', creases: 0.3, noise: 8, shade: 0.1 });
-    const textOnMade = async (print: string) => {
-      const made = await shirt({ print, noise: 4 });
-      return textCheck((await compare(real, made, { type: 'tee', read })).checks);
-    };
-
-    expect(await textOnMade('NORTH')).toMatchObject({ ok: true });
-    expect(await textOnMade('NORHT')).toMatchObject({
-      ok: false,
-      note: expect.stringMatching(/NORTH/),
-    });
-    for (const look of [
-      { noise: 12, creases: 0.35 },
-      { stripes: 14, noise: 8 },
-      { pocket: true, noise: 9 },
-    ]) {
-      expect(await read(await shirt(look), true)).toEqual([]);
-    }
-  }, 40_000);
 });
 
 describe('correcting the colour of a made picture', () => {

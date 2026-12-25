@@ -20,18 +20,18 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 # No install scripts: every native module ships its Linux binary in the package, and onnxruntime's script would only fetch several hundred MB of GPU libraries.
 RUN --mount=type=cache,id=dresser-npm,target=/root/.npm npm ci --omit=dev --ignore-scripts --no-audit --no-fund
-# Leave out what never runs here: other platforms' binaries, C sources, browser copies of the OCR engine, the web app's own libraries (already in dist), typings and source maps.
+# Leave out what never runs here: other platforms' binaries, C sources, the web app's own libraries (already in dist), typings and source maps.
 RUN set -eu; cd node_modules; arch=$(node -p process.arch); \
   find onnxruntime-node/bin -mindepth 2 -maxdepth 3 -type d \( -path '*/darwin' -o -path '*/win32' \) -prune -exec rm -rf {} +; \
   find onnxruntime-node/bin -mindepth 3 -maxdepth 3 -type d ! -name "$arch" -exec rm -rf {} +; \
   find better-sqlite3/prebuilds -type f ! -name "linux-$arch.node" -delete; \
   rm -rf better-sqlite3/deps better-sqlite3/src @img/*linuxmusl* react react-dom scheduler radix-ui @radix-ui @floating-ui lucide-react tailwind-merge class-variance-authority clsx @fontsource @fontsource-variable; \
   rm -rf drizzle-kit vite vitest @vitest rolldown @rolldown esbuild @esbuild @esbuild-kit lightningcss lightningcss-*; `# build tools that Better Auth names as peers` \
-  rm -rf @cantoo/pdf-lib/src @cantoo/pdf-lib/ts3.4 @cantoo/pdf-lib/cjs; rm -f tesseract.js-core/*.wasm.js @cantoo/pdf-lib/dist/pdf-lib*; \
+  rm -rf @cantoo/pdf-lib/src @cantoo/pdf-lib/ts3.4 @cantoo/pdf-lib/cjs; rm -f @cantoo/pdf-lib/dist/pdf-lib*; \
   find . -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -delete; \
   cd ..; node -e "new (require('better-sqlite3'))(':memory:').prepare('select 1').get(); require('sharp'); require('onnxruntime-node'); Promise.all(['better-auth', 'better-auth/adapters/drizzle', 'better-auth/plugins/magic-link', 'drizzle-orm/better-sqlite3', 'ai'].map(m => import(m))).catch(e => { console.error(e); process.exit(1); })"
 
-# 3. Models that run on the server (background removal, reading labels). Their own stage, so they are downloaded once and not on every change. Each file is checked against a known hash.
+# 3. The model that runs on the server (background removal). Its own stage, so it is downloaded once and not on every change. It is checked against a known hash.
 FROM builder AS models
 WORKDIR /app
 ENV MODELS_DIR=/app/models

@@ -3,7 +3,7 @@ import type { Draft, Item, ItemPhotos } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import type { LabelClues } from '../imports/product-finder/product-finder.agent.ts';
 import { readLabel } from './care-label/care-label.agent.ts';
-import type { LabelRead } from './care-label/merge-readings.ts';
+import type { LabelRead } from './care-label/check-label.ts';
 import { readCodes, validEan } from './codes.ts';
 import { FACTS, join } from './join-facts.ts';
 import { productLinkIn } from './product-link.ts';
@@ -55,19 +55,17 @@ export function withoutPage<T extends Partial<Item>>(item: T, page: string): T {
 }
 /** What a reading says beside the facts. */
 const LABEL_NOTE =
-  /^(?:Check the fibres|Check .* on the label|Fibres add up|Lining:|Filling:|Trim:|Another part:|Retake the label)/;
+  /^(?:Check the fibres|Check .* on the label|Labels are not read|Fibres add up|Lining:|Filling:|Trim:|Another part:|Retake the label)/;
 
 export function draftWithoutPage(draft: Draft, page: string): Draft {
   const item = withoutPage(draft.item, page);
   const isGone = (fact: string) =>
     !!draft.item.src?.[fact as 'comp'] && !item.src?.[fact as 'comp'];
-  const either = draft.either?.filter(({ k }) => !isGone(k));
   return {
     ...draft,
     item,
     unsure: draft.unsure.filter(fact => !isGone(fact)),
     notes: draft.notes?.filter(note => !LABEL_NOTE.test(note)),
-    either: either?.length ? either : undefined,
   };
 }
 /** Whether a reading of these pages still counts, or one of them was deleted while it was read. */
@@ -130,6 +128,8 @@ export function joinLabel<T extends Partial<Item>>(had: T, facts: Partial<Item>)
   return join({ ...had, src }, facts);
 }
 
+const CHECKED_BY_PERSON = ['comp', 'care'] as const;
+
 /** `unread`: what to say when nothing was read. `settled`: earlier notes that this reading answers. */
 export function addLabel(
   draft: Draft,
@@ -138,11 +138,10 @@ export function addLabel(
 ): Partial<Draft> {
   const item = joinLabel(draft.item, labelFacts(label));
   const isFromLabel = (fact: string) => item.src?.[fact as 'comp'] === 'label';
-  const readings = label.by === 'none' ? (draft.either ?? []) : label.either;
-  const either = readings.filter(reading => isFromLabel(reading.k));
   const doubts = [
     ...draft.unsure.filter(fact => !isFromLabel(fact)),
-    ...label.unsure.filter(isFromLabel),
+    // nobody else read it, and a wrong one ruins clothes
+    ...CHECKED_BY_PERSON.filter(fact => label.item[fact] && isFromLabel(fact)),
   ];
   const said = [
     ...(draft.notes ?? []).filter(note => !notes.settled.includes(note)),
@@ -151,7 +150,6 @@ export function addLabel(
   ];
   return {
     item,
-    either: either.length ? either : undefined,
     unsure: [...new Set(doubts)],
     notes: [...new Set(said)],
   };

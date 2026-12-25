@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CARE_RULE_NAMES } from '../../../../shared/care-rules.ts';
 
 export const labelAnswer = z.object({
+  /** Not used: it makes the model copy the label before it says what it means. */
   text: z.string().max(4000).nullable(),
   parts: z
     .array(
