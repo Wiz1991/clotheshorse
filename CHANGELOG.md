@@ -4,6 +4,10 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+### Fixed
+
+- A web page, email or PDF made to crash its reader can no longer bring the whole server down. Only the reader stops, and Komoda says that it could not be read.
+
 ## [0.9.0] - 2026-12-25
 
 ### Added
