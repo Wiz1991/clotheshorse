@@ -215,6 +215,25 @@ Reading, finds, advice and try-on were tried with a real key on 25 December 2026
 
 OpenRouter passes everything on to whoever runs the model. What they keep is in their terms, not in Komoda's hands.
 
+**Claude for reading, OpenRouter for the rest.** With a key from the [Claude Console](https://platform.claude.com/settings/keys), everything that reads, thinks and talks runs on Claude directly, and is paid from the credit there. Claude makes no pictures and does not turn speech into words, so those stay with OpenRouter:
+
+```sh
+ANTHROPIC_API_KEY=...
+OPENROUTER_API_KEY=...
+AI_PROVIDER=anthropic,openrouter
+IMAGE_PROVIDER=openrouter
+VOICE_PROVIDER=openrouter
+```
+
+- **Who does what.** Claude Sonnet 5.6 runs the assistant, reads photos, receipts, order emails and manuals, describes garments and gives advice. Claude Haiku 5.5 reads care labels. Searching shops for a product or for finds stays on OpenRouter with `google/gemini-3.5-flash-lite`, which found more in a comparison.
+- **When one account is empty**, reaches a limit of its own or refuses the key, the other one answers, and the empty one is left alone for half an hour. That is why the question before photos of a person are sent names both. An outage does not do this.
+- **The monthly limit** counts both together. Anthropic sends no bill with its answers, so Komoda counts them at the list prices, also when they are paid from credit you got for free.
+- **The credit of a Claude plan.** Max, Ultra and Team plans include [monthly API credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers). Claim them on claude.ai under Settings, Billing, and make the key in the Console organization you linked. What is left at the end of the billing cycle is lost. When the credit is used up and that organization has bought credit as well, Claude goes on with the bought one.
+
+Claude has not been asked directly with a real key yet, only through OpenRouter. Try one photo and one question to the assistant first.
+
+`AI_PROVIDER` takes any services in this way, the first one before the others. `AI_MODEL` is then a model of the first.
+
 **Other services** work the same way: the key, and the name of the service for each part. For example OpenAI directly:
 
 ```sh

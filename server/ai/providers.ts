@@ -98,15 +98,20 @@ export const providerNamed = (name: string) => ALIAS[name] ?? (name as ProviderI
 export interface Wanted {
   from?: ProviderId;
   model?: string;
+  /** Only for text: who else may answer, in this order. */
+  others?: TextProvider[];
   /** Why this part stays off. */
   bad?: string;
   /** Worth a word, but it works. */
   hint?: string;
 }
-/** AI_PROVIDER and AI_MODEL for text, IMAGE_PROVIDER and IMAGE_MODEL for pictures. One that is named is the only one used, so that nothing goes to a service nobody chose. */
+/** AI_PROVIDER and AI_MODEL for text, IMAGE_PROVIDER and IMAGE_MODEL for pictures. What is named is all that is used, so that nothing goes to a service nobody chose. AI_PROVIDER may name several, separated by commas. */
 export function wanted(kind: Kind): Wanted {
   const name = env(`${kind}_PROVIDER`)?.toLowerCase();
   const model = env(`${kind}_MODEL`);
+  if (kind === 'AI' && name?.includes(',')) {
+    return wantedOfSeveral(name.split(','), model);
+  }
   const from = name ? providerNamed(name) : unnamedProvider(kind);
   if (!from) {
     return model
@@ -117,6 +122,27 @@ export function wanted(kind: Kind): Wanted {
   }
   const bad = whyNot(kind, name, from, model);
   return bad ? { bad } : { from, model };
+}
+
+/** One that cannot be used is left out, with a word in the log. AI_MODEL is a model of the first one named. */
+function wantedOfSeveral(list: string[], model: string | undefined): Wanted {
+  const names = [...new Set(list.map(name => name.trim()).filter(Boolean))];
+  const named = names.map((name, index) => {
+    const from = providerNamed(name) as TextProvider;
+    const itsModel = index === 0 ? model : undefined;
+    return { from, model: itsModel, bad: whyNot('AI', name, from, itsModel) };
+  });
+  const [first, ...others] = named.filter(({ bad }) => !bad);
+  const problems = named.flatMap(({ bad }) => bad ?? []).join(' ');
+  if (!first) {
+    return { bad: problems || 'AI_PROVIDER names no service.' };
+  }
+  return {
+    from: first.from,
+    model: first.model,
+    others: others.map(({ from }) => from),
+    ...(problems && { hint: `${problems} The others in AI_PROVIDER are used.` }),
+  };
 }
 
 /** An address of one's own is enough to say that it is meant. */

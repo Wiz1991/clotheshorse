@@ -101,7 +101,7 @@ function explainRefusal(refused: Refusal, model: Chosen, hadImages: boolean): Ex
     return away('too many questions at once for the credit at the AI service');
   }
   if (isOutOfCredit(refused)) {
-    return turnedDown('the account at the AI service has no credit left');
+    return turnedDown('the account at the AI service has no credit left, or reached its own limit');
   }
   if (isUnknownModel(refused)) {
     return turnedDown('this model is not offered to this key, see AI_MODEL');
@@ -133,7 +133,9 @@ const blind: Explanation = {
 };
 const isOutOfCredit = ({ status, text }: Refusal) =>
   status === 402 ||
-  /insufficient_quota|credit balance|billing|exceeded your current quota/i.test(text);
+  /insufficient_quota|credit balance|billing|exceeded your current quota|api usage limits|enforced_spend_limit_reached/i.test(
+    text,
+  );
 const isUnknownModel = ({ status, text }: Refusal) =>
   status === 404 ||
   /model_not_found|model .{0,80}(does not exist|not found)|not a valid model/i.test(text);

@@ -5,9 +5,10 @@ import { Fail } from '../core/store.ts';
 import { costOf, isFree, needBudget } from './budget.ts';
 import { type Connection, connect, optionsWithCache, tagForTests } from './connect.ts';
 import { failure, NOT_HERE, refusal, rootOf } from './failures.ts';
-import { type Chosen, chosen, learnTextModels } from './models.ts';
+import { type Chosen, choices, learnTextModels } from './models.ts';
 import { openAccount } from './step-account.ts';
 import { needTools, toolsRefused } from './tool-use.ts';
+import { rememberTurnedDown } from './turned-down.ts';
 
 export interface Talk {
   /** Tag for the spend log. */
@@ -29,7 +30,39 @@ export async function* talk(
   question: Talk,
 ): AsyncGenerator<{ id: string; text: string }> {
   await learnTextModels();
-  const model = modelWithTools(r);
+  const models = choices();
+  if (!models.length) {
+    throw new Fail(409, 'no_ai', NOT_HERE);
+  }
+  for (const [index, model] of models.entries()) {
+    const progress = { hasBegun: false };
+    try {
+      yield* talkWith(r, question, model, progress);
+      return;
+    } catch (error) {
+      const isTurnedDown = error instanceof Fail && error.code === 'ai_off';
+      if (isTurnedDown) {
+        rememberTurnedDown(model.from);
+      }
+      // once something was said or done it does not start again
+      if (!isTurnedDown || progress.hasBegun || index === models.length - 1) {
+        throw error;
+      }
+      r.log.warn(
+        { what: question.what, from: model.from },
+        'the next service in AI_PROVIDER is asked',
+      );
+    }
+  }
+}
+
+async function* talkWith(
+  r: Dresser,
+  question: Talk,
+  model: Chosen,
+  progress: { hasBegun: boolean },
+): AsyncGenerator<{ id: string; text: string }> {
+  needTools(r, model);
   if (!isFree(model)) {
     needBudget(r);
   }
@@ -54,6 +87,7 @@ export async function* talk(
       return undefined;
     },
     onStepEnd: step => {
+      progress.hasBegun = true;
       steps.end(costOf(model, { usage: step.usage, providerMetadata: step.providerMetadata }));
     },
     onError: () => {
@@ -66,6 +100,7 @@ export async function* talk(
     for await (const part of answer.stream) {
       if (part.type === 'text-delta' && part.text) {
         hasSpoken = true;
+        progress.hasBegun = true;
         yield { id: `${steps.count}-${part.id}`, text: part.text };
       } else if (part.type === 'error') {
         if (refusal(part.error)) {
@@ -96,15 +131,6 @@ export async function* talk(
   } finally {
     steps.breakOff();
   }
-}
-
-function modelWithTools(r: Dresser): Chosen {
-  const model = chosen();
-  if (!model) {
-    throw new Fail(409, 'no_ai', NOT_HERE);
-  }
-  needTools(r, model);
-  return model;
 }
 
 /** Roughly how many tokens go along with every step besides the messages. */
