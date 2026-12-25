@@ -1,4 +1,4 @@
-// What shop words mean: the kind of garment, its colour, fibres, care, size and price, read from names and text in English, German, French, Spanish and Italian. No network, no model.
+// What shop words mean: the kind of garment, its colour, fibres, care, size and price, read from names and text in English, German, French, Spanish and Italian, and names and colours in Polish. No network, no model.
 // Each subject has a file of its own beside this one. Others import from here.
 
 import { cap } from '../../../shared/logic.ts';

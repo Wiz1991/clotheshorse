@@ -1,8 +1,10 @@
 // Which colour a word means, and a likely shade for it.
 
 import { cap } from '../../../shared/logic.ts';
+import { POLISH_COLOURS } from './polish-words.ts';
 
-const LIGHT_OR_DARK = '(?:(?:dark|light|pale|deep|mid|washed|dunkel|hell|mittel|bright)[ -]?)?';
+const LIGHT_OR_DARK =
+  '(?:(?:dark|light|pale|deep|mid|washed|dunkel|hell|mittel|bright|ciemn[oyae]|jasn[oyae])[ -]?)?';
 
 /** Common shop colours. The longest name found wins; light and dark words shift it. */
 const COLOURS: [string, RegExp][] = (
@@ -39,6 +41,7 @@ const COLOURS: [string, RegExp][] = (
     ['#d6cbb6', /oatmeal|oat\b|sand\b|beige|stone|nude|taupe|natural|cream|biscuit|greige|arena/i],
     ['#b98d5a', /camel|\btan\b|tobacco|cognac|caramel|toffee/i],
     ['#5a3f2d', /brown|braun|\bmarron\b|marrón|marrone|chocolate|espresso|mocha|coffee|walnut/i],
+    ...POLISH_COLOURS,
   ] as [string, RegExp][]
 ).map(([hex, words]) => [hex, new RegExp(`(?<!\\p{L})${LIGHT_OR_DARK}(?:${words.source})`, 'iu')]);
 
@@ -71,10 +74,10 @@ export function hexOf(colour: string): string | null {
   if (!hex || !SHIFTED_BY_WORDS.includes(hex)) {
     return hex;
   }
-  if (/dark|deep|dunkel|foncé|oscuro|scuro/i.test(colour)) {
+  if (/dark|deep|dunkel|foncé|oscuro|scuro|ciemn/i.test(colour)) {
     return shiftShade(hex, -0.42);
   }
-  if (/light|pale|hell|clair|claro|chiaro|washed/i.test(colour)) {
+  if (/light|pale|hell|clair|claro|chiaro|washed|jasn/i.test(colour)) {
     return shiftShade(hex, 0.4);
   }
   return hex;
