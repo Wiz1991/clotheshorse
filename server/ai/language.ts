@@ -4,7 +4,7 @@ import { chosen } from './models.ts';
 export { type Agent, type AgentContext, type AgentDefinition, defineAgent } from './agent.ts';
 export { type Ask, ask } from './ask.ts';
 export { quoted } from './attachments.ts';
-export { only, ownServer } from './connect.ts';
+export { only } from './connect.ts';
 export { AWAY, isInFlight, isOutOfCredit, NOT_HERE, refusal, USED_UP } from './failures.ts';
 export type { Job } from './jobs.ts';
 export { type Talk, talk } from './talk.ts';

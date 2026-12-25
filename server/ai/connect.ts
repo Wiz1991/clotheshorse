@@ -186,7 +186,7 @@ export function optionsWithCache(
 }
 
 /* ---------- a server of one's own ---------- */
-export const ownServer = (server: Own) =>
+const ownServer = (server: Own) =>
   createOpenAICompatible({
     name: 'other',
     baseURL: server.url,

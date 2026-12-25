@@ -190,12 +190,12 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store/store.ts`
 
 ### AI
 
-- Set up in the environment only (`server/ai/models.ts`): `AI_…` for reading, `IMAGE_…` for flat lays and try-on. What is named is all that is used; without a name the first key in order. `AI_PROVIDER` may name several, separated by commas: `choicesFor()` in `server/ai/jobs.ts` gives their models, best first for the kind of work, and `ask()` and `talk()` go on to the next one when an account turns this deployment down (`ai_off`, `ai_used_up`) before anything was done. `turned-down.ts` remembers that for half an hour. `report()` in `server/ai/abilities.ts` says at the start what is used and what is wrong.
+- Set up in the environment only (`server/ai/models.ts`): `AI_…` for reading, `VOICE_…` for speech, `IMAGE_…` for product pictures and try-on, which only OpenRouter makes. What is named is all that is used; without a name the first key in order. Every call goes through the AI SDK (`connect.ts` makes its models), none is written by hand. `AI_PROVIDER` may name several, separated by commas: `choicesFor()` in `server/ai/jobs.ts` gives their models, best first for the kind of work, and `ask()` and `talk()` go on to the next one when an account turns this deployment down (`ai_off`, `ai_used_up`) before anything was done. `turned-down.ts` remembers that for half an hour. `report()` in `server/ai/abilities.ts` says at the start what is used and what is wrong.
 - `State.can` (`read`, `search`, `pictures`, `tryon`, `hear`) is all a screen knows. Leave out a control for something that is not there; where that would puzzle somebody, one line: "Not set up on this server". No provider, model, key or price is ever sent to a screen, with one exception: `GET /api/ai/where`, for the question before photos of a person are sent (`usePhotoConsent()` in `web/src/features/you/use-photo-consent.tsx`).
 - `ask()` (one question, checked JSON) and `talk()` (words and tools, streamed) in `server/ai/language.ts` are the only doors to a language model, `make()` in `server/ai/picture-models.ts` the only one to a picture model, `hear()` in `server/modules/assistant/voice.ts` the only one to a model for speech. Errors for people name no service (`no_ai`, `ai_cannot`, `ai_off`, `ai_down`, `ai_used_up`, `unreadable`); the log has the provider, the model and the reason, never a key or a question.
-- What a model at OpenRouter can take comes from its public lists: `learn()` for models that read, before a question, `learnPictures()` for the picture models in use, at the start. Each asks once a day at most while it gets an answer.
+- What a model at OpenRouter can take comes from its public list: `learn()` asks before a question, once a day at most while it gets an answer. The picture models and their sizes stand in `picture-models.ts`.
 - What a model lacks is known in `can()`. A model that cannot open PDFs gets the words on the pages; a scan is refused. Web addresses count only when the search really returned them (`web.listed`).
-- fal and FASHN orders are collected after a restart. OpenAI, Gemini, OpenRouter and "other" answer in one long call: an order that breaks off is never sent again.
+- A picture is one long call, written down before it is sent (`Book`). One that breaks off, also through a restart, is reported as lost and never sent again by itself, because it may have been paid for.
 - Fakes: `tests/fakes/ai.ts` (every text service on one port) and `tests/fakes/pictures.ts`.
 
 ### Pictures from shops
@@ -286,7 +286,7 @@ The variables somebody sets on a server are in [.env.example](../.env.example), 
 
 Besides those: `DATA_DIR` (the data folder, `data/` in the project if left out), `PORT` (8080), `HOST` (all addresses), `WEB_DIR` (the built web app, `dist/`), `MODELS_DIR` (the local models, `DATA_DIR/models`), `LOG_LEVEL`.
 
-For tests only: `ANTHROPIC_BASE_URL` `OPENAI_BASE_URL` `OPENROUTER_BASE_URL` `DRESSER_FAKES=1` `FAL_BASE_URL` `GEMINI_BASE_URL` `FASHN_BASE_URL` `OPEN_METEO_BASE_URL` `PINTEREST_BASE_URL` `GEOCODE_BASE_URL` `CHANNEL3_BASE_URL` `ZARA_LISTS_URL` `RATES_URL` `GMAIL_BASE_URL` `GCAL_BASE_URL` `GOOGLE_REVOKE_URL` `DRESSER_ALLOW_PRIVATE_FETCH=1` `DRESSER_READ_LIMIT`.
+For tests only: `ANTHROPIC_BASE_URL` `OPENAI_BASE_URL` `OPENROUTER_BASE_URL` `DRESSER_FAKES=1` `GEMINI_BASE_URL` `OPEN_METEO_BASE_URL` `PINTEREST_BASE_URL` `GEOCODE_BASE_URL` `CHANNEL3_BASE_URL` `ZARA_LISTS_URL` `RATES_URL` `GMAIL_BASE_URL` `GCAL_BASE_URL` `GOOGLE_REVOKE_URL` `DRESSER_ALLOW_PRIVATE_FETCH=1` `DRESSER_READ_LIMIT`.
 
 ### Decisions that stand
 

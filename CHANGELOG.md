@@ -8,11 +8,19 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 - **New licence: no commercial use.** Komoda is now under the [PolyForm Noncommercial License 1.0.0](LICENSE) instead of AGPL-3.0. You may still use, change and share it for anything that is not commercial. Versions up to 0.8.2 stay under AGPL-3.0.
 - When the AI credit of the server or the limit on its key is used up, Komoda now says that, instead of **Not available right now**. The assistant says it too, and still notes what its rules understand. If a second service is set up, it takes over as before.
+- **Product pictures, studio photos and try-ons now come from OpenRouter only.** With `OPENROUTER_API_KEY` set nothing changes: the same models draw them. If yours came from fal.ai, FASHN, OpenAI, Gemini or a server of your own, set `OPENROUTER_API_KEY`, and delete `IMAGE_PROVIDER` or set it to `openrouter`. With any other name there are no pictures, so that no photo goes to a service you did not choose. `IMAGE_MODEL`, if you use it, has to be a name from OpenRouter. OpenAI, Gemini and your own server still read and turn speech into words.
+- Everything AI now runs through one library, the AI SDK. The requests for pictures were compared with the old ones and ask for the same, but since this change pictures and speech have only been tested against stand-ins, not with a real key.
+- A picture that a server was still waiting for at fal.ai or FASHN during the update is reported as lost. It is not ordered again by itself.
 - The database loses the list of what was spent. To go back to an older version, restore the copy from before the update.
 
 ### Removed
 
 - **The monthly limit**, the share of it for each person, the daily limit of the assistant and the most one answer could cost. Komoda no longer counts money. Set a limit on the key at the service instead: [What AI may cost](docs/DEPLOY.md#what-ai-may-cost). `DRESSER_MONTHLY_BUDGET_USD`, `DRESSER_PERSON_BUDGET_USD` and `IMAGE_PRICE_USD` do nothing any more and can be deleted from `.env`.
+- Pictures from fal.ai, FASHN, OpenAI, Gemini and a server of your own. `FAL_KEY`, `FASHN_API_KEY`, `IMAGE_BASE_URL` and `IMAGE_API_KEY` do nothing any more and can be deleted from `.env`.
+
+### Fixed
+
+- A product picture ordered again right after throwing one away no longer stays at work for ever.
 
 ## [0.8.2] - 2026-12-25
 

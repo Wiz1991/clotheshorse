@@ -199,8 +199,6 @@ AI is optional. [What AI adds](GUIDE.md#what-ai-adds) says what each service doe
 ```sh
 OPENROUTER_API_KEY=...
 AI_PROVIDER=openrouter
-IMAGE_PROVIDER=openrouter
-VOICE_PROVIDER=openrouter
 ```
 
 ```sh
@@ -208,10 +206,10 @@ docker compose up -d
 docker compose logs dresser        # the line "AI services" names the model for each part
 ```
 
-Reading, finds, advice, try-on and product pictures were tried with a real key on 25 December 2026. Speech has only been tested against stand-ins. Try one photo, one product picture and one spoken sentence first, and compare what OpenRouter shows as spent.
+Reading, finds and advice were tried with a real key on 25 December 2026. So were try-on and product pictures, but the code that orders them has changed since. That code and speech have only been tested against stand-ins. Try one photo, one product picture and one spoken sentence first, and compare what OpenRouter shows as spent.
 
 - **Reading** uses `anthropic/claude-sonnet-5.6`. Care labels go to the smaller `anthropic/claude-haiku-5.5`, and searching for a product, describing a garment and looking for finds to `google/gemini-3.5-flash-lite`. `AI_MODEL` names one model for all of it. On 24 December 2026, adding one garment by a photo and its label cost about 2 cents this way.
-- **Pictures.** Leave `IMAGE_MODEL` empty: each job then takes the model that did it best, Seedream 5.0 Flash (about 2 cents a picture, and 1 more to compare it with the photo) for product pictures, GPT Image 2.5 for trying on your clothes (about 9 cents) and studio photos (about 7 cents), Gemini Nano Banana 3 after a try-on with a wrong colour, and Muse Image 2 (about 1 cent) for a shop find. Setting it uses one model for all of them, for example `google/gemini-nano-banana-3` or `bytedance-seed/seedream-5-5`. Komoda asks OpenRouter at the start how many pictures the model takes along and in which sizes it draws. A model that takes no pictures along is not used; the usual one stands in for it.
+- **Pictures.** Leave `IMAGE_MODEL` empty: each job then takes the model that did it best, Seedream 5.0 Flash (about 2 cents a picture, and 1 more to compare it with the photo) for product pictures, GPT Image 2.5 for trying on your clothes (about 9 cents) and studio photos (about 7 cents), Gemini Nano Banana 3 after a try-on with a wrong colour, and Muse Image 2 (about 1 cent) for a shop find. Setting it uses one model for all of them, for example `google/gemini-nano-banana-3` or `bytedance-seed/seedream-5-5`. It has to take pictures along, up to ten for an outfit, and draw in 1K and 2K. Pictures come from OpenRouter only; a key of another service makes none.
 - **Speech** uses `nvidia/nemotron-3.5-transcribe`, listed at $0.0000166625 a second on 22 December 2026, about a tenth of a cent a minute. `VOICE_MODEL` names another one. The recording leaves the server, and so do up to 80 names to listen for, where the model takes them: brands, garments and the places of your trips. Komoda keeps nothing of the recording.
 
 OpenRouter passes everything on to whoever runs the model. What they keep is in their terms, not in Komoda's hands.
@@ -222,8 +220,6 @@ OpenRouter passes everything on to whoever runs the model. What they keep is in 
 ANTHROPIC_API_KEY=...
 OPENROUTER_API_KEY=...
 AI_PROVIDER=anthropic,openrouter
-IMAGE_PROVIDER=openrouter
-VOICE_PROVIDER=openrouter
 ```
 
 - **Who does what.** Claude Sonnet 5.6 runs the assistant, reads photos, receipts, order emails and manuals, describes garments and gives advice. Claude Haiku 5.5 reads care labels. Searching shops for a product or for finds stays on OpenRouter with `google/gemini-3.5-flash-lite`, which found more in a comparison.
@@ -234,12 +230,11 @@ A care label and a conversation were tried with a real key on 25 December 2026. 
 
 `AI_PROVIDER` takes any services in this way, the first one before the others. `AI_MODEL` is then a model of the first.
 
-**Other services** work the same way: the key, and the name of the service for each part. For example OpenAI directly:
+**Other services** read and turn speech into words with a key of their own. For example OpenAI directly, with an OpenRouter key beside it if you want product pictures and try-on:
 
 ```sh
 OPENAI_API_KEY=...
 AI_PROVIDER=openai
-IMAGE_PROVIDER=openai
 VOICE_PROVIDER=openai
 ```
 
@@ -464,7 +459,7 @@ The server makes these connections, and only in the cases named. This helps if y
 | `api.trychannel3.com` | The address of a product, when its shop keeps servers out and there is a key for it |
 | `www.zara.com` `static.zara.net` | The lists of Zara and pictures from them, with `ZARA_PICTURES=1` |
 | The address in `S3_ENDPOINT` | Pictures and other files, when a bucket is set |
-| `openrouter.ai` `api.openai.com` `api.anthropic.com` `generativelanguage.googleapis.com` `vertexaisearch.cloud.google.com` `queue.fal.run` `rest.fal.ai` `api.fashn.ai`, or the ones in `AI_BASE_URL` and `IMAGE_BASE_URL` | Only the services with a key or address in `.env`. Finished pictures are fetched from the address the service gives |
+| `openrouter.ai` `api.openai.com` `api.anthropic.com` `generativelanguage.googleapis.com` `vertexaisearch.cloud.google.com`, or the one in `AI_BASE_URL` | Only the services with a key or address in `.env` |
 | An ntfy server, a mail server or a calendar link | Only when one was set through the [API](ARCHITECTURE.md#api). No screen offers these yet |
 
 The European Central Bank only gets a request for its public list, the same for everybody on the server. Open-Meteo gets the name of the town you search for, and after that a position rounded to about a kilometre.
