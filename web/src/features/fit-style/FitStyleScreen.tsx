@@ -4,16 +4,15 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { guide, ruleName as nameRule, person, TONES } from '../../../../shared/stylist.ts';
 import { type StyleRule, type Tone } from '../../../../shared/types.ts';
 import { SectionHeading } from '../../components/SectionHeading.tsx';
+import { NumberInput } from '../../components/TextInput.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import { FIELD_BOX } from '../../components/ui/field-classes.ts';
+import { Field } from '../../components/ui/field.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
-import { cn } from '../../lib/cn.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able as canDo } from '../../lib/words.ts';
 import { BodyPhotos } from '../body/BodyPhotos.tsx';
-import { NumberInput } from '../garment/form/NumberInput.tsx';
 import { ChangeLook } from '../you/ChangeLook.tsx';
 import { YourStyle } from '../you/YourStyle.tsx';
 import { CompareColours } from './CompareColours.tsx';
@@ -160,10 +159,8 @@ function BirthYear({ saved, onSave }: BirthYearProps) {
     }
   };
   return (
-    <label className="grid content-start gap-1.5 text-sm">
-      Birth year
+    <Field label="Birth year" isWrong={isImpossible}>
       <NumberInput
-        className={cn(FIELD_BOX, 'aria-invalid:border-destructive')}
         inputMode="numeric"
         value={year}
         onChange={setYear}
@@ -173,10 +170,9 @@ function BirthYear({ saved, onSave }: BirthYearProps) {
             finish();
           }
         }}
-        aria-invalid={isImpossible}
         placeholder="1999"
       />
-    </label>
+    </Field>
   );
 }
 

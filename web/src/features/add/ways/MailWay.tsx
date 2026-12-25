@@ -108,7 +108,7 @@ function FindOrders({ mailbox, hasOrders, isHidden }: FindOrdersProps) {
   return (
     <div className="grid justify-items-start gap-4">
       <SegmentedControl label="Range" value={months} onChange={setMonths} options={RANGES} />
-      <Button type="button" variant={hasOrders ? 'outline' : 'default'} onClick={find}>
+      <Button variant={hasOrders ? 'outline' : 'default'} onClick={find}>
         Find orders
       </Button>
       {hasAsked && !hasOrders && (

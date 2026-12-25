@@ -44,11 +44,10 @@ export function FileInput({
   );
 }
 
-export interface FileButtonProps
-  extends FileInputProps,
-    Pick<ComponentProps<typeof Button>, 'variant' | 'size' | 'className' | 'title'> {
-  children: ReactNode;
-}
+export type FileButtonProps = FileInputProps &
+  Partial<Pick<ComponentProps<typeof Button>, 'variant' | 'size' | 'className' | 'title'>> & {
+    children: ReactNode;
+  };
 
 export const FileButton = ({
   children,
@@ -58,18 +57,8 @@ export const FileButton = ({
   title,
   ...input
 }: FileButtonProps) => (
-  <Button
-    asChild
-    variant={variant}
-    size={size}
-    className={cn(
-      'relative has-focus-visible:border-ring has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50',
-      className,
-    )}
-  >
-    <label title={title}>
-      {children}
-      <FileInput {...input} />
-    </label>
+  <Button as="label" {...{ variant, size, title }} className={cn('relative', className)}>
+    {children}
+    <FileInput {...input} />
   </Button>
 );

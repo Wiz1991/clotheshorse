@@ -188,16 +188,16 @@ function FindMenu({ deal }: { deal: Deal }) {
     act('POST', '/api/watches', { url: deal.url, ...(deal.size && { size: deal.size }) }, 'Added');
   return (
     <ShopRowMenu title={deal.title}>
-      <DropdownMenuItem onSelect={addBought}>Bought it</DropdownMenuItem>
+      <DropdownMenuItem onClick={addBought}>Bought it</DropdownMenuItem>
       {canTryOn && (
         <DropdownMenuItem
-          onSelect={() => act('POST', `${address}/tryon`, undefined, 'Making picture')}
+          onClick={() => act('POST', `${address}/tryon`, undefined, 'Making picture')}
         >
           Try on
         </DropdownMenuItem>
       )}
-      <DropdownMenuItem onSelect={watchPrice}>Price alert</DropdownMenuItem>
-      <DropdownMenuItem variant="destructive" onSelect={() => setState('hidden', 'Discarded')}>
+      <DropdownMenuItem onClick={watchPrice}>Price alert</DropdownMenuItem>
+      <DropdownMenuItem isDestructive onClick={() => setState('hidden', 'Discarded')}>
         Discard
       </DropdownMenuItem>
     </ShopRowMenu>

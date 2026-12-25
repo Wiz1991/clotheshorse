@@ -61,7 +61,6 @@ export function CodePad(props: CodePadProps) {
           <DigitKey key={digit} digit={digit} onPress={() => change(code + digit)} />
         ))}
         <Button
-          type="button"
           variant="outline"
           className={`${KEY} [&_svg]:size-7!`}
           aria-label="Delete"
@@ -72,6 +71,7 @@ export function CodePad(props: CodePadProps) {
         </Button>
         <DigitKey digit="0" onPress={() => change(`${code}0`)} />
         <Button
+          type="submit"
           variant={isComplete ? 'default' : 'outline'}
           className={KEY}
           disabled={isBusy || !isComplete}
@@ -85,7 +85,7 @@ export function CodePad(props: CodePadProps) {
 }
 
 const DigitKey = ({ digit, onPress }: { digit: string; onPress: () => void }) => (
-  <Button type="button" variant="outline" className={KEY} onClick={onPress}>
+  <Button variant="outline" className={KEY} onClick={onPress}>
     {digit}
   </Button>
 );

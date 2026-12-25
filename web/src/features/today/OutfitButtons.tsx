@@ -1,8 +1,7 @@
 import { pieces } from '../../../../shared/logic.ts';
 import { Button } from '../../components/ui/button.tsx';
-import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
+import { DropdownMenuItem, MoreMenu } from '../../components/ui/dropdown-menu.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { tryOn } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
@@ -39,7 +38,7 @@ export const OutfitButtons = ({ today }: { today: Today }) =>
 
 const WornMenu = ({ onCancel }: { onCancel: () => void }) => (
   <MoreMenu className={EDGE_MENU_BUTTON}>
-    <DropdownMenuItem onSelect={onCancel}>Not wearing this</DropdownMenuItem>
+    <DropdownMenuItem onClick={onCancel}>Not wearing this</DropdownMenuItem>
   </MoreMenu>
 );
 
@@ -54,11 +53,9 @@ export function OutfitTools({ today }: { today: Today }) {
   return (
     <div className="flex gap-2 *:flex-1">
       {able(state, 'tryon') && (
-        <Button asChild variant="outline">
-          <a href={tryOn(items)}>
-            <Icon name="person" size={18} />
-            Try on
-          </a>
+        <Button variant="outline" href={tryOn(items)}>
+          <Icon name="person" size={18} />
+          Try on
         </Button>
       )}
       <SaveOutfitButton key={items.map(item => item.id).join()} items={items} />

@@ -1,9 +1,10 @@
 // Which machine it is: brand and model, typed, read from a photo of the plate, or taken over from somebody in the same home.
+
 import { type FormEvent, useEffect, useState } from 'react';
 import type { Machine } from '../../../../shared/types.ts';
 import { FileButton } from '../../components/FileButton.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import { Field } from '../../components/ui/Field.tsx';
+import { Field } from '../../components/ui/field.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
@@ -12,7 +13,6 @@ import { prepareUpload } from '../../lib/photo/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
 import { FormButtons } from './FormButtons.tsx';
-import { FIELD_HEIGHT } from './machine-styles.ts';
 import { getMachineName, getMachineUrl, type Which } from './machine-text.ts';
 
 type Model = Pick<Machine, 'brand' | 'model'>;
@@ -155,7 +155,7 @@ export function FindMachine({ of, machine, onDone }: FindMachineProps) {
       )}
       <ModelFields of={of} {...find} />
       <FormButtons>
-        <Button disabled={isBusy || find.model.trim().length < MIN_MODEL_LENGTH}>
+        <Button type="submit" disabled={isBusy || find.model.trim().length < MIN_MODEL_LENGTH}>
           {able(state, 'search') ? 'Find manual' : 'Save'}
         </Button>
       </FormButtons>
@@ -177,14 +177,7 @@ const Offer = ({
   <>
     <Icon name="washing" />
     <span className="flex-1">{name}</span>
-    <Button
-      type="button"
-      size="sm"
-      variant="outline"
-      disabled={isBusy}
-      aria-label={label}
-      onClick={onUse}
-    >
+    <Button size="sm" variant="outline" disabled={isBusy} aria-label={label} onClick={onUse}>
       Use
     </Button>
   </>
@@ -224,7 +217,6 @@ const ModelFields = ({ of, brand, setBrand, model, setModel }: ModelFieldsProps)
   <div className="grid gap-4 sm:grid-cols-2">
     <Field label="Brand">
       <Input
-        className={FIELD_HEIGHT}
         value={brand}
         onChange={event => setBrand(event.target.value)}
         maxLength={60}
@@ -234,7 +226,6 @@ const ModelFields = ({ of, brand, setBrand, model, setModel }: ModelFieldsProps)
     </Field>
     <Field label="Model" hint="On the inside of the door">
       <Input
-        className={FIELD_HEIGHT}
         value={model}
         onChange={event => setModel(event.target.value)}
         maxLength={80}

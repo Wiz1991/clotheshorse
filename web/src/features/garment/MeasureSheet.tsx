@@ -1,15 +1,16 @@
 // Flat measurements of one garment, with a drawing that shows where the tape goes.
+
 import { type FormEvent, useState } from 'react';
 import { kindOf } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
 import { type GarmentFit, type GarmentType } from '../../../../shared/types.ts';
+import { NumberInput } from '../../components/TextInput.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import { Field } from '../../components/ui/Field.tsx';
+import { Field } from '../../components/ui/field.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { cn } from '../../lib/cn.ts';
 import { useApp } from '../../lib/store.tsx';
-import { NumberInput } from './form/NumberInput.tsx';
 import type { Measure } from './garment-outlines.ts';
 import { findOutline, type TapeLine } from './garment-outlines.ts';
 import {
@@ -198,10 +199,10 @@ export function MeasureSheet({ item, close }: { item: Item; close: () => void })
             ))}
           </div>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={close}>
+            <Button variant="outline" onClick={close}>
               Cancel
             </Button>
-            <Button>Save</Button>
+            <Button type="submit">Save</Button>
           </div>
         </form>
       </div>
@@ -220,24 +221,12 @@ function Shortcuts({ item, form }: { item: Item; form: MeasurementsForm }) {
   return (
     <div className="flex flex-wrap gap-2">
       {form.twin && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="max-w-full"
-          onClick={form.copyTwin}
-        >
+        <Button variant="outline" size="sm" className="max-w-full" onClick={form.copyTwin}>
           <span className="truncate">Copy from {form.twin.name}</span>
         </Button>
       )}
       {hasSizeChart && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={form.isReading}
-          onClick={form.readSizeChart}
-        >
+        <Button variant="outline" size="sm" disabled={form.isReading} onClick={form.readSizeChart}>
           {form.isReading ? <Spinner label="Reading size chart" /> : 'Get size chart'}
         </Button>
       )}

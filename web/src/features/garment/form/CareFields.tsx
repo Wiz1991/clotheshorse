@@ -1,10 +1,10 @@
 import { after, care as getCare } from '../../../../../shared/logic.ts';
 import type { Care } from '../../../../../shared/types.ts';
-import { type Choice, ChoiceSelect } from '../../../components/ui/ChoiceSelect.tsx';
+import { Field, ToggleRow } from '../../../components/ui/field.tsx';
 import { SegmentedControl } from '../../../components/ui/SegmentedControl.tsx';
-import { ToggleRow } from '../../../components/ui/ToggleRow.tsx';
+import { type Choice, ChoiceSelect } from '../../../components/ui/select.tsx';
 import { AFTER_WEARING, findUsualPlace } from '../AfterWearing.tsx';
-import { FIELD_GRID, FormField, FormLine } from './FormField.tsx';
+import { FIELD_GRID, FormLine } from './FormField.tsx';
 import type { GarmentFormState } from './use-garment-form.ts';
 
 const USUAL_TEMPERATURE = 30;
@@ -52,27 +52,25 @@ export function CareFields({ form }: { form: GarmentFormState }) {
   return (
     <>
       <div className={FIELD_GRID}>
-        <FormField label="Wash" needsCheck={form.needsCheck('care')} isWide={!isWashed}>
-          {tie => (
-            <ChoiceSelect
-              {...tie}
-              value={care.wash === 'machine' && care.mild ? GENTLE : care.wash}
-              onChange={choice => setCare(readWash(choice))}
-              options={WASHES}
-            />
-          )}
-        </FormField>
+        <Field
+          label="Wash"
+          isUnsure={form.needsCheck('care')}
+          className={!isWashed ? 'col-span-full' : ''}
+        >
+          <ChoiceSelect
+            value={care.wash === 'machine' && care.mild ? GENTLE : care.wash}
+            onChange={choice => setCare(readWash(choice))}
+            options={WASHES}
+          />
+        </Field>
         {isWashed && (
-          <FormField label="Temperature">
-            {tie => (
-              <ChoiceSelect
-                {...tie}
-                value={String(temperature)}
-                onChange={degrees => setCare({ temp: Number(degrees) })}
-                options={listTemperatures(temperature)}
-              />
-            )}
-          </FormField>
+          <Field label="Temperature">
+            <ChoiceSelect
+              value={String(temperature)}
+              onChange={degrees => setCare({ temp: Number(degrees) })}
+              options={listTemperatures(temperature)}
+            />
+          </Field>
         )}
       </div>
       {care.wash !== 'wipe' && (

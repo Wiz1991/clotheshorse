@@ -1,8 +1,9 @@
 import { lookOf } from '../../../../../shared/logic.ts';
+import { TextInput } from '../../../components/TextInput.tsx';
+import { Field } from '../../../components/ui/field.tsx';
 import { Input } from '../../../components/ui/input.tsx';
 import { cn } from '../../../lib/cn.ts';
-import { FIELD_GRID, FormField } from './FormField.tsx';
-import { INPUT_SIZE, TextInput } from './TextInput.tsx';
+import { FIELD_GRID } from './FormField.tsx';
 import type { GarmentFormState } from './use-garment-form.ts';
 
 const MOST_TAGS = 30;
@@ -38,29 +39,23 @@ interface OtherFieldsProps {
 export const OtherFields = ({ form, hasOwnPage }: OtherFieldsProps) => (
   <div className={cn(FIELD_GRID, 'border-t pt-5')}>
     <PurchaseFields form={form} />
-    <FormField label="Description" isWide>
-      {tie => (
-        <TextInput
-          {...tie}
-          isMultiline
-          value={form.item.look ?? ''}
-          onChange={look => form.change({ look })}
-          maxLength={300}
-          placeholder={lookOf({ ...form.item, look: undefined })}
-        />
-      )}
-    </FormField>
-    <FormField label="You call it" isWide>
-      {tie => (
-        <TextInput
-          {...tie}
-          value={(form.item.calls ?? []).join(', ')}
-          onChange={text => form.change({ calls: readList(text, MOST_NAMES, LONGEST_NAME) })}
-          autoCapitalize="none"
-          placeholder="my Berlin shirt"
-        />
-      )}
-    </FormField>
+    <Field label="Description" className="col-span-full">
+      <TextInput
+        isMultiline
+        value={form.item.look ?? ''}
+        onChange={look => form.change({ look })}
+        maxLength={300}
+        placeholder={lookOf({ ...form.item, look: undefined })}
+      />
+    </Field>
+    <Field label="You call it" className="col-span-full">
+      <TextInput
+        value={(form.item.calls ?? []).join(', ')}
+        onChange={text => form.change({ calls: readList(text, MOST_NAMES, LONGEST_NAME) })}
+        autoCapitalize="none"
+        placeholder="my Berlin shirt"
+      />
+    </Field>
     {!hasOwnPage && <TagAndNoteFields form={form} />}
   </div>
 );
@@ -74,80 +69,58 @@ function PurchaseFields({ form: { item, change, needsCheck } }: { form: GarmentF
   };
   return (
     <>
-      <FormField label="Bought">
-        {tie => (
-          <Input
-            {...tie}
-            type="date"
-            className={`${INPUT_SIZE} appearance-none max-[359px]:px-2 max-[359px]:text-sm`}
-            max={toDateValue(new Date())}
-            value={item.bought ? toDateValue(new Date(item.bought)) : ''}
-            onChange={({ target }) =>
-              change({ bought: target.value ? readDate(target.value) : undefined })
-            }
-          />
-        )}
-      </FormField>
-      <FormField label="Shop">
-        {tie => (
-          <TextInput
-            {...tie}
-            value={item.store ?? ''}
-            onChange={store => change({ store })}
-            maxLength={80}
-          />
-        )}
-      </FormField>
-      <FormField label="Code" needsCheck={needsCheck('code')}>
-        {tie => (
-          <TextInput
-            {...tie}
-            value={item.code ?? ''}
-            onChange={code => change({ code })}
-            maxLength={60}
-            autoCapitalize="characters"
-          />
-        )}
-      </FormField>
-      <FormField label="Link">
-        {tie => (
-          <TextInput
-            {...tie}
-            type="url"
-            inputMode="url"
-            value={item.url ?? ''}
-            onChange={setLink}
-            placeholder="https://"
-          />
-        )}
-      </FormField>
+      <Field label="Bought">
+        <Input
+          type="date"
+          className="appearance-none max-[359px]:px-2 max-[359px]:text-sm"
+          max={toDateValue(new Date())}
+          value={item.bought ? toDateValue(new Date(item.bought)) : ''}
+          onChange={({ target }) =>
+            change({ bought: target.value ? readDate(target.value) : undefined })
+          }
+        />
+      </Field>
+      <Field label="Shop">
+        <TextInput value={item.store ?? ''} onChange={store => change({ store })} maxLength={80} />
+      </Field>
+      <Field label="Code" isUnsure={needsCheck('code')}>
+        <TextInput
+          value={item.code ?? ''}
+          onChange={code => change({ code })}
+          maxLength={60}
+          autoCapitalize="characters"
+        />
+      </Field>
+      <Field label="Link">
+        <TextInput
+          type="url"
+          inputMode="url"
+          value={item.url ?? ''}
+          onChange={setLink}
+          placeholder="https://"
+        />
+      </Field>
     </>
   );
 }
 
 const TagAndNoteFields = ({ form: { item, change } }: { form: GarmentFormState }) => (
   <>
-    <FormField label="Tags" isWide>
-      {tie => (
-        <TextInput
-          {...tie}
-          value={item.tags.join(', ')}
-          onChange={text => change({ tags: readList(text, MOST_TAGS, LONGEST_TAG) })}
-          autoCapitalize="none"
-          placeholder="work, summer"
-        />
-      )}
-    </FormField>
-    <FormField label="Notes" isWide>
-      {tie => (
-        <TextInput
-          {...tie}
-          isMultiline
-          value={item.notes ?? ''}
-          onChange={notes => change({ notes })}
-          maxLength={2000}
-        />
-      )}
-    </FormField>
+    <Field label="Tags" className="col-span-full">
+      <TextInput
+        value={item.tags.join(', ')}
+        onChange={text => change({ tags: readList(text, MOST_TAGS, LONGEST_TAG) })}
+        autoCapitalize="none"
+        placeholder="work, summer"
+      />
+    </Field>
+    <Field label="Notes" className="col-span-full">
+      <TextInput
+        isMultiline
+        value={item.notes ?? ''}
+        onChange={notes => change({ notes })}
+        maxLength={2000}
+      />
+    </Field>
   </>
 );

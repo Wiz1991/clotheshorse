@@ -1,16 +1,14 @@
 import { useMemo, useState } from 'react';
 import type { GarmentType } from '../../../../shared/types.ts';
+import { NumberInput } from '../../components/TextInput.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import { ChoiceSelect } from '../../components/ui/ChoiceSelect.tsx';
-import { Field } from '../../components/ui/Field.tsx';
-import { FIELD_BOX, FIELD_HEIGHT } from '../../components/ui/field-classes.ts';
-import { Input } from '../../components/ui/input.tsx';
+import { Field } from '../../components/ui/field.tsx';
+import { Input, Textarea } from '../../components/ui/input.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
-import { Textarea } from '../../components/ui/textarea.tsx';
+import { ChoiceSelect } from '../../components/ui/select.tsx';
 import { dropFullStop } from '../../lib/drop-full-stop.ts';
 import { drawFlatPicture, type FlatKey, listFlatParts } from '../../lib/figure/index.ts';
 import { useUnit } from '../fit/use-unit.ts';
-import { NumberInput } from '../garment/form/NumberInput.tsx';
 import { type CheckDraft, type FitsBySize, TYPE_GROUPS } from './check-draft.ts';
 import { listTypedSizes } from './judge-sizes.ts';
 import type { ShopCheckState } from './use-shop-check.ts';
@@ -114,7 +112,7 @@ function MeasurementCell({ part, size, fits, onChange, onActive }: MeasurementCe
     <td className="w-18 py-1.5 pl-2 sm:w-20">
       <NumberInput
         key={unit}
-        className={`${FIELD_BOX} px-2! text-center`}
+        className="px-2 text-center"
         aria-label={`${part.label}${size ? `, ${size}` : ''}, ${unit}`}
         value={saved === undefined ? undefined : roundToTenth(saved / sides / factor)}
         onFocusCapture={() => onActive(part.k)}
@@ -170,7 +168,6 @@ const LinkField = ({ url, onChange }: { url: string; onChange: OnChange }) => (
       type="url"
       inputMode="url"
       autoComplete="off"
-      className={FIELD_HEIGHT}
       value={url}
       placeholder="https://shop.com/product"
       maxLength={2000}
@@ -204,7 +201,6 @@ function ProductFields({ check }: CheckFormProps) {
               value={draft.name}
               autoComplete="off"
               maxLength={120}
-              className={FIELD_HEIGHT}
               onChange={event => change({ name: event.target.value })}
             />
           </Field>
@@ -219,7 +215,6 @@ function ProductFields({ check }: CheckFormProps) {
             autoCapitalize="characters"
             placeholder="M, L"
             maxLength={60}
-            className={FIELD_HEIGHT}
             onChange={event => change({ sizes: event.target.value, selectedIndex: null })}
           />
         </Field>
@@ -256,13 +251,12 @@ function FormButtons({ check }: CheckFormProps) {
   return (
     <>
       {!isTyping && (
-        <Button size="sm" disabled={!!progress}>
+        <Button type="submit" size="sm" disabled={!!progress}>
           {progress ? <Spinner label={progress} /> : 'Check'}
         </Button>
       )}
       {mode !== 'link' && (
         <Button
-          type="button"
           variant="outline"
           size="sm"
           onClick={() => change({ mode: isTyping ? 'chart' : 'numbers' })}
@@ -285,7 +279,7 @@ function CheckErrorLine({ check }: CheckFormProps) {
     <div className="flex flex-wrap items-center gap-3" role="alert">
       <p className="text-sm text-destructive">{dropFullStop(error.text)}</p>
       {isShopSilent && (
-        <Button type="button" variant="outline" size="sm" onClick={() => change({ mode: 'chart' })}>
+        <Button variant="outline" size="sm" onClick={() => change({ mode: 'chart' })}>
           Paste chart
         </Button>
       )}

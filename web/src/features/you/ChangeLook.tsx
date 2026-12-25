@@ -4,8 +4,9 @@ import { type ReactNode, useState } from 'react';
 import { shapeOf } from '../../../../shared/stylist.ts';
 import type { Build } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
-import { ChoiceSelect } from '../../components/ui/ChoiceSelect.tsx';
+import { Field } from '../../components/ui/field.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
+import { ChoiceSelect } from '../../components/ui/select.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { ColourPoints } from '../fit-style/ColourPoints.tsx';
 import { BUILDS, EYE_COLOURS, HAIR_COLOURS, SKIN_COLOURS } from '../fit-style/look-colours.ts';
@@ -127,10 +128,8 @@ function BuildSelect() {
         : { build: value as Build, src: { ...look.src, build: 'you' } },
     );
   return (
-    <label className="grid gap-1.5 text-sm">
-      Build
+    <Field label="Build">
       <ChoiceSelect
-        aria-label="Build"
         value={look.build ?? AUTO}
         onChange={choose}
         options={[
@@ -138,6 +137,6 @@ function BuildSelect() {
           ...BUILDS,
         ]}
       />
-    </label>
+    </Field>
   );
 }

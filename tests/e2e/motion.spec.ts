@@ -36,8 +36,8 @@ const watchLeaving = (page: Page) =>
   page.evaluateHandle(() => {
     const seen: string[] = [];
     new MutationObserver(() => {
-      const gone = document.querySelectorAll<HTMLElement>('body > [data-leaving]');
-      if (gone.length > 1) {
+      const gone = document.querySelectorAll<HTMLElement>('body > [data-leaving] [data-slot]');
+      if (gone.length) {
         seen.splice(0, seen.length, ...[...gone].map(({ dataset }) => dataset.slot ?? ''));
       }
     }).observe(document.body, { childList: true });
@@ -179,10 +179,7 @@ test('a sheet on a phone is pulled down to close it', async ({ page }) => {
     await pullDown(page, height * 0.7);
     await expect(sheet).toHaveCount(0);
     await expect(leaving(page)).toHaveCount(0);
-    expect(await order.jsonValue(), 'the veil stays under the sheet').toEqual([
-      'dialog-overlay',
-      'dialog-content',
-    ]);
+    expect(await order.jsonValue(), 'the veil stays under the sheet').toEqual(['veil', 'sheet']);
   });
 });
 

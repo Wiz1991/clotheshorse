@@ -1,11 +1,12 @@
 // Signing in, in the way this server is set up for, and pairing a tablet with a code.
+
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import type { Session } from '../../app/use-session.ts';
 import { type Profile } from '../../app/use-session.ts';
 import { Drawing } from '../../components/Drawing.tsx';
 import { Logo } from '../../components/Logo.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import { Field } from '../../components/ui/Field.tsx';
+import { Field } from '../../components/ui/field.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { api } from '../../lib/api.ts';
@@ -60,7 +61,7 @@ function PasswordForm({ isNew, setError, onSignedIn }: PasswordFormProps) {
           required
         />
       </Field>
-      <Button size="lg" className="h-12!" disabled={isBusy}>
+      <Button type="submit" size="lg" className="h-12!" disabled={isBusy}>
         {isNew ? 'Create account' : 'Sign in'}
       </Button>
     </form>
@@ -101,7 +102,6 @@ function ProfilePicker({ profiles, setError, onSignedIn }: ProfilePickerProps) {
       {profiles.map(({ id, name }) => (
         <Button
           key={id}
-          type="button"
           variant="outline"
           size="lg"
           className="h-14! text-base"
@@ -202,7 +202,6 @@ export function SignInScreen({ session, onSignedIn }: SignInScreenProps) {
   };
   const switchButton = (
     <Button
-      type="button"
       variant="ghost"
       className="justify-self-center text-[15px] font-normal text-muted-foreground"
       onClick={() => {
@@ -271,7 +270,7 @@ function WayIn({ session, setError, onSignedIn }: WayInProps) {
 function GoogleButton({ setError }: { setError: (message: string) => void }) {
   const { isBusy, signIn } = useGoogleSignIn(setError);
   return (
-    <Button type="button" size="lg" className="h-12! gap-3" disabled={isBusy} onClick={signIn}>
+    <Button size="lg" className="h-12! gap-3" disabled={isBusy} onClick={signIn}>
       <GoogleMark />
       Continue with Google
     </Button>

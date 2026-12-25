@@ -237,11 +237,9 @@ function OutfitRow({ outfit, items, onOpen }: OutfitProps) {
 
 const NoOutfits = () => (
   <EmptyState title="No saved outfits" drawing="hangers">
-    <Button asChild>
-      <a href="#today">
-        <Icon name="today" />
-        Today
-      </a>
+    <Button href="#today">
+      <Icon name="today" />
+      Today
     </Button>
   </EmptyState>
 );

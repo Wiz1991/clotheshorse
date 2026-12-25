@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Chip } from '../../components/ui/Chip.tsx';
+import { Chip } from '../../components/ui/SegmentedControl.tsx';
 import { FAMILIES, type Family } from '../../lib/colour.ts';
 import { cap } from '../../lib/words.ts';
 import { type ClothesView, SORT_ORDERS, STATUS_FILTERS, toggleIn } from './clothes-view.ts';

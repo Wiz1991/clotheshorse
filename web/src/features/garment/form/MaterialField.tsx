@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fibre } from '../../../../../shared/types.ts';
+import { NumberInput, TextInput } from '../../../components/TextInput.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import { IconButton } from '../../../components/ui/IconButton.tsx';
-import { FieldMark } from './FormField.tsx';
-import { NumberInput } from './NumberInput.tsx';
-import { TextInput } from './TextInput.tsx';
 
 /** A fibre that is still being typed. */
 interface FibreRow {
@@ -101,7 +99,7 @@ export function MaterialField({ value, onChange, needsCheck }: MaterialFieldProp
     <div className="col-span-full grid gap-1.5" role="group" aria-label="Material">
       <div className="flex items-baseline gap-2 text-sm">
         <span className="font-medium">Material</span>
-        {needsCheck && <FieldMark />}
+        {needsCheck && <span className="text-xs font-medium text-warn">Check</span>}
       </div>
       {rows.map((row, index) => (
         <FibreInputs
@@ -121,13 +119,7 @@ export function MaterialField({ value, onChange, needsCheck }: MaterialFieldProp
       {isTotalOff && (
         <div className="flex min-h-9 items-center justify-between gap-3">
           {rows.length < MOST_FIBRES && (
-            <Button
-              type="button"
-              variant="link"
-              size="sm"
-              className="px-0 font-normal"
-              onClick={add}
-            >
+            <Button variant="link" size="sm" className="px-0 font-normal" onClick={add}>
               Add fibre
             </Button>
           )}

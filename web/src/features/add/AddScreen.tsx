@@ -150,18 +150,13 @@ function SharedLinkSheet({ link, close }: SharedLinkSheetProps) {
       </p>
       <div className="flex justify-end gap-2">
         <Button
-          type="button"
           variant="outline"
           disabled={isBusy}
           onClick={() => send('/api/watches', { url: link }, 'wardrobe-wanted', 'Added')}
         >
           Wanted
         </Button>
-        <Button
-          type="button"
-          disabled={isBusy}
-          onClick={() => send('/api/lookup', { text: link }, 'add')}
-        >
+        <Button disabled={isBusy} onClick={() => send('/api/lookup', { text: link }, 'add')}>
           Mine
         </Button>
       </div>

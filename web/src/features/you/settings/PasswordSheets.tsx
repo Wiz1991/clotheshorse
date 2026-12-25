@@ -1,7 +1,8 @@
 // Passwords, on a server where people sign in with one: your own, and a new one for somebody who has forgotten theirs.
+
 import { type FormEvent, useState } from 'react';
 import { Button } from '../../../components/ui/button.tsx';
-import { Field } from '../../../components/ui/Field.tsx';
+import { Field } from '../../../components/ui/field.tsx';
 import { Input } from '../../../components/ui/input.tsx';
 import { Sheet } from '../../../components/ui/Sheet.tsx';
 import { api } from '../../../lib/api.ts';
@@ -81,7 +82,9 @@ function OwnPasswordSheet({ close }: { close: () => void }) {
         <PasswordField label="New password" value={password} onChange={setPassword} isNew />
         <SheetProblem text={error} />
         <SheetButtons>
-          <Button disabled={isBusy}>Save</Button>
+          <Button type="submit" disabled={isBusy}>
+            Save
+          </Button>
         </SheetButtons>
       </form>
     </Sheet>
@@ -106,7 +109,9 @@ export function PersonPasswordSheet({ person, close }: PersonPasswordSheetProps)
         <PasswordField label="New password" value={password} onChange={setPassword} isNew />
         <SheetProblem text={error} />
         <SheetButtons>
-          <Button disabled={isBusy}>Save</Button>
+          <Button type="submit" disabled={isBusy}>
+            Save
+          </Button>
         </SheetButtons>
       </form>
     </Sheet>

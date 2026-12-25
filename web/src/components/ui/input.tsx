@@ -1,20 +1,27 @@
-import * as React from 'react';
+import { Input as InputPrimitive } from '@base-ui/react/input';
+import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn.ts';
 
-function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
-  return (
-    <input
-      type={type}
-      data-slot="input"
-      className={cn(
-        'h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30',
-        'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
-        'aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+/** With a finger the text is large enough that an iPhone does not zoom in on it. */
+const FIELD =
+  'w-full rounded-md border border-input bg-transparent px-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive pointer-fine:text-sm dark:bg-input/30';
+const ONE_LINE = 'h-11 pointer-fine:h-9';
 
-export { Input };
+/** Inside a `Field` it belongs to its label. */
+export const Input = ({ className, ...props }: ComponentProps<'input'>) => (
+  <InputPrimitive className={cn(FIELD, ONE_LINE, className)} {...props} />
+);
+
+/** Grows with its text. */
+export const Textarea = ({ className, ...props }: ComponentProps<'textarea'>) => (
+  <InputPrimitive
+    render={
+      <textarea className={cn(FIELD, 'field-sizing-content min-h-16 py-2', className)} {...props} />
+    }
+  />
+);
+
+/** The list of the system. */
+export const NativeSelect = ({ className, ...props }: ComponentProps<'select'>) => (
+  <InputPrimitive render={<select className={cn(FIELD, ONE_LINE, className)} {...props} />} />
+);

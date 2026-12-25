@@ -40,7 +40,6 @@ function MicrophoneButton({ isListening, isReading }: MicrophoneButtonProps) {
         />
       )}
       <Button
-        type="button"
         variant={isListening ? 'default' : 'ghost'}
         size="icon"
         className={cn(

@@ -1,11 +1,7 @@
 // The conversation itself, in a sidebar: beside the page on a laptop, over the whole screen on a phone.
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '../../lib/cn.ts';
-import { isMovedByBrowser } from '../../lib/motion/browser-swipe.ts';
-import { fadeAway } from '../../lib/motion/leave.ts';
-import { isCalm, play } from '../../lib/motion/play.ts';
-import { SPRINGS } from '../../lib/motion/spring.ts';
-import { type Leaving, useLeaving } from '../../lib/motion/use-leaving.ts';
+import { keepForExit } from '../../lib/motion/keep-for-exit.ts';
 import { useRoute } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
 import { AssistantPanel } from './AssistantPanel.tsx';
@@ -29,11 +25,11 @@ function useIsOverPage() {
 /** A keyboard takes more than this. A smaller difference is a bar of the browser. */
 const KEYBOARD_HEIGHT = 120;
 
-/** Keeps `box` in the part of the screen that is left over when the keyboard of a phone is open. */
-function useVisibleHeight(isOn: boolean, box: RefObject<HTMLElement | null>) {
+/** Keeps it in the part of the screen that is left over when the keyboard of a phone is open. */
+function useVisibleHeight(isOn: boolean) {
   useEffect(() => {
     const viewport = window.visualViewport;
-    const element = box.current;
+    const element = document.getElementById('assistant');
     if (!isOn || !viewport || !element) {
       return;
     }
@@ -94,33 +90,16 @@ function useFocusReturn(onLeave: () => void) {
   );
 }
 
-/** Back to the right. With `translate`, because the keyboard of a phone moves it with `transform`. */
-function leaveToSide(element: HTMLElement, { transform, opacity }: Leaving) {
-  // the browser has moved the whole screen aside already
-  if (isMovedByBrowser()) {
-    return null;
-  }
-  if (isCalm()) {
-    return fadeAway(element, { opacity });
-  }
-  element.style.transform = transform;
-  return play(element, [{ translate: '0 0' }, { translate: '100% 0' }], SPRINGS.sheet, {
-    stays: true,
-  });
-}
-
 export function AssistantSidebar() {
   const { name: page } = useRoute();
-  const box = useRef<HTMLElement>(null);
   const isOverPage = useIsOverPage();
-  useLeaving(box, leaveToSide);
-  useVisibleHeight(isOverPage, box);
+  useVisibleHeight(isOverPage);
   // before the focus goes back: nothing in a page that is locked can take it
   usePageLock(isOverPage);
   useFocusReturn(cancelListening);
   return (
     <section
-      ref={box}
+      ref={keepForExit}
       id="assistant"
       aria-label="Assistant"
       {...(isOverPage && { role: 'dialog', 'aria-modal': true })}

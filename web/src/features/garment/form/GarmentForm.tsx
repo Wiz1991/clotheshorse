@@ -8,17 +8,12 @@ import {
   type Pattern,
   type Texture,
 } from '../../../../../shared/types.ts';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '../../../components/ui/accordion.tsx';
-import { ChoiceSelect } from '../../../components/ui/ChoiceSelect.tsx';
+import { Folded } from '../../../components/ui/collapsible.tsx';
+import { Field, ToggleRow } from '../../../components/ui/field.tsx';
 import { SegmentedControl } from '../../../components/ui/SegmentedControl.tsx';
-import { ToggleRow } from '../../../components/ui/ToggleRow.tsx';
+import { ChoiceSelect } from '../../../components/ui/select.tsx';
 import { AfterWearingLine, CareFields } from './CareFields.tsx';
-import { FIELD_GRID, FormField, FormLine } from './FormField.tsx';
+import { FIELD_GRID, FormLine } from './FormField.tsx';
 import { MainFields } from './MainFields.tsx';
 import { OptionButton } from './OptionButton.tsx';
 import { OtherFields } from './OtherFields.tsx';
@@ -61,26 +56,20 @@ const USES = [
 const StyleFields = ({ form }: { form: GarmentFormState }) => (
   <div className="grid gap-2 border-t pt-5">
     <div className={FIELD_GRID}>
-      <FormField label="Pattern">
-        {tie => (
-          <ChoiceSelect
-            {...tie}
-            value={form.item.pattern}
-            onChange={pattern => form.change({ pattern: pattern as Pattern })}
-            options={PATTERNS}
-          />
-        )}
-      </FormField>
-      <FormField label="Fabric">
-        {tie => (
-          <ChoiceSelect
-            {...tie}
-            value={form.item.texture}
-            onChange={texture => form.change({ texture: texture as Texture })}
-            options={TEXTURES}
-          />
-        )}
-      </FormField>
+      <Field label="Pattern">
+        <ChoiceSelect
+          value={form.item.pattern}
+          onChange={pattern => form.change({ pattern: pattern as Pattern })}
+          options={PATTERNS}
+        />
+      </Field>
+      <Field label="Fabric">
+        <ChoiceSelect
+          value={form.item.texture}
+          onChange={texture => form.change({ texture: texture as Texture })}
+          options={TEXTURES}
+        />
+      </Field>
     </div>
     <StylePicker form={form} />
     <WarmthLine form={form} />
@@ -206,27 +195,14 @@ export function GarmentForm({ sizes, extra, hasOwnPage, ...options }: GarmentFor
   return (
     <div className="grid gap-2">
       <MainFields form={form} sizes={sizes} extra={extra} />
-      <Accordion
-        type="single"
-        collapsible
-        value={isOpen ? 'more' : ''}
-        onValueChange={opened => setIsOpen(!!opened)}
-        className="mt-3 border-t"
-      >
-        <AccordionItem value="more" className="border-b!">
-          <AccordionTrigger className="items-center py-4 font-normal hover:no-underline">
-            More
-          </AccordionTrigger>
-          <AccordionContent className="grid gap-5 px-px pb-6">
-            <div className="grid gap-2">
-              <CareFields form={form} />
-              {!hasOwnPage && <AfterWearingLine form={form} />}
-            </div>
-            <StyleFields form={form} />
-            <OtherFields form={form} hasOwnPage={hasOwnPage} />
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
+      <Folded title="More" open={isOpen} onOpenChange={setIsOpen} className="gap-5 px-px pb-6">
+        <div className="grid gap-2">
+          <CareFields form={form} />
+          {!hasOwnPage && <AfterWearingLine form={form} />}
+        </div>
+        <StyleFields form={form} />
+        <OtherFields form={form} hasOwnPage={hasOwnPage} />
+      </Folded>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Textarea } from '../../components/ui/textarea.tsx';
+import { Field } from '../../components/ui/field.tsx';
+import { Textarea } from '../../components/ui/input.tsx';
 import { useApp } from '../../lib/store.tsx';
 
 const LONGEST_NOTE = 400;
@@ -16,8 +17,7 @@ export function LikeToWear() {
     }
   };
   return (
-    <label className="grid gap-1.5 text-sm">
-      What you like to wear
+    <Field label="What you like to wear">
       <Textarea
         value={words}
         maxLength={LONGEST_NOTE}
@@ -26,6 +26,6 @@ export function LikeToWear() {
         onChange={event => setWords(event.target.value)}
         onBlur={save}
       />
-    </label>
+    </Field>
   );
 }

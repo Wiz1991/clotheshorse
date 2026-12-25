@@ -209,7 +209,7 @@ export function InstallBar() {
           role="region"
           aria-label="Install app"
         >
-          <Button type="button" variant="ghost" size="sm" onClick={accept}>
+          <Button variant="ghost" size="sm" onClick={accept}>
             <Icon name="addhome" size={18} />
             Install app
           </Button>

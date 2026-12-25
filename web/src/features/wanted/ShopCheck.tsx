@@ -111,11 +111,11 @@ function ProductCard({ page, name, url, size }: ProductCardProps) {
         {about && <ProductFacts about={about} name={name} url={url} />}
         <div className="flex flex-wrap gap-2">
           {about && (
-            <Button type="button" variant="outline" size="sm" onClick={watchPrice}>
+            <Button variant="outline" size="sm" onClick={watchPrice}>
               Price alert
             </Button>
           )}
-          <Button type="button" variant="outline" size="sm" disabled={isAdding} onClick={addBought}>
+          <Button variant="outline" size="sm" disabled={isAdding} onClick={addBought}>
             {isAdding ? <Spinner label="Adding" /> : 'Bought it'}
           </Button>
         </div>

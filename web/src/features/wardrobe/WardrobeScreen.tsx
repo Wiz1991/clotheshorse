@@ -5,8 +5,7 @@ import { TWO_COLUMNS } from '../../components/SidePanel.tsx';
 import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { SlidingMark } from '../../components/ui/SlidingMark.tsx';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs.tsx';
+import { Tabs } from '../../components/ui/tabs.tsx';
 import { go } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
@@ -25,7 +24,7 @@ const TABS = [
 type TabName = (typeof TABS)[number][0];
 
 const TAB =
-  'h-11 flex-none px-3 max-[359px]:px-2 text-[15px] font-normal bg-transparent! duration-200 data-[state=active]:text-background!';
+  'inline-flex h-11 items-center gap-1.5 rounded-md px-3 text-[15px] whitespace-nowrap text-muted-foreground transition-colors duration-200 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-selected:text-background max-[359px]:px-2';
 
 const chooseTab = (id: string): TabName => (id === 'wanted' || id === 'outfits' ? id : 'clothes');
 const openTab = (name: string) => go(name === 'clothes' ? 'wardrobe' : `wardrobe-${name}`);
@@ -38,15 +37,14 @@ function WardrobeTabs({ hasCounts }: { hasCounts: boolean }) {
     wanted: state.deals.filter(deal => deal.state === 'saved').length,
   };
   return (
-    <TabsList className="relative isolate h-auto! shrink-0 gap-1 max-[359px]:gap-0 rounded-none bg-transparent p-0">
+    <Tabs.List className="slides flex shrink-0 gap-1 max-[359px]:gap-0">
       {TABS.map(([name, label]) => (
-        <TabsTrigger key={name} value={name} className={TAB}>
+        <Tabs.Tab key={name} value={name} className={TAB}>
           {label}
           {hasCounts && counts[name] > 0 && <span className="text-[13px]">{counts[name]}</span>}
-        </TabsTrigger>
+        </Tabs.Tab>
       ))}
-      <SlidingMark chosen="[data-state=active]" className="rounded-md bg-foreground" />
-    </TabsList>
+    </Tabs.List>
   );
 }
 
@@ -54,22 +52,20 @@ function WardrobeTabs({ hasCounts }: { hasCounts: boolean }) {
 function AddButton({ isWide }: { isWide: boolean }) {
   const { drafts } = useApp().s;
   const toReview = drafts.filter(draft => draft.state !== 'working').length;
-  const link = (
-    <a href="#add" aria-label={toReview ? `Add, ${toReview} to review` : 'Add'}>
+  return (
+    <Button
+      href="#add"
+      variant={isWide ? 'outline' : 'ghost'}
+      size={isWide ? 'default' : 'icon'}
+      className="relative ml-auto h-11!"
+      aria-label={toReview ? `Add, ${toReview} to review` : 'Add'}
+      title="Add"
+    >
       <Icon name="plus" />
       {isWide && 'Add'}
       {toReview > 0 && (
         <span className="absolute top-2 right-2 size-1.5 rounded-full bg-destructive" />
       )}
-    </a>
-  );
-  return isWide ? (
-    <Button asChild variant="outline" className="relative ml-auto h-11">
-      {link}
-    </Button>
-  ) : (
-    <Button asChild variant="ghost" size="icon" title="Add" className="relative ml-auto shrink-0">
-      {link}
     </Button>
   );
 }
@@ -85,7 +81,7 @@ export function WardrobeScreen({ id }: { id: string }) {
   return (
     <Page>
       <h1 className="sr-only">Wardrobe</h1>
-      <Tabs
+      <Tabs.Root
         value={tab}
         onValueChange={openTab}
         className={isWide && tab !== 'wanted' ? TWO_COLUMNS : 'block'}
@@ -104,16 +100,16 @@ export function WardrobeScreen({ id }: { id: string }) {
             <AddButton isWide={false} />
           </TopBar>
         )}
-        <TabsContent value="clothes" className="contents">
+        <Tabs.Panel value="clothes" className="contents">
           <ClothesTab view={view} change={change} isSearching={isSearching} />
-        </TabsContent>
-        <TabsContent value="outfits" className="contents">
+        </Tabs.Panel>
+        <Tabs.Panel value="outfits" className="contents">
           <OutfitsTab />
-        </TabsContent>
-        <TabsContent value="wanted" className={isWide ? 'mt-6' : ''}>
+        </Tabs.Panel>
+        <Tabs.Panel value="wanted" className={isWide ? 'mt-6' : ''}>
           <WantedScreen />
-        </TabsContent>
-      </Tabs>
+        </Tabs.Panel>
+      </Tabs.Root>
     </Page>
   );
 }

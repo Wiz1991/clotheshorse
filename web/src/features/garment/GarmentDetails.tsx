@@ -8,7 +8,7 @@ import { GarmentPicture } from '../../components/GarmentPicture.tsx';
 import { GarmentThumbnails } from '../../components/GarmentThumbnails.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { Textarea } from '../../components/ui/textarea.tsx';
+import { Textarea } from '../../components/ui/input.tsx';
 import { family } from '../../lib/colour.ts';
 import { findReference } from '../../lib/fitcheck/index.ts';
 import { linkToGarment } from '../../lib/garment.ts';

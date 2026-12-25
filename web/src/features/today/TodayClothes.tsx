@@ -22,11 +22,9 @@ function NothingToWear({ suggestion }: { suggestion: Suggestion }) {
   if (toWash?.length) {
     return (
       <StageMessage text={title} drawing={drawing}>
-        <Button asChild size="sm">
-          <a href="#laundry">
-            <Icon name="basket" />
-            Laundry
-          </a>
+        <Button size="sm" href="#laundry">
+          <Icon name="basket" />
+          Laundry
         </Button>
       </StageMessage>
     );
@@ -34,8 +32,8 @@ function NothingToWear({ suggestion }: { suggestion: Suggestion }) {
   return (
     <StageMessage text={title} drawing={drawing}>
       {link && (
-        <Button asChild variant="outline" size="sm">
-          <a href={link[0]}>{link[1]}</a>
+        <Button variant="outline" size="sm" href={link[0]}>
+          {link[1]}
         </Button>
       )}
     </StageMessage>

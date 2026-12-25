@@ -77,13 +77,7 @@ function AskCard({ ask }: { ask: ChatAsk }) {
         ),
       )}
       <div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={isBusy}
-          onClick={() => void pick(0)}
-        >
+        <Button variant="outline" size="sm" disabled={isBusy} onClick={() => void pick(0)}>
           None of these
         </Button>
       </div>
@@ -169,7 +163,6 @@ function DoneCard({ done }: { done: ChatDone }) {
       </span>
       {canUndo && (
         <Button
-          type="button"
           variant="ghost"
           size="sm"
           disabled={isBusy}

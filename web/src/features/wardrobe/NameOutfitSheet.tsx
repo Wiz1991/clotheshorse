@@ -43,7 +43,7 @@ export function NameOutfitSheet({ items, saved, close }: NameOutfitSheetProps) {
           onFocus={event => event.target.select()}
           onChange={event => setName(event.target.value)}
         />
-        <Button disabled={isBusy || !name.trim()}>
+        <Button type="submit" disabled={isBusy || !name.trim()}>
           <Icon name="ok" />
           Save
         </Button>

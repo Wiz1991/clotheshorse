@@ -221,11 +221,9 @@ function ClothesGrid({ items, view, isWide, isPicking, isOn, onTap }: ClothesGri
 
 const NoClothes = () => (
   <EmptyState title="No clothes yet" drawing="empty">
-    <Button asChild>
-      <a href="#add">
-        <Icon name="plus" />
-        Add clothes
-      </a>
+    <Button href="#add">
+      <Icon name="plus" />
+      Add clothes
     </Button>
   </EmptyState>
 );

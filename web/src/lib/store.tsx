@@ -1,4 +1,5 @@
 // The whole state is fetched once and again whenever the server says it changed, so phone, laptop and tablet always agree.
+import { Toast } from '@base-ui/react/toast';
 import {
   createContext,
   type ReactNode,
@@ -40,13 +41,19 @@ const SLOW_AFTER = 4000;
 /** The undo of a change the server does not have yet. */
 const LOCAL = 'local:';
 
-interface Toast {
-  text: string;
-  undo?: string;
-  bad?: boolean;
-  /** Another one each time, so that the same text twice is said twice. */
-  n: number;
+/** What was just done, with a way back, or what went wrong. One at a time. */
+export const toasts = Toast.createToastManager<{ undo?: string }>();
+
+function say(text: string, { undo, bad: isBad }: { undo?: string; bad?: boolean } = {}) {
+  toasts.close();
+  toasts.add({
+    title: text,
+    data: { undo },
+    timeout: undo ? 6000 : isBad ? 7000 : 4000,
+    ...(isBad && { type: 'bad', priority: 'high' }),
+  });
 }
+const dismiss = () => toasts.close();
 
 interface Dresser {
   s: State;
@@ -61,10 +68,10 @@ interface Dresser {
     body?: unknown,
     text?: string,
   ) => Promise<Changed<T> | undefined>;
-  say: (text: string, options?: { undo?: string; bad?: boolean }) => void;
-  toast: Toast | null;
+  say: typeof say;
   dismiss: () => void;
-  undo: () => void;
+  /** Takes a change back, by the number the server gave it. */
+  undo: (id: string) => void;
   refresh: () => Promise<void>;
 }
 
@@ -153,7 +160,7 @@ function useServerState() {
 }
 
 /** What waits for a connection, and sending it once there is one. */
-function useSending(isOffline: boolean, refresh: () => Promise<void>, say: Dresser['say']) {
+function useSending(isOffline: boolean, refresh: () => Promise<void>) {
   const waiting = useOutbox();
   const unsentCount = waiting.filter(change => !change.isSent).length;
   const isReady = !isOffline && unsentCount > 0;
@@ -167,7 +174,7 @@ function useSending(isOffline: boolean, refresh: () => Promise<void>, say: Dress
       say(isUndo ? 'Could not undo' : saved, { bad: true });
     };
     return keepSending(tell, refresh);
-  }, [isReady, unsentCount, refresh, say]);
+  }, [isReady, unsentCount, refresh]);
   return { waiting, unsentCount };
 }
 
@@ -258,31 +265,6 @@ function useServerEvents({ refresh, revision, setIsOffline }: ServerEvents, isOf
   }, [isOffline, refreshIfSeen]);
 }
 
-function chooseDuration({ undo, bad }: Toast) {
-  if (undo) {
-    return 6000;
-  }
-  return bad ? 7000 : 4000;
-}
-
-/** One line at a time, which goes away by itself. */
-function useToast() {
-  const [toast, setToast] = useState<Toast | null>(null);
-  useEffect(() => {
-    if (!toast) {
-      return;
-    }
-    const timer = setTimeout(() => setToast(null), chooseDuration(toast));
-    return () => clearTimeout(timer);
-  }, [toast]);
-  const say = useCallback<Dresser['say']>(
-    (text, options) => setToast({ text, ...options, n: Date.now() }),
-    [],
-  );
-  const dismiss = useCallback(() => setToast(null), []);
-  return { toast, say, dismiss };
-}
-
 interface AppProviderProps {
   children: ReactNode;
   /** Shown until the first state is there. */
@@ -291,10 +273,9 @@ interface AppProviderProps {
 
 export function AppProvider({ children, loading }: AppProviderProps) {
   const { state, isOffline, setIsOffline, isAway, problem, revision, refresh } = useServerState();
-  const { toast, say, dismiss } = useToast();
   useServerEvents({ refresh, revision, setIsOffline }, isOffline);
 
-  const { waiting, unsentCount } = useSending(isOffline, refresh, say);
+  const { waiting, unsentCount } = useSending(isOffline, refresh);
   const shown = useMemo(() => state && applyChanges(state, waiting), [state, waiting]);
   /** As they are now, for a tap that comes before the next drawing. */
   const now = useRef({ shown, isOffline });
@@ -310,7 +291,7 @@ export function AppProvider({ children, loading }: AppProviderProps) {
       }
       return result;
     },
-    [refresh, say],
+    [refresh],
   );
   /** For work that may take a while. It is only given up when the server turns out to be out of reach. */
   const askPatiently = useCallback(
@@ -340,7 +321,7 @@ export function AppProvider({ children, loading }: AppProviderProps) {
       }
       return { ok: true, rev: revision.current, data: data as T };
     },
-    [revision, say],
+    [revision],
   );
 
   const act = useCallback(
@@ -372,16 +353,18 @@ export function AppProvider({ children, loading }: AppProviderProps) {
         return undefined;
       }
     },
-    [send, askPatiently, keep, say, dismiss, setIsOffline],
+    [send, askPatiently, keep, setIsOffline],
   );
-  const undo = useCallback(async () => {
-    const isLocal = toast?.undo?.startsWith(LOCAL);
-    dismiss();
-    const undoId = isLocal ? await takeBack(toast!.undo!.slice(LOCAL.length)) : toast?.undo;
-    if (undoId) {
-      await act('POST', `/api/undo/${undoId}`, undefined, 'Undone');
-    }
-  }, [toast, act]);
+  const undo = useCallback(
+    async (id: string) => {
+      dismiss();
+      const undoId = id.startsWith(LOCAL) ? await takeBack(id.slice(LOCAL.length)) : id;
+      if (undoId) {
+        await act('POST', `/api/undo/${undoId}`, undefined, 'Undone');
+      }
+    },
+    [act],
+  );
 
   const itemsById = useMemo(() => new Map(shown?.items.map(item => [item.id, item])), [shown]);
   useEffect(() => {
@@ -399,7 +382,6 @@ export function AppProvider({ children, loading }: AppProviderProps) {
     waiting: unsentCount,
     act,
     say,
-    toast,
     dismiss,
     undo,
     refresh,

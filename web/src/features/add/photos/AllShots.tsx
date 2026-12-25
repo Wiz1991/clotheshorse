@@ -172,12 +172,7 @@ function ShotNotes({ kind, garment }: { kind: ShotKind; garment?: QueuedGarment 
             )}
             <PhotoVerdict photo={photo} />
             {photo.state === 'ask' && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => allowShot(garment.id, slot)}
-              >
+              <Button variant="outline" size="sm" onClick={() => allowShot(garment.id, slot)}>
                 Use anyway
               </Button>
             )}

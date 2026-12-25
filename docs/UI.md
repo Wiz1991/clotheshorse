@@ -16,7 +16,7 @@ Sources: Uniqlo, Everlane and Arket product pages; Apple HIG (Writing, Buttons);
 9. Help text only under a field whose format is not obvious, and only one line. Prefer an example as the placeholder.
 10. Empty: a drawing of the komoda, a title of up to four words and one button. Never a blank page.
 11. Errors say what to do: "Add a sharper photo".
-12. Detail that some people want (why this outfit, where a fact came from) goes in a closed accordion or an info popover, never in the way.
+12. Detail that some people want (why this outfit, where a fact came from) goes in a closed `<Folded>` or an info popover, never in the way.
 
 Words: Wear, Keep (worn, but fine to wear again, and all coats and shoes), Laundry (goes in the basket), Start wash, Emptied (the machine), Clean, Home (the clothes for at home), Wear this, Different outfit, Back home, Take off, Put away, Change (one piece of what is on or shown), Swap (the same in a plan), Shuffle (the outfit of a plan), Try on, Wanted, Price alert, Replace, Bought it, Trip, Plan, Add, Edit, Change (a plan, by talking), Delete, Save, Cancel, Done, Undo.
 
@@ -29,21 +29,21 @@ Words: Wear, Keep (worn, but fine to wear again, and all coats and shoes), Laund
 6. Colour only for meaning: red for delete and overdue, green tick for fits. Always with a word or icon.
 7. Icons: lucide, 1.5 stroke, 18 to 20 px. An icon alone needs an `aria-label` and a tooltip title, and only for things everyone knows (close, search, settings, more).
 8. Content starts at the top. No heroes. Rare actions go in a "…" menu.
-9. Use `components/ui/*` and Tailwind classes. No new CSS files.
+9. Use `components/ui/*` and Tailwind classes. No new CSS files. These are the shadcn/ui components on [Base UI](https://base-ui.com) in the look of Komoda: what opens, traps the focus, follows a finger or listens to the keyboard comes from the library, never write it again.
 
 ## Motion
 Something moves to show where it comes from, where it goes and what a finger has done. Nothing moves only to look good, and nobody waits for it: what is new can be used while it still arrives.
 - **Springs:** everything uses one of the four in `lib/motion/spring.ts`. `move`: a mark, a row, something small. `snap`: a switch or a tick, the only one that overshoots a little. `page`: a page. `sheet`: what comes from an edge. `theme.css` has the same ones as `--move` and `--move-time` and so on; `tests/unit/screens/motion.test.ts` checks that they agree.
 - **Pages** (`app/choose-turn.ts` says which, `app/turn-page.ts` moves them): the four tabs fade, a page further in comes from the right and leaves to the right. On a laptop pages only fade. The picture of a garment grows into its page and shrinks back: put `{...pictureOf(item.id)}` on the box around a picture that opens it. When the browser has moved the page itself, as Safari does with a swipe, nothing moves a second time.
-- **Sheets** come from the bottom of a phone and are pulled down to close; in the middle of a larger screen they grow a little. `Sheet` does all of it.
+- **Sheets** come from the bottom of a phone and are pulled down to close; in the middle of a larger screen they grow a little. `Sheet` is the Drawer of Base UI and does all of it.
 - **A page that changes** takes its final shape at once: what is where, how high it is and how far the page is scrolled. Only then does everything slide from where it was seen to its new place, all with one spring (`lib/motion/page-change.ts`). So never animate a height, a margin or the scroll position, and never scroll step by step: set the scroll position in a layout effect of the same change. A press half way is fine, the movement goes on from where things are seen.
-- **What goes:** React takes it out at once. For what stands by itself, such as a sheet, `useLeaving` puts it back for the way out; in the middle of a page the parts below do. Nobody can press it. Never keep something in the state only to animate it.
+- **What goes:** React takes it out at once. For what stands by itself, such as a sheet, `ref={keepForExit}` puts it back for the way out, which `theme.css` describes under `data-leaving`; in the middle of a page the parts below do. Nobody can press it. Never keep something in the state only to animate it.
 - **Lists** that change while somebody looks: `<MovingList>` instead of `ul`, `<MovingGrid>` for a grid. The children need keys. A few that come or go slide and fade. Another filter, order or search is another list and fades over the old one, because nobody can follow twenty clothes that cross each other. Lines between rows that open belong to the row below (`LoadList`).
 - **What opens** in the middle of a page goes in `<Reveal>`. One of a row, such as a week: `<Passing>`. A change that gives the whole page another shape, such as the assistant beside it: `fadePage()`.
-- **Choices:** the mark slides from one to the next, `<SlidingMark>`.
+- **Choices:** the mark slides from one to the next by itself: `slides` on the row, with `slides-line` for a line under it.
 - **Under the finger:** `press` for buttons, `press-picture` for a card, `press-row` for a row of a list. `Button` has it already.
 - **Less motion:** whoever asks their device for it gets short fades. CSS does that by itself; code asks `isCalm()`.
-- Move only `transform`, `translate`, `scale` and `opacity`. The accordion and `details` are the exceptions, and the `top` of the message, which stands by itself.
+- Move only `transform`, `translate`, `scale` and `opacity`. `Folded` and `details` are the exceptions, and the `top` of the message, which stands by itself.
 
 ## Talking
 - Answers are one to three short sentences of plain text; everything that can be seen is on the card under them, and a card stands only once, under the last answer about it. While it works it says with what ("Checking the weather in Lisbon"). No name, no face, no greeting.

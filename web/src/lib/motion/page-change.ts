@@ -9,8 +9,8 @@ import {
   stopGlide,
   subtract,
 } from './glide.ts';
+import { canLeave } from './keep-for-exit.ts';
 import { isCalm } from './play.ts';
-import { canLeave } from './use-leaving.ts';
 
 /** On the screen, without the movements that still run. */
 export interface Place extends Offset {
@@ -98,7 +98,7 @@ function noteParts(element: Element) {
   }
 }
 
-const isDialog = (element: Element) => element.matches('[data-slot=dialog-content]');
+const isDialog = (element: Element) => element.matches('[data-slot=sheet]');
 
 /** Everything that could be pushed by a change in this box. */
 function noteAround(box: HTMLElement) {

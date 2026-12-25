@@ -1,6 +1,5 @@
 import { cva } from 'class-variance-authority';
 import type { CSSProperties } from 'react';
-import { SlidingMark } from '../ui/SlidingMark.tsx';
 import { findTabIcon } from './style-icons.tsx';
 import type { StyleTab } from './style-tabs.ts';
 
@@ -34,7 +33,7 @@ export const StyleTabs = ({ tabs, chosenKey, currentKey, onChoose, size }: Style
     <div
       role="group"
       aria-label="What to wear"
-      className="relative isolate grid grid-cols-[repeat(var(--n),minmax(0,1fr))] gap-0.5 sm:gap-1 @min-[800px]:flex"
+      className="slides grid grid-cols-[repeat(var(--n),minmax(0,1fr))] gap-0.5 sm:gap-1 @min-[800px]:flex"
       style={{ '--n': tabs.length } as CSSProperties}
     >
       {tabs.map(tab => (
@@ -47,7 +46,6 @@ export const StyleTabs = ({ tabs, chosenKey, currentKey, onChoose, size }: Style
           size={size}
         />
       ))}
-      <SlidingMark chosen="[aria-pressed=true]" className="rounded-md bg-foreground" />
     </div>
   </div>
 );

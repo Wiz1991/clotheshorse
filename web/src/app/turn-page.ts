@@ -1,9 +1,9 @@
 // The movement from one page to the next. The browser makes a picture of the old page and moves it away over the new one, which can be used at once.
 import { flushSync } from 'react-dom';
 import { isMovedByBrowser } from '../lib/motion/browser-swipe.ts';
+import { withoutLeaving } from '../lib/motion/keep-for-exit.ts';
 import { isCalm } from '../lib/motion/play.ts';
 import { findPicture, namePicture } from '../lib/motion/shared-picture.ts';
-import { withoutLeaving } from '../lib/motion/use-leaving.ts';
 import { readRoute } from '../lib/route.ts';
 import { chooseTurn, type TurnKind } from './choose-turn.ts';
 import { SCREENS } from './screens.ts';
@@ -25,8 +25,8 @@ function noteAddress(address: string) {
 
 /** The sheet that is open goes down while the page changes behind it. */
 function nameSheet() {
-  const sheet = [...document.querySelectorAll<HTMLElement>('[data-slot=dialog-content]')].at(-1);
-  const veil = [...document.querySelectorAll<HTMLElement>('[data-slot=dialog-overlay]')].at(-1);
+  const sheet = [...document.querySelectorAll<HTMLElement>('[data-slot=sheet]')].at(-1);
+  const veil = [...document.querySelectorAll<HTMLElement>('[data-slot=veil]')].at(-1);
   sheet?.style.setProperty('view-transition-name', 'sheet');
   veil?.style.setProperty('view-transition-name', 'veil');
   return !!sheet;

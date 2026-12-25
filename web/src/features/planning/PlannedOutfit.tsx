@@ -33,8 +33,8 @@ const SecondLine = ({ children }: { children: ReactNode }) => (
   <span className="block text-[13px] text-muted-foreground">{children}</span>
 );
 const NeedLink = ({ href, children }: { href: string; children: ReactNode }) => (
-  <Button asChild variant="outline" size="sm">
-    <a href={href}>{children}</a>
+  <Button variant="outline" size="sm" href={href}>
+    {children}
   </Button>
 );
 
@@ -262,11 +262,9 @@ export function PlannedOutfit({ outfit, planned, onSwap, onLeave }: PlannedOutfi
         </div>
         <div className="flex gap-2 *:flex-1">
           {able(state, 'tryon') && items.length > 0 && (
-            <Button asChild variant="outline">
-              <a href={tryOn(items)}>
-                <Icon name="person" size={18} />
-                Try on
-              </a>
+            <Button variant="outline" href={tryOn(items)}>
+              <Icon name="person" size={18} />
+              Try on
             </Button>
           )}
           <Button variant="outline" onClick={change}>

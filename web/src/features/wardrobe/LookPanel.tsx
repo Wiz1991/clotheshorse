@@ -39,11 +39,9 @@ function WearButton({
   }
   const isInWash = missing.some(item => item.status === 'basket' || item.status === 'washing');
   return isInWash ? (
-    <Button asChild>
-      <a href="#laundry">
-        <Icon name="washing" size={18} />
-        See laundry
-      </a>
+    <Button href="#laundry">
+      <Icon name="washing" size={18} />
+      See laundry
     </Button>
   ) : null;
 }
@@ -97,11 +95,9 @@ export function LookActions({
         <WearButton look={look} missing={missing} onWorn={close} />
         <div className="flex gap-2 *:flex-1">
           {able(state, 'tryon') && (
-            <Button asChild variant="outline">
-              <a href={tryOn(items)}>
-                <Icon name="person" size={18} />
-                Try on
-              </a>
+            <Button variant="outline" href={tryOn(items)}>
+              <Icon name="person" size={18} />
+              Try on
             </Button>
           )}
           {saved ? (

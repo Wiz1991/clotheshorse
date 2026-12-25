@@ -80,9 +80,7 @@ export function ConnectTabletSheet({ url, close }: ConnectTabletSheetProps) {
       <SheetProblem text={error} />
       {!error && code && !isValid && (
         <SheetButtons>
-          <Button type="button" onClick={makeCode}>
-            New code
-          </Button>
+          <Button onClick={makeCode}>New code</Button>
         </SheetButtons>
       )}
     </Sheet>
@@ -144,7 +142,7 @@ function TabletConnectedSheet({ tablet, close }: { tablet: Tablet; close: () => 
           placeholder={tablet.name === 'Tablet' ? 'Bathroom' : tablet.name}
         />
         <SheetButtons>
-          <Button>Done</Button>
+          <Button type="submit">Done</Button>
         </SheetButtons>
       </form>
     </Sheet>

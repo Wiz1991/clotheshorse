@@ -88,10 +88,14 @@ function ManualLink({ of, machine, onAdd }: { of: Which; machine: Machine; onAdd
   const manual = linkToManual(machine, undefined, of);
   if (manual) {
     return (
-      <Button asChild variant="ghost" className={QUIET_BUTTON}>
-        <a href={manual} target="_blank" rel="noreferrer">
-          Manual
-        </a>
+      <Button
+        variant="ghost"
+        className={QUIET_BUTTON}
+        href={manual}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Manual
       </Button>
     );
   }

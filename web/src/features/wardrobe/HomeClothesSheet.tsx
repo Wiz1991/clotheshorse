@@ -49,11 +49,9 @@ export function HomeClothesSheet({ close }: { close: () => void }) {
     return (
       <Sheet title="At home" close={close} isWide>
         <EmptyState title="No clothes yet" drawing="empty">
-          <Button asChild>
-            <a href="#add">
-              <Icon name="plus" />
-              Add clothes
-            </a>
+          <Button href="#add">
+            <Icon name="plus" />
+            Add clothes
           </Button>
         </EmptyState>
       </Sheet>

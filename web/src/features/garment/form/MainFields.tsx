@@ -2,27 +2,25 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { slot } from '../../../../../shared/logic.ts';
 import type { GarmentType, Item, Slot, State } from '../../../../../shared/types.ts';
-import { ChoiceSelect } from '../../../components/ui/ChoiceSelect.tsx';
+import { NumberInput, TextInput } from '../../../components/TextInput.tsx';
+import { Field } from '../../../components/ui/field.tsx';
+import { ChoiceSelect } from '../../../components/ui/select.tsx';
 import { hexOf } from '../../../lib/colour.ts';
 import { groupTypes } from '../../../lib/group-types.ts';
 import { useApp } from '../../../lib/store.tsx';
-import { FIELD_GRID, type FieldTie, FormField } from './FormField.tsx';
+import { FIELD_GRID } from './FormField.tsx';
 import { MaterialField } from './MaterialField.tsx';
-import { NumberInput } from './NumberInput.tsx';
 import { OptionButton } from './OptionButton.tsx';
-import { TextInput } from './TextInput.tsx';
 import type { GarmentFormState } from './use-garment-form.ts';
 
 interface SizePickerProps {
   value: string;
   onChange: (size: string) => void;
   sizes: string[];
-  /** Goes to the first size, or to the text field when that is open. */
-  tie: FieldTie;
 }
 
 /** Sizes a shop sells, as the size boxes on a product page. Anything else can still be typed. */
-function SizePicker({ value, onChange, sizes, tie }: SizePickerProps) {
+function SizePicker({ value, onChange, sizes }: SizePickerProps) {
   const [isOther, setIsOther] = useState(!!value && !sizes.includes(value));
   const pick = (size: string) => {
     setIsOther(false);
@@ -30,10 +28,9 @@ function SizePicker({ value, onChange, sizes, tie }: SizePickerProps) {
   };
   return (
     <div className="flex flex-wrap gap-2">
-      {sizes.map((size, index) => (
+      {sizes.map(size => (
         <OptionButton
           key={size}
-          {...(index === 0 && !isOther ? tie : {})}
           isSquare
           isOn={!isOther && size === value}
           aria-label={`Size ${size}`}
@@ -45,9 +42,7 @@ function SizePicker({ value, onChange, sizes, tie }: SizePickerProps) {
       <OptionButton isSquare isOn={isOther} onClick={() => setIsOther(true)}>
         Other
       </OptionButton>
-      {isOther && (
-        <TextInput {...tie} className="w-28" maxLength={40} value={value} onChange={onChange} />
-      )}
+      {isOther && <TextInput className="w-28" maxLength={40} value={value} onChange={onChange} />}
     </div>
   );
 }
@@ -55,14 +50,13 @@ function SizePicker({ value, onChange, sizes, tie }: SizePickerProps) {
 const PLAIN_GREY = '#8a8d94';
 
 interface ColourInputProps {
-  tie: FieldTie;
   colour: string;
   hex: string;
   onChange: (change: Pick<Partial<Item>, 'colour' | 'hex'>) => void;
 }
 
 /** The name of a colour, with the colour itself at its end. A name that is known sets the colour too. */
-function ColourInput({ tie, colour, hex, onChange }: ColourInputProps) {
+function ColourInput({ colour, hex, onChange }: ColourInputProps) {
   const rename = (name: string) => {
     const known = hexOf(name);
     onChange({ colour: name, ...(known && { hex: known }) });
@@ -70,7 +64,6 @@ function ColourInput({ tie, colour, hex, onChange }: ColourInputProps) {
   return (
     <span className="relative">
       <TextInput
-        {...tie}
         className="pr-11"
         value={colour}
         onChange={rename}
@@ -135,53 +128,44 @@ export function MainFields({ form, sizes, extra }: MainFieldsProps) {
   return (
     <>
       <div className={FIELD_GRID}>
-        <FormField
+        <Field
           label="Name"
-          needsCheck={needsCheck('name')}
+          isUnsure={needsCheck('name')}
           isMissing={isMissing('name')}
-          isWide
+          className="col-span-full"
         >
-          {tie => (
-            <TextInput
-              {...tie}
-              value={item.name}
-              onChange={name => change({ name })}
-              maxLength={120}
-              placeholder="Oxford shirt"
-            />
-          )}
-        </FormField>
-        <FormField
+          <TextInput
+            value={item.name}
+            onChange={name => change({ name })}
+            maxLength={120}
+            placeholder="Oxford shirt"
+          />
+        </Field>
+        <Field
           label="Type"
-          needsCheck={needsCheck('type')}
+          isUnsure={needsCheck('type')}
           isMissing={isMissing('type')}
-          isWide={!!sizes?.length}
+          className={!!sizes?.length ? 'col-span-full' : ''}
         >
-          {tie => (
-            <ChoiceSelect
-              {...tie}
-              placeholder="Select"
-              value={type ?? ''}
-              onChange={picked => change({ type: picked as GarmentType })}
-              groups={TYPE_GROUPS}
-            />
-          )}
-        </FormField>
+          <ChoiceSelect
+            placeholder="Select"
+            value={type ?? ''}
+            onChange={picked => change({ type: picked as GarmentType })}
+            groups={TYPE_GROUPS}
+          />
+        </Field>
         <SizeField form={form} sizes={sizes} group={group} />
-        <FormField label="Brand" needsCheck={needsCheck('brand')}>
-          {tie => (
-            <TextInput
-              {...tie}
-              value={item.brand}
-              onChange={brand => change({ brand })}
-              maxLength={60}
-              list={BRANDS_ID}
-            />
-          )}
-        </FormField>
-        <FormField label="Colour" needsCheck={needsCheck('colour')}>
-          {tie => <ColourInput tie={tie} colour={item.colour} hex={item.hex} onChange={change} />}
-        </FormField>
+        <Field label="Brand" isUnsure={needsCheck('brand')}>
+          <TextInput
+            value={item.brand}
+            onChange={brand => change({ brand })}
+            maxLength={60}
+            list={BRANDS_ID}
+          />
+        </Field>
+        <Field label="Colour" isUnsure={needsCheck('colour')}>
+          <ColourInput colour={item.colour} hex={item.hex} onChange={change} />
+        </Field>
         <MaterialField
           value={item.comp}
           onChange={comp => change({ comp })}
@@ -212,28 +196,24 @@ interface SizeFieldProps {
 function SizeField({ form: { item, change, needsCheck }, sizes, group }: SizeFieldProps) {
   const setSize = (size: string) => change({ size });
   return (
-    <FormField label="Size" needsCheck={needsCheck('size')} isWide={!!sizes?.length}>
-      {tie =>
-        sizes?.length ? (
-          <SizePicker
-            tie={tie}
-            sizes={sizes.slice(0, MOST_SHOP_SIZES)}
-            value={item.size}
-            onChange={setSize}
-          />
-        ) : (
-          <TextInput
-            {...tie}
-            value={item.size}
-            onChange={setSize}
-            maxLength={40}
-            list={SIZES_ID}
-            autoCapitalize="characters"
-            placeholder={getSizeExample(group)}
-          />
-        )
-      }
-    </FormField>
+    <Field
+      label="Size"
+      isUnsure={needsCheck('size')}
+      className={!!sizes?.length ? 'col-span-full' : ''}
+    >
+      {sizes?.length ? (
+        <SizePicker sizes={sizes.slice(0, MOST_SHOP_SIZES)} value={item.size} onChange={setSize} />
+      ) : (
+        <TextInput
+          value={item.size}
+          onChange={setSize}
+          maxLength={40}
+          list={SIZES_ID}
+          autoCapitalize="characters"
+          placeholder={getSizeExample(group)}
+        />
+      )}
+    </Field>
   );
 }
 
@@ -244,27 +224,21 @@ function PriceFields({ form: { item, change, needsCheck } }: { form: GarmentForm
   const currencies = [...new Set([currency, own, ...CURRENCIES])];
   return (
     <>
-      <FormField label="Price" needsCheck={needsCheck('price')}>
-        {tie => (
-          <NumberInput
-            {...tie}
-            digits={2}
-            value={item.price}
-            onChange={price => change({ price, currency })}
-            placeholder="39.90"
-          />
-        )}
-      </FormField>
-      <FormField label="Currency">
-        {tie => (
-          <ChoiceSelect
-            {...tie}
-            value={currency}
-            onChange={picked => change({ currency: picked })}
-            options={currencies.map(code => [code, code])}
-          />
-        )}
-      </FormField>
+      <Field label="Price" isUnsure={needsCheck('price')}>
+        <NumberInput
+          digits={2}
+          value={item.price}
+          onChange={price => change({ price, currency })}
+          placeholder="39.90"
+        />
+      </Field>
+      <Field label="Currency">
+        <ChoiceSelect
+          value={currency}
+          onChange={picked => change({ currency: picked })}
+          options={currencies.map(code => [code, code])}
+        />
+      </Field>
     </>
   );
 }

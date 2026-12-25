@@ -45,14 +45,13 @@ function OutfitPiece({ item, onSwap }: { item: Item; onSwap?: () => void }) {
 
 const TryOnLink = ({ items, dayDate }: { items: Item[]; dayDate: string }) => (
   <Button
-    asChild
     variant="outline"
     className="max-sm:size-11 max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+    href={tryOn(items)}
+    aria-label={`Try on, ${dayDate}`}
   >
-    <a href={tryOn(items)} aria-label={`Try on, ${dayDate}`}>
-      <Icon name="person" size={18} />
-      <span className="max-sm:hidden">Try on</span>
-    </a>
+    <Icon name="person" size={18} />
+    <span className="max-sm:hidden">Try on</span>
   </Button>
 );
 

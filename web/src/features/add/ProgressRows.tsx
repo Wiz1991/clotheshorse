@@ -45,7 +45,6 @@ export function HeldPhotoRow({ garment }: { garment: QueuedGarment }) {
       <span className="flex items-center gap-2 max-sm:order-last max-sm:w-full">
         {isBroken && photo.check && (
           <Button
-            type="button"
             variant="outline"
             className="max-sm:flex-1"
             onClick={() => retryGarment(garment.id)}
@@ -56,7 +55,6 @@ export function HeldPhotoRow({ garment }: { garment: QueuedGarment }) {
         )}
         {!isBroken && (
           <Button
-            type="button"
             variant="outline"
             className="max-sm:flex-1"
             onClick={() => allowShot(garment.id, slot)}
@@ -101,8 +99,8 @@ export const UnfinishedRow = ({ garment }: { garment: QueuedGarment }) => (
         <PhotoCount garment={garment} />
       </span>
     </span>
-    <Button asChild variant="outline">
-      <a href="#add-photos">Continue</a>
+    <Button variant="outline" href="#add-photos">
+      Continue
     </Button>
   </li>
 );

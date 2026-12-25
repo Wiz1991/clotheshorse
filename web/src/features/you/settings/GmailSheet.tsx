@@ -1,19 +1,14 @@
 import { type FormEvent, useState } from 'react';
 import type { Settings } from '../../../../../shared/types.ts';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '../../../components/ui/accordion.tsx';
 import { Button } from '../../../components/ui/button.tsx';
+import { Folded } from '../../../components/ui/collapsible.tsx';
 import { IconButton } from '../../../components/ui/IconButton.tsx';
 import { Input } from '../../../components/ui/input.tsx';
 import { SegmentedControl } from '../../../components/ui/SegmentedControl.tsx';
 import { Sheet } from '../../../components/ui/Sheet.tsx';
 import { useList } from '../../../lib/list.ts';
 import { useApp } from '../../../lib/store.tsx';
-import { SettingButton, TOUCH_HEIGHT } from './SettingControls.tsx';
+import { SettingButton } from './SettingControls.tsx';
 import { SettingRow, SettingRows } from './SettingRow.tsx';
 import { SheetNote } from './SheetParts.tsx';
 import { readShopDomain } from './setting-text.ts';
@@ -81,32 +76,32 @@ function MailShops() {
   const remove = (shop: string) =>
     changeShops(list => list.filter(other => other !== shop), 'Shop removed');
   return (
-    <Accordion type="single" collapsible className="border-y">
-      <AccordionItem value="shops">
-        <AccordionTrigger className="font-normal">
+    <div className="border-t">
+      <Folded
+        title={
           <span>
             Shops <span className="text-muted-foreground">{shops.length}</span>
           </span>
-        </AccordionTrigger>
-        <AccordionContent className="grid gap-3 p-1 pb-4">
-          <AddShopForm onAdd={add} />
-          <ul className="max-h-72 divide-y overflow-y-auto border-y">
-            {shops.map(shop => (
-              <li key={shop} className="flex items-center justify-between gap-3 py-0.5 text-sm">
-                {shop}
-                <IconButton
-                  icon="close"
-                  label={`Remove ${shop}`}
-                  title="Remove"
-                  iconSize={16}
-                  onClick={() => remove(shop)}
-                />
-              </li>
-            ))}
-          </ul>
-        </AccordionContent>
-      </AccordionItem>
-    </Accordion>
+        }
+        className="p-1 pb-4"
+      >
+        <AddShopForm onAdd={add} />
+        <ul className="max-h-72 divide-y overflow-y-auto border-y">
+          {shops.map(shop => (
+            <li key={shop} className="flex items-center justify-between gap-3 py-0.5 text-sm">
+              {shop}
+              <IconButton
+                icon="close"
+                label={`Remove ${shop}`}
+                title="Remove"
+                iconSize={16}
+                onClick={() => remove(shop)}
+              />
+            </li>
+          ))}
+        </ul>
+      </Folded>
+    </div>
   );
 }
 
@@ -124,7 +119,6 @@ function AddShopForm({ onAdd }: { onAdd: (shop: string) => void }) {
   return (
     <form className="flex gap-2" onSubmit={submit}>
       <Input
-        className={TOUCH_HEIGHT}
         value={text}
         onChange={event => setText(event.target.value)}
         placeholder="shop.com"
@@ -132,7 +126,7 @@ function AddShopForm({ onAdd }: { onAdd: (shop: string) => void }) {
         autoCapitalize="none"
         spellCheck={false}
       />
-      <Button variant="outline" size="sm" disabled={!text.trim()}>
+      <Button type="submit" variant="outline" size="sm" disabled={!text.trim()}>
         Add
       </Button>
     </form>

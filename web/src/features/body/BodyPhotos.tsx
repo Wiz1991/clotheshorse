@@ -2,12 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { Button } from '../../components/ui/button.tsx';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '../../components/ui/dropdown-menu.tsx';
+import { DropdownMenu, DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
@@ -110,27 +105,29 @@ function PhotoBox({ kind, isBusy, isLocked, onAdd, onOpenCamera }: PhotoBoxProps
   const remove = (id: string) => act('DELETE', `/api/body/photos/${id}`, undefined, 'Deleted');
   return (
     <li>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          className="relative block aspect-[2/3] w-full overflow-hidden bg-tile text-neutral-900"
-          aria-label={`${name} photo`}
-          disabled={isLocked}
-        >
-          {photo ? (
-            <img
-              src={getMediaUrl(photo.id, 480)}
-              alt=""
-              className="absolute inset-0 size-full object-cover object-top"
-            />
-          ) : (
-            <EmptyPhoto kind={kind} />
-          )}
-          {isBusy && <PhotoBusy />}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuItem onSelect={onOpenCamera}>Take photo</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => input.current?.click()}>Choose photo</DropdownMenuItem>
-        </DropdownMenuContent>
+      <DropdownMenu
+        align="start"
+        trigger={
+          <button
+            className="relative block aspect-[2/3] w-full overflow-hidden bg-tile text-neutral-900"
+            aria-label={`${name} photo`}
+            disabled={isLocked}
+          >
+            {photo ? (
+              <img
+                src={getMediaUrl(photo.id, 480)}
+                alt=""
+                className="absolute inset-0 size-full object-cover object-top"
+              />
+            ) : (
+              <EmptyPhoto kind={kind} />
+            )}
+            {isBusy && <PhotoBusy />}
+          </button>
+        }
+      >
+        <DropdownMenuItem onClick={onOpenCamera}>Take photo</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => input.current?.click()}>Choose photo</DropdownMenuItem>
       </DropdownMenu>
       <input
         ref={input}

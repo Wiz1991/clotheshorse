@@ -102,15 +102,20 @@ function SetupSteps({ address }: { address: string }) {
       {!isIos() && <SheetNote>Open this page on your iPhone.</SheetNote>}
       <ol className="divide-y border-y">
         <Step title="1. Copy the address" note="Like a password, and it can only add">
-          <Button type="button" size="sm" onClick={copy}>
+          <Button size="sm" onClick={copy}>
             Copy
           </Button>
         </Step>
         <Step title="2. Add the Shortcut" note="Paste the address when it asks">
-          <Button asChild variant="outline" size="sm">
-            <a href={SHORTCUT_FILE} target="_blank" rel="noreferrer" aria-label="Get the Shortcut">
-              Get
-            </a>
+          <Button
+            variant="outline"
+            size="sm"
+            href={SHORTCUT_FILE}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Get the Shortcut"
+          >
+            Get
           </Button>
         </Step>
         <Step title="3. Share from any app" note="Share, then Komoda" />
@@ -140,10 +145,8 @@ function TabletSettings({ onOpen }: { onOpen: (sheet: SettingsSheetName) => void
   return (
     <SettingRows>
       <SettingRow title="Tablet view" note="Today and laundry in large">
-        <Button asChild variant="outline" size="sm">
-          <a href="#wall" aria-label="Preview the tablet view">
-            Preview
-          </a>
+        <Button variant="outline" size="sm" href="#wall" aria-label="Preview the tablet view">
+          Preview
         </Button>
       </SettingRow>
       <SettingRow title="This device" note="Turns it into the tablet">
@@ -200,10 +203,12 @@ function UseAsTabletSheet({ close }: { close: () => void }) {
         </p>
         <TabletNameField value={name} onChange={setName} placeholder="Bathroom" />
         <SheetButtons>
-          <Button type="button" variant="outline" onClick={close}>
+          <Button variant="outline" onClick={close}>
             Cancel
           </Button>
-          <Button disabled={isBusy}>Use as tablet</Button>
+          <Button type="submit" disabled={isBusy}>
+            Use as tablet
+          </Button>
         </SheetButtons>
       </form>
     </Sheet>

@@ -1,10 +1,9 @@
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Slot } from 'radix-ui';
-import * as React from 'react';
+import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn.ts';
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm cursor-pointer no-underline font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-(--snap-time) ease-(--snap) [-webkit-tap-highlight-color:transparent] outline-none active:scale-[.97] active:duration-75 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm cursor-pointer no-underline font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-(--snap-time) ease-(--snap) [-webkit-tap-highlight-color:transparent] outline-none active:scale-[.97] active:duration-75 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-focus-visible:border-ring has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -24,34 +23,26 @@ const buttonVariants = cva(
         icon: 'size-11 active:scale-90 pointer-fine:size-9',
       },
     },
-    defaultVariants: {
-      variant: 'default',
-      size: 'default',
-    },
+    defaultVariants: { variant: 'default', size: 'default' },
   },
 );
 
-function Button({
-  className,
-  variant = 'default',
-  size = 'default',
-  asChild = false,
-  ...props
-}: React.ComponentProps<'button'> &
+type ButtonProps = ComponentProps<'button'> &
+  Pick<ComponentProps<'a'>, 'href' | 'target' | 'rel' | 'download'> &
   VariantProps<typeof buttonVariants> & {
-    asChild?: boolean;
-  }) {
-  const Comp = asChild ? Slot.Root : 'button';
+    /** A label makes room for an input inside, such as one for files. */
+    as?: 'button' | 'label';
+  };
 
+/** With an `href` it is a link. */
+export function Button({ className, variant, size, as = 'button', ...props }: ButtonProps) {
+  const Tag = (props.href === undefined ? as : 'a') as 'button';
   return (
-    <Comp
-      data-slot="button"
+    <Tag
+      type={Tag === 'button' ? 'button' : undefined}
       data-variant={variant}
-      data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />
   );
 }
-
-export { Button };

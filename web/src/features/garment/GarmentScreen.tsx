@@ -7,11 +7,14 @@ import { Page } from '../../components/Page.tsx';
 import { SIDE_COLUMN, TWO_COLUMNS } from '../../components/SidePanel.tsx';
 import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import { DropdownMenuItem, DropdownMenuSeparator } from '../../components/ui/dropdown-menu.tsx';
+import {
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  MoreMenu,
+} from '../../components/ui/dropdown-menu.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
-import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { cn } from '../../lib/cn.ts';
 import { linkToGarment } from '../../lib/garment.ts';
 import { useApp } from '../../lib/store.tsx';
@@ -65,25 +68,25 @@ function GarmentMenu({ item, onMeasure }: { item: Item; onMeasure: () => void })
   return (
     <MoreMenu>
       {canMeasure(item) && (
-        <DropdownMenuItem onSelect={onMeasure}>
+        <DropdownMenuItem onClick={onMeasure}>
           {isMeasured ? 'Edit measurements' : 'Add measurements'}
         </DropdownMenuItem>
       )}
-      <DropdownMenuItem onSelect={actions.duplicate}>Duplicate</DropdownMenuItem>
-      <DropdownMenuItem onSelect={actions.toggleReplace}>
+      <DropdownMenuItem onClick={actions.duplicate}>Duplicate</DropdownMenuItem>
+      <DropdownMenuItem onClick={actions.toggleReplace}>
         {actions.isToReplace ? 'Do not replace' : 'Replace'}
       </DropdownMenuItem>
       {canGoToLaundry && (
-        <DropdownMenuItem onSelect={actions.sendToLaundry}>Needs cleaning</DropdownMenuItem>
+        <DropdownMenuItem onClick={actions.sendToLaundry}>Needs cleaning</DropdownMenuItem>
       )}
       {place !== 'away' && (
         <>
-          <DropdownMenuItem onSelect={actions.putAway}>Lent or stored</DropdownMenuItem>
-          <DropdownMenuItem onSelect={actions.sendToRepair}>In repair</DropdownMenuItem>
+          <DropdownMenuItem onClick={actions.putAway}>Lent or stored</DropdownMenuItem>
+          <DropdownMenuItem onClick={actions.sendToRepair}>In repair</DropdownMenuItem>
         </>
       )}
       <DropdownMenuSeparator />
-      <DropdownMenuItem variant="destructive" onSelect={actions.remove}>
+      <DropdownMenuItem isDestructive onClick={actions.remove}>
         Delete
       </DropdownMenuItem>
     </MoreMenu>
@@ -105,18 +108,14 @@ type HeaderProps = Omit<GarmentHeaderProps, 'isWide'>;
 
 const WideHeader = ({ item, isEditing, onMeasure }: HeaderProps) => (
   <div className="flex min-h-11 items-center gap-2">
-    <Button asChild variant="ghost" className="mr-auto -ml-3 font-normal">
-      <a href="#wardrobe">
-        <Icon name="back" size={18} />
-        Clothes
-      </a>
+    <Button variant="ghost" className="mr-auto -ml-3 font-normal" href="#wardrobe">
+      <Icon name="back" size={18} />
+      Clothes
     </Button>
     {!isEditing && (
-      <Button asChild variant="outline">
-        <a href={`${linkToGarment(item)}/edit`}>
-          <Icon name="edit" size={18} />
-          Edit
-        </a>
+      <Button variant="outline" href={`${linkToGarment(item)}/edit`}>
+        <Icon name="edit" size={18} />
+        Edit
       </Button>
     )}
     <GarmentMenu item={item} onMeasure={onMeasure} />
@@ -173,11 +172,11 @@ function EditGarment({ item, onDone }: { item: Item; onDone: () => void }) {
         onChange={change => setChanges(earlier => ({ ...earlier, ...change }))}
       />
       <div className="flex gap-2">
-        <Button disabled={!edited.name.trim()}>
+        <Button type="submit" disabled={!edited.name.trim()}>
           <Icon name="ok" />
           Save
         </Button>
-        <Button type="button" variant="outline" onClick={onDone}>
+        <Button variant="outline" onClick={onDone}>
           Cancel
         </Button>
       </div>
@@ -201,8 +200,8 @@ export function GarmentScreen({ id, part }: GarmentScreenProps) {
   return (
     <Page>
       <EmptyState title="Item not found" drawing="missing">
-        <Button asChild variant="outline">
-          <a href="#wardrobe">Wardrobe</a>
+        <Button variant="outline" href="#wardrobe">
+          Wardrobe
         </Button>
       </EmptyState>
     </Page>

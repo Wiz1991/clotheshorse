@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { Item } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
-import { Chip } from '../../components/ui/Chip.tsx';
 import { Input } from '../../components/ui/input.tsx';
+import { Chip } from '../../components/ui/SegmentedControl.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { useApp } from '../../lib/store.tsx';
 import type { TagChange } from './use-bulk-actions.ts';
@@ -45,7 +45,9 @@ export function TagSheet({ chosen, close, onChange }: TagSheetProps) {
           onChange={event => setText(event.target.value)}
           placeholder="holiday"
         />
-        <Button disabled={!text.trim()}>Add</Button>
+        <Button type="submit" disabled={!text.trim()}>
+          Add
+        </Button>
       </form>
       {usedTags.length > 0 && (
         <div className="flex flex-wrap gap-2">

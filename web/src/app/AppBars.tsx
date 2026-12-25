@@ -5,7 +5,6 @@ import { Logo } from '../components/Logo.tsx';
 import { TOP_BAR, TopBarSpot } from '../components/TopBar.tsx';
 import { Button } from '../components/ui/button.tsx';
 import { Icon } from '../components/ui/Icon.tsx';
-import { SlidingMark } from '../components/ui/SlidingMark.tsx';
 import { AssistantButton, AssistantTab } from '../features/assistant/AssistantButtons.tsx';
 import { WeatherNow } from '../features/weather/WeatherNow.tsx';
 import { cn } from '../lib/cn.ts';
@@ -91,21 +90,26 @@ export function AppHeader({ screen }: BarProps) {
           <Logo size={30} />
         </a>
         <TopBarSpot />
-        <nav className="relative isolate hidden gap-7 lg:flex" aria-label="Main">
+        <nav className="slides slides-line hidden gap-7 lg:flex" aria-label="Main">
           {TABS.map(tab => (
             <TabLink key={tab.name} tab={tab} screen={screen} place="top" />
           ))}
-          <SlidingMark chosen="[aria-current]" className="border-b border-foreground" />
         </nav>
         <div className="-mr-2.5 ml-auto flex min-w-0 items-center">
           {!isWide && screen === 'today' && state.forecast && (
             <WeatherNow isInBar forecast={state.forecast} now={state.now} />
           )}
           <AssistantButton />
-          <Button asChild variant="ghost" size="icon" title="You" data-you="">
-            <a href="#you" aria-label="You" aria-current={screen === 'you' ? 'page' : undefined}>
-              <Icon name="person" />
-            </a>
+          <Button
+            variant="ghost"
+            size="icon"
+            title="You"
+            data-you=""
+            href="#you"
+            aria-label="You"
+            aria-current={screen === 'you' ? 'page' : undefined}
+          >
+            <Icon name="person" />
           </Button>
         </div>
       </div>

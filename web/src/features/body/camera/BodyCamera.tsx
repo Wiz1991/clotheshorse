@@ -1,10 +1,11 @@
 // Photos of the person. A full-screen camera with an outline to stand in, which counts down and goes through the poses by itself, so nobody has to hold the phone.
 // After it, or without a camera, one box for each pose: take it again, choose a file, save. Nothing is stored before "Save" and the confirmation behind it.
+import { Dialog } from '@base-ui/react/dialog';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/ui/button.tsx';
-import { Dialog, DialogContent, DialogTitle } from '../../../components/ui/dialog.tsx';
 import { Sheet } from '../../../components/ui/Sheet.tsx';
 import { type ApiFail } from '../../../lib/api.ts';
+import { keepForExit } from '../../../lib/motion/keep-for-exit.ts';
 import { makeSmallCopy } from '../../../lib/photo/index.ts';
 import { type Kind, MAIN } from '../../../lib/pose/index.ts';
 import { useApp } from '../../../lib/store.tsx';
@@ -82,7 +83,7 @@ function useBodyShots(kinds: Kind[], onSaved: () => void) {
 }
 
 const FULL_SCREEN =
-  'inset-0 top-0 left-0 block h-dvh w-full max-w-none translate-x-0 translate-y-0 overflow-hidden rounded-none border-0 p-0 sm:max-w-none';
+  'fixed inset-0 z-50 h-dvh w-full overflow-hidden bg-background outline-none max-sm:animate-sheet sm:animate-pop';
 
 interface BodyCameraProps {
   kinds?: Kind[];
@@ -130,51 +131,50 @@ export function BodyCamera({
   };
   const confirmAndSave = () => askFirst(save, kinds.map(kind => shots[kind]?.file).find(Boolean));
 
+  const box = useRef<HTMLDivElement>(null);
   return (
-    <Dialog open onOpenChange={isOpen => !isOpen && leave()}>
-      <DialogContent
-        showCloseButton={false}
-        aria-describedby={undefined}
-        onOpenAutoFocus={event => event.preventDefault()}
-        onInteractOutside={event => event.preventDefault()}
-        className={FULL_SCREEN}
-      >
-        <DialogTitle className="sr-only">Photos</DialogTitle>
-        {liveKinds ? (
-          <LiveCamera
-            key={liveKinds.join()}
-            kinds={liveKinds}
-            onShot={put}
-            onEnd={() => setLiveKinds(null)}
-            close={leave}
-            onChooseFiles={chooseFiles}
-            onFail={reason => {
-              setProblem(reason);
-              chooseFiles();
-            }}
-          />
-        ) : (
-          <ShotReview
-            kinds={kinds}
-            shots={shots}
-            busy={busy}
-            problem={problem}
-            isChoosingFiles={isChoosingFiles}
-            onToggleFiles={() => {
-              setProblem(null);
-              setIsChoosingFiles(!isChoosingFiles);
-            }}
-            onRetryCamera={retryCamera}
-            onRetake={kind => setLiveKinds([kind])}
-            onChooseFile={choose}
-            onSave={confirmAndSave}
-            close={leave}
-          />
-        )}
-        {consentSheet}
-        {isLeaving && <DiscardSheet onDiscard={close} close={() => setIsLeaving(false)} />}
-      </DialogContent>
-    </Dialog>
+    <Dialog.Root open disablePointerDismissal onOpenChange={leave}>
+      <Dialog.Portal>
+        <div ref={keepForExit}>
+          <Dialog.Popup data-slot="sheet" ref={box} initialFocus={box} className={FULL_SCREEN}>
+            <Dialog.Title className="sr-only">Photos</Dialog.Title>
+            {liveKinds ? (
+              <LiveCamera
+                key={liveKinds.join()}
+                kinds={liveKinds}
+                onShot={put}
+                onEnd={() => setLiveKinds(null)}
+                close={leave}
+                onChooseFiles={chooseFiles}
+                onFail={reason => {
+                  setProblem(reason);
+                  chooseFiles();
+                }}
+              />
+            ) : (
+              <ShotReview
+                kinds={kinds}
+                shots={shots}
+                busy={busy}
+                problem={problem}
+                isChoosingFiles={isChoosingFiles}
+                onToggleFiles={() => {
+                  setProblem(null);
+                  setIsChoosingFiles(!isChoosingFiles);
+                }}
+                onRetryCamera={retryCamera}
+                onRetake={kind => setLiveKinds([kind])}
+                onChooseFile={choose}
+                onSave={confirmAndSave}
+                close={leave}
+              />
+            )}
+            {consentSheet}
+            {isLeaving && <DiscardSheet onDiscard={close} close={() => setIsLeaving(false)} />}
+          </Dialog.Popup>
+        </div>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 

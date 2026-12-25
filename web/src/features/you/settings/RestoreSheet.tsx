@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/ui/button.tsx';
-import { Field } from '../../../components/ui/Field.tsx';
+import { Field } from '../../../components/ui/field.tsx';
 import { Input } from '../../../components/ui/input.tsx';
 import { Progress } from '../../../components/ui/progress.tsx';
 import { Sheet } from '../../../components/ui/Sheet.tsx';
@@ -114,15 +114,10 @@ export function RestoreSheet({ pictureCount, close }: RestoreSheetProps) {
           <SheetProblem text={error} />
           <SheetNote>Connections and tablets stay.</SheetNote>
           <SheetButtons>
-            <Button type="button" variant="outline" onClick={close}>
+            <Button variant="outline" onClick={close}>
               Cancel
             </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={!file}
-              onClick={() => file && send(file)}
-            >
+            <Button variant="destructive" disabled={!file} onClick={() => file && send(file)}>
               Replace
             </Button>
           </SheetButtons>

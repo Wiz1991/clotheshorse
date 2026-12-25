@@ -1,12 +1,9 @@
-import { useRef } from 'react';
 import { SIDE_COLUMN } from '../../components/SidePanel.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
+import { DropdownMenuItem, MoreMenu } from '../../components/ui/dropdown-menu.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { cn } from '../../lib/cn.ts';
-import { slideDown } from '../../lib/motion/leave.ts';
-import { useLeaving } from '../../lib/motion/use-leaving.ts';
+import { keepForExit } from '../../lib/motion/keep-for-exit.ts';
 import type { BulkAction } from './use-bulk-actions.ts';
 
 const MoreActions = ({ actions, isDisabled }: { actions: BulkAction[]; isDisabled: boolean }) => (
@@ -15,8 +12,8 @@ const MoreActions = ({ actions, isDisabled }: { actions: BulkAction[]; isDisable
       <DropdownMenuItem
         key={label}
         disabled={!isPossible}
-        variant={icon === 'trash' ? 'destructive' : 'default'}
-        onSelect={run}
+        isDestructive={icon === 'trash'}
+        onClick={run}
       >
         <Icon name={icon} size={18} />
         {label}
@@ -43,11 +40,9 @@ export function SelectionBar({
   mainActions,
   moreActions,
 }: SelectionBarProps) {
-  const bar = useRef<HTMLDivElement>(null);
-  useLeaving(bar, (element, leaving) => (isWide ? null : slideDown(element, leaving)));
   return (
     <div
-      ref={bar}
+      ref={isWide ? undefined : keepForExit}
       id={isWide ? undefined : 'dock'}
       role="region"
       aria-label="Selected"

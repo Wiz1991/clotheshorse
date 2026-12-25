@@ -1,10 +1,11 @@
 // The first thing under You > Style: how Dresser would describe what this person wears, and what it learned from the finds they turned down. Both can be corrected.
+
 import { useState } from 'react';
 import type { FindsInfo } from '../../../../shared/types.ts';
 import { SectionHeading } from '../../components/SectionHeading.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { Textarea } from '../../components/ui/textarea.tsx';
+import { Textarea } from '../../components/ui/input.tsx';
 import { useFindsInfo } from '../../lib/finds.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able, n as countWord } from '../../lib/words.ts';
@@ -82,12 +83,14 @@ function EditStyle({ style, close }: { style: Style; close: () => void }) {
         onChange={event => setWords(event.target.value)}
       />
       <div className="flex flex-wrap gap-2">
-        <Button size="sm">Save</Button>
-        <Button type="button" variant="outline" size="sm" onClick={close}>
+        <Button type="submit" size="sm">
+          Save
+        </Button>
+        <Button variant="outline" size="sm" onClick={close}>
           Cancel
         </Button>
         {style?.isCorrected && (
-          <Button type="button" variant="ghost" size="sm" onClick={() => save(null)}>
+          <Button variant="ghost" size="sm" onClick={() => save(null)}>
             Read from my photos
           </Button>
         )}

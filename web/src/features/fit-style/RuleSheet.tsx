@@ -3,9 +3,9 @@ import { ruleName as nameRule, TONES } from '../../../../shared/stylist.ts';
 import type { GarmentType, Slot, Tone } from '../../../../shared/types.ts';
 import { type Cut, type Pattern, type StyleRule } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
-import { type Choice, type ChoiceGroup, ChoiceSelect } from '../../components/ui/ChoiceSelect.tsx';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
+import { type Choice, type ChoiceGroup, ChoiceSelect } from '../../components/ui/select.tsx';
 import { groupTypes } from '../../lib/group-types.ts';
 import { useLook } from './use-look.ts';
 

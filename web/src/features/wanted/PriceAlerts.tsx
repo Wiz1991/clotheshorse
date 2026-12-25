@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { Watch } from '../../../../shared/types.ts';
 import { SectionHeading } from '../../components/SectionHeading.tsx';
+import { NumberInput } from '../../components/TextInput.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
-import { Field } from '../../components/ui/Field.tsx';
-import { FIELD_BOX, FIELD_HEIGHT } from '../../components/ui/field-classes.ts';
+import { Field } from '../../components/ui/field.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { MovingList } from '../../components/ui/MovingList.tsx';
@@ -15,7 +15,6 @@ import { completeLink, looksLikeLink } from '../../lib/shop-link.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useBusy } from '../../lib/use-busy.ts';
 import { cap, date } from '../../lib/words.ts';
-import { NumberInput } from '../garment/form/NumberInput.tsx';
 import { ShopRowMenu, ShopRowPicture, ShopRowPrice, ShopRowTitle } from './ShopRow.tsx';
 
 const MOST_PRICES = 5;
@@ -93,25 +92,19 @@ function PriceAlertSheet({ watch, close }: PriceAlertSheetProps) {
               maxLength={40}
               autoComplete="off"
               placeholder="Any"
-              className={FIELD_HEIGHT}
               onChange={event => form.setSize(event.target.value)}
             />
           </Field>
           <Field label={`Below, ${watch?.currency ?? state.settings.currency}`}>
-            <NumberInput
-              className={FIELD_BOX}
-              value={form.target}
-              onChange={form.setTarget}
-              placeholder="Any drop"
-            />
+            <NumberInput value={form.target} onChange={form.setTarget} placeholder="Any drop" />
           </Field>
         </div>
         {watch && <PastPrices watch={watch} />}
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={close}>
+          <Button variant="outline" size="sm" onClick={close}>
             Cancel
           </Button>
-          <Button size="sm" disabled={form.isSaving}>
+          <Button type="submit" size="sm" disabled={form.isSaving}>
             {form.isSaving ? <Spinner label="Saving" /> : 'Save'}
           </Button>
         </div>
@@ -136,7 +129,6 @@ const LinkField = ({ url, error, onChange }: LinkFieldProps) => (
         autoFocus
         placeholder="https://shop.com/product"
         maxLength={2000}
-        className={FIELD_HEIGHT}
         aria-invalid={!!error}
         value={url}
         onChange={event => onChange(event.target.value)}
@@ -227,14 +219,14 @@ function WatchRow({ watch, onEdit }: { watch: Watch; onEdit: () => void }) {
       </div>
       <ShopRowMenu title={watch.title}>
         {isBroken(watch) && (
-          <DropdownMenuItem onSelect={() => act('PATCH', address, { state: 'on' }, 'Reading')}>
+          <DropdownMenuItem onClick={() => act('PATCH', address, { state: 'on' }, 'Reading')}>
             Try again
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onSelect={onEdit}>Edit</DropdownMenuItem>
+        <DropdownMenuItem onClick={onEdit}>Edit</DropdownMenuItem>
         <DropdownMenuItem
-          variant="destructive"
-          onSelect={() => act('DELETE', address, undefined, 'Deleted')}
+          isDestructive
+          onClick={() => act('DELETE', address, undefined, 'Deleted')}
         >
           Delete
         </DropdownMenuItem>

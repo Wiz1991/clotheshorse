@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { Button } from '../../../components/ui/button.tsx';
-import { Field } from '../../../components/ui/Field.tsx';
+import { Field } from '../../../components/ui/field.tsx';
 import { Icon } from '../../../components/ui/Icon.tsx';
 import { Input } from '../../../components/ui/input.tsx';
 import { Sheet } from '../../../components/ui/Sheet.tsx';
@@ -126,7 +126,9 @@ function AddPersonSheet({ way, close }: { way: Way; close: () => void }) {
         )}
         <SheetProblem text={error} />
         <SheetButtons>
-          <Button disabled={isBusy}>Add</Button>
+          <Button type="submit" disabled={isBusy}>
+            Add
+          </Button>
         </SheetButtons>
       </form>
     </Sheet>
@@ -153,10 +155,10 @@ function RemovePersonSheet({ person, close }: { person: Person; close: () => voi
       </p>
       <SheetProblem text={error} />
       <SheetButtons>
-        <Button type="button" variant="outline" onClick={close}>
+        <Button variant="outline" onClick={close}>
           Cancel
         </Button>
-        <Button type="button" variant="destructive" onClick={remove}>
+        <Button variant="destructive" onClick={remove}>
           Remove
         </Button>
       </SheetButtons>

@@ -297,7 +297,7 @@ export function UpdateBar() {
       role="status"
     >
       Update ready
-      <Button type="button" variant="ghost" size="sm" onClick={applyUpdate}>
+      <Button variant="ghost" size="sm" onClick={applyUpdate}>
         Reload
       </Button>
     </div>

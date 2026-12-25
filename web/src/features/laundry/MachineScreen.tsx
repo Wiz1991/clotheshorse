@@ -6,9 +6,9 @@ import { type Machine } from '../../../../shared/types.ts';
 import { Page } from '../../components/Page.tsx';
 import { ScreenHeader } from '../../components/ScreenHeader.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import { Chip } from '../../components/ui/Chip.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
+import { Chip } from '../../components/ui/SegmentedControl.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { Switch } from '../../components/ui/switch.tsx';
 import { cn } from '../../lib/cn.ts';
@@ -84,7 +84,6 @@ function ProgrammeEditor({ of, machine, programme, close }: ProgrammeEditorProps
         <FormButtons>
           {programme && (
             <Button
-              type="button"
               variant="ghost"
               className="mr-auto -ml-4 text-destructive"
               disabled={isBusy}
@@ -93,10 +92,12 @@ function ProgrammeEditor({ of, machine, programme, close }: ProgrammeEditorProps
               Delete
             </Button>
           )}
-          <Button type="button" variant="outline" onClick={close}>
+          <Button variant="outline" onClick={close}>
             Cancel
           </Button>
-          <Button disabled={isBusy || !canSave(draft)}>Save</Button>
+          <Button type="submit" disabled={isBusy || !canSave(draft)}>
+            Save
+          </Button>
         </FormButtons>
       </form>
     </Sheet>

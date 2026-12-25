@@ -76,7 +76,6 @@ function TripDays({ trip, days }: { trip: Trip; days: TripDay[] }) {
       </ul>
       {moreCount > 0 && (
         <Button
-          type="button"
           variant="ghost"
           size="sm"
           className="w-full rounded-none border-t font-normal"

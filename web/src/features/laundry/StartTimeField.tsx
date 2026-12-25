@@ -2,13 +2,7 @@
 import { useState } from 'react';
 import { DAY, HOUR } from '../../../../shared/logic.ts';
 import { Input } from '../../components/ui/input.tsx';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../../components/ui/select.tsx';
+import { ChoiceSelect } from '../../components/ui/select.tsx';
 import { toTimeValue } from '../planning/plan-words.ts';
 import { Fact } from './WashFacts.tsx';
 
@@ -59,22 +53,14 @@ export const StartTimeField = ({
           onChange={event => setClock(event.target.value)}
         />
       )}
-      <Select value={choice} onValueChange={setChoice}>
-        <SelectTrigger
-          aria-label="Started"
-          className="h-11! border-0 bg-transparent! pr-0 text-[15px]"
-        >
-          {/* written here, because the text the list lends it is gone before the row has closed */}
-          <SelectValue>{CHOICES.find(([value]) => value === choice)?.[1]}</SelectValue>
-        </SelectTrigger>
-        <SelectContent align="end">
-          {CHOICES.map(([value, text]) => (
-            <SelectItem key={value} value={value}>
-              {text}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <ChoiceSelect
+        aria-label="Started"
+        className="h-11! border-0 bg-transparent! pr-0 text-[15px]"
+        align="end"
+        value={choice}
+        onChange={setChoice}
+        options={CHOICES}
+      />
     </span>
   </Fact>
 );
