@@ -68,7 +68,7 @@ export function basket(x: number, clothes: string) {
   );
   return [
     floorShadow(x, 72),
-    `<clipPath id="${opening}"><path d="M${x - 90} ${top - 90}h180V${top + 4}H${right}v10H${left}v-10H${x - 90}z"/></clipPath><g clip-path="url(#${opening})">${clothes}</g>`,
+    `<clipPath id="${opening}"><path d="M${x - 90} ${top - 90}h180V${top + 4}H${right}v2H${left}v-2H${x - 90}z"/></clipPath><g clip-path="url(#${opening})">${clothes}</g>`,
     `<path d="M${left} ${top + 3}H${right}L${right - 7} ${FLOOR - 4}q-.6 3-4 3H${left + 11}q-3.4 0-4-3z" fill="#dcdcd9" stroke="#b9b9b5" stroke-width=".7"/>`,
     ...holes,
     `<rect x="${left - 3}" y="${top}" width="${width + 6}" height="7" rx="3.5" fill="#f2f2f0" stroke="#b9b9b5" stroke-width=".7"/>`,

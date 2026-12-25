@@ -30,7 +30,7 @@ const drawings = {
     basket(
       254,
       garment('wine', { x: 236, top: FLOOR - 87, width: 84, turn: -28 }) +
-        garment('jeans', { x: 278, top: FLOOR - 87, width: 70, turn: 32 }) +
+        garment('jeans', { x: 270, top: FLOOR - 87, width: 66, turn: 24 }) +
         garment('oxford', { x: 262, top: FLOOR - 85, width: 84, turn: 14 }) +
         garment('breton', { x: 246, top: FLOOR - 75, width: 80, turn: -6 }),
     ),
