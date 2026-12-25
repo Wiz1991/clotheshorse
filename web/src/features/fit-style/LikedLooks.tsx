@@ -5,15 +5,12 @@ import type { Look } from '../../../../shared/types.ts';
 import { type LookBoard } from '../../../../shared/types.ts';
 import { FileButton } from '../../components/FileButton.tsx';
 import { PinPicture } from '../../components/RemotePicture.tsx';
-
 import { SectionHeading } from '../../components/SectionHeading.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
-import { Field } from '../../components/ui/Field.tsx';
-import { FIELD_HEIGHT } from '../../components/ui/field-classes.ts';
+import { DropdownMenuItem, MoreMenu } from '../../components/ui/dropdown-menu.tsx';
+import { Field } from '../../components/ui/field.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { Input } from '../../components/ui/input.tsx';
-import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { Reveal } from '../../components/ui/Reveal.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { makeSmallCopy } from '../../lib/photo/index.ts';
@@ -86,7 +83,6 @@ function FollowForm() {
             type="url"
             inputMode="url"
             autoComplete="off"
-            className={FIELD_HEIGHT}
             value={link}
             placeholder="Link of a public board"
             maxLength={600}
@@ -94,7 +90,7 @@ function FollowForm() {
           />
         </Field>
       </div>
-      <Button variant="outline" disabled={!link.trim() || isAsking}>
+      <Button type="submit" variant="outline" disabled={!link.trim() || isAsking}>
         Follow
       </Button>
     </form>
@@ -133,11 +129,11 @@ function BoardMenu({ isReading }: { isReading: boolean }) {
   return (
     <MoreMenu className="-mr-2">
       {canDo(state, 'read') && !isReading && (
-        <DropdownMenuItem onSelect={() => act('POST', '/api/style/board/read')}>
+        <DropdownMenuItem onClick={() => act('POST', '/api/style/board/read')}>
           Check now
         </DropdownMenuItem>
       )}
-      <DropdownMenuItem onSelect={() => act('DELETE', '/api/style/board', undefined, 'Unfollowed')}>
+      <DropdownMenuItem onClick={() => act('DELETE', '/api/style/board', undefined, 'Unfollowed')}>
         Unfollow
       </DropdownMenuItem>
     </MoreMenu>

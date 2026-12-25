@@ -1,9 +1,9 @@
 // The sizes somebody usually buys. The shop search and new clothes start from them.
+
 import { useMemo, useRef, useState } from 'react';
 import { SLOT_NAMES, slot, TYPES } from '../../../../shared/logic.ts';
 import { type GarmentType, type Item, type State } from '../../../../shared/types.ts';
-import { Field } from '../../components/ui/Field.tsx';
-import { FIELD_HEIGHT } from '../../components/ui/field-classes.ts';
+import { Field } from '../../components/ui/field.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { useApp } from '../../lib/store.tsx';
 
@@ -102,7 +102,6 @@ function SizeField({ row, value, onSave }: SizeFieldProps) {
   return (
     <Field label={row.label}>
       <Input
-        className={FIELD_HEIGHT}
         value={text}
         maxLength={40}
         autoComplete="off"

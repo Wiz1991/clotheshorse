@@ -48,7 +48,6 @@ export function AssistantButton() {
   const about = usePageSubject();
   return (
     <Button
-      type="button"
       variant="outline"
       aria-expanded={isOpen}
       className="mr-1 h-10! gap-1.5 px-3 max-sm:hidden pointer-coarse:h-11!"

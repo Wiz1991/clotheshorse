@@ -31,8 +31,8 @@ export function OwnFit({ item, children }: { item: Item; children?: ReactNode })
       <div className="flex flex-wrap gap-2">
         {children}
         {judged.why === 'body' && (
-          <Button asChild variant="outline" size="sm">
-            <a href="#you-size">Add my size</a>
+          <Button variant="outline" size="sm" href="#you-size">
+            Add my size
           </Button>
         )}
         {item.fit && canCheckFit(item) && (

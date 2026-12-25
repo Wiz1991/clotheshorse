@@ -138,7 +138,7 @@ function PutInStep({ load, due, choice }: PutInStepProps) {
 
 /** The tick lies on a photo, so it has the same colours in the dark. */
 const TICK_ON_PHOTO =
-  'absolute! top-1.5 left-1.5 border-neutral-500! bg-white! data-[state=checked]:border-neutral-900! data-[state=checked]:bg-neutral-900! data-[state=checked]:text-white!';
+  'absolute! top-1.5 left-1.5 border-neutral-500! bg-white! data-checked:border-neutral-900! data-checked:bg-neutral-900! data-checked:text-white!';
 
 interface TickedGarmentProps {
   item: Item;

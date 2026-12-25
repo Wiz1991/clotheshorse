@@ -3,10 +3,8 @@ import type { Machine } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from '../../components/ui/dropdown-menu.tsx';
 import { SheetInPlace } from '../../components/ui/Sheet.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
@@ -63,8 +61,8 @@ export function MachineSection({ of, onOpen }: MachineSectionProps) {
 function ChangeMenu({ of, onOpen }: MachineSectionProps) {
   const { s: state, act } = useApp();
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+    <DropdownMenu
+      trigger={
         <Button
           variant="ghost"
           className={QUIET_BUTTON}
@@ -72,20 +70,19 @@ function ChangeMenu({ of, onOpen }: MachineSectionProps) {
         >
           Change
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => onOpen('which')}>Model</DropdownMenuItem>
-        {able(state, 'read') && (
-          <DropdownMenuItem onSelect={() => onOpen('manual')}>Manual</DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          variant="destructive"
-          onSelect={() => act('DELETE', getMachineUrl(of), undefined, 'Deleted')}
-        >
-          Delete
-        </DropdownMenuItem>
-      </DropdownMenuContent>
+      }
+    >
+      <DropdownMenuItem onClick={() => onOpen('which')}>Model</DropdownMenuItem>
+      {able(state, 'read') && (
+        <DropdownMenuItem onClick={() => onOpen('manual')}>Manual</DropdownMenuItem>
+      )}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        isDestructive
+        onClick={() => act('DELETE', getMachineUrl(of), undefined, 'Deleted')}
+      >
+        Delete
+      </DropdownMenuItem>
     </DropdownMenu>
   );
 }

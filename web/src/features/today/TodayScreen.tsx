@@ -145,11 +145,9 @@ function NoClothes() {
           <Drawing name="empty" className="w-64" />
           <h1 className="text-base font-medium">No clothes yet</h1>
           <div className="flex flex-wrap justify-center gap-2">
-            <Button asChild>
-              <a href="#add">
-                <Icon name="plus" />
-                Add clothes
-              </a>
+            <Button href="#add">
+              <Icon name="plus" />
+              Add clothes
             </Button>
             <Button variant="outline" onClick={addSample}>
               <Icon name="wardrobe" size={18} />

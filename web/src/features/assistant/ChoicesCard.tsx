@@ -31,7 +31,6 @@ function OneQuestion({ question, choices }: Questions[number]) {
       {choices.map(choice => (
         <Button
           key={choice.label}
-          type="button"
           variant="outline"
           className="h-auto! min-h-11 max-w-full gap-3 py-1.5 text-left font-normal"
           onClick={() => void say(choice.label, choice.item)}

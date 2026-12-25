@@ -4,12 +4,7 @@ import { useId, useMemo } from 'react';
 import { ctxOf, type FitRow, type Outfit, outfits, slot, TYPES } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
 import { type Body, type GarmentFit, type Slot, type State } from '../../../../shared/types.ts';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '../../components/ui/accordion.tsx';
+import { Folded } from '../../components/ui/collapsible.tsx';
 import { StateIcon } from '../../components/ui/StateIcon.tsx';
 import { cn } from '../../lib/cn.ts';
 import { drawFigure, formatLength } from '../../lib/figure/index.ts';
@@ -211,16 +206,6 @@ function ComparisonTable({ best, judged }: { best: Item; judged: Judged }) {
   );
 }
 
-/** A closed line that opens to what few people want. Stands in an `Accordion`. */
-export const FoldedSection = ({ title, children }: { title: string; children: ReactNode }) => (
-  <AccordionItem value={title} className="border-b!">
-    <AccordionTrigger className="items-center py-3 font-normal hover:no-underline">
-      {title}
-    </AccordionTrigger>
-    <AccordionContent className="grid gap-4">{children}</AccordionContent>
-  </AccordionItem>
-);
-
 /** The numbers, and the two closed details under them. */
 export function FitDetails({ item, judged }: { item: Item; judged: Judged }) {
   const { s: state } = useApp();
@@ -234,14 +219,14 @@ export function FitDetails({ item, judged }: { item: Item; judged: Judged }) {
       ) : (
         comparison
       )}
-      <Accordion type="multiple" className="border-t">
+      <div className="border-t">
         {hasNumbers && comparison && (
-          <FoldedSection title={`Compared with ${best.name}`}>{comparison}</FoldedSection>
+          <Folded title={`Compared with ${best.name}`}>{comparison}</Folded>
         )}
-        <FoldedSection title="Drawing">
+        <Folded title="Drawing">
           <DressedFigure item={item} rows={judged.rows} />
-        </FoldedSection>
-      </Accordion>
+        </Folded>
+      </div>
     </>
   );
 }

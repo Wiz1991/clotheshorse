@@ -40,7 +40,7 @@ function ComingHome({ outing, isFit, close, onSaved }: ComingHomeProps) {
       title={outing.end ? OCC[outing.occ].label : 'Back home'}
       tools={
         <SegmentedControl
-          size="big"
+          isBig
           label="Weather"
           value={feeling}
           onChange={toggleFeeling}

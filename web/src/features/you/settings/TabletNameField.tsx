@@ -1,4 +1,4 @@
-import { Field } from '../../../components/ui/Field.tsx';
+import { Field } from '../../../components/ui/field.tsx';
 import { Input } from '../../../components/ui/input.tsx';
 
 interface TabletNameFieldProps {

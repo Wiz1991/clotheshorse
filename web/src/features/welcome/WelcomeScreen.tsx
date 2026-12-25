@@ -59,7 +59,6 @@ function StepButtons({ welcome, isDone }: { welcome: Welcome; isDone: boolean })
     <div className="mt-8 flex items-center justify-between">
       {step > 1 ? (
         <Button
-          type="button"
           variant="ghost"
           className="-ml-4 px-4"
           disabled={isBusy}
@@ -73,7 +72,6 @@ function StepButtons({ welcome, isDone }: { welcome: Welcome; isDone: boolean })
       <div className="flex gap-2">
         {!isDone && (
           <Button
-            type="button"
             variant="ghost"
             className={cn('px-4', !isFit && !isStyle && '-mr-4')}
             disabled={isBusy}
@@ -83,12 +81,12 @@ function StepButtons({ welcome, isDone }: { welcome: Welcome; isDone: boolean })
           </Button>
         )}
         {(isDone || isStyle) && (
-          <Button type="button" onClick={goNext}>
+          <Button onClick={goNext}>
             <NextLabel />
           </Button>
         )}
         {isFit && (
-          <Button form={FIT_FORM_ID}>
+          <Button type="submit" form={FIT_FORM_ID}>
             <NextLabel />
           </Button>
         )}
@@ -167,14 +165,10 @@ function PhotosStep({ onCamera }: { onCamera: (start: 'camera' | 'files') => voi
     <>
       <BodyPhotos kinds={MAIN} className="grid-cols-3" />
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant={hasPhotos ? 'outline' : 'default'}
-          onClick={() => onCamera('camera')}
-        >
+        <Button variant={hasPhotos ? 'outline' : 'default'} onClick={() => onCamera('camera')}>
           {hasPhotos ? 'Retake' : 'Take photos'}
         </Button>
-        <Button type="button" variant="outline" onClick={() => onCamera('files')}>
+        <Button variant="outline" onClick={() => onCamera('files')}>
           Choose photos
         </Button>
       </div>
@@ -204,7 +198,6 @@ function LocationStep({ welcome }: { welcome: Welcome }) {
       <PlaceSearch onPick={welcome.savePlace} hasSuggestion={!place} />
       {canLocate() && (
         <Button
-          type="button"
           variant="outline"
           size="sm"
           className="justify-self-start"

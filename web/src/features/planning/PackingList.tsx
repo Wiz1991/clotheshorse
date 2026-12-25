@@ -103,11 +103,9 @@ const WashFirst = ({ load: { wash, by }, isFirst, now }: WashFirstProps) => (
       </span>
     </span>
     {isFirst && (
-      <Button asChild variant="outline">
-        <a href="#laundry">
-          <Icon name="washing" size={18} />
-          Laundry
-        </a>
+      <Button variant="outline" href="#laundry">
+        <Icon name="washing" size={18} />
+        Laundry
       </Button>
     )}
   </li>
@@ -153,11 +151,9 @@ const BasicsList = ({ basics, tickedIds, onTick }: BasicsListProps) => (
 const NothingToPack = ({ hasClothes }: { hasClothes: boolean }) => (
   <EmptyState title="Nothing to pack" drawing="suitcase">
     {!hasClothes && (
-      <Button asChild>
-        <a href="#add">
-          <Icon name="plus" />
-          Add clothes
-        </a>
+      <Button href="#add">
+        <Icon name="plus" />
+        Add clothes
       </Button>
     )}
   </EmptyState>

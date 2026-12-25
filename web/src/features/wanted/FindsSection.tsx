@@ -3,10 +3,10 @@
 import { type KeyboardEvent, useState } from 'react';
 import type { FindsInfo } from '../../../../shared/types.ts';
 import { type Settings } from '../../../../shared/types.ts';
+import { NumberInput } from '../../components/TextInput.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
-import { Field } from '../../components/ui/Field.tsx';
-import { FIELD_BOX, FIELD_HEIGHT } from '../../components/ui/field-classes.ts';
+import { Field } from '../../components/ui/field.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
 import { Input } from '../../components/ui/input.tsx';
@@ -17,7 +17,6 @@ import { useFindsInfo } from '../../lib/finds.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useBusy } from '../../lib/use-busy.ts';
 import { able, when } from '../../lib/words.ts';
-import { NumberInput } from '../garment/form/NumberInput.tsx';
 import { FindCard } from './FindCard.tsx';
 import { sortNewestFirst } from './sort-deals.ts';
 
@@ -83,20 +82,15 @@ function SearchPreferences({ settings, close }: SearchPreferencesProps) {
       >
         <div className="w-1/2">
           <Field label={`Max price, ${settings.currency}`}>
-            <NumberInput
-              className={FIELD_BOX}
-              value={budget}
-              onChange={setBudget}
-              placeholder="No limit"
-            />
+            <NumberInput value={budget} onChange={setBudget} placeholder="No limit" />
           </Field>
         </div>
         <ShopList list={list} />
         <div className="sticky -bottom-5 -mx-5 -mb-5 flex justify-end gap-2 border-t bg-background px-5 py-3">
-          <Button type="button" variant="outline" size="sm" onClick={close}>
+          <Button variant="outline" size="sm" onClick={close}>
             Cancel
           </Button>
-          <Button size="sm" disabled={isSaving}>
+          <Button type="submit" size="sm" disabled={isSaving}>
             Save
           </Button>
         </div>
@@ -124,13 +118,12 @@ function ShopList({ list }: { list: ReturnType<typeof useShopList> }) {
               autoComplete="off"
               autoCapitalize="none"
               placeholder="arket.com"
-              className={FIELD_HEIGHT}
               onChange={event => list.setTyped(event.target.value)}
               onKeyDown={addOnEnter}
             />
           </Field>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={() => list.add()}>
+        <Button variant="outline" size="sm" onClick={() => list.add()}>
           Add
         </Button>
       </div>

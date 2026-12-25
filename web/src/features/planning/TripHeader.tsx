@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { HeaderAction, ScreenHeader } from '../../components/ScreenHeader.tsx';
-import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
+import { DropdownMenuItem, MoreMenu } from '../../components/ui/dropdown-menu.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
-import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { openAssistant } from '../assistant/assistant-store.ts';
 import type { TripActions, TripView } from './use-trip.ts';
 
@@ -15,11 +14,11 @@ function TripMenu({ view, actions }: { view: TripView; actions: TripActions }) {
   return (
     <MoreMenu className="shrink-0">
       {canReset && (
-        <DropdownMenuItem onSelect={actions.resetOutfits}>Reset outfits</DropdownMenuItem>
+        <DropdownMenuItem onClick={actions.resetOutfits}>Reset outfits</DropdownMenuItem>
       )}
-      <DropdownMenuItem onSelect={actions.copyList}>Copy list</DropdownMenuItem>
-      <DropdownMenuItem onSelect={printPage}>Print</DropdownMenuItem>
-      <DropdownMenuItem variant="destructive" onSelect={actions.remove}>
+      <DropdownMenuItem onClick={actions.copyList}>Copy list</DropdownMenuItem>
+      <DropdownMenuItem onClick={printPage}>Print</DropdownMenuItem>
+      <DropdownMenuItem isDestructive onClick={actions.remove}>
         Delete
       </DropdownMenuItem>
     </MoreMenu>

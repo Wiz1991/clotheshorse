@@ -4,14 +4,13 @@ import { type FormEvent, useState } from 'react';
 import type { Machine } from '../../../../shared/types.ts';
 import { FileButton } from '../../components/FileButton.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import { Field } from '../../components/ui/Field.tsx';
+import { Field } from '../../components/ui/field.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { prepareUpload } from '../../lib/photo/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useBusy } from '../../lib/use-busy.ts';
 import { FormButtons } from './FormButtons.tsx';
-import { FIELD_HEIGHT } from './machine-styles.ts';
 import { getMachineUrl, type Which } from './machine-text.ts';
 
 const PDF = 'application/pdf,.pdf';
@@ -183,7 +182,6 @@ function LinkForm({ isBusy, onSend }: { isBusy: boolean; onSend: (url: string) =
       <div className="flex-1">
         <Field label="Link">
           <Input
-            className={FIELD_HEIGHT}
             type="url"
             inputMode="url"
             value={url}
@@ -193,7 +191,7 @@ function LinkForm({ isBusy, onSend }: { isBusy: boolean; onSend: (url: string) =
           />
         </Field>
       </div>
-      <Button variant="outline" disabled={isBusy || !url.trim()}>
+      <Button type="submit" variant="outline" disabled={isBusy || !url.trim()}>
         Read
       </Button>
     </form>

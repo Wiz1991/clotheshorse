@@ -85,8 +85,8 @@ export function SendTryOn({ items, isSending, onSend }: SendTryOnProps) {
       </Button>
       <p className="text-[13px] text-muted-foreground">{describeSending()}</p>
       {photo && !studioPhoto && view === 'front' && (
-        <Button asChild variant="outline">
-          <a href="#you-photos">Make a studio photo first</a>
+        <Button variant="outline" href="#you-photos">
+          Make a studio photo first
         </Button>
       )}
     </div>

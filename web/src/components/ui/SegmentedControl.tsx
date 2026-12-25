@@ -1,15 +1,8 @@
-import { cva } from 'class-variance-authority';
-import { SlidingMark } from './SlidingMark.tsx';
-
-const segment = cva(
-  'whitespace-nowrap transition-colors duration-200 [-webkit-tap-highlight-color:transparent] not-first:border-l aria-pressed:text-primary-foreground',
-  {
-    variants: {
-      size: { default: 'h-11 px-4 text-sm pointer-fine:h-9', big: 'h-14 px-5 text-base' },
-    },
-    defaultVariants: { size: 'default' },
-  },
-);
+import { Toggle } from '@base-ui/react/toggle';
+import { ToggleGroup } from '@base-ui/react/toggle-group';
+import type { ReactNode } from 'react';
+import { cn } from '../../lib/cn.ts';
+import { Button } from './button.tsx';
 
 interface SegmentedControlProps<Value extends string> {
   /** Empty when nothing is chosen yet. */
@@ -18,7 +11,7 @@ interface SegmentedControlProps<Value extends string> {
   options: [value: Value, text: string][];
   label: string;
   /** For the wall tablet. */
-  size?: 'default' | 'big';
+  isBig?: boolean;
 }
 
 /** One of two or three. More than that is a Select. */
@@ -27,24 +20,47 @@ export const SegmentedControl = <Value extends string>({
   onChange,
   options,
   label,
-  size,
+  isBig,
 }: SegmentedControlProps<Value>) => (
-  <div
-    className="relative isolate inline-flex max-w-full justify-self-start overflow-x-auto rounded-md border"
-    role="group"
+  <ToggleGroup
+    className="slides inline-flex max-w-full after:rounded-none justify-self-start overflow-x-auto rounded-md border [--slide:var(--primary)]"
     aria-label={label}
+    value={[value]}
+    onValueChange={([picked]) => picked && onChange(picked as Value)}
   >
     {options.map(([option, text]) => (
-      <button
-        type="button"
+      <Toggle
         key={option}
-        aria-pressed={option === value}
-        onClick={() => onChange(option)}
-        className={segment({ size })}
+        value={option}
+        className={cn(
+          'h-11 px-4 text-sm whitespace-nowrap transition-colors duration-200 not-first:border-l aria-pressed:text-primary-foreground pointer-fine:h-9',
+          isBig && 'h-14! px-5 text-base',
+        )}
       >
         {text}
-      </button>
+      </Toggle>
     ))}
-    <SlidingMark chosen="[aria-pressed=true]" className="bg-primary" />
-  </div>
+  </ToggleGroup>
+);
+
+interface ChipProps {
+  isOn?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  /** When the word on it does not say enough. */
+  label?: string;
+}
+
+/** One of several filters or tags that can be on at the same time. */
+export const Chip = ({ isOn = false, onClick, children, label }: ChipProps) => (
+  <Button
+    variant={isOn ? 'default' : 'outline'}
+    size="sm"
+    className="font-normal"
+    aria-pressed={isOn}
+    aria-label={label}
+    onClick={onClick}
+  >
+    {children}
+  </Button>
 );

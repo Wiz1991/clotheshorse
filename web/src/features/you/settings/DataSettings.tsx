@@ -76,11 +76,15 @@ export function DataSettings({ pictures, onOpen }: DataSettingsProps) {
     <>
       <SettingRows>
         <SettingRow title="Backup" note={describeBackup(state.items.length, pictures)}>
-          <Button asChild variant="outline" size="sm">
-            <a href="/api/export" download aria-label="Download backup">
-              <Icon name="download" />
-              Download
-            </a>
+          <Button
+            variant="outline"
+            size="sm"
+            href="/api/export"
+            download
+            aria-label="Download backup"
+          >
+            <Icon name="download" />
+            Download
           </Button>
         </SettingRow>
         <SettingRow title="Restore" note="Replaces everything here">

@@ -1,20 +1,14 @@
 // The measurements of the person, as one compact form.
 
 import { useMemo, useState } from 'react';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '../../components/ui/accordion.tsx';
+import { NumberInput } from '../../components/TextInput.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import { FIELD_BOX } from '../../components/ui/field-classes.ts';
-import { cn } from '../../lib/cn.ts';
+import { Folded } from '../../components/ui/collapsible.tsx';
+import { Field } from '../../components/ui/field.tsx';
 import { BODY_PARTS, type BodyKey, drawBodyGuide } from '../../lib/figure/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useBusy } from '../../lib/use-busy.ts';
 import { useUnit } from '../fit/use-unit.ts';
-import { NumberInput } from '../garment/form/NumberInput.tsx';
 import {
   applyChanges,
   type BodyChanges,
@@ -86,12 +80,12 @@ export function BodyForm({ onSaved, label = 'Save' }: { onSaved?: () => void; la
       {(isInInches || hasChanges) && (
         <div className="mt-4 flex justify-end gap-2">
           {isInInches && (
-            <Button type="button" variant="outline" size="sm" onClick={form.convert}>
+            <Button variant="outline" size="sm" onClick={form.convert}>
               Convert from inches
             </Button>
           )}
           {hasChanges && (
-            <Button size="sm" disabled={form.isSaving}>
+            <Button type="submit" size="sm" disabled={form.isSaving}>
               {label}
             </Button>
           )}
@@ -114,59 +108,45 @@ function MeasureField({ part, name, form, onFocus, onBlur }: MeasureFieldProps) 
   const { body, unit, impossible, isInInches, setLength } = form;
   const isImpossible = impossible.includes(part);
   return (
-    <label className="grid content-start gap-1.5 text-sm">
-      {name}
-      <span className="relative">
-        <NumberInput
-          id={`fit-${part}`}
-          key={unit}
-          className={cn(FIELD_BOX, 'pr-9 aria-invalid:border-destructive')}
-          value={toShownLength(body[part], unit)}
-          onChange={length => setLength(part, length)}
-          aria-label={`${name}, ${unit}`}
-          aria-invalid={isImpossible}
-          onFocusCapture={onFocus}
-          onBlurCapture={onBlur}
-        />
-        <span
-          className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-[13px] font-normal text-muted-foreground"
-          aria-hidden="true"
-        >
-          {unit}
-        </span>
-      </span>
-      {isImpossible && !isInInches && (
-        <span className="text-[13px] text-destructive">Check this</span>
-      )}
-    </label>
+    <Field
+      label={name}
+      unit={unit}
+      isWrong={isImpossible}
+      error={isImpossible && !isInInches && 'Check this'}
+    >
+      <NumberInput
+        id={`fit-${part}`}
+        key={unit}
+        unit={unit}
+        value={toShownLength(body[part], unit)}
+        onChange={length => setLength(part, length)}
+        onFocusCapture={onFocus}
+        onBlurCapture={onBlur}
+      />
+    </Field>
   );
 }
 
 const HowToMeasure = ({ drawing }: { drawing: string }) => (
-  <Accordion type="single" collapsible className="mt-5 border-t">
-    <AccordionItem value="how" className="border-b!">
-      <AccordionTrigger className="items-center py-3 font-normal hover:no-underline">
-        How to measure
-      </AccordionTrigger>
-      <AccordionContent className="grid gap-4 sm:grid-cols-2">
-        <div
-          className="grid place-items-center bg-tile py-3 [&>svg]:h-auto [&>svg]:max-h-[420px] [&>svg]:w-full"
-          dangerouslySetInnerHTML={{ __html: drawing }}
-        />
-        <ol className="grid content-start gap-2.5">
-          {BODY_PARTS.map(([part, name, explanation], index) => (
-            <li key={part} className="grid grid-cols-[1.25rem_minmax(0,1fr)]">
-              <span className="text-muted-foreground">{index + 1}</span>
-              <span>
-                {name}
-                <span className="block text-[13px] text-muted-foreground">
-                  {explanation.replace(/\.$/, '')}
-                </span>
+  <div className="mt-5 border-t">
+    <Folded title="How to measure" className="sm:grid-cols-2">
+      <div
+        className="grid place-items-center bg-tile py-3 [&>svg]:h-auto [&>svg]:max-h-[420px] [&>svg]:w-full"
+        dangerouslySetInnerHTML={{ __html: drawing }}
+      />
+      <ol className="grid content-start gap-2.5">
+        {BODY_PARTS.map(([part, name, explanation], index) => (
+          <li key={part} className="grid grid-cols-[1.25rem_minmax(0,1fr)]">
+            <span className="text-muted-foreground">{index + 1}</span>
+            <span>
+              {name}
+              <span className="block text-[13px] text-muted-foreground">
+                {explanation.replace(/\.$/, '')}
               </span>
-            </li>
-          ))}
-        </ol>
-      </AccordionContent>
-    </AccordionItem>
-  </Accordion>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </Folded>
+  </div>
 );

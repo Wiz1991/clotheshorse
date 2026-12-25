@@ -1,4 +1,4 @@
-import { FileInput } from '../../../components/FileButton.tsx';
+import { FileButton } from '../../../components/FileButton.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import { IconButton } from '../../../components/ui/IconButton.tsx';
 import { Spinner } from '../../../components/ui/Spinner.tsx';
@@ -79,17 +79,15 @@ function ShotCard({
         )}
       </span>
       {isChoosingFiles ? (
-        <Button
-          asChild
+        <FileButton
           variant="outline"
           size="sm"
-          className="relative mt-2 w-full px-2 has-focus-visible:border-ring has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+          className="mt-2 w-full px-2"
+          label={label}
+          onFiles={files => onChooseFile(files[0])}
         >
-          <label>
-            {action}
-            <FileInput label={label} onFiles={files => onChooseFile(files[0])} />
-          </label>
-        </Button>
+          {action}
+        </FileButton>
       ) : (
         <Button
           variant="outline"

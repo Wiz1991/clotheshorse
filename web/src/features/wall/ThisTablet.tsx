@@ -41,7 +41,6 @@ function WallPeople() {
       {people.map(({ id, name, on: isShown }) => (
         <Button
           key={id}
-          type="button"
           variant={isShown ? 'default' : 'outline'}
           aria-pressed={isShown}
           disabled={isBusy}
@@ -80,7 +79,6 @@ export function ThisTablet({ close, onDarken }: ThisTabletProps) {
             <>
               <WallPeople />
               <Button
-                type="button"
                 variant="outline"
                 className={`${ADD_ROW} [&_svg]:size-6!`}
                 onClick={() => setIsAdding(true)}
@@ -92,26 +90,19 @@ export function ThisTablet({ close, onDarken }: ThisTabletProps) {
           )}
         </div>
         <div className="flex shrink-0 gap-2 max-sm:flex-col max-sm:[&>*]:flex-none">
-          <Button type="button" variant="outline" className={MAIN_BUTTON} onClick={onDarken}>
+          <Button variant="outline" className={MAIN_BUTTON} onClick={onDarken}>
             <Icon name="moon" />
             Night
           </Button>
           {isPaired ? (
-            <Button
-              type="button"
-              variant="outline"
-              className={MAIN_BUTTON}
-              onClick={() => setIsLeaving(true)}
-            >
+            <Button variant="outline" className={MAIN_BUTTON} onClick={() => setIsLeaving(true)}>
               <Icon name="close" />
               Leave tablet view
             </Button>
           ) : (
-            <Button asChild variant="outline" className={MAIN_BUTTON}>
-              <a href="#today">
-                <Icon name="close" />
-                Leave tablet view
-              </a>
+            <Button variant="outline" className={MAIN_BUTTON} href="#today">
+              <Icon name="close" />
+              Leave tablet view
             </Button>
           )}
         </div>

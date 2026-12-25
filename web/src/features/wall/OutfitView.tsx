@@ -186,8 +186,8 @@ function describeOutfitTile(wall: Wall, item: Item): TileContent {
 }
 
 const LinkButton = ({ href, children }: { href: string; children: ReactNode }) => (
-  <Button asChild variant="outline" className={SMALL_BUTTON}>
-    <a href={href}>{children}</a>
+  <Button variant="outline" className={SMALL_BUTTON} href={href}>
+    {children}
   </Button>
 );
 

@@ -26,12 +26,10 @@ const ArrivalSheet = ({ files, onSameGarment, onOneEach, close }: ArrivalSheetPr
   <Sheet title={`${files.length} photos`} close={close}>
     <FilePreviews files={files} />
     <div className="flex flex-wrap justify-end gap-2">
-      <Button type="button" variant="outline" onClick={onSameGarment}>
+      <Button variant="outline" onClick={onSameGarment}>
         Same item
       </Button>
-      <Button type="button" onClick={onOneEach}>
-        One item each
-      </Button>
+      <Button onClick={onOneEach}>One item each</Button>
     </div>
   </Sheet>
 );

@@ -114,11 +114,9 @@ export function PieceActions({ item }: { item: Item }) {
         <ActionButtons item={item} />
       </div>
       {able(state, 'tryon') && slot(item) !== 'base' && (
-        <Button asChild variant="outline">
-          <a href={tryOn([item])}>
-            <Icon name="person" size={18} />
-            Try on
-          </a>
+        <Button variant="outline" href={tryOn([item])}>
+          <Icon name="person" size={18} />
+          Try on
         </Button>
       )}
     </div>

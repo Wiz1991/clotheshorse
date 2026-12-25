@@ -176,10 +176,8 @@ function DraftRow({ draft, drafts, isSelected, isDisabled }: DraftRowProps) {
         </span>
       </a>
       {draft.candidates?.length ? (
-        <Button asChild variant="outline">
-          <a href={href} aria-label={`Choose ${name}`}>
-            Choose
-          </a>
+        <Button variant="outline" href={href} aria-label={`Choose ${name}`}>
+          Choose
         </Button>
       ) : (
         isSaveable(draft, item) && (

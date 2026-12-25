@@ -85,7 +85,6 @@ export function Conversation({ children, isBusy, ownCount }: ConversationProps) 
       </div>
       {isAway && (
         <Button
-          type="button"
           variant="outline"
           size="icon"
           aria-label="Newest"

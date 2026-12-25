@@ -81,11 +81,9 @@ function PhotosSection() {
 }
 
 const TryOnLink = () => (
-  <Button asChild variant="outline">
-    <a href="#tryon">
-      <Icon name="person" size={18} />
-      Try on
-    </a>
+  <Button variant="outline" href="#tryon">
+    <Icon name="person" size={18} />
+    Try on
   </Button>
 );
 

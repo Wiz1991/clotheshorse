@@ -93,7 +93,7 @@ export function DraftPictures({ draft, item, children }: DraftPicturesProps) {
             alt={enlarged.name}
           />
           {draft.state !== 'working' && isLabelPhoto(item, enlarged.id) && (
-            <Button type="button" variant="outline" onClick={() => deleteLabel(enlarged.id)}>
+            <Button variant="outline" onClick={() => deleteLabel(enlarged.id)}>
               <Icon name="trash" size={18} />
               Delete
             </Button>
@@ -163,13 +163,7 @@ function PictureSwitch({ draft, item }: Pick<DraftPicturesProps, 'draft' | 'item
       item: { photos: { shown: isShopShown ? 'flat' : 'shop' } },
     });
   return (
-    <Button
-      type="button"
-      variant="link"
-      size="sm"
-      className="justify-self-start px-0"
-      onClick={change}
-    >
+    <Button variant="link" size="sm" className="justify-self-start px-0" onClick={change}>
       {isShopShown ? 'Use AI image' : 'Use shop photo'}
     </Button>
   );

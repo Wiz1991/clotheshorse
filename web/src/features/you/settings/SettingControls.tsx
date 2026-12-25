@@ -2,13 +2,9 @@
 
 import { type ComponentProps, type KeyboardEvent, useEffect, useState } from 'react';
 import { Button } from '../../../components/ui/button.tsx';
-import { ChoiceSelect } from '../../../components/ui/ChoiceSelect.tsx';
 import { Input } from '../../../components/ui/input.tsx';
+import { ChoiceSelect } from '../../../components/ui/select.tsx';
 import { Switch } from '../../../components/ui/switch.tsx';
-import { cn } from '../../../lib/cn.ts';
-
-/** 44 px for a finger, 36 px with a mouse. */
-export const TOUCH_HEIGHT = 'h-11 pointer-fine:h-9';
 
 interface SettingButtonProps extends ComponentProps<typeof Button> {
   /** For a screen reader, where the word on the button is not enough without the row. */
@@ -16,7 +12,7 @@ interface SettingButtonProps extends ComponentProps<typeof Button> {
 }
 
 export const SettingButton = ({ label, ...rest }: SettingButtonProps) => (
-  <Button type="button" variant="outline" size="sm" aria-label={label} {...rest} />
+  <Button variant="outline" size="sm" aria-label={label} {...rest} />
 );
 
 interface SettingSwitchProps {
@@ -27,7 +23,7 @@ interface SettingSwitchProps {
 
 /** The label is part of the target, so a finger does not have to hit the switch itself. */
 export const SettingSwitch = ({ label, isOn, onChange }: SettingSwitchProps) => (
-  <label className={cn('-my-1 flex cursor-pointer items-center pl-4', TOUCH_HEIGHT)}>
+  <label className="-my-1 flex h-11 cursor-pointer items-center pl-4 pointer-fine:h-9">
     <span className="sr-only">{label}</span>
     <Switch checked={isOn} onCheckedChange={onChange} />
   </label>
@@ -68,7 +64,7 @@ export function SettingInput({ label, value, onSave, ...rest }: SettingInputProp
     <Input
       {...rest}
       aria-label={label}
-      className={cn('w-44 sm:w-56', TOUCH_HEIGHT)}
+      className="w-44 sm:w-56"
       value={text}
       onChange={event => setText(event.target.value)}
       onBlur={save}

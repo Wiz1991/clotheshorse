@@ -3,8 +3,8 @@ import { FileButton } from '../../components/FileButton.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
+import { Textarea } from '../../components/ui/input.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
-import { Textarea } from '../../components/ui/textarea.tsx';
 import { cn } from '../../lib/cn.ts';
 import { go } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
@@ -81,12 +81,7 @@ function ReceiptForm() {
           placeholder={TEXT_EXAMPLE}
         />
       </div>
-      <Button
-        type="button"
-        className="justify-self-start"
-        disabled={isSending || isEmpty}
-        onClick={send}
-      >
+      <Button className="justify-self-start" disabled={isSending || isEmpty} onClick={send}>
         {isSending ? 'Uploading' : 'Read'}
       </Button>
     </div>
@@ -193,7 +188,6 @@ function PhotoHeader({ garment, isInPanel, isPhone, take }: PhotoHeaderProps) {
         )}
         {(hasPhotos || isLater) && (
           <Button
-            type="button"
             variant="outline"
             onClick={() => {
               finish();
@@ -205,7 +199,6 @@ function PhotoHeader({ garment, isInPanel, isPhone, take }: PhotoHeaderProps) {
         )}
         {!isPhone && hasPhotos && (
           <Button
-            type="button"
             onClick={() => {
               finish();
               scrollTo({ top: 0 });

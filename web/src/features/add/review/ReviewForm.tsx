@@ -2,17 +2,12 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import type { Draft, Item } from '../../../../../shared/types.ts';
 import { GarmentPicture } from '../../../components/GarmentPicture.tsx';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '../../../components/ui/accordion.tsx';
 import { Button } from '../../../components/ui/button.tsx';
+import { Folded } from '../../../components/ui/collapsible.tsx';
 import { Icon } from '../../../components/ui/Icon.tsx';
+import { Textarea } from '../../../components/ui/input.tsx';
 import { Spinner } from '../../../components/ui/Spinner.tsx';
 import { StateIcon } from '../../../components/ui/StateIcon.tsx';
-import { Textarea } from '../../../components/ui/textarea.tsx';
 import { cn } from '../../../lib/cn.ts';
 import { linkToGarment } from '../../../lib/garment.ts';
 import { useApp } from '../../../lib/store.tsx';
@@ -65,25 +60,17 @@ function FailedNote({ draft, item, onAgain, isBusy }: FailedNoteProps) {
       )}
       <div className="flex flex-wrap gap-2">
         {isFromShop && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={!text.trim()}
-            onClick={readText}
-          >
+          <Button size="sm" variant="outline" disabled={!text.trim()} onClick={readText}>
             Read
           </Button>
         )}
         {page && (
-          <Button asChild size="sm" variant="outline">
-            <a href={page} target="_blank" rel="noopener noreferrer">
-              Open page
-            </a>
+          <Button size="sm" variant="outline" href={page} target="_blank" rel="noopener noreferrer">
+            Open page
           </Button>
         )}
         {canReadAgain(item) && (
-          <Button type="button" size="sm" variant="outline" disabled={isBusy} onClick={onAgain}>
+          <Button size="sm" variant="outline" disabled={isBusy} onClick={onAgain}>
             <Icon name="refresh" />
             Try again
           </Button>
@@ -105,23 +92,16 @@ function KnownSources({ facts }: { facts: KnownFacts[] }) {
     return null;
   }
   return (
-    <Accordion type="single" collapsible>
-      <AccordionItem value="from" className="border-b!">
-        <AccordionTrigger className="items-center py-4 font-normal hover:no-underline">
-          Sources
-        </AccordionTrigger>
-        <AccordionContent className="pb-6">
-          <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-y-2 text-sm [&_dt]:text-muted-foreground">
-            {facts.map(({ from, what }) => (
-              <div key={from} className="contents">
-                <dt>{shortenSource(from)}</dt>
-                <dd>{what}</dd>
-              </div>
-            ))}
-          </dl>
-        </AccordionContent>
-      </AccordionItem>
-    </Accordion>
+    <Folded title="Sources" className="pb-6">
+      <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-y-2 text-sm [&_dt]:text-muted-foreground">
+        {facts.map(({ from, what }) => (
+          <div key={from} className="contents">
+            <dt>{shortenSource(from)}</dt>
+            <dd>{what}</dd>
+          </div>
+        ))}
+      </dl>
+    </Folded>
   );
 }
 
@@ -152,7 +132,7 @@ const TwinNote = ({ twin, isBusy, onMerge }: TwinNoteProps) => (
         {[twin.item.name, twin.item.size].filter(Boolean).join(' · ')}
       </p>
     </div>
-    <Button type="button" variant="outline" size="sm" disabled={isBusy} onClick={onMerge}>
+    <Button variant="outline" size="sm" disabled={isBusy} onClick={onMerge}>
       Merge
     </Button>
   </div>
@@ -285,12 +265,12 @@ const ReviewFooter = ({ isReading, isBusy, onDelete }: ReviewFooterProps) => (
     )}
   >
     {!isReading && (
-      <Button className="flex-1" disabled={isBusy}>
+      <Button type="submit" className="flex-1" disabled={isBusy}>
         <Icon name="ok" size={18} />
         Save
       </Button>
     )}
-    <Button type="button" variant="outline" disabled={isBusy} onClick={onDelete}>
+    <Button variant="outline" disabled={isBusy} onClick={onDelete}>
       <Icon name="trash" size={18} />
       Delete
     </Button>

@@ -67,11 +67,9 @@ function NewOutfit({ day, hasOutfit, onAdded }: NewOutfitProps) {
       {state.items.length ? (
         styles
       ) : (
-        <Button asChild>
-          <a href="#add">
-            <Icon name="plus" />
-            Add clothes
-          </a>
+        <Button href="#add">
+          <Icon name="plus" />
+          Add clothes
         </Button>
       )}
     </div>
@@ -158,11 +156,12 @@ function OutfitElsewhere({ outfit }: { outfit: DayOutfit }) {
   const isTrip = outfit.kind === 'trip';
   return (
     <>
-      <Button asChild variant="outline">
-        <a href={isTrip ? `#trip-${encodeURIComponent(outfit.tripId!)}` : '#today'}>
-          <Icon name={isTrip ? 'luggage' : 'today'} size={18} />
-          {isTrip ? 'Trip' : 'Today'}
-        </a>
+      <Button
+        variant="outline"
+        href={isTrip ? `#trip-${encodeURIComponent(outfit.tripId!)}` : '#today'}
+      >
+        <Icon name={isTrip ? 'luggage' : 'today'} size={18} />
+        {isTrip ? 'Trip' : 'Today'}
       </Button>
       <LookPieces items={outfit.items} describe={item => wornNote(item, state)} />
     </>

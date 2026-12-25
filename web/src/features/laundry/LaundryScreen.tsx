@@ -272,11 +272,9 @@ function NothingToWash({ state }: { state: State }) {
       drawing={hasClothes ? 'folded' : 'empty'}
     >
       {!hasClothes && (
-        <Button asChild>
-          <a href="#add">
-            <Icon name="plus" />
-            Add clothes
-          </a>
+        <Button href="#add">
+          <Icon name="plus" />
+          Add clothes
         </Button>
       )}
     </EmptyState>

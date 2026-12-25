@@ -181,7 +181,7 @@ const NoAnswer = ({ error }: { error?: Error }) => (
     <span className={error ? 'text-destructive' : 'text-muted-foreground'}>
       {error ? error.message : 'No answer'}
     </span>
-    <Button type="button" variant="outline" size="sm" onClick={() => void tryAgain()}>
+    <Button variant="outline" size="sm" onClick={() => void tryAgain()}>
       <Icon name="refresh" />
       Try again
     </Button>

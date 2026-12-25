@@ -2,8 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { ShopPicture } from '../../components/RemotePicture.tsx';
+import { MoreMenu } from '../../components/ui/dropdown-menu.tsx';
 
-import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { usePrice } from '../../lib/price.ts';
 import { getShopLink } from '../../lib/shop-link.ts';
 

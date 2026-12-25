@@ -111,7 +111,7 @@ export const CurrentPieceActions = ({ children }: { children: ReactNode }) => (
 );
 
 export const DetailsButton = ({ item }: { item: Item }) => (
-  <Button asChild variant="outline">
-    <a href={linkToGarment(item)}>Details</a>
+  <Button variant="outline" href={linkToGarment(item)}>
+    Details
   </Button>
 );

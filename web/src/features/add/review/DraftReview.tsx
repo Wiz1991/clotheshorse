@@ -36,7 +36,7 @@ function ProductChoice({ draftId, matches, heading: Heading, onNone }: ProductCh
     <section>
       <div className="mb-5 flex items-center justify-between gap-4">
         <Heading className="text-lg font-medium">Matches</Heading>
-        <Button type="button" variant="outline" disabled={isBusy} onClick={onNone}>
+        <Button variant="outline" disabled={isBusy} onClick={onNone}>
           None
         </Button>
       </div>

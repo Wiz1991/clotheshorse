@@ -78,10 +78,8 @@ const AddMachineRow = () => (
   <li className="flex min-h-15 items-center gap-3 py-2 text-sm">
     <Icon name="washing" />
     <span className="flex-1">Washing machine</span>
-    <Button asChild variant="outline">
-      <a href="#laundry-machine" aria-label="Add washing machine">
-        Add
-      </a>
+    <Button variant="outline" href="#laundry-machine" aria-label="Add washing machine">
+      Add
     </Button>
   </li>
 );

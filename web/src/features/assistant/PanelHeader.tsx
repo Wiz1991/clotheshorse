@@ -1,6 +1,5 @@
-import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
+import { DropdownMenuItem, MoreMenu } from '../../components/ui/dropdown-menu.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
-import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { clearConversation } from './conversation.ts';
 
@@ -27,7 +26,7 @@ function ConversationMenu() {
   };
   return (
     <MoreMenu menuClassName="z-[60]">
-      <DropdownMenuItem onSelect={clear}>Clear</DropdownMenuItem>
+      <DropdownMenuItem onClick={clear}>Clear</DropdownMenuItem>
     </MoreMenu>
   );
 }

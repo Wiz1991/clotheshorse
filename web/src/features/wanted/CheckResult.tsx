@@ -1,11 +1,11 @@
 import type { Item } from '../../../../shared/types.ts';
-import { Accordion } from '../../components/ui/accordion.tsx';
 import { Button } from '../../components/ui/button.tsx';
+import { Folded } from '../../components/ui/collapsible.tsx';
 import { copyText } from '../../lib/copy-text.ts';
 import { dropFullStop } from '../../lib/drop-full-stop.ts';
 import { parseSizes, writeQuestion } from '../../lib/fitcheck/index.ts';
 import { useApp } from '../../lib/store.tsx';
-import { FitDetails, FoldedSection } from '../fit/FitDetails.tsx';
+import { FitDetails } from '../fit/FitDetails.tsx';
 import { SizeOptions } from '../fit/SizeOptions.tsx';
 import { Verdict } from '../fit/Verdict.tsx';
 import type { SizeVerdict } from './judge-sizes.ts';
@@ -60,8 +60,8 @@ function UnknownFit({ check, verdict, name }: CheckResultProps) {
       ))}
       {isBodyMissing ? (
         <div>
-          <Button asChild size="sm">
-            <a href="#you-size">Add my size</a>
+          <Button size="sm" href="#you-size">
+            Add my size
           </Button>
         </div>
       ) : (
@@ -76,15 +76,10 @@ function UnknownFit({ check, verdict, name }: CheckResultProps) {
 
 const OtherWays = ({ change }: Pick<ShopCheckState, 'change'>) => (
   <div className="flex flex-wrap gap-2">
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      onClick={() => change({ mode: 'chart', readFits: null })}
-    >
+    <Button variant="outline" size="sm" onClick={() => change({ mode: 'chart', readFits: null })}>
       Paste chart
     </Button>
-    <Button type="button" variant="outline" size="sm" onClick={() => change({ mode: 'numbers' })}>
+    <Button variant="outline" size="sm" onClick={() => change({ mode: 'numbers' })}>
       Enter numbers
     </Button>
   </div>
@@ -99,15 +94,15 @@ function ShopMessage({ check, name }: Pick<CheckResultProps, 'check' | 'name'>) 
     say(isCopied ? 'Copied' : 'Select and copy the text');
   };
   return (
-    <Accordion type="single" collapsible className="border-t">
-      <FoldedSection title="Message to the shop">
+    <div className="border-t">
+      <Folded title="Message to the shop">
         <p>{question}</p>
         <div>
-          <Button type="button" variant="outline" size="sm" onClick={copy}>
+          <Button variant="outline" size="sm" onClick={copy}>
             Copy
           </Button>
         </div>
-      </FoldedSection>
-    </Accordion>
+      </Folded>
+    </div>
   );
 }

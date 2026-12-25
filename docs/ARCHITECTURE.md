@@ -20,7 +20,7 @@ Komoda is a self-hosted wardrobe for one person or a household, each with a ward
 | `web/src/App.tsx`, `web/src/app/` | Which screen is open, the bars around it, the toast |
 | `web/src/features/` | One folder for each part of the app. `<Name>Screen.tsx` is the page, its parts are components beside it, `use-….ts` its hooks, the other `.ts` files its rules and words. `today`, `wall` (the tablet), `wardrobe`, `garment`, `laundry`, `planning`, `wanted`, `add`, `assistant`, `try-on`, `fit`, `fit-style`, `body` (photos and the camera), `weather`, `you`, `welcome`, `sign-in` |
 | `web/src/components/` | What several features use: `Page.tsx`, `GarmentPicture.tsx`, `SidePanel.tsx`, and `stage/` for the outfit on Today and the tablet |
-| `web/src/components/ui/` | The basic controls. File names in small letters are from shadcn, the others (`Sheet.tsx`, `Field.tsx`, `Icon.tsx`) are our own |
+| `web/src/components/ui/` | The basic controls. The components of shadcn/ui on Base UI, in the look of Komoda |
 | `web/src/lib/` | Without a screen of its own: the state in the browser, addresses, dates, prices, alerts, installing, `motion/` for how things move, `photo/` and `pose/` for pictures, `fitcheck/` for sizes, `art/` and `figure/` for drawings |
 | `tests/unit/` | Vitest: rules and small functions, a folder for each module |
 | `tests/integration/` | Vitest: the real app in memory, against the stand-ins, a folder for each module |

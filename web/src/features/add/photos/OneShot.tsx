@@ -218,7 +218,7 @@ function ShotButtons({ garment, shot }: ShotProps) {
       <>
         <CameraButton onFiles={shot.shoot}>Retake</CameraButton>
         {photo.state === 'ask' && (
-          <Button type="button" variant="outline" onClick={shot.allow}>
+          <Button variant="outline" onClick={shot.allow}>
             Use anyway
           </Button>
         )}
@@ -250,7 +250,7 @@ function ShotButtons({ garment, shot }: ShotProps) {
 function SkipButton({ garment, shot }: ShotProps) {
   if (shot.kind === 'label' && garment && !garment.noLabel) {
     return (
-      <Button type="button" variant="ghost" onClick={shot.skipLabel}>
+      <Button variant="ghost" onClick={shot.skipLabel}>
         No label
       </Button>
     );

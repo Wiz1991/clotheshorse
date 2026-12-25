@@ -37,22 +37,17 @@ export function HeaderAction({ text, ...action }: HeaderActionProps) {
   if (!isWide) {
     return <IconButton {...action} className={`shrink-0 ${className}`} />;
   }
-  const content = (
-    <>
-      <Icon name={icon} size={18} />
-      {text ?? label}
-    </>
-  );
   return (
     <Button
-      asChild={!!href}
       variant="outline"
+      href={href}
       aria-label={text && label}
       className={className}
       onClick={onClick}
       disabled={disabled}
     >
-      {href ? <a href={href}>{content}</a> : content}
+      <Icon name={icon} size={18} />
+      {text ?? label}
     </Button>
   );
 }

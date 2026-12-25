@@ -47,10 +47,8 @@ function CheckManual({ wash }: { wash: Wash }) {
   const page = wash.set?.programme.page;
   const manual = state.role === 'owner' ? linkToManual(state.machine, page) : undefined;
   const link = manual && (
-    <Button asChild variant="outline">
-      <a href={manual} target="_blank" rel="noreferrer">
-        {page ? `Page ${page}` : 'Manual'}
-      </a>
+    <Button variant="outline" href={manual} target="_blank" rel="noreferrer">
+      {page ? `Page ${page}` : 'Manual'}
     </Button>
   );
   return <Warning button={link}>Check in the manual</Warning>;

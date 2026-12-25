@@ -199,8 +199,8 @@ export function TripScreen({ id }: { id: string }) {
   return (
     <Page>
       <EmptyState title="Trip not found" drawing="missing">
-        <Button asChild variant="outline">
-          <a href="#plan">Plan</a>
+        <Button variant="outline" href="#plan">
+          Plan
         </Button>
       </EmptyState>
     </Page>

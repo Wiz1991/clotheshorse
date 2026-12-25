@@ -3,13 +3,11 @@
 import type { ReactNode } from 'react';
 import type { Action, Dryness, Fabric, Machine, Programme } from '../../../../shared/types.ts';
 import { degrees } from '../../../../shared/washing.ts';
-import { Chip } from '../../components/ui/Chip.tsx';
-import { ChoiceSelect } from '../../components/ui/ChoiceSelect.tsx';
-import { Field } from '../../components/ui/Field.tsx';
+import { NumberInput } from '../../components/TextInput.tsx';
+import { Field } from '../../components/ui/field.tsx';
 import { Input } from '../../components/ui/input.tsx';
-import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
-import { NumberInput } from '../garment/form/NumberInput.tsx';
-import { FIELD_HEIGHT } from './machine-styles.ts';
+import { Chip, SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
+import { ChoiceSelect } from '../../components/ui/select.tsx';
 import { DRYNESS_NAMES } from './machine-text.ts';
 import { canWash, listSpins, listTemperatures, toggleIn } from './programme-draft.ts';
 
@@ -72,7 +70,6 @@ const ChipGroup = ({
 export const NameField = ({ draft, change }: FieldProps) => (
   <Field label="Name" isUnsure={draft.unsure.includes('name')}>
     <Input
-      className={FIELD_HEIGHT}
       value={draft.name}
       onChange={event => change({ name: event.target.value })}
       required
