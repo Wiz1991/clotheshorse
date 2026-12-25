@@ -90,6 +90,12 @@ describe('a label with a style number', () => {
       item: { price: 19.99, colour: 'Light blue', code: STYLE, url: shop.url + SHIRT },
     });
   });
+  it('gets its name and colour in the language of the person', async () => {
+    ai.answers.find = { matches: [aMatch(SHIRT)] };
+    ai.answers.words = { garments: [{ n: 1, name: 'Oxford shirt', colour: 'Pale blue' }] };
+    const { item } = await photographed();
+    expect(item).toMatchObject({ name: 'Oxford shirt', colour: 'Pale blue' });
+  });
   it('is believed over the shop about washing, size and fibres', async () => {
     ai.answers.find = { matches: [aMatch(SHIRT)] };
     const { item, unsure } = await photographed();

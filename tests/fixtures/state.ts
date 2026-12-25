@@ -5,6 +5,7 @@ import { NOW } from './wardrobe.ts';
 export const someSettings = (details: Partial<Settings> = {}): Settings => ({
   country: 'GB',
   currency: 'GBP',
+  language: 'en',
   dept: 'any',
   dryer: false,
   washDays: [],

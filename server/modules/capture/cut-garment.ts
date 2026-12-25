@@ -15,7 +15,7 @@ export interface CutGarment {
   why?: string;
 }
 
-/** A doubtful cut-out is kept but the photo is shown first. */
+/** Only to measure the colour and to draw from: nobody sees it. */
 export async function cutGarment(
   { media }: Dresser,
   photo: string,
@@ -36,7 +36,7 @@ export async function cutGarment(
   const { id } = await media.save(image, 'cut');
   const colour = await garmentColour(image).catch(() => null);
   const item: Partial<Item> = {
-    photos: { cut: id, ...(!confident && { shown: 'front' as const }) },
+    photos: { cut: id },
     ...(colour && colourFacts(colour, confident)),
   };
   if (confident) {

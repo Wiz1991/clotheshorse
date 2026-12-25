@@ -25,6 +25,8 @@ Komoda is a young project. Version 0.1.0 is the first public one. The daily part
 
 Somebody else at home can have a wardrobe of their own on the same server. [Several people](DEPLOY.md#several-people) says how to let them in.
 
+**Names** come from the shop or, when no shop has the piece, from your photo. With an AI service they are written in the language you choose in You, General, **Language**, whatever language the shop uses. Choose another one and the names follow after a few seconds. A name you typed yourself is never changed.
+
 Socks and underwear are not kept in Komoda. The packing list of a trip has one line that says how many to take, and that is all.
 
 ## Every day
@@ -117,7 +119,7 @@ Events from Google Calendar get an outfit too, once you connect it in You, Conne
 
 When it does not understand something, it says so. When a date or a place is missing, it asks.
 
-**With an AI service** a language model answers. You write as you like and in your own language, and it can do several things in one go and change names, sizes, notes and tags. Each message costs a few cents and counts towards the monthly limit. The rules take over when the limit is reached or the model cannot use tools. When the service is away, you get a button to try again.
+**With an AI service** a language model answers. You write as you like and in your own language, and it can do several things in one go and change names, sizes, notes and tags. Each message costs a few cents and counts towards the monthly limit. The rules take over when the limit is reached or the model cannot use tools. It only talks about clothes and what belongs to them. In a day it can cost each person a tenth of the monthly limit, $2 unless that was changed; after that it answers again tomorrow, and until then the rules note what they understand. When the service is away, you get a button to try again.
 
 **In both cases:** when several garments could be meant, you see their pictures, and nothing happens until you tap one. What was done stands under the answer, with **Undo** for ten minutes.
 
@@ -176,7 +178,7 @@ Adding clothes also works. Photos are checked and cut out on your server, care l
 
 It is set up on the server, for everybody who uses it. Nobody chooses, sees or pays for a service in the app, and what is not set up is not shown there. Whoever runs the server pays the service directly. [AI services](DEPLOY.md#ai-services) has the shortest setup.
 
-| Key on the server | Reads and advises | Flat lays and try-on | Speech | Rough cost |
+| Key on the server | Reads and advises | Product pictures and try-on | Speech | Rough cost |
 |---|---|---|---|---|
 | `OPENROUTER_API_KEY` | yes | yes | yes | What the models cost there. With the setup in [DEPLOY.md](DEPLOY.md#ai-services): reading as below, 6 to 12 cents a picture, a tenth of a cent for a minute of speech |
 | `OPENAI_API_KEY` | yes | yes | yes | Reading as below, 6 to 12 cents a picture |
@@ -186,7 +188,7 @@ It is set up on the server, for everybody who uses it. Nobody chooses, sees or p
 | `FASHN_API_KEY` | no | yes | no | 8 cents a picture |
 | `AI_BASE_URL` with `AI_MODEL` | yes, without web search | with `IMAGE_PROVIDER=other` and `IMAGE_MODEL` | with `VOICE_PROVIDER=other` and `VOICE_MODEL` | Nothing at an address in your home network |
 
-The costs are estimates from the prices of the services in December 2026. OpenAI does not publish the price of one picture, so that figure is the least certain. As an example, adding 100 pieces and making a flat lay of each comes to about $10 with fal.ai or Gemini, about $15 with OpenAI and up to $20 with FASHN, once; a flat lay is often made as two pictures to choose from. After that, a few new things and a few try-ons a month stay under about $3.
+The costs are estimates from the prices of the services in December 2026. OpenAI does not publish the price of one picture, so that figure is the least certain. As an example, adding 100 pieces with a product picture of each comes to about $6 with OpenRouter, fal.ai or Gemini, about $10 with OpenAI and up to $12 with FASHN, once. A picture that got something wrong is made a second time, which can double the price of that one. After that, a few new things and a few try-ons a month stay under about $3.
 
 Komoda stops using paid services when a month reaches $20, for everybody together. `DRESSER_MONTHLY_BUDGET_USD` on the server changes that.
 
@@ -194,7 +196,7 @@ Komoda stops using paid services when a month reaches $20, for everybody togethe
 
 **Descriptions.** A few seconds after a garment is added, its picture goes to the service that reads, if its model can see pictures. It writes one sentence on what the garment looks like, so that the assistant finds it, and says which of the five styles it belongs to. Garments you already have get theirs too. Sportswear and things only for at home get the sentence alone. You can change both under **Edit**, **More**, and styles you chose yourself stay as they are.
 
-**Flat lays** are pictures of a garment as a shop would lay it out, drawn by AI from your photo. They are the last resort: a shop picture of just the garment comes first and is never redrawn, then your own photo without its background, which is free. **Make flat lay** on a garment makes one. You, General, **Flat lays** makes them by itself for new clothes that have no shop picture and no good cut-out, and is off at the start.
+**Product pictures** show a garment as a web shop would: smooth, straight, evenly lit, with a soft shadow. A picture from the shop itself always comes first and is never redrawn. Without one, **Make product picture** on a garment has one made from your photo. Komoda puts its colours back to the ones in the photo and compares the two. A faithful one becomes the main picture. A doubtful one is only offered, with what differs. Until there is one, you see your photo as you took it. It is marked **AI image**, your own photo stays, and you can make that the main picture again. What the photo does not show is a guess, so photograph the whole garment. On OpenRouter this costs about 3 cents a garment, about 6 when it takes two tries. You, General, **Product pictures** makes them by themselves for new clothes without a shop picture. That is off until you switch it on.
 
 **Clothes from a shop** are shown on their own. Komoda goes through all pictures of the product and takes the one of just the garment, which needs no AI. When the shop only shows it on a model, Komoda looks for the same product at other shops, if a model that searches the web is there. Only when none of them has a picture of the garment alone, and you took no photo of your own, Komoda cuts the photo to the garment and has a picture made of the garment alone from all the views the shop has. It compares the result with the shop's photos and keeps the shop photo when it does not match. For clothes from order emails this happens once you keep them.
 
@@ -204,7 +206,11 @@ Komoda stops using paid services when a month reaches $20, for everybody togethe
 
 **Photos of you** go nowhere but your server or your bucket until you use them. A try-on sends your photo, and the one of your face if there is one, to the service for pictures, which is named when you confirm it. Komoda never does this by itself. The service that reads gets photos of you only when you press **Read my photos**, or ask for advice while **Send my photos along** is on. It is on for the first advice, with the name of the service below it, and off after that. Pictures of looks you like are read once by the same service and not kept.
 
+**A studio photo** gives try-ons a better start than a photo from the bedroom. Add a front and a face photo under You, Photos, choose a pose, then press **Make studio photo**. It sends them, and the one from the side if there is one, to the service for pictures, and makes one picture of you as a model in a studio. Look closely whether it is you. **Use** takes it for try-ons from the front, **Make another** tries again or another pose, all of them stay to switch between, and deleting it goes back to your own photo. Your colours and build are never read from it.
+
 **Try on** starts from Today, a garment, a saved outfit, a day or a trip in Plan, Wanted, and You, Photos. Tap a piece to swap it, choose from which side you want to be seen, and press **Try on**. It takes about a minute, and you can leave the page. Then **Keep** the picture, or **Wear this**. All pictures stay under You, Photos.
+
+How a garment is cut is taken from its name, tags and notes. Add a tag such as **oversized** or **slim** when the picture shows it otherwise. A close-up photo of the cloth helps to keep ribs and weaves.
 
 A try-on picture shows style, not fit. The fit stands beside it: from measurements when there are some, otherwise from your usual size, and when neither is known Komoda says so.
 
@@ -253,7 +259,7 @@ The server also keeps a copy of its database for each of the last seven nights. 
 | No alerts on the iPhone | They need HTTPS, iOS 16.4 or later, and Komoda opened from the home screen, not from Safari. You, Alerts has a test. |
 | The tablet goes dark | HTTPS again, or set the tablet's own screen lock to "Never" and keep it on power. |
 | Devices do not follow each other | The proxy in front holds back `/api/events`. See [Behind a proxy you already have](DEPLOY.md#behind-a-proxy-you-already-have). |
-| Cut-outs are rough, or the background stays | The background remover needs about 1.5 GB for a few seconds. With less, a simpler method takes over. Free some memory or raise `DRESSER_MEMORY`, and photograph on a plain sheet in daylight. |
+| Colours are read wrong, or product pictures show some of the background | The background remover needs about 1.5 GB for a few seconds. With less, a simpler method takes over. Free some memory or raise `DRESSER_MEMORY`, and photograph on a plain sheet in daylight. |
 | "The bucket does not answer", or pictures are missing | `docker compose exec dresser node server/storage-check.ts` says why. Everything else goes on, and nothing is lost. |
 | "The bucket did not accept the key" | Copy `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` again. For an EU bucket, `S3_ENDPOINT` has `.eu.` in it. |
 | A price is not in your currency | There is no exchange rate for one of the two currencies, or the European Central Bank could not be reached. The price is shown as it was paid. |

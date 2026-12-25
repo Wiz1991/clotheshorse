@@ -3,6 +3,7 @@ import type { Settings } from '../../../shared/types.ts';
 export const DEFAULT_SETTINGS: Settings = {
   country: process.env.DRESSER_COUNTRY ?? 'GB',
   currency: process.env.DRESSER_CURRENCY ?? 'GBP',
+  language: 'en',
   dept: 'any',
   dryer: false,
   washDays: [],
@@ -44,7 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   calendars: [],
   onboarded: false,
   adultConfirmed: false,
-  // every one is paid for, and the cut-out is free
+  // every one is paid for, so somebody has to switch it on
   flatAuto: false,
   fitAuto: true,
 };

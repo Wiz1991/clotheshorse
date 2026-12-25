@@ -6,7 +6,7 @@ import { costOf, isFree, needBudget } from './budget.ts';
 import { type Connection, connect, optionsWithCache, tagForTests } from './connect.ts';
 import { failure, NOT_HERE, refusal, rootOf } from './failures.ts';
 import { type Chosen, choices, learnTextModels } from './models.ts';
-import { openAccount } from './step-account.ts';
+import { type Limits, openAccount } from './step-account.ts';
 import { needTools, toolsRefused } from './tool-use.ts';
 import { rememberTurnedDown } from './turned-down.ts';
 
@@ -17,8 +17,8 @@ export interface Talk {
   messages: ModelMessage[];
   tools: ToolSet;
   signal: AbortSignal;
-  /** Answers with a tool in them, at most. */
-  steps?: number;
+  /** For one answer. It ends with Fail(422,'too_much') before a step that would pass them. */
+  limits: Limits;
 }
 
 const RULES =
@@ -68,7 +68,9 @@ async function* talkWith(
   }
   const service = connect(model, { model: 'think' });
   const alwaysSent = tokensAlwaysSent(question);
-  const steps = openAccount(r, question.what, model);
+  const steps = openAccount(r, question.what, model, question.limits);
+  /** Ends the request when nobody wants the rest of the answer. */
+  const over = new AbortController();
 
   const answer = streamText({
     model: service.model,
@@ -77,9 +79,9 @@ async function* talkWith(
     tools: question.tools,
     maxOutputTokens: 6000,
     maxRetries: 2,
-    abortSignal: AbortSignal.any([question.signal, AbortSignal.timeout(240_000)]),
+    abortSignal: AbortSignal.any([question.signal, over.signal, AbortSignal.timeout(240_000)]),
     reasoning: service.reasoning,
-    stopWhen: isStepCount(question.steps ?? 12),
+    stopWhen: isStepCount(question.limits.steps),
     ...tagForTests(model.from, question.what),
     providerOptions: optionsFor(model, service),
     prepareStep: ({ messages }) => {
@@ -129,6 +131,7 @@ async function* talkWith(
       'ai',
     );
   } finally {
+    over.abort();
     steps.breakOff();
   }
 }

@@ -3,6 +3,9 @@ import { deltaE, type Lab, palette } from '../colour.ts';
 import { isEven } from './paper.ts';
 import { type Blob, blobs, countOn, fillOf, hollow, isEnclosed, solid } from './shapes.ts';
 
+/** Below this much cloth in a pixel the background really shows. */
+const CLEARLY_OPEN = 0.3;
+
 export interface Pieces {
   /** the largest piece, when there is any */
   main?: Blob;
@@ -85,4 +88,22 @@ export function fillPinholes(garment: Float32Array, width: number, height: numbe
     }
   }
   return area;
+}
+
+/** A white print on dark cloth can look half like background to the model. Without a really clear spot in it, such a patch is cloth, not a gap. Changes `alpha`. */
+export function fillFaintPatches(alpha: Float32Array, width: number, height: number) {
+  const isFaint = Uint8Array.from(alpha, cover => (cover < 1 ? 1 : 0));
+  const { id, list } = blobs(isFaint, width, height);
+  const isGap = new Uint8Array(list.length);
+  for (let i = 0; i < alpha.length; i++) {
+    if (alpha[i] < CLEARLY_OPEN) {
+      isGap[id[i]] = 1;
+    }
+  }
+  for (let i = 0; i < alpha.length; i++) {
+    const patch = list[id[i]];
+    if (isFaint[i] && patch && !isGap[id[i]] && isEnclosed(patch, width, height)) {
+      alpha[i] = 1;
+    }
+  }
 }

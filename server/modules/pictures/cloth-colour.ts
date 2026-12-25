@@ -71,6 +71,9 @@ const nearestCloth = (cloth: Cloth, others: Cloth[]) =>
 /** Cameras turn white cloth grey, blue or yellow indoors, so white that was drawn white is left alone. */
 const isWhite = ([lightness, a, b]: Lab) => lightness > 62 && Math.hypot(a, b) < 12;
 
+/** A lamp turns black cloth brown and noise lifts it to grey, so black that was drawn black is left alone too. */
+const isBlack = ([lightness, a, b]: Lab) => lightness < 18 && Math.hypot(a, b) < 6;
+
 /** What each cloth of the made picture has to move by. Null when its main cloth is another colour altogether. */
 function movesBetween(made: Cloth[], real: Cloth[]): Move[] | null {
   const moves: Move[] = [];
@@ -82,7 +85,7 @@ function movesBetween(made: Cloth[], real: Cloth[]): Move[] | null {
       }
       continue;
     }
-    const stays = isWhite(cloth.lit) && isWhite(target.lit);
+    const stays = [isWhite, isBlack].some(is => is(cloth.lit) && is(target.lit));
     const by = [0, 1, 2].map(channel => (stays ? 0 : target.lit[channel] - cloth.lit[channel]));
     moves.push({ centre: cloth.centre, by: by as Lab });
   }

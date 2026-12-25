@@ -1,5 +1,6 @@
 // The app with everything that turns a shop, an email or a receipt into drafts. The shop and the model are stand-ins.
 import { afterEach } from 'vitest';
+import type { ModuleName } from '../../server/modules/index.ts';
 import type { Draft } from '../../shared/types.ts';
 import { startFakeAI } from '../fakes/ai.ts';
 import { startFakeShop } from '../fakes/shop.ts';
@@ -16,7 +17,7 @@ afterEach(async () => {
 export type Shopping = Awaited<ReturnType<typeof startShopping>>;
 
 /** Runs until the end of the test. There is no key for a model until `useAI()`. */
-export async function startShopping() {
+export async function startShopping(options: { modules?: ModuleName[] } = {}) {
   const ai = await startFakeAI();
   running.push(ai.close);
   const shop = await startFakeShop();
@@ -29,7 +30,10 @@ export async function startShopping() {
     DRESSER_MONTHLY_BUDGET_USD: undefined,
     MODELS_DIR: '/nonexistent/models',
   });
-  const dresser = await startDresser({ modules: ['imports', 'capture'], jobs: true });
+  const dresser = await startDresser({
+    modules: ['imports', 'capture', ...(options.modules ?? [])],
+    jobs: true,
+  });
   running.push(dresser.close);
   return {
     ...dresser,

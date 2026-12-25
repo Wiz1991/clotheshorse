@@ -1,6 +1,6 @@
 // The label and the cut-out of something that is in the wardrobe already.
 import { z } from 'zod';
-import type { Item, ItemPhotos } from '../../../shared/types.ts';
+import type { Item } from '../../../shared/types.ts';
 import { hasAI } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
@@ -26,6 +26,7 @@ import { join } from './join-facts.ts';
 import { mediaId, needPicture } from './known-picture.ts';
 import type { SayMissing } from './missing-parts.ts';
 import { dropLater } from './unused-pictures.ts';
+import { drawIfNeeded } from './which-picture.ts';
 
 type ById = { Params: { id: string } };
 interface LabelJob {
@@ -108,6 +109,10 @@ export function itemPhotoRoutes(r: Dresser, sayMissing: SayMissing) {
         const outcome = await cutItem(r, id, sayMissing);
         if (outcome) {
           answer?.(outcome);
+          const item = store.get('item', id);
+          if (item) {
+            drawIfNeeded(r, item);
+          }
           return;
         }
       }
@@ -291,17 +296,9 @@ function storeCutout({ store }: Dresser, id: string, photo: string, found: Parti
       : item;
     store.put('item', {
       ...join(base, found),
-      photos: withCutout(item.photos, found.photos!),
+      photos: { ...item.photos, cut: found.photos?.cut },
       updated: Date.now(),
     });
     return true;
   }).data;
-}
-
-/** A doubtful cut-out leaves the photo in front, a good one comes before it. */
-function withCutout(photos: ItemPhotos, { cut, shown }: ItemPhotos): ItemPhotos {
-  if (shown) {
-    return { ...photos, cut, shown: 'front' };
-  }
-  return { ...photos, cut, ...(photos.shown === 'front' && { shown: undefined }) };
 }

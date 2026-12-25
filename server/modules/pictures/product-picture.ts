@@ -11,14 +11,14 @@ import { onGround } from './ground.ts';
 import { tile } from './lift/tile.ts';
 import { productPicturePrompt, type References } from './product-picture.prompt.ts';
 import { judgeSameGarment } from './same-garment.ts';
+import { withSoftShadow } from './soft-shadow.ts';
 
 type Candidate = FlatLay['candidates'][number];
 
 /** Below this it is a different garment and is not offered. */
 export const SAME_ENOUGH = 0.4;
 /** From here on another try is not worth its price. */
-const GOOD = 0.8;
-const FIRST_ROUND = 2;
+export const GOOD = 0.8;
 
 export interface ProductPictureOrder {
   item: Item;
@@ -51,8 +51,9 @@ async function checkVersion(
     'product picture checked',
   );
   const isSame = score >= SAME_ENOUGH;
+  const save = async () => dresser.media.save(await withSoftShadow(image), 'flat');
   return {
-    media: isSame ? (await dresser.media.save(image, 'flat')).id : '',
+    media: isSame ? (await save()).id : '',
     model: model.id,
     score,
     checks: matched
@@ -64,7 +65,6 @@ async function checkVersion(
 
 interface Round {
   key: string;
-  count: number;
   mistakes?: string[];
 }
 
@@ -89,7 +89,7 @@ async function orderRound(
       what: 'flatlay',
       prompt: productPicturePrompt(item, references),
       images,
-      n: round.count,
+      n: 1,
       ratio: 5 / 6,
     },
     book,
@@ -160,7 +160,7 @@ async function drawRound(
 async function drawBetterOne(dresser: Dresser, order: ProductPictureOrder, mistakes: string[]) {
   order.tell('Making a better one');
   try {
-    return await drawRound(dresser, order, { key: 'again', count: 1, mistakes });
+    return await drawRound(dresser, order, { key: 'again', mistakes });
   } catch (error) {
     const isOver = (error as { final?: boolean })?.final && !(error instanceof Gone);
     if (!isOver) {
@@ -178,10 +178,10 @@ export async function drawProductPicture(
   dresser: Dresser,
   order: ProductPictureOrder,
 ): Promise<{ candidates: Candidate[]; problem?: string }> {
-  order.tell('Making two versions');
-  let versions = await drawRound(dresser, order, { key: 'flat', count: FIRST_ROUND });
+  order.tell('Making the product picture');
+  let versions = await drawRound(dresser, order, { key: 'flat' });
   const best = bestFirst(versions)[0];
-  if (best && best.score < GOOD && best.mistakes.length) {
+  if (best && best.score < GOOD) {
     versions = [...versions, ...(await drawBetterOne(dresser, order, best.mistakes.slice(0, 5)))];
   }
   const candidates = bestFirst(versions)

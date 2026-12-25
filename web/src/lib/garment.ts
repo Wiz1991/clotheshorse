@@ -6,7 +6,7 @@ import { statusText } from './words.ts';
 
 export interface ShownPhoto {
   id: string;
-  kind: 'flat' | 'cut' | 'shop' | 'front';
+  kind: 'flat' | 'shop' | 'front' | 'back';
 }
 
 const PLAIN_GREY = '#8a8d94';
@@ -30,10 +30,14 @@ export function drawGarment(item: Item): string {
   return drawing;
 }
 
-/** Which picture stands for an item, following what the person chose. */
-export function findShownPhoto(item: Item): ShownPhoto | null {
-  const { photos } = item;
-  for (const kind of [photos.shown, 'flat', 'cut', 'shop', 'front'] as const) {
+/** Which picture stands for a garment, following what the person chose. Never the cut-out: that is only there to measure and to draw from. */
+export function findShownPhoto({ photos = {} }: Partial<Item>): ShownPhoto | null {
+  const chosen = photos.shown === 'cut' ? undefined : photos.shown;
+  // a shop picture with somebody in it comes after the person's own photo
+  const usual = photos.worn
+    ? (['flat', 'front', 'back', 'shop'] as const)
+    : (['flat', 'shop', 'front', 'back'] as const);
+  for (const kind of [chosen, ...usual]) {
     const id = kind && photos[kind];
     if (id) {
       return { id, kind };
@@ -49,8 +53,8 @@ export const getMediaUrl = (id: string, width?: number) =>
 export const getTileUrl = (id: string, width: number) =>
   `/media/${encodeURIComponent(id)}/tile?w=${width}`;
 
-/** Shop pictures and photos come with what is around the garment. Cut-outs and flat lays are clear there. */
-export const hasBackground = ({ kind }: ShownPhoto) => kind === 'front' || kind === 'shop';
+/** Shop pictures and photos come with what is around the garment. A product picture is clear there. */
+export const hasBackground = ({ kind }: ShownPhoto) => kind !== 'flat';
 
 /** A picture on the board somebody follows. The server fetches it from Pinterest. */
 export const getLookPictureUrl = (id: string) => `/looks/${encodeURIComponent(id)}`;

@@ -37,6 +37,7 @@ export {
   styleIn,
 } from './clothes/occasions.ts';
 export { styleOf } from './clothes/wardrobe-style.ts';
+export { asWritten, needsWording, WORDED, withWording } from './clothes/wording.ts';
 export { parseAsk } from './language/ask.ts';
 export { care, dryClean } from './laundry/care.ts';
 export {

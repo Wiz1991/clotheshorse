@@ -139,6 +139,7 @@ Everything is set on the server, in `.env`. Only the first one is needed. [.env.
 | `OPENROUTER_API_KEY` | One key for everything AI: reading, pictures and voice. OpenAI, Gemini, Anthropic, fal, FASHN and a model of your own work too |
 | `CHANNEL3_API_KEY` | Prices and sizes from shops that keep servers out, such as Zara, H&M and Zalando. [How it works](docs/DEPLOY.md#shops-that-keep-servers-out) |
 | `DRESSER_MONTHLY_BUDGET_USD` | The most all AI together may cost in a month. 20 unless you change it |
+| `DRESSER_PERSON_BUDGET_USD` | The most of it that one person can use, except you. Half of it unless you change it |
 
 ## With and without AI
 
@@ -147,7 +148,7 @@ Everything is set on the server, in `.env`. Only the first one is needed. [.env.
 | Outfits, laundry, plans, trips, reminders | The same, and trips and plans written in your own words |
 | Photos cut out and care labels read on your server | Difficult labels, receipts and the manual of your washing machine |
 | The assistant understands the usual sentences, in English | You talk or write as you like, in your language |
-| Shop pictures that show only the garment | A clean picture made from a photo of a model wearing it, flat lays, trying things on |
+| Shop pictures that show only the garment | A product picture made from your own photo or from a photo of a model wearing it, trying things on |
 
 Keys belong to the server. People who use the app never see or enter one.
 

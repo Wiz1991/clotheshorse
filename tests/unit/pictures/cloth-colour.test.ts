@@ -46,4 +46,13 @@ describe('bringing a made picture back to the colour in the photo', () => {
     const [lightness] = await colourAt(matched?.image ?? made);
     expect(lightness).toBeGreaterThan(90);
   });
+
+  it('does not brown a black shirt that was photographed under a lamp', async () => {
+    const real = await shirt({ fill: '#1f1b19' });
+    const made = await shirt({ fill: '#111112' });
+
+    const matched = await matchColour(real, made);
+
+    expect(de2000(await colourAt(matched?.image ?? made), await colourAt(made))).toBeLessThan(1);
+  });
 });

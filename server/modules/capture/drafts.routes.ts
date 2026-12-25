@@ -9,7 +9,7 @@ import { draftWithoutPage, labelPages, withPages } from './draft-label.ts';
 import { edit, has, join, SHOTS } from './join-facts.ts';
 import { mediaId, needPicture } from './known-picture.ts';
 import { dropLater } from './unused-pictures.ts';
-import { needsDrawing } from './which-picture.ts';
+import { drawIfNeeded } from './which-picture.ts';
 
 type ById = { Params: { id: string } };
 type ByPage = { Params: { id: string; media: string } };
@@ -190,12 +190,6 @@ function acceptDraft(r: Dresser, draftId: string, { item, into }: z.infer<typeof
 function newItem(garment: Partial<Item>, now: number): Item {
   const known = Object.entries(garment).filter(([, value]) => value !== undefined);
   return { ...blank(now), ...Object.fromEntries(known) } as Item;
-}
-
-function drawIfNeeded({ store, jobs }: Dresser, item: Item) {
-  if (needsDrawing(item.photos) && store.settings().flatAuto && hasPictures()) {
-    jobs.add('flatlay', { itemId: item.id }, { key: 'flatlay:' + item.id });
-  }
 }
 
 /** The shop only shows it on somebody: now that it is kept, the garment by itself is made. */

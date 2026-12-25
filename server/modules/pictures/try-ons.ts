@@ -1,29 +1,21 @@
 // Try-ons: ordering one, dressing the person, and checking that only the clothes changed.
-import sharp from 'sharp';
 import { z } from 'zod';
 import { kindOf } from '../../../shared/logic.ts';
+import { isStudioPhoto, type StudioPose } from '../../../shared/studio.ts';
 import type { BodyPhoto, Item, TryOn } from '../../../shared/types.ts';
 import { plainTry } from '../../ai/abilities.ts';
-import {
-  afford,
-  hasPictures,
-  type Model,
-  make,
-  NO_KEY,
-  waitingAt,
-} from '../../ai/picture-models.ts';
+import { afford, hasPictures, make, NO_KEY, waitingAt } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
-import { onGround } from './ground.ts';
 import { finalWords, type PictureOrders } from './picture-orders.ts';
+import { makeStudioPhoto } from './studio-photo.ts';
 import { bestPhoto } from './try-on/body-photo.ts';
 import { drift } from './try-on/drift.ts';
 import { garmentPicture, refusal, wornItems } from './try-on/outfit.ts';
-import { board } from './try-on/outfit-board.ts';
 import { framePhoto } from './try-on/person-photo.ts';
-import { tryPrompt } from './try-on/try-on.prompt.ts';
+import { tryRequest, type WornGarment } from './try-on/try-request.ts';
 import { NOT_YET, needAdult } from './try-on.ts';
-import { category, pickModel, priceOf } from './try-on-model.ts';
+import { pickModel, priceOf } from './try-on-model.ts';
 import { checkWornColours, inPlainSight } from './worn-colour.ts';
 
 type ById = { Params: { id: string } };
@@ -31,14 +23,9 @@ interface Payload {
   id: string;
   /** asked for by the app itself, not by the person */
   auto?: boolean;
+  /** of a studio photo */
+  pose?: StudioPose;
 }
-interface WornGarment {
-  item: Item;
-  buf: Buffer;
-  /** nothing else is in the picture */
-  plain: boolean;
-}
-
 const Order = z.object({
   ids: z
     .array(z.string().max(60))
@@ -53,7 +40,7 @@ export function tryOns(r: Dresser, orders: PictureOrders) {
     'tryon',
     orders.guard<Payload>(
       ({ id: key }) => (store.get('tryon', key)?.state === 'working' ? key : null),
-      key => dress(r, orders, key),
+      (key, { pose }) => dress(r, orders, key, pose),
     ),
     {
       tries: 20,
@@ -110,9 +97,9 @@ async function orderTryOn(r: Dresser, order: z.infer<typeof Order>): Promise<Try
   if (!hasPictures()) {
     throw NOT_YET.key();
   }
-  const photo = order.photo
-    ? store.need('bodyphoto', order.photo)
-    : bestPhoto(store.all('bodyphoto'));
+  // a photo that was replaced since is not worth an error: the best one now takes its place
+  const photo =
+    (order.photo && store.get('bodyphoto', order.photo)) || bestPhoto(store.all('bodyphoto'));
   if (!photo || photo.kind === 'face') {
     throw NOT_YET.photo();
   }
@@ -148,11 +135,15 @@ async function orderTryOn(r: Dresser, order: z.infer<typeof Order>): Promise<Try
 }
 
 /* ---------- making it ---------- */
-async function dress(r: Dresser, orders: PictureOrders, key: string) {
+async function dress(r: Dresser, orders: PictureOrders, key: string, pose?: StudioPose) {
   const { store, media } = r;
   const tryOn = store.need('tryon', key);
   if (isFindDiscarded(r, tryOn)) {
     forget(r, tryOn);
+    return;
+  }
+  if (isStudioPhoto(tryOn)) {
+    await makeStudioPhoto(r, orders, tryOn, pose);
     return;
   }
   const items = wornItems(r, tryOn);
@@ -177,7 +168,13 @@ async function dress(r: Dresser, orders: PictureOrders, key: string) {
       return { item, buf: await media.read(picture), plain };
     }),
   );
-  const request = await requestFor(r, model, photo, person, garments);
+  const request = await tryRequest(r, {
+    model,
+    photo,
+    person,
+    garments,
+    isQuick: !!tryOn.deal,
+  });
   const [made] = await make(r, model, { ...request, ratio }, orders.book(key), 'try');
   orders.step(key, 'Checking that only the clothes changed');
   const checks = await checkResult(person, await media.read(made), garments, photo.kind);
@@ -192,44 +189,6 @@ function isFindDiscarded({ store }: Dresser, { deal, calls }: TryOn) {
   const find = store.get('deal', deal);
   return !find || find.state === 'hidden';
 }
-
-/** The person first, then the clothes, then the face when the model takes that many pictures. */
-async function requestFor(
-  { store, media }: Dresser,
-  model: Model,
-  photo: BodyPhoto,
-  person: Buffer,
-  garments: WornGarment[],
-) {
-  const items = garments.map(garment => garment.item);
-  const onOneBoard = items.length > 1 && model.refs < items.length + 1;
-  const hasRoomForFace = !onOneBoard && model.refs > items.length + 1 && photo.kind !== 'back';
-  const face = hasRoomForFace
-    ? store.all('bodyphoto').find(({ kind }) => kind === 'face')
-    : undefined;
-  const clothes = onOneBoard
-    ? [await board(garments)]
-    : await Promise.all(garments.map(({ buf, item }) => onGround(buf, item.hex)));
-  const closeups = face ? [await faceCloseup(await media.read(face.id))] : [];
-  return {
-    what: 'tryon' as const,
-    prompt: tryPrompt(items, store.settings().body ?? {}, {
-      board: onOneBoard,
-      face: face ? items.length + 2 : undefined,
-      short: model.from === 'fashn',
-    }),
-    images: [person, ...clothes, ...closeups],
-    n: 1,
-    category: category(items[0]),
-    plain: garments[0].plain,
-  };
-}
-
-const faceCloseup = (photo: Buffer) =>
-  sharp(photo)
-    .resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true })
-    .jpeg({ quality: 92 })
-    .toBuffer();
 
 /** A check that breaks says nothing: the picture is still worth showing. */
 async function checkResult(

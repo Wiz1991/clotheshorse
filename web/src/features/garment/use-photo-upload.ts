@@ -6,7 +6,7 @@ import { useApp } from '../../lib/store.tsx';
 /** The photos a person can take of a garment. */
 export type PhotoKind = 'front' | 'back' | 'texture' | 'label';
 
-const REMOVING_BACKGROUND = 'Removing background';
+const READING_COLOUR = 'Reading the colour';
 const LONGEST_WAIT = 90_000;
 const MOST_LABEL_PHOTOS = 6;
 /** Beside the first of each kind. */
@@ -24,7 +24,7 @@ async function sendPhoto(kind: PhotoKind, file: File) {
   return data.id;
 }
 
-/** Uploads a picture and lets the server do what follows from it: cut out a front, read a label. `step` says what is going on. */
+/** Uploads a picture and lets the server do what follows from it: measure the colour of a front, read a label. `step` says what is going on. */
 export function usePhotoUpload(item: Item) {
   const { act, say } = useApp();
   const [step, setStep] = useState('');
@@ -32,9 +32,9 @@ export function usePhotoUpload(item: Item) {
   const cutOut = item.photos.cut;
   const address = `/api/items/${item.id}`;
 
-  // the cut-out is made in the background: it is done when another one is there
+  // the colour is read from a cut-out that is never shown: it is done when another one is there
   useEffect(() => {
-    if (step !== REMOVING_BACKGROUND) {
+    if (step !== READING_COLOUR) {
       return;
     }
     if (replacedCutOut.current && cutOut && cutOut !== replacedCutOut.current.id) {
@@ -58,7 +58,7 @@ export function usePhotoUpload(item: Item) {
       return;
     }
     replacedCutOut.current = { id: cutOut };
-    setStep(REMOVING_BACKGROUND);
+    setStep(READING_COLOUR);
     if (!(await act('POST', `${address}/cutout`, {}))) {
       setStep('');
     }

@@ -7,7 +7,7 @@ import { Spinner } from '../../../components/ui/Spinner.tsx';
 import { cn } from '../../../lib/cn.ts';
 import { getMediaUrl } from '../../../lib/garment.ts';
 import { useApp } from '../../../lib/store.tsx';
-import { DraftPicture, isCutOut } from '../DraftPicture.tsx';
+import { DraftPicture, findPictureId, isFloatingPicture } from '../DraftPicture.tsx';
 import { SOURCE_ICONS } from '../drafts/draft-words.ts';
 
 interface NamedPicture {
@@ -16,12 +16,9 @@ interface NamedPicture {
 }
 
 /** Each picture once, the one it will get first. */
-function listPictures({ photos = {} }: Partial<Item>): NamedPicture[] {
-  const main: [string | undefined, string] =
-    photos.shown === 'shop' ? [photos.shop, 'Shop'] : [photos.flat, 'AI image'];
+function listPictures(item: Partial<Item>): NamedPicture[] {
+  const { photos = {} } = item;
   const all: [string | undefined, string][] = [
-    main,
-    [photos.cut, 'Cut-out'],
     [photos.shop, 'Shop'],
     [photos.flat, 'AI image'],
     [photos.front ?? photos.back, 'Photo'],
@@ -36,7 +33,10 @@ function listPictures({ photos = {} }: Partial<Item>): NamedPicture[] {
       pictures.set(id, { id, name });
     }
   }
-  return [...pictures.values()];
+  const mainId = findPictureId(item);
+  return [...pictures.values()].sort(
+    (one, other) => Number(other.id === mainId) - Number(one.id === mainId),
+  );
 }
 
 const isLabelPhoto = ({ photos }: Partial<Item>, id: string) =>
@@ -49,7 +49,7 @@ export interface DraftPicturesProps {
   children: ReactNode;
 }
 
-/** The picture it will get, and small beside it what that was made from, so a bad cut shows at a glance. All of them open larger. */
+/** The picture it will get, and small beside it what that was made from, so a mistake shows at a glance. All of them open larger. */
 export function DraftPictures({ draft, item, children }: DraftPicturesProps) {
   const [enlarged, setEnlarged] = useState<NamedPicture | null>(null);
   const { act } = useApp();
@@ -122,7 +122,7 @@ const MainPicture = ({ item, picture, onClick }: PictureButtonProps) => (
       alt=""
       className={cn(
         'size-full',
-        isCutOut(item, picture.id) ? 'object-contain p-[7%]' : 'object-cover',
+        isFloatingPicture(item, picture.id) ? 'object-contain p-[7%]' : 'object-cover',
       )}
     />
     <span className="absolute bottom-1.5 left-1.5 bg-white px-1.5 py-0.5 text-xs text-neutral-900">
@@ -144,7 +144,7 @@ const SmallPicture = ({ item, picture, onClick }: PictureButtonProps) => (
       alt=""
       className={cn(
         'size-full',
-        isCutOut(item, picture.id) ? 'object-contain p-0.5' : 'object-cover',
+        isFloatingPicture(item, picture.id) ? 'object-contain p-0.5' : 'object-cover',
       )}
     />
   </button>

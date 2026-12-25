@@ -1,8 +1,17 @@
-import type { ItemPhotos } from '../../../shared/types.ts';
+import type { Item, ItemPhotos } from '../../../shared/types.ts';
+import { hasPictures } from '../../ai/picture-models.ts';
+import type { Dresser } from '../../core/context.ts';
 
-/** A picture is only made by AI when no real one will do: no shop picture of the garment alone, and no good cut-out of the photo. */
-export function needsDrawing({ flat, shop, worn, cut, front, shown }: ItemPhotos): boolean {
+/** A garment the person photographed gets a product picture, unless the shop has one of the garment alone. */
+export function needsDrawing({ flat, shop, worn, cut, front }: ItemPhotos): boolean {
   const hasShopPicture = !!shop && !worn;
-  const hasGoodCut = !!cut && shown !== 'front';
-  return !flat && !hasShopPicture && !hasGoodCut && !!(front || cut);
+  // without a photo of one's own the cut-out comes from the shop's picture, and lift.ts takes care of that
+  const hasOwnPhoto = !!front || (!!cut && !shop);
+  return !flat && !hasShopPicture && hasOwnPhoto;
+}
+
+export function drawIfNeeded({ store, jobs }: Dresser, { id, photos }: Item) {
+  if (needsDrawing(photos) && store.settings().flatAuto && hasPictures()) {
+    jobs.add('flatlay', { itemId: id }, { key: 'flatlay:' + id });
+  }
 }

@@ -2,7 +2,7 @@ import type { Item, ItemPhotos } from '../../../../shared/types.ts';
 
 /** One of the pictures of a garment. */
 export interface GarmentView {
-  /** `flat`, `cut`, `front`, `back`, `texture`, `label`, `shop`, or `more0` and on. */
+  /** `flat`, `front`, `back`, `texture`, `label`, `shop`, or `more0` and on. */
   kind: string;
   /** Of the picture on the server. */
   id: string;
@@ -16,8 +16,13 @@ export interface GarmentView {
 /** Every picture there is, the main ones first. */
 export function listViews({ photos }: Pick<Item, 'photos'>): GarmentView[] {
   const views: (Omit<GarmentView, 'id'> & { id?: string })[] = [
-    { kind: 'flat', id: photos.flat, name: 'Flat lay', hasBackground: false, shownAs: 'flat' },
-    { kind: 'cut', id: photos.cut, name: 'Cut-out', hasBackground: false, shownAs: 'cut' },
+    {
+      kind: 'flat',
+      id: photos.flat,
+      name: 'Product picture',
+      hasBackground: false,
+      shownAs: 'flat',
+    },
     { kind: 'front', id: photos.front, name: 'Photo', hasBackground: true, shownAs: 'front' },
     { kind: 'back', id: photos.back, name: 'Back', hasBackground: true },
     { kind: 'texture', id: photos.texture, name: 'Close-up', hasBackground: true },

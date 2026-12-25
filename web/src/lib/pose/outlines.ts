@@ -1,7 +1,7 @@
 // The outline of each pose, and where it stands in the picture.
-import type { BodyPhoto } from '../../../../shared/types.ts';
+import type { BodySide } from '../../../../shared/types.ts';
 
-export type Kind = BodyPhoto['kind'];
+export type Kind = BodySide;
 /** Left, top, right and bottom. */
 type Edges = [number, number, number, number];
 /** Width by height of every picture taken here. The try-on takes exactly this shape, so nothing is trimmed later. */

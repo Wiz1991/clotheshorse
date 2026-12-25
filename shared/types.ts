@@ -1,4 +1,6 @@
 // The one description of the data that server and web both use. Times are epoch milliseconds, lengths are centimetres, temperatures are °C.
+import type { Language } from './languages.ts';
+
 export type GarmentType =
   | 'tee'
   | 'shirt'
@@ -134,13 +136,19 @@ export interface ItemPhotos {
   label?: string;
   labelMore?: string[]; // the other pages of the same label
   more?: string[]; // originals, never altered
-  cut?: string; // real pixels, background removed
-  flat?: string; // AI recreated flat lay the person approved
+  cut?: string; // real pixels, background removed; never shown, only to measure the colour and to draw from
+  flat?: string; // product picture made by AI
   shop?: string; // picture from the shop page
   worn?: 'busy' | 'later' | 'done'; // the shop only has pictures of somebody wearing it. shop is then cut to the garment, more has the shop's other pictures, and flat the garment taken off that person by AI. busy: that is being made; later: once it is in the wardrobe
-  shown?: 'flat' | 'cut' | 'shop' | 'front'; // which one the wardrobe shows; default: flat, else cut, else shop, else front
+  shown?: 'flat' | 'cut' | 'shop' | 'front'; // which one the wardrobe shows; default: flat, else shop, else front. 'cut' is from before and counts as none
 }
 export type After = 'laundry' | 'worn' | 'wardrobe';
+/** `from`: as the shop wrote it. Counts only while the garment still says `to`. */
+export interface Worded {
+  from: string;
+  to: string;
+  lang: Language;
+}
 export interface Item {
   id: string;
   type: GarmentType;
@@ -166,6 +174,7 @@ export interface Item {
   warm?: number; // clo, overrides the type default
   look?: string; // what it looks like in one plain sentence, so that it can be found by talking about it
   labels?: GarmentLabels; // {} when there was nothing to say
+  words?: { name?: Worded; colour?: Worded }; // the name and colour that Komoda put into the language of the person
   calls?: string[]; // what the person calls it: "my Berlin shirt". Only ever from the person
   styles?: Occasion[]; // the styles it belongs to, overrides the rule for its type
   after?: After; // where it goes after wearing, overrides the rule for its type
@@ -501,9 +510,12 @@ export interface Advice {
   /** What was said about single pieces they own. */
   pieces?: { id: string; works: boolean; text: string }[];
 }
+/** A side of the person that they photograph themselves. */
+export type BodySide = 'front' | 'threequarter' | 'side' | 'back' | 'face';
 export interface BodyPhoto {
   id: string;
-  kind: 'front' | 'threequarter' | 'side' | 'back' | 'face';
+  /** studio: made by AI from the others and chosen by the person. Try-ons start from it; nothing is read from it. */
+  kind: BodySide | 'studio';
   at: number;
 }
 
@@ -512,6 +524,7 @@ export interface Settings {
   place?: { name: string; lat: number; lon: number };
   country: string;
   currency: string;
+  language: Language /** what names and colours of clothes are written in */;
   dept: 'men' | 'women' | 'any';
   dryer: boolean /** 0 is Sunday. Empty: any day */;
   washDays: number[] /** the drying programmes on file, worked out by the server from the machines and never stored */;
@@ -618,6 +631,7 @@ export interface FlatLay {
 }
 export interface TryOn {
   id: string;
+  /** empty: a studio photo of the person, not clothes (shared/studio.ts) */
   ids: string[];
   photo: string;
   state: 'working' | 'ready' | 'failed';

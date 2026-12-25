@@ -16,7 +16,7 @@ export interface PictureOrders {
   /** Runs a job for the record that `find` names, if any. Faults in our own code are tried three times; waiting for a service may take longer. */
   guard: <Payload>(
     find: (payload: Payload, tries: number) => string | null,
-    run: (key: string) => Promise<void>,
+    run: (key: string, payload: Payload) => Promise<void>,
   ) => (payload: Payload, job: { tries: number }) => Promise<void>;
 }
 const TRIES_FOR_OUR_FAULTS = 3;
@@ -78,7 +78,7 @@ export function pictureOrders(
       return;
     }
     try {
-      await run(key);
+      await run(key, payload);
     } catch (e: any) {
       if (e instanceof Retry || isAway(e)) {
         step(key, e.message);

@@ -21,6 +21,7 @@ import {
 } from './lift/lift.prompt.ts';
 import { tile } from './lift/tile.ts';
 import { plainText } from './plain-text.ts';
+import { withSoftShadow } from './soft-shadow.ts';
 
 type Judged = z.infer<typeof Judgement>;
 
@@ -113,7 +114,7 @@ export async function lift(
   if (!best || best.verdict.score < SAME_GARMENT) {
     return null;
   }
-  const { id } = await r.media.save(best.image, 'flat');
+  const { id } = await r.media.save(await withSoftShadow(best.image), 'flat');
   return { media: id, model: model.id, score: best.verdict.score, checks: best.verdict.checks };
 }
 

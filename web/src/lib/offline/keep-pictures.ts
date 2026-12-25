@@ -17,8 +17,8 @@ const START_AFTER = 3000;
 const isPhotoId = (id: unknown): id is string => typeof id === 'string' && id.length > 0;
 
 function listOtherPhotos({ photos }: Item) {
-  const { flat, cut, front, back, texture, shop, more = [] } = photos;
-  return [flat, cut, front, back, texture, shop, ...more].filter(isPhotoId);
+  const { flat, front, back, texture, shop, more = [] } = photos;
+  return [flat, front, back, texture, shop, ...more].filter(isPhotoId);
 }
 
 /** The most important ones first: how each garment looks, then its label, then the rest. */

@@ -2,7 +2,7 @@
 import { info } from '../../../../shared/logic.ts';
 import type { Item, Source } from '../../../../shared/types.ts';
 
-export const DESCRIBE_PROMPT = `You see one picture each of some garments from one person's wardrobe. Furniture and other things in a picture are not part of the garment. For every garment write:
+export const DESCRIBE_PROMPT = `You see one picture each of some garments from one person's wardrobe. Furniture and other things in a picture are not part of the garment. For every garment write in English, whatever language its name is in:
 - look: what they would say to point at it, so that it is found when they talk about it. One sentence of at most 25 plain words: the shade first (faded, washed out, marl, very dark), then what it is, then what sets it apart from others of its kind: a print or lettering and what it shows, the pattern, collar, closure, pockets, cut, length. Do not say what it is made of, do not praise it, and leave out what the picture does not show.
 - labels: short words to find it by, one to four words each, lower case unless a name, at most eight in a list. An empty list is right when there is nothing to say.
   says: lettering you can read in full, exactly as printed, and where it is. Leave out lettering that is only partly legible.

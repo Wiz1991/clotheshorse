@@ -49,6 +49,7 @@ export const items = sqliteTable(
     tags: json<string[]>('tags').notNull(),
     look: text('look'),
     labels: json<GarmentLabels>('labels'),
+    words: json<NonNullable<Item['words']>>('words'),
     calls: json<string[]>('calls'),
     styles: json<NonNullable<Item['styles']>>('styles'),
     notes: text('notes'),

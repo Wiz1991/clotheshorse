@@ -4,6 +4,32 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
+Studio photos and the new try-ons were tried with GPT Image 2.5 on an invented person: eight pictures of a T-shirt, a ribbed polo and the four poses. Not yet on anybody real.
+
+### Added
+
+- **Studio photo.** Under You, Photos, Komoda makes one good picture of you from your front and face photos: shot like a model for a shop, in one of four poses, with the same face and build. Make as many as you like, press **Use** on the best one, and try-ons from the front start from it. Each one costs about as much as a try-on, and none is made by itself.
+- **Clothes are named in your language.** A shirt from a Polish shop gets an English name and colour, and so do the clothes that are in your wardrobe already. You choose the language in You, General, **Language**; it is English until you do. Names you typed yourself stay. This needs an AI service.
+- **The assistant keeps to clothes.** Asked for code, homework or anything else that has nothing to do with clothes, laundry, outfits or packing, it says so in one sentence. When somebody talks it into something else, Komoda ends the answer at the first block of code or after 1500 characters.
+- **Limits for each person.** The assistant can cost one person a tenth of the monthly limit in a day, and takes 120 messages in an hour. Everybody but the owner can use half of the monthly limit; `DRESSER_PERSON_BUDGET_USD` changes that.
+
+### Changed
+
+- **Clothes without a shop picture can get a proper product picture**, made by AI from your photo with **Make product picture**: smooth, straight, evenly lit, with a soft shadow, instead of the photo cut out. Its colours are put back to the ones in the photo. A faithful one is shown at once, a doubtful one is only offered, and your photo stays. It costs about 3 cents a garment on OpenRouter, about 6 when it takes two tries. You, General, **Product pictures** makes them by themselves for new clothes. That is off until you switch it on.
+- **Cut-outs are gone.** Until there is a product picture you see your photo as you took it, also for clothes you already have. A picture from the shop still comes first and is shown as the shop made it.
+- Flat lays are now called product pictures.
+- **Try-ons are larger** with GPT Image 2.5, 1360 by 2048 pixels, so faces and cloth are sharper. With the close-ups a try-on costs about 9 cents, up from 6.
+- **Try-ons know the cut.** Oversized, relaxed, slim or regular, from the name, your tags and notes or the description, and whether the size is the one you usually wear. An oversized shirt no longer has to follow the outline of what you wear in your photo.
+- **Try-ons get the cloth from close up.** Your close-up photo of the fabric goes along. Without one, a piece of the garment's picture does when the cloth has ribs or a weave to show.
+- A garment that no shop knows and nothing else names is called what it is, such as "Navy shirt", and marked to check.
+- The database gets a new column. To go back to an older version, restore the copy from before the update.
+
+### Fixed
+
+- White prints on dark clothes no longer get grey spots, and black clothes no longer turn brown in a made picture.
+
 ## [0.7.0] - 2026-12-25
 
 ### Added
@@ -221,6 +247,7 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.8.0]: https://github.com/Wiz1991/dresser/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Wiz1991/dresser/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Wiz1991/dresser/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/Wiz1991/dresser/compare/v0.5.0...v0.5.1

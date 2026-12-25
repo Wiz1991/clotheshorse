@@ -1,5 +1,4 @@
 // Flat lays: a clean picture of a garment, made from its photo or from the shop's pictures of somebody wearing it.
-import sharp from 'sharp';
 import { z } from 'zod';
 import { hasShopPicture } from '../../../shared/logic.ts';
 import type { FlatLay, Item } from '../../../shared/types.ts';
@@ -19,7 +18,8 @@ import { tile } from './lift/tile.ts';
 import { lift } from './lift.ts';
 import { finalWords, type PictureOrders } from './picture-orders.ts';
 import { printReader } from './print-reader.ts';
-import { drawProductPicture } from './product-picture.ts';
+import { drawProductPicture, GOOD } from './product-picture.ts';
+import { referencePhoto } from './reference-photo.ts';
 
 type Payload = { itemId: string };
 type ById = { Params: { id: string } };
@@ -174,17 +174,30 @@ async function fromOwnPhoto(
       ? { state: 'ready', candidates, error: undefined }
       : { state: 'failed', error },
   );
+  const [best] = candidates;
+  if (best && best.score >= GOOD) {
+    showInstead(r, item, best.media);
+  }
+}
+
+/** A faithful one becomes the main picture by itself. The photos stay, and one of them can be made the main picture again. */
+function showInstead({ store }: Dresser, { id: itemId, photos: drawnFrom }: Item, media: string) {
+  store.change(() => {
+    const item = store.get('item', itemId);
+    const isSettled = !item || !!item.photos.flat || hasShopPicture(item);
+    if (isSettled || item.photos.front !== drawnFrom.front || item.photos.cut !== drawnFrom.cut) {
+      return; // something better or newer came in the meantime, so it is only offered
+    }
+    const photos: Item['photos'] = { ...item.photos, flat: media, shown: 'flat' };
+    store.put('item', { ...item, photos, updated: Date.now() });
+  });
 }
 
 async function extraPicture({ media }: Dresser, photo: string | undefined) {
   if (!photo || !(await media.exists(photo))) {
     return null;
   }
-  return sharp(await media.read(photo))
-    .resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true })
-    .flatten({ background: '#fff' })
-    .jpeg({ quality: 92 })
-    .toBuffer();
+  return referencePhoto(await media.read(photo));
 }
 
 /* ---------- asked for by the person ---------- */
@@ -207,12 +220,8 @@ async function orderFlatLay(r: Dresser, item: Item): Promise<FlatLay> {
   if (!model) {
     throw new Fail(409, 'no_images', NO_KEY);
   }
-  const versions = model.batch > 1 ? 2 : 1;
   const images = [Buffer.alloc(0)];
-  await afford(
-    r,
-    model.price({ what: 'flatlay', prompt: '', images, n: 2, ratio: 5 / 6 }, versions),
-  );
+  await afford(r, model.price({ what: 'flatlay', prompt: '', images, n: 1, ratio: 5 / 6 }, 1));
   const flatLay = begin(r, item.id);
   r.jobs.add('flatlay', { itemId: item.id }, { key: 'flatlay:' + item.id });
   return flatLay;
@@ -237,8 +246,5 @@ function choosePicture({ store }: Dresser, flatLay: FlatLay, chosen: string | nu
 }
 
 function withoutFlatLay({ flat: _, ...photos }: Item['photos']): Item['photos'] {
-  if (photos.cut) {
-    return { ...photos, shown: 'cut' };
-  }
-  return { ...photos, shown: photos.front ? 'front' : 'shop' };
+  return { ...photos, shown: photos.front ? 'front' : undefined };
 }

@@ -80,11 +80,14 @@ export class Store extends Records {
       this.db.insert(spend).values({ userId: me(), at: Date.now(), what, usd }).run();
     }
   }
-  spent(since: number) {
+  /** What this person has cost, with `what` only for that kind of work. */
+  spent(since: number, what?: string) {
     const total = this.db
       .select({ usd: sql<number>`coalesce(sum(${spend.usd}),0)` })
       .from(spend)
-      .where(and(eq(spend.userId, me()), gte(spend.at, since)))
+      .where(
+        and(eq(spend.userId, me()), gte(spend.at, since), what ? eq(spend.what, what) : undefined),
+      )
       .get();
     return total!.usd;
   }
