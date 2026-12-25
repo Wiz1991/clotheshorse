@@ -11,9 +11,6 @@ export const ground = (hex: string) => {
   const [lightness] = lab(value >> 16, (value >> 8) & 255, value & 255);
   return lightness > 84 ? DARKER_GROUND : PALE_GROUND;
 };
-/** One ground for several garments: the darker one as soon as one of them is pale. */
-export const groundForAll = (colours: string[]) =>
-  colours.some(hex => ground(hex) === DARKER_GROUND) ? DARKER_GROUND : PALE_GROUND;
 
 /** A garment on plain ground that differs from it, as JPEG. */
 export async function onGround(picture: Buffer, hex = '#808080', longest = 1400): Promise<Buffer> {

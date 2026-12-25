@@ -104,7 +104,6 @@ function holderOf(dresser: Dresser, shop: string): Holder | null {
 export async function runLift(
   dresser: Dresser,
   { shop, views, tint, searched }: LiftJob,
-  stopping: () => boolean,
 ): Promise<void> {
   const { store } = dresser;
   const holder = holderOf(dresser, shop);
@@ -128,7 +127,7 @@ export async function runLift(
   const made = await lift(dresser, { ...holder.item, type }, pictures, {
     key: 'lift',
     tint,
-    book: orderBook(dresser, shop, stopping),
+    book: orderBook(dresser, shop),
   });
   const current = holderOf(dresser, shop);
   store.change(() => {
@@ -152,7 +151,7 @@ async function readViews({ media }: Dresser, ids: string[]) {
 }
 
 /** Writes down what was ordered from the picture service. */
-function orderBook(dresser: Dresser, shop: string, stopping: () => boolean) {
+function orderBook(dresser: Dresser, shop: string) {
   const calls = () => dresser.store.kv<PictureCall[]>(ordersKey(shop)) ?? [];
   return {
     calls,
@@ -164,7 +163,6 @@ function orderBook(dresser: Dresser, shop: string, stopping: () => boolean) {
       dresser.store.setKv(ordersKey(shop), [...others, call]);
     },
     alive: () => !!holderOf(dresser, shop),
-    stopping,
   };
 }
 

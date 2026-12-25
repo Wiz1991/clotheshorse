@@ -4,10 +4,8 @@ import type { Model } from '../../../ai/picture-models.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { onGround } from '../ground.ts';
 import { referencePhoto } from '../reference-photo.ts';
-import { category } from '../try-on-model.ts';
 import { inPlainSight } from '../worn-colour.ts';
 import { clothCloseup } from './cloth-closeup.ts';
-import { board } from './outfit-board.ts';
 import { tryPrompt } from './try-on.prompt.ts';
 
 export interface WornGarment {
@@ -29,28 +27,20 @@ export interface Dressing {
 export async function tryRequest(r: Dresser, dressing: Dressing) {
   const { model, photo, person, garments, isQuick } = dressing;
   const items = garments.map(garment => garment.item);
-  const onOneBoard = items.length > 1 && model.refs < items.length + 1;
-  const room = onOneBoard || !model.text ? 0 : model.refs - items.length - 1;
+  const room = model.refs - items.length - 1;
   const face = room > 0 && photo.kind !== 'back' ? await faceCloseup(r) : null;
   const cloths = isQuick ? [] : (await clothCloseups(r, garments)).slice(0, room - (face ? 1 : 0));
-  const clothes = onOneBoard
-    ? [await board(garments)]
-    : await Promise.all(garments.map(({ buf, item }) => onGround(buf, item.hex)));
+  const clothes = await Promise.all(garments.map(({ buf, item }) => onGround(buf, item.hex)));
   const settings = r.store.settings();
   const firstCloth = items.length + 2;
   return {
     what: 'tryon' as const,
     prompt: tryPrompt(items, settings.body ?? {}, {
       sizes: settings.sizes,
-      board: onOneBoard,
       cloths: cloths.map(({ item }, index) => ({ item, picture: firstCloth + index })),
       face: face ? firstCloth + cloths.length : undefined,
-      short: model.from === 'fashn',
     }),
     images: [person, ...clothes, ...cloths.map(cloth => cloth.picture), ...(face ? [face] : [])],
-    n: 1,
-    category: category(items[0]),
-    plain: garments[0].plain,
   };
 }
 

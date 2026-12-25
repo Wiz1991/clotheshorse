@@ -116,7 +116,7 @@ describe('Anthropic with OpenRouter behind it', () => {
   it('is off when none of them has a key', () => {
     withEnv({ ANTHROPIC_API_KEY: undefined, OPENROUTER_API_KEY: undefined });
 
-    expect(wanted('AI').bad).toMatch(/ANTHROPIC_API_KEY is empty.*OPENROUTER_API_KEY is empty/);
+    expect(wanted().bad).toMatch(/ANTHROPIC_API_KEY is empty.*OPENROUTER_API_KEY is empty/);
     expect(abilities()).toMatchObject({ read: false });
   });
 });

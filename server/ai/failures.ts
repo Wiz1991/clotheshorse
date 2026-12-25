@@ -151,10 +151,10 @@ export const isOutOfCredit = ({ status, text }: Pick<Refusal, 'status' | 'text'>
     /insufficient_quota|credit balance|billing|exceeded your current quota|api usage limits|enforced_spend_limit_reached|spending cap|credits are depleted|key limit exceeded|openrouter_(key_limit|(guardrail|workspace)_budget)/i.test(
       text,
     ));
-const isUnknownModel = ({ status, text }: Refusal) =>
+export const isUnknownModel = ({ status, text }: Refusal) =>
   status === 404 ||
   /model_not_found|model .{0,80}(does not exist|not found)|not a valid model/i.test(text);
-const isWrongKey = ({ status, text }: Refusal) =>
+export const isWrongKey = ({ status, text }: Refusal) =>
   status === 401 ||
   (status === 400 && /api.?key/i.test(text)) ||
   (status === 403 && !/moderation|flagged/i.test(text));

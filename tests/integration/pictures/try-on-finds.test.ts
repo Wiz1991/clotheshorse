@@ -21,12 +21,9 @@ let shop: Awaited<ReturnType<typeof startFakePrices>>;
 let claude: FakeAI;
 let f: FakePictures;
 const MIN = 6e4;
-const KEYS = ['FAL_KEY', 'GEMINI_API_KEY', 'FASHN_API_KEY'] as const;
 const VARS = [
-  ...KEYS,
-  'FAL_BASE_URL',
-  'GEMINI_BASE_URL',
-  'FASHN_BASE_URL',
+  'OPENROUTER_BASE_URL',
+  'OPENROUTER_API_KEY',
   'ANTHROPIC_BASE_URL',
   'ANTHROPIC_API_KEY',
   'DRESSER_ALLOW_PRIVATE_FETCH',
@@ -43,15 +40,6 @@ const call = async (method: any, url: string, body?: unknown) => {
     body: x.headers['content-type']?.toString().includes('json') ? x.json() : x.body,
     headers: x.headers,
   };
-};
-const key = (...k: (typeof KEYS)[number][]) => {
-  for (const v of KEYS) {
-    if (k.includes(v)) {
-      process.env[v] = 'fake';
-    } else {
-      delete process.env[v];
-    }
-  }
 };
 const state = async () => (await call('GET', '/api/state')).body as State;
 const start = async () => {
@@ -85,7 +73,6 @@ beforeEach(async () => {
     ANTHROPIC_BASE_URL: claude.url,
     DRESSER_ALLOW_PRIVATE_FETCH: '1',
   });
-  key('GEMINI_API_KEY');
   await start();
   cookie = await signIn(r);
   await call('POST', '/api/sample');
@@ -217,14 +204,6 @@ test('a drawing cannot be worn: with one piece missing a photo the find is shown
   expect(shown(d)).toMatchObject({ state: 'ready', ids: [] });
   expect(f.orders[0].images).toHaveLength(2);
 });
-test('a service that takes one garment gets the find alone', async () => {
-  key('FASHN_API_KEY');
-  await me();
-  await photos();
-  const [d] = await find();
-  expect(shown(d)).toMatchObject({ state: 'ready', ids: [], model: 'fashn:tryon-max' });
-  expect(f.orders).toHaveLength(1);
-});
 test('nothing is made, and nothing is reported as wrong, while something is missing', async () => {
   const quiet = (d: Deal[]) => {
     expect(d.length).toBeGreaterThan(0);
@@ -241,9 +220,9 @@ test('nothing is made, and nothing is reported as wrong, while something is miss
   r.store.change(() => r.store.setSettings({ adultConfirmed: true }));
   expect((await ask()).body.code).toBe('no_photo');
   await me();
-  key();
+  delete process.env.OPENROUTER_API_KEY;
   expect((await ask()).body.code).toBe('no_images');
-  key('GEMINI_API_KEY');
+  process.env.OPENROUTER_API_KEY = 'fake';
   quiet([d]);
   // with everything there, one tap makes it, and two taps make one
   const [a, b] = await Promise.all([ask(), ask()]);
@@ -329,7 +308,7 @@ test('a discarded find keeps its record and shop picture, its try-on goes once u
   expect(kept.tryon).toBeUndefined();
   expect(await r.media.exists(d.image!)).toBe(true);
 });
-test('a find discarded before its turn came is never ordered', async () => {
+test('a find discarded before its turn came costs nothing', async () => {
   await me();
   await r.jobs.stop();
   await findClothes(r);

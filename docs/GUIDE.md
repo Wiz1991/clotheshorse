@@ -180,15 +180,13 @@ It is set up on the server, for everybody who uses it. Nobody chooses, sees or p
 
 | Key on the server | Reads and advises | Product pictures and try-on | Speech | Rough cost |
 |---|---|---|---|---|
-| `OPENROUTER_API_KEY` | yes | yes | yes | What the models cost there. With the setup in [DEPLOY.md](DEPLOY.md#ai-services): reading as below, 6 to 12 cents a picture, a tenth of a cent for a minute of speech |
-| `OPENAI_API_KEY` | yes | yes | yes | Reading as below, 6 to 12 cents a picture |
-| `GEMINI_API_KEY` | yes | yes | yes | Reading as below, 4 to 6 cents a picture |
+| `OPENROUTER_API_KEY` | yes | yes | yes | What the models cost there. With the setup in [DEPLOY.md](DEPLOY.md#ai-services): reading as below, about 3 cents a product picture, 9 a try-on, a tenth of a cent for a minute of speech |
+| `OPENAI_API_KEY` | yes | no | yes | Reading as below |
+| `GEMINI_API_KEY` | yes | no | yes | Reading as below |
 | `ANTHROPIC_API_KEY` | yes | no | no | Up to 5 cents for each thing you add, about 40 cents once for the manual of a washing machine, usually under 15 cents for a round of advice. A search for offers can cost more, as each web search is charged on top |
-| `FAL_KEY` | no | yes | no | 3 to 8 cents a picture |
-| `FASHN_API_KEY` | no | yes | no | 8 cents a picture |
-| `AI_BASE_URL` with `AI_MODEL` | yes, without web search | with `IMAGE_PROVIDER=other` and `IMAGE_MODEL` | with `VOICE_PROVIDER=other` and `VOICE_MODEL` | Nothing at an address in your home network |
+| `AI_BASE_URL` with `AI_MODEL` | yes, without web search | no | with `VOICE_PROVIDER=other` and `VOICE_MODEL` | Nothing at an address in your home network |
 
-The costs are estimates from the prices of the services in December 2026. OpenAI does not publish the price of one picture, so that figure is the least certain. As an example, adding 100 pieces with a product picture of each comes to about $6 with OpenRouter, fal.ai or Gemini, about $10 with OpenAI and up to $12 with FASHN, once. A picture that got something wrong is made a second time, which can double the price of that one. After that, a few new things and a few try-ons a month stay under about $3.
+The costs are estimates from the prices of the services in December 2026. As an example, adding 100 pieces with a product picture of each comes to about $5, once. A picture that got something wrong is made a second time, which can double the price of that one. After that, a few new things and a few try-ons a month stay under about $3.
 
 Komoda does not count or limit what is spent. That is set [at the service](DEPLOY.md#what-ai-may-cost), on the key.
 

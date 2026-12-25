@@ -4,7 +4,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, test } from 'vitest';
-import { voice as choose, forgetTerms } from '../../../server/ai/models.ts';
+import { voice as choose } from '../../../server/ai/models.ts';
 import type { Dresser } from '../../../server/core/context.ts';
 import { soundKind } from '../../../server/modules/assistant/voice.ts';
 import { SpeechDetector } from '../../../web/src/features/assistant/speech-detector.ts';
@@ -110,10 +110,9 @@ test.each([
 });
 describe('OpenRouter, one key for everything', () => {
   beforeEach(() => {
-    forgetTerms();
     process.env.OPENROUTER_API_KEY = 'fake';
   });
-  it('hears it with the cheap model, and listens for the names', async () => {
+  it('hears it with the cheap model and listens for the names', async () => {
     expect((await can()).hear).toBe(true);
     expect((await send(MP4, 'audio/mp4', 'speech.m4a')).body).toEqual({
       data: { text: 'I am wearing the Uniqlo sweatpants' },
@@ -123,27 +122,25 @@ describe('OpenRouter, one key for everything', () => {
         from: 'openrouter',
         model: 'nvidia/nemotron-3.5-transcribe',
         bytes: MP4.length,
-        type: 'm4a',
+        type: 'audio/mp4',
       },
     ]);
     expect(ai.heard[0].hints).toContain('Uniqlo');
-    expect(ai.heard[0].hints, 'only where names are taken').toContain('morph');
-    expect(ai.heard[0].hints).not.toContain('deepinfra');
     expect(logged.join()).not.toMatch(/sweatpants|Uniqlo/i);
   });
   it('goes on without the names when they are refused, and with a model that takes none', async () => {
     ai.odd.push({ status: 400 });
     expect((await send(WEBM)).status).toBe(200);
     expect(ai.heard).toHaveLength(1);
-    expect(ai.heard[0].hints).toBe('[[],null]');
+    expect(ai.heard[0].hints).toBe('[null]');
     ai.heard.length = 0;
     process.env.VOICE_MODEL = 'openai/whisper-large-v3-turbo';
     process.env.VOICE_PROVIDER = 'openrouter';
     expect((await send(WEBM)).status).toBe(200);
     expect(ai.heard[0]).toMatchObject({
       model: 'openai/whisper-large-v3-turbo',
-      hints: '[[],null]',
-      type: 'webm',
+      hints: '[null]',
+      type: 'audio/webm',
     });
   });
   it('without credit it says so, and is asked once', async () => {

@@ -7,9 +7,6 @@ import { basename, join } from 'node:path';
 
 /** Variables per file name, for fakes that do not say themselves. */
 const VARS: Record<string, string[]> = {
-  fal: ['FAL_BASE_URL', 'FAL_KEY'],
-  gemini: ['GEMINI_BASE_URL', 'GEMINI_API_KEY'],
-  fashn: ['FASHN_BASE_URL', 'FASHN_API_KEY'],
   weather: ['OPEN_METEO_BASE_URL'],
   meteo: ['OPEN_METEO_BASE_URL'],
   'open-meteo': ['OPEN_METEO_BASE_URL'],
@@ -85,10 +82,8 @@ export async function startAll(): Promise<{
     }
     if (name === 'pictures' && ai) {
       ai.pictures = x.url;
-      for (const k of ['GEMINI', 'OPENAI', 'OPENROUTER']) {
-        delete x.env[k + '_BASE_URL'];
-      }
-    } // both speak for these, so all of it goes through the first
+      delete x.env.OPENROUTER_BASE_URL;
+    } // both speak for it, so all of it goes through the first
     if (name === 'pinterest') {
       pinterest = x;
     }

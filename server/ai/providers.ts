@@ -2,11 +2,8 @@
 import { isIP } from 'node:net';
 import { isPublic } from '../core/network-address.ts';
 
-export type ProviderId =
-  'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'fal' | 'fashn' | 'other';
-export type TextProvider = 'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'other';
-/** What the environment is asked about: AI_… for text, IMAGE_… for pictures. */
-export type Kind = 'AI' | 'IMAGE';
+export type ProviderId = 'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'other';
+export type TextProvider = ProviderId;
 
 export interface Provider {
   name: string;
@@ -24,14 +21,10 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
     env: 'OPENROUTER_API_KEY',
     text: 'anthropic/claude-sonnet-5.6',
   },
-  fal: { name: 'fal.ai', env: 'FAL_KEY' },
-  fashn: { name: 'FASHN', env: 'FASHN_API_KEY' },
   other: { name: 'the address in AI_BASE_URL', env: 'AI_BASE_URL' },
 };
-/** The order when none is named. A key that can only do text goes first, so an OpenAI key added for pictures does not take over. Then those that return the real address of every search result: Google hands out links that only lead there. */
+/** The order when none is named: those that return the real address of every search result go first, Google hands out links that only lead there. */
 export const TEXT: TextProvider[] = ['anthropic', 'openai', 'gemini', 'openrouter', 'other'];
-/** The same for pictures. */
-export const DRAW: ProviderId[] = ['openai', 'gemini', 'fal', 'fashn', 'openrouter', 'other'];
 
 export const env = (name: string) => process.env[name]?.trim() || undefined;
 export const keyOf = (provider: ProviderId) =>
@@ -52,15 +45,14 @@ export const BASE = {
   openrouter: () => baseAddress('OPENROUTER_BASE_URL', 'https://openrouter.ai/api', '/v1'),
 };
 
-/** Any address that speaks like OpenAI. Pictures use the same one unless they have their own. */
+/** Any address that speaks like OpenAI. */
 export interface Own {
   url: string;
   key?: string;
 }
-export function own(kind: Kind): Own | null {
-  const prefix = env(`${kind}_BASE_URL`) ? kind : 'AI';
-  const address = env(`${prefix}_BASE_URL`);
-  const key = env(`${prefix}_API_KEY`);
+export function own(): Own | null {
+  const address = env('AI_BASE_URL');
+  const key = env('AI_API_KEY');
   if (!address) {
     return null;
   }
@@ -98,29 +90,28 @@ export const providerNamed = (name: string) => ALIAS[name] ?? (name as ProviderI
 export interface Wanted {
   from?: ProviderId;
   model?: string;
-  /** Only for text: who else may answer, in this order. */
+  /** Who else may answer, in this order. */
   others?: TextProvider[];
   /** Why this part stays off. */
   bad?: string;
   /** Worth a word, but it works. */
   hint?: string;
 }
-/** AI_PROVIDER and AI_MODEL for text, IMAGE_PROVIDER and IMAGE_MODEL for pictures. What is named is all that is used, so that nothing goes to a service nobody chose. AI_PROVIDER may name several, separated by commas. */
-export function wanted(kind: Kind): Wanted {
-  const name = env(`${kind}_PROVIDER`)?.toLowerCase();
-  const model = env(`${kind}_MODEL`);
-  if (kind === 'AI' && name?.includes(',')) {
+/** AI_PROVIDER and AI_MODEL. What is named is all that is used, so that nothing goes to a service nobody chose. AI_PROVIDER may name several, separated by commas. */
+export function wanted(): Wanted {
+  const name = env('AI_PROVIDER')?.toLowerCase();
+  const model = env('AI_MODEL');
+  if (name?.includes(',')) {
     return wantedOfSeveral(name.split(','), model);
   }
-  const from = name ? providerNamed(name) : unnamedProvider(kind);
+  // an address of one's own is enough to say that it is meant
+  const from = name ? providerNamed(name) : env('AI_BASE_URL') && 'other';
   if (!from) {
     return model
-      ? {
-          hint: `${kind}_MODEL is ignored, because ${kind}_PROVIDER does not say whose model it is.`,
-        }
+      ? { hint: 'AI_MODEL is ignored, because AI_PROVIDER does not say whose model it is.' }
       : {};
   }
-  const bad = whyNot(kind, name, from, model);
+  const bad = whyNot(name, from, model);
   return bad ? { bad } : { from, model };
 }
 
@@ -130,7 +121,7 @@ function wantedOfSeveral(list: string[], model: string | undefined): Wanted {
   const named = names.map((name, index) => {
     const from = providerNamed(name) as TextProvider;
     const itsModel = index === 0 ? model : undefined;
-    return { from, model: itsModel, bad: whyNot('AI', name, from, itsModel) };
+    return { from, model: itsModel, bad: whyNot(name, from, itsModel) };
   });
   const [first, ...others] = named.filter(({ bad }) => !bad);
   const problems = named.flatMap(({ bad }) => bad ?? []).join(' ');
@@ -145,31 +136,20 @@ function wantedOfSeveral(list: string[], model: string | undefined): Wanted {
   };
 }
 
-/** An address of one's own is enough to say that it is meant. */
-const unnamedProvider = (kind: Kind): ProviderId | undefined =>
-  env(`${kind}_BASE_URL`) ? 'other' : undefined;
-
 function whyNot(
-  kind: Kind,
   name: string | undefined,
   from: ProviderId,
   model: string | undefined,
 ): string | undefined {
-  const possible = kind === 'AI' ? TEXT : DRAW;
-  if (!possible.includes(from)) {
-    const reason = from in PROVIDERS ? 'cannot do this' : 'is unknown';
-    return `${kind}_PROVIDER is "${name}", which ${reason}. Use one of: ${possible.join(', ')}.`;
+  if (!(from in PROVIDERS)) {
+    return `AI_PROVIDER is "${name}", which is unknown. Use one of: ${TEXT.join(', ')}.`;
   }
   if (from !== 'other') {
-    return keyOf(from)
-      ? undefined
-      : `${kind}_PROVIDER is ${from}, but ${PROVIDERS[from].env} is empty.`;
+    return keyOf(from) ? undefined : `AI_PROVIDER is ${from}, but ${PROVIDERS[from].env} is empty.`;
   }
-  if (!own(kind)) {
-    const state = env(`${kind}_BASE_URL`) ? 'not a web address' : 'empty';
-    return `${kind}_BASE_URL is ${state}, but ${kind}_PROVIDER is other.`;
+  if (!own()) {
+    const state = env('AI_BASE_URL') ? 'not a web address' : 'empty';
+    return `AI_BASE_URL is ${state}, but AI_PROVIDER is other.`;
   }
-  return model
-    ? undefined
-    : `${kind}_MODEL is empty. An address of your own needs the name of a model.`;
+  return model ? undefined : 'AI_MODEL is empty. An address of your own needs the name of a model.';
 }

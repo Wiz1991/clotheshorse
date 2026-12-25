@@ -102,9 +102,5 @@ function chooseOutfit(r: Dresser, find: Deal, photo: string): Outfit {
       return { items, own: items.filter(item => item !== found), model };
     }
   }
-  const model = pickModel(r, [found], order);
-  if (!model) {
-    throw NOT_YET.key();
-  }
-  return { items: [found], own: [], model };
+  return { items: [found], own: [], model: pickModel(r, [found], order) };
 }

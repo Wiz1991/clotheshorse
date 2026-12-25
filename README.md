@@ -105,11 +105,9 @@ Komoda works without AI. One key is enough to turn it on, and `OPENROUTER_API_KE
 | Variable | Reading and assistant | Pictures and try-on | Speech |
 |---|:---:|:---:|:---:|
 | `OPENROUTER_API_KEY` | ✓ | ✓ | ✓ |
-| `OPENAI_API_KEY` | ✓ | ✓ | ✓ |
-| `GEMINI_API_KEY` | ✓ | ✓ | ✓ |
+| `OPENAI_API_KEY` | ✓ | | ✓ |
+| `GEMINI_API_KEY` | ✓ | | ✓ |
 | `ANTHROPIC_API_KEY` | ✓ | | |
-| `FAL_KEY` | | ✓ | |
-| `FASHN_API_KEY` | | ✓ | |
 
 Ollama and other OpenAI-compatible servers work too, with `AI_PROVIDER=other`, `AI_BASE_URL` and `AI_MODEL`.
 

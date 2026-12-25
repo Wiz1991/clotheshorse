@@ -1,14 +1,5 @@
 // Which AI service does what, from the environment of this deployment alone: nobody chooses or sees one in the app. language.ts asks the questions, picture-models.ts orders the pictures.
-import {
-  keyOf,
-  type Own,
-  own,
-  PROVIDERS,
-  type ProviderId,
-  TEXT,
-  type TextProvider,
-  wanted,
-} from './providers.ts';
+import { keyOf, type Own, own, PROVIDERS, TEXT, type TextProvider, wanted } from './providers.ts';
 import { type Can, can, learn } from './text-models.ts';
 import { isTurnedDown } from './turned-down.ts';
 
@@ -30,7 +21,7 @@ export const describeModel = (from: TextProvider, model: string): Chosen => ({
   from,
   model,
   can: can(from, model),
-  ...(from === 'other' && { own: own('AI')! }),
+  ...(from === 'other' && { own: own()! }),
 });
 
 /** Whether nothing that is needed is known to be missing. */
@@ -42,7 +33,7 @@ export const idOf = ({ from, own, model }: Chosen) => `${from} ${own?.url ?? ''}
 
 /** The usual model of each service that may be asked, best first. There are several only when AI_PROVIDER names them: the next one is asked when an account turns this deployment down. `first` goes before the order in AI_PROVIDER. */
 export function choices(need: Need = {}, first?: TextProvider): Chosen[] {
-  const { bad, from, model, others = [] } = wanted('AI');
+  const { bad, from, model, others = [] } = wanted();
   if (bad) {
     return [];
   }
@@ -79,24 +70,3 @@ export async function learnTextModels() {
     }
   }
 }
-
-/* ---------- names of picture models in orders: "provider:model" ---------- */
-export const split = (id: string): { from: ProviderId; model: string } | null => {
-  const colon = id.indexOf(':');
-  const from = id.slice(0, colon) as ProviderId;
-  const model = id.slice(colon + 1);
-  return colon > 0 && from in PROVIDERS && model ? { from, model } : null;
-};
-/** Orders from before there were several services hold bare names. */
-export const modern = (id: string) => {
-  if (split(id)) {
-    return id;
-  }
-  if (id.startsWith('gemini-')) {
-    return `gemini:${id}`;
-  }
-  if (id.startsWith('fashn/')) {
-    return `fashn:${id.slice('fashn/'.length)}`;
-  }
-  return `fal:${id}`;
-};

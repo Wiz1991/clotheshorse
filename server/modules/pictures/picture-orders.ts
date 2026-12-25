@@ -25,11 +25,7 @@ const TRIES_FOR_OUR_FAULTS = 3;
 export const finalWords = (error: string) =>
   error.replace(/\s*Trying again soon\.$/, ' Try again later.');
 
-export function pictureOrders(
-  { store, log }: Dresser,
-  kind: Kind,
-  isClosing: () => boolean,
-): PictureOrders {
+export function pictureOrders({ store, log }: Dresser, kind: Kind): PictureOrders {
   // both kinds have the fields that are changed here
   const put = (record: FlatLay | TryOn) => store.put(kind as 'flatlay', record as FlatLay);
 
@@ -37,7 +33,6 @@ export function pictureOrders(
   const book = (key: string): Book => ({
     calls: () => store.get(kind, key)?.calls ?? [],
     alive: () => store.get(kind, key)?.state === 'working',
-    stopping: isClosing,
     save: call => {
       const record = store.get(kind, key);
       if (!record) {

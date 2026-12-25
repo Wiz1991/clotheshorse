@@ -859,65 +859,6 @@ export async function startFakeAI(answers: Record<string, Answer> = {}, port = 0
       from === 'gemini' && path.endsWith('/interactions') && raw.includes('"type":"audio"')
         ? JSON.parse(raw.toString())
         : null;
-    if (from === 'openrouter' && path.endsWith('/audio/transcriptions/models')) {
-      return send(200, {
-        data: [
-          {
-            id: 'nvidia/nemotron-3.5-transcribe',
-            endpoints: [
-              {
-                provider_slug: 'morph/nvfp4',
-                output_modalities: [
-                  {
-                    type: 'transcription',
-                    supported_parameters: { keyterms: { type: 'array', max_items: 1000 } },
-                  },
-                ],
-              },
-              {
-                provider_slug: 'deepinfra/bf16',
-                output_modalities: [{ type: 'transcription', supported_parameters: {} }],
-              },
-            ],
-          },
-          {
-            id: 'openai/whisper-large-v3-turbo',
-            endpoints: [
-              {
-                provider_slug: 'groq',
-                output_modalities: [{ type: 'transcription', supported_parameters: {} }],
-              },
-            ],
-          },
-        ],
-      });
-    }
-    // OpenRouter takes the recording as JSON, refuses names where a model cannot use them, and says what it cost
-    if (from === 'openrouter' && path.endsWith('/audio/transcriptions')) {
-      const o = odd.shift();
-      if (o?.status) {
-        return err(o.status, o.type ?? 'api_error', o.message ?? 'made to fail');
-      }
-      if (!req.headers.authorization) {
-        return err(401, 'authentication_error', 'a key is required');
-      }
-      const b = JSON.parse(raw.toString());
-      const bytes = Buffer.from(b.input_audio?.data ?? '', 'base64').length;
-      if (!bytes || !['webm', 'm4a', 'ogg', 'wav', 'mp3'].includes(b.input_audio.format)) {
-        return err(400, 'invalid_request_error', 'input_audio');
-      }
-      if (b.keyterms && b.model !== 'nvidia/nemotron-3.5-transcribe') {
-        return err(400, 'invalid_request_error', 'keyterms are not supported');
-      }
-      self.heard.push({
-        from,
-        model: b.model,
-        hints: JSON.stringify([b.keyterms ?? [], b.provider ?? null]),
-        bytes,
-        type: b.input_audio.format,
-      });
-      return send(200, { text: self.speech, usage: { seconds: 4, cost: 0.00006665 } });
-    }
     if (sound || path.endsWith('/audio/transcriptions')) {
       const o = odd.shift();
       if (o?.status) {
@@ -935,12 +876,16 @@ export async function startFakeAI(answers: Record<string, Answer> = {}, port = 0
       if (form && (!file?.size || !/\.(webm|m4a|mp4|ogg|wav|mp3)$/.test(file.name))) {
         return err(400, 'invalid_request_error', `Invalid file format: ${file?.name}`);
       }
+      const names = form?.getAll('keyterms[]') ?? [];
+      if (names.length && form!.get('model') !== 'nvidia/nemotron-3.5-transcribe') {
+        return err(400, 'invalid_request_error', 'keyterms are not supported');
+      }
       self.heard.push({
         from,
         model: String(sound?.model ?? form?.get('model')),
         hints: sound
           ? JSON.stringify(sound.generation_config)
-          : JSON.stringify([...form!.getAll('keywords[]'), form!.get('prompt')]),
+          : JSON.stringify([...form!.getAll('keywords[]'), ...names, form!.get('prompt')]),
         bytes: sound ? Buffer.from(sound.input[0].data, 'base64').length : file!.size,
         type: sound ? sound.input[0].mime_type : file!.type,
       });
@@ -956,12 +901,12 @@ export async function startFakeAI(answers: Record<string, Answer> = {}, port = 0
           : { text: self.speech, usage: { type: 'duration', seconds: 4 } },
       );
     }
-    if (/\/(images|interactions)\b/.test(path)) {
-      const to = await fetch(self.pictures + (from === 'gemini' ? path : req.url), {
+    if (path.endsWith('/images')) {
+      const to = await fetch(self.pictures + req.url, {
         method: req.method,
         headers: Object.fromEntries(
           Object.entries(req.headers).filter(([k]) =>
-            ['content-type', 'authorization', 'x-goog-api-key', 'api-revision'].includes(k),
+            ['content-type', 'authorization'].includes(k),
           ),
         ) as Record<string, string>,
         body: raw.length ? raw : undefined,

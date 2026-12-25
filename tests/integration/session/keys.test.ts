@@ -76,7 +76,7 @@ describe('the AI keys of the server', () => {
 
 describe('the consent to send photos of a person to a service', () => {
   beforeEach(async () => {
-    withEnv({ FAL_KEY: 'x' });
+    withEnv({ OPENROUTER_API_KEY: 'x' });
     await household.restart();
     expect((await ann.get('/api/ai/where')).body.data.tryon).toBeTruthy();
     await ann.patch('/api/settings', { adultConfirmed: true });
@@ -90,7 +90,7 @@ describe('the consent to send photos of a person to a service', () => {
 
   it('is asked for again with another service', async () => {
     await household.restart();
-    withEnv({ FAL_KEY: undefined, OPENAI_API_KEY: 'x' });
+    withEnv({ AI_PROVIDER: 'openai', OPENAI_API_KEY: 'x' });
 
     await household.restart();
 

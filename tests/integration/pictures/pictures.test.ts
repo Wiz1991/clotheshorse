@@ -6,10 +6,10 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Dresser } from '../../../server/core/context.ts';
 import { drawIfNeeded } from '../../../server/modules/capture/which-picture.ts';
 import { tidyPictures } from '../../../server/modules/pictures/tidy-pictures.ts';
-import type { FlatLay, Item, State, TryOn } from '../../../shared/types.ts';
+import type { FlatLay, Item, PictureCall, State, TryOn } from '../../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
 import { figure, type Look, posed, shirt } from '../../fakes/drawn.ts';
-import { type FakePictures, startFakePictures } from '../../fakes/pictures.ts';
+import { type FakePictures, type Odd, startFakePictures } from '../../fakes/pictures.ts';
 import { signIn } from '../../fixtures/session.ts';
 
 let r: Dresser;
@@ -20,33 +20,14 @@ let claude: FakeAI | undefined;
 const VARS = [
   'AI_MODEL',
   'AI_API_KEY',
+  'AI_BASE_URL',
   'IMAGE_PROVIDER',
   'IMAGE_MODEL',
-  'IMAGE_BASE_URL',
-  'IMAGE_API_KEY',
-  'OPENAI_BASE_URL',
-  'OPENAI_API_KEY',
   'OPENROUTER_BASE_URL',
   'OPENROUTER_API_KEY',
-  'AI_BASE_URL',
-  'FAL_BASE_URL',
-  'FAL_KEY',
-  'GEMINI_BASE_URL',
-  'GEMINI_API_KEY',
-  'FASHN_BASE_URL',
-  'FASHN_API_KEY',
   'ANTHROPIC_BASE_URL',
   'ANTHROPIC_API_KEY',
 ];
-const keys = (...k: ('FAL_KEY' | 'GEMINI_API_KEY' | 'FASHN_API_KEY')[]) => {
-  for (const v of ['FAL_KEY', 'GEMINI_API_KEY', 'FASHN_API_KEY'] as const) {
-    if (k.includes(v)) {
-      process.env[v] = 'fake';
-    } else {
-      delete process.env[v];
-    }
-  }
-};
 const start = async (db: string) => {
   const { build } = await import('../../../server/app.ts');
   const { core } = await import('../../../server/modules/wardrobe/wardrobe.routes.ts');
@@ -76,7 +57,6 @@ beforeEach(async () => {
   }
   f = await startFakePictures();
   Object.assign(process.env, f.env);
-  keys('FAL_KEY');
   await start(join(dir, 'dresser.db'));
   cookie = await signIn(r);
   r.jobs.start();
@@ -184,13 +164,13 @@ test('a faithful product picture is shown at once, and the photo stays and can c
   const kept = await call('POST', `/api/flatlays/${flatLay.id}/choose`, { media: null });
   expect(kept.body.data.photos).toEqual({ ...tee.photos, shown: 'front' });
 });
-test('one picture is ordered, in private', async () => {
-  const flatLay = await flat(await add('tee'));
+test('one picture is ordered, and the photo goes along in the request itself', async () => {
+  await flat(await add('tee'));
 
   expect(f.orders).toHaveLength(1);
   const [order] = f.orders;
-  expect(order.model).toBe('bytedance/seedream/v5/flash/edit');
-  expect(order.headers['x-fal-store-io']).toBe('0');
+  expect(order.model).toBe('bytedance-seed/seedream-5-0-flash');
+  expect(order.body).toMatchObject({ n: 1, aspect_ratio: '4:5', resolution: '1.5K' });
   expect(JSON.stringify(order.body)).not.toMatch(/https?:/);
 });
 /** Claude looks at both pictures and answers with these, one after the other; the last one stays. */
@@ -300,42 +280,6 @@ test('a better one that was paid for and lost is not ordered again', async () =>
   expect(flatLay).toMatchObject({ state: 'ready', candidates: [{ score: 0.5 }] });
   expect(f.orders).toHaveLength(2);
 }, 40000);
-test('a better one that was ordered before a restart is collected, not judged away', async () => {
-  let looks = 0;
-  claude = await startFakeAI({ judge: () => (looks++ < 1 ? NO_POCKET : SAME) });
-  process.env.ANTHROPIC_BASE_URL = claude.url;
-  process.env.ANTHROPIC_API_KEY = 'fake';
-  const drawShirt = f.draw;
-  f.draw = async (...order) => {
-    f.polls = 1e9; // the next order stays waiting
-    return drawShirt(...order);
-  };
-  const tee = await add('tee');
-  await call('POST', `/api/items/${tee.id}/flatlay`);
-  await expect
-    .poll(() => r.store.all('flatlay')[0].calls?.find(c => c.key === 'again0')?.state, {
-      timeout: 30000,
-    })
-    .toBe('sent');
-
-  r.store.db.$client.prepare("update jobs set state='running'").run();
-  await r.app.close();
-  const old = r;
-  f.polls = 0;
-  f.draw = drawShirt;
-  for (const order of f.orders) {
-    order.polls = 0;
-  }
-  await start(join(dir, 'dresser.db'));
-  r.jobs.start();
-  await r.jobs.idle();
-  await old.jobs.stop();
-
-  const [flatLay] = r.store.all('flatlay');
-  expect(flatLay).toMatchObject({ state: 'ready', candidates: [{ score: 1 }] });
-  expect(looks).toBe(2);
-  expect(f.orders).toHaveLength(2);
-}, 60000);
 test('a garment with a shop picture is never redrawn', async () => {
   const tee = await add('tee');
   const shop = tee.photos.front;
@@ -417,42 +361,27 @@ test('pictures of a different garment are never offered', async () => {
     r.store.db.$client.prepare("select count(*) n from media where kind='flat'").get(),
   ).toEqual({ n: 0 });
 });
-test('a restart picks up the same order', async () => {
-  f.polls = 1e9;
-  const it = await add('tee');
-  await call('POST', `/api/items/${it.id}/flatlay`);
-  await expect
-    .poll(() => r.store.all('flatlay')[0]?.calls?.[0]?.state, { timeout: 30000 })
-    .toBe('sent');
-  r.store.db.$client.prepare("update jobs set state='running'").run();
-  const saved = r.store.all('flatlay')[0];
-  await r.app.close();
-  const old = r;
-  f.polls = 0;
-  await start(join(dir, 'dresser.db'));
-  r.jobs.start();
-  await r.jobs.idle();
-  await old.jobs.stop();
-  const l = r.store.get('flatlay', saved.id)!;
-  expect(l.state).toBe('ready');
-  expect(f.orders).toHaveLength(1);
-  // finished, but the server stopped before the queue knew: nothing is ordered again
+test('a picture that is ready is not ordered again after a restart', async () => {
+  const flatLay = await flat(await add('tee'));
+
+  // the server stopped before the queue knew
   r.store.db.$client.prepare("update jobs set state='queued', tries=1, run_at=1").run();
   await r.jobs.idle();
+
   expect(f.orders).toHaveLength(1);
-  expect(r.store.all('flatlay')).toHaveLength(1);
-}, 30000);
+  expect(r.store.all('flatlay')).toEqual([flatLay]);
+});
 test('an order that broke off half way is not sent twice', async () => {
   f.odd.push('cut');
   const l = await flat(await add('tee'));
   expect(l.state).toBe('failed');
   expect(l.error).toMatch(/not ordered again/);
-  expect(l.error).not.toMatch(/fal|pay/i);
+  expect(l.error).not.toMatch(/openrouter|pay/i);
   expect(f.orders).toHaveLength(1);
 });
-test('an order that can no longer be collected is not sent again', async () => {
+test('an order from before 0.9.0 that still waits is given up, and not paid for again', async () => {
   const it = await add('tee');
-  process.env.FAL_KEY = 'bad';
+  const call = { key: 'flat0', model: 'fal:some/model', at: Date.now(), id: 'fal-9' };
   r.store.change(() =>
     r.store.put('flatlay', {
       id: 'f1',
@@ -460,49 +389,68 @@ test('an order that can no longer be collected is not sent again', async () => {
       state: 'working',
       candidates: [],
       created: Date.now(),
-      calls: [
-        {
-          key: 'flat0',
-          model: 'bytedance/seedream/v5/flash/edit',
-          at: Date.now(),
-          state: 'sent',
-          id: 'fal-9',
-        },
-      ],
+      calls: [{ ...call, state: 'sent' } as unknown as PictureCall],
     }),
   );
+
   r.jobs.add('flatlay', { itemId: it.id });
   await r.jobs.idle();
-  expect(r.store.get('flatlay', 'f1')).toMatchObject({
-    state: 'failed',
-    error: 'Not available right now.',
-  });
+
+  const given = r.store.get('flatlay', 'f1');
+  expect(given).toMatchObject({ state: 'failed', error: expect.stringMatching(/not ordered/) });
   expect(f.orders).toHaveLength(0);
 });
-test('refusals are explained, a busy service is tried again', async () => {
-  const it = await add('tee');
-  f.odd.push('content');
-  expect((await flat(it)).error).toMatch(/was turned down/);
-  f.odd.push({ status: 402, body: { detail: 'Exhausted balance.' } });
-  expect((await flat(it)).error).toBe('The AI credit or limit of this server is used up.');
-  f.odd.push({ status: 503 });
-  await call('POST', `/api/items/${it.id}/flatlay`);
-  await expect.poll(() => r.store.all('flatlay')[0].step, { timeout: 30000 }).toMatch(/^Busy/);
-  queued();
-  (r.jobs as any).add('noop');
-  await expect.poll(() => r.store.all('flatlay')[0].state, { timeout: 45000 }).toBe('ready');
-  f.odd.push('broken');
-  await call('POST', `/api/items/${it.id}/flatlay`);
-  await expect.poll(() => r.store.all('flatlay')[0].step, { timeout: 30000 }).toMatch(/^Busy/);
-  queued();
-  (r.jobs as any).add('noop');
-  await expect.poll(() => r.store.all('flatlay')[0].state, { timeout: 45000 }).toBe('ready');
-}, 60000);
+test.each<[string, Odd, RegExp]>([
+  ['the picture is turned down', 'content', /was turned down/],
+  ['no credit is left', { status: 402 }, /^The AI credit or limit of this server is used up\.$/],
+  ['the model is gone', { status: 404 }, /^Not available right now\.$/],
+  ['the request is not taken', { status: 400 }, /Try a different photo/],
+  ['the answer is empty', 'empty', /^No picture came back/],
+  ['the gateway gave up', { status: 504 }, /not ordered again/],
+])('it is explained when %s', async (_, odd, said) => {
+  f.odd.push(odd);
+
+  const flatLay = await flat(await add('tee'));
+
+  expect(flatLay).toMatchObject({ state: 'failed', error: expect.stringMatching(said) });
+  expect(f.seen).toHaveLength(1);
+});
+test('a wrong key is not explained to the person', async () => {
+  process.env.OPENROUTER_API_KEY = 'bad';
+
+  expect((await flat(await add('tee'))).error).toBe('Not available right now.');
+});
+test.each<[string, () => void, RegExp]>([
+  ['a busy service', () => f.odd.push({ status: 503 }), /^Busy/],
+  [
+    'one that cannot be reached',
+    () => {
+      process.env.OPENROUTER_BASE_URL = 'http://127.0.0.1:59998/v1';
+    },
+    /Trying again soon/,
+  ],
+])(
+  '%s is asked again later',
+  async (_, breakIt, said) => {
+    const tee = await add('tee');
+    breakIt();
+    await call('POST', `/api/items/${tee.id}/flatlay`);
+    await expect.poll(() => r.store.all('flatlay')[0].step, { timeout: 30000 }).toMatch(said);
+    Object.assign(process.env, f.env);
+
+    queued();
+    await r.jobs.idle();
+
+    expect(r.store.all('flatlay')[0].state).toBe('ready');
+    expect(f.orders).toHaveLength(1);
+  },
+  60000,
+);
 test('no key or no photo is said before anything is ordered', async () => {
   const it = await add('tee');
   const bare = await add('tee', {}, { photos: {} });
   expect((await call('POST', `/api/items/${bare.id}/flatlay`)).body.code).toBe('no_picture');
-  keys();
+  delete process.env.OPENROUTER_API_KEY;
   expect((await call('POST', `/api/items/${it.id}/flatlay`)).body.code).toBe('no_images');
   r.store.change(() => r.store.put('item', it));
   expect((await state()).can).toEqual({
@@ -514,29 +462,20 @@ test('no key or no photo is said before anything is ordered', async () => {
   });
   expect(f.orders).toHaveLength(0);
 });
-test('throwing a running job away cancels it at the service', async () => {
-  f.polls = 1e9;
+test('asking twice orders one picture, and one that is thrown away stays away', async () => {
+  f.slow = 500;
   const it = await add('tee');
   const x = await call('POST', `/api/items/${it.id}/flatlay`);
   expect((await call('POST', `/api/items/${it.id}/flatlay`)).body.data.id).toBe(x.body.data.id);
-  await expect.poll(() => f.orders.length, { timeout: 30000 }).toBe(1);
+  await expect.poll(() => f.seen.length, { timeout: 30000 }).toBe(1);
+
   await call('DELETE', '/api/flatlays/' + x.body.data.id);
   await r.jobs.idle();
-  expect(f.orders[0].cancelled).toBe(true);
-  expect(r.store.all('flatlay')).toHaveLength(0);
-});
-test.each([
-  ['GEMINI_API_KEY', 'gemini-nano-banana-3', 0.03],
-  ['FASHN_API_KEY', 'edit', 0.06],
-] as const)('flat lays work with only %s', async (k, model, least) => {
-  keys(k);
-  const l = await flat(await add('tee'));
-  expect(l.state, l.error).toBe('ready');
-  expect(l.candidates[0].score).toBeGreaterThan(0.9);
-  expect(f.orders).toHaveLength(1);
-  expect(f.orders[0].model).toBe(model);
-});
 
+  expect(f.orders).toHaveLength(1);
+  expect(r.store.all('flatlay')).toHaveLength(0);
+  expect(r.store.get('item', it.id)!.photos).toEqual(it.photos);
+});
 test('try-on asks for confirmation first, and refuses what it should', async () => {
   const tee = await add('tee');
   expect((await call('POST', '/api/tryon', { ids: [tee.id] })).body).toMatchObject({
@@ -584,14 +523,13 @@ test('one garment goes to a try-on model, and the result says what changed besid
   const photo = await me();
   const t = await wear([(await add('tee')).id]);
   expect(t.state, t.error).toBe('ready');
-  expect(t).toMatchObject({ photo, model: 'fal:fal-ai/fashn/tryon/v1.6' });
+  expect(t).toMatchObject({ photo, model: 'openai/gpt-image-2.5-sunburst' });
   expect(t.checks!.map(c => [c.name, c.ok])).toEqual([
     ['Colour', true],
     ['Face', true],
     ['Background', true],
     ['Body', true],
   ]);
-  expect(f.orders[0].body).toMatchObject({ category: 'tops', garment_photo_type: 'flat-lay' });
   f.draw = async () =>
     sharp(await figure({ face: 'b', wall: '#7f9db5', top: '#2f4a78' }))
       .png()
@@ -607,7 +545,6 @@ test('one garment goes to a try-on model, and the result says what changed besid
   expect(r.store.get('tryon', t.id)!.keep).toBe(true);
 });
 test('an outfit goes in layers, inside out, with the calculated fit in words', async () => {
-  keys('GEMINI_API_KEY');
   await me();
   expect(
     (
@@ -640,7 +577,7 @@ test('an outfit goes in layers, inside out, with the calculated fit in words', a
   expect(o.prompt).toMatch(/hem ends mid-thigh, 14 cm looser than the chest/);
   expect(o.prompt).toMatch(/worn open/);
   expect(o.prompt).toMatch(/Picture 6 is a close-up of the same person/);
-  expect(o.body.response_format).toMatchObject({ aspect_ratio: '9:16', image_size: '2K' });
+  expect(o.body).toMatchObject({ size: '1360x2416', quality: 'high' });
 });
 const addFace = async () => {
   const face = await sharp(await figure())
@@ -657,7 +594,6 @@ const makeStudio = async (pose?: string) => {
   return r.store.get('tryon', x.body.data.id) as TryOn;
 };
 test('a studio photo is made from the front and the face, and try-ons start from it once it is chosen', async () => {
-  keys('GEMINI_API_KEY');
   const front = await me();
   await addFace();
 
@@ -681,7 +617,6 @@ test('a studio photo is made from the front and the face, and try-ons start from
   expect(await r.media.exists(made.media!)).toBe(true);
 });
 test('only one studio photo is in use, and it is never made without a face', async () => {
-  keys('GEMINI_API_KEY');
   await me();
   expect((await call('POST', '/api/body/studio', {})).body.code).toBe('no_face');
   await addFace();
@@ -696,7 +631,6 @@ test('only one studio photo is in use, and it is never made without a face', asy
   expect((await call('POST', `/api/body/studio/${tryOn.id}/choose`, {})).status).toBe(409);
 });
 test('an own close-up of the cloth goes along, after the clothes and before the face', async () => {
-  keys('GEMINI_API_KEY');
   await me();
   await addFace();
   const tee = await add('tee', {}, { name: 'Oversized T-shirt' });
@@ -713,27 +647,6 @@ test('an own close-up of the cloth goes along, after the clothes and before the 
   expect(prompt).toMatch(/Picture 3 is a close-up of the cloth/);
   expect(prompt).toMatch(/Picture 4 is a close-up of the same person/);
 });
-test('FASHN gets an outfit as one picture, fal gets it as many, and shoes never go to the clothes-only model', async () => {
-  await me();
-  const a = await add('tee');
-  const b = await add('jeans', { sleeves: false });
-  const s = await add('boot');
-  keys('FASHN_API_KEY');
-  const t = await wear([a.id, b.id]);
-  expect(t.state, t.error).toBe('ready');
-  expect(f.orders[0]).toMatchObject({ service: 'fashn', model: 'tryon-max' });
-  expect(f.orders[0].images).toHaveLength(2);
-  expect(f.orders[0].prompt).toMatch(/whole outfit/);
-  keys('FAL_KEY');
-  await wear([a.id, b.id]);
-  expect(f.orders[1]).toMatchObject({ model: 'google/nano-banana-3/edit' });
-  expect(f.orders[1].images).toHaveLength(3);
-  await wear([s.id]);
-  expect(f.orders[2].model).toBe('google/nano-banana-3/edit');
-  pick('fal', 'alibaba/qwen-image-2.1/edit');
-  await wear([a.id, b.id]);
-  expect(f.orders[3].model).toBe('alibaba/qwen-image-2.1/edit');
-});
 test('pictures of the person are private and really go after deletion', async () => {
   const photo = await me();
   const p = await call('POST', '/api/tablets/code');
@@ -749,111 +662,37 @@ test('pictures of the person are private and really go after deletion', async ()
   await tidy(Date.now() + 25 * 6e4);
   expect(await r.media.exists(photo)).toBe(false);
 });
-const pick = (provider: string, model = '') =>
-  Object.assign(process.env, { IMAGE_PROVIDER: provider, IMAGE_MODEL: model });
-test('OpenAI makes flat lays and try-ons, from several pictures at once', async () => {
-  keys();
-  process.env.OPENAI_API_KEY = 'fake';
-  const it = await add('tee');
-  const l = await flat(it);
-  expect(l.state, l.error).toBe('ready');
-  expect(l.candidates[0].score).toBeGreaterThan(0.9);
-  expect(f.orders).toHaveLength(1);
-  expect(f.orders[0]).toMatchObject({
-    service: 'openai',
-    model: 'gpt-image-2.5-sunburst',
-    n: 1,
-    body: { size: '1024x1232', quality: 'medium' },
-  });
-  const s = await state();
-  expect(s.can).toEqual({ read: true, search: true, pictures: true, tryon: true, hear: true });
-  expect(JSON.stringify(s), 'screens never hear who made it or what it cost').not.toMatch(
-    /openai|gpt-|"cost"|"calls"|"model"/i,
-  );
+test('screens never hear who made a picture', async () => {
   await me();
-  const t = await wear([it.id, (await add('jeans', { sleeves: false })).id]);
-  expect(t.state, t.error).toBe('ready');
-  expect(t.model).toBe('openai:gpt-image-2.5-sunburst');
-  expect(f.orders[1].images).toHaveLength(3);
-  expect(f.orders[1].body.quality).toBe('high');
-  const [w, h] = f.orders[1].body.size.split('x').map(Number);
-  expect(w / h).toBeLessThan(0.7);
-});
-test('OpenAI: a refusal is explained, a wish for a verified account too, and a broken line is never ordered twice', async () => {
-  keys();
-  process.env.OPENAI_API_KEY = 'fake';
-  const it = await add('tee');
-  f.odd.push('content');
-  expect((await flat(it)).error).toMatch(/was turned down/);
-  f.odd.push({
-    status: 403,
-    body: { error: { code: 'x', message: 'Your organization must be verified to use the model' } },
-  });
-  expect((await flat(it)).error).toBe('Not available right now.');
-  f.odd.push('cut');
-  expect((await flat(it)).error).toMatch(/not ordered again/);
-  expect(f.orders).toHaveLength(1);
-  f.odd.push({ status: 504 });
-  expect((await flat(it)).error).toMatch(/not ordered again/);
-  expect(f.orders).toHaveLength(1);
-  process.env.OPENAI_API_KEY = 'bad';
-  expect((await flat(it)).error).toBe('Not available right now.');
-});
-test("a model Komoda does not know works at OpenRouter and at an address of one's own", async () => {
-  keys();
-  process.env.OPENROUTER_API_KEY = 'fake';
-  const it = await add('tee');
-  pick('openrouter', 'maker/new-model');
-  const l = await flat(it);
-  expect(l.state, l.error).toBe('ready');
-  expect(f.orders).toHaveLength(1);
-  expect(f.orders[0]).toMatchObject({
-    service: 'openrouter',
-    model: 'maker/new-model',
-    body: { aspect_ratio: '4:5' },
-  });
-  delete process.env.OPENROUTER_API_KEY;
-  pick('other', 'my-model');
-  Object.assign(process.env, { IMAGE_BASE_URL: f.url + '/other/v1' });
-  const o = await flat(it);
-  expect(o.state, o.error).toBe('ready');
-  expect(f.orders[1]).toMatchObject({
-    service: 'other',
-    model: 'my-model',
-    body: { size: '1024x1024' },
-  });
-});
-test('a named service is the only one used, its best model for each job; names in old orders still work', async () => {
-  const { choose, modelOf } = await import('../../../server/ai/picture-models.ts');
-  const of = (...u: ('flat' | 'one' | 'outfit')[]) => u.map(x => choose(x)?.id);
-  keys('FAL_KEY', 'GEMINI_API_KEY', 'FASHN_API_KEY');
-  process.env.OPENAI_API_KEY = 'fake';
-  expect(of('flat', 'one', 'outfit')).toEqual([
-    'fal:bytedance/seedream/v5/flash/edit',
-    'fashn:tryon-max',
-    'openai:gpt-image-2.5-sunburst',
-  ]);
-  pick('openai');
-  expect(new Set(of('flat', 'one', 'outfit'))).toEqual(new Set(['openai:gpt-image-2.5-sunburst']));
-  pick('fashn');
-  expect(of('flat', 'one', 'outfit')).toEqual(['fashn:edit', 'fashn:tryon-max', 'fashn:tryon-max']);
-  pick('fal', 'bytedance/seedream/v5/pro/edit');
-  expect(of('one', 'outfit'), 'what it cannot do stays with the same service').toEqual([
-    'fal:fal-ai/fashn/tryon/v1.6',
-    'fal:bytedance/seedream/v5/pro/edit',
-  ]);
-  expect(
-    ['gemini-nano-banana-3', 'google/nano-banana-3/edit', 'fashn/edit'].map(v => modelOf(v)?.id),
-  ).toEqual(['gemini:gemini-nano-banana-3', 'fal:google/nano-banana-3/edit', 'fashn:edit']);
-  delete process.env.OPENAI_API_KEY;
-  pick('openai');
-  expect(of('flat', 'one', 'outfit'), 'no photo goes to a service nobody named').toEqual([
-    undefined,
-    undefined,
-    undefined,
-  ]);
-});
+  const tee = await add('tee');
+  await flat(tee);
+  await wear([tee.id]);
 
+  const shown = await state();
+
+  expect(shown.can).toMatchObject({ pictures: true, tryon: true });
+  expect(JSON.stringify(shown)).not.toMatch(/openrouter|openai|gpt-|seedream|"calls"|"model"/i);
+});
+test('IMAGE_MODEL makes every picture', async () => {
+  process.env.IMAGE_MODEL = 'maker/new-model';
+  await me();
+  const tee = await add('tee');
+
+  await flat(tee);
+  await wear([tee.id]);
+
+  expect(f.orders.map(({ model }) => model)).toEqual(['maker/new-model', 'maker/new-model']);
+  expect(f.orders[0].body).toMatchObject({ aspect_ratio: '4:5', resolution: '1K' });
+});
+test('a server that names another service for pictures makes none', async () => {
+  process.env.IMAGE_PROVIDER = 'gemini';
+  const tee = await add('tee');
+
+  const asked = await call('POST', `/api/items/${tee.id}/flatlay`);
+
+  expect(asked.body.code).toBe('no_images');
+  expect((await state()).can).toMatchObject({ pictures: false, tryon: false });
+});
 test('the camera screen can have a photo checked before anything is agreed to or kept', async () => {
   const pictures = () =>
     (r.store.db.$client.prepare('select count(*) n from media').get() as { n: number }).n;
