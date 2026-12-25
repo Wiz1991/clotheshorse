@@ -414,6 +414,7 @@ The server makes these connections, and only in the cases named. This helps if y
 | `www.ecb.europa.eu` | Exchange rates, only while a garment, a find or a price alert has a price in another currency than the one chosen, about twice a day at most |
 | `oauth2.googleapis.com` `www.googleapis.com` `gmail.googleapis.com` | Google sign-in, and Gmail and Google Calendar for those who connected them |
 | The push service of a browser, for example of Apple, Google or Mozilla | Alerts, for devices that switched them on |
+| `widgets.pinterest.com` `i.pinimg.com` `pin.it` `www.pinterest.com` | Only for those who follow a Pinterest board: new pins once a day, their pictures when a screen shows them, and the last two to open a short link |
 | Shops and other web pages | Links you add or check, price alerts, finds, garments from order emails, the manual of a washing machine |
 | The address in `S3_ENDPOINT` | Pictures and other files, when a bucket is set |
 | `openrouter.ai` `api.openai.com` `api.anthropic.com` `generativelanguage.googleapis.com` `vertexaisearch.cloud.google.com` `queue.fal.run` `rest.fal.ai` `api.fashn.ai`, or the ones in `AI_BASE_URL` and `IMAGE_BASE_URL` | Only the services with a key or address in `.env`. Finished pictures are fetched from the address the service gives |

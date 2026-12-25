@@ -2,6 +2,15 @@
 
 What changed in each version, for people who use Dresser or run it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a new minor version may change how something is set up. That is then said here.
 
+## Unreleased
+
+**Not tried with real AI models yet**, only against stand-ins: reading the looks of a board.
+
+### Added
+
+- **Follow a Pinterest board.** Paste the link of a public board under You, Style, **Looks you like**. Dresser looks once a day for new pins and reads the clothes in them. What repeats becomes part of your taste, and outfits, finds and advice follow it. What you said yourself always comes first, and a like you remove does not come back. **Unfollow** takes it all back. Only words and colours are kept, never the pictures. Needs a service that reads.
+- **Wear this look.** The looks of the board are in Wardrobe, **Outfits**. Tap one to see it made from your own clean clothes, with what stands in for what. **Find** looks in shops for a piece you don't have. Putting a look together asks no AI and costs nothing.
+
 ## [0.2.1] - 2026-12-25
 
 Most of this version cannot be seen: the code of the screens and of the server was put in order. Nothing has to be set up again, and the data stays as it is.

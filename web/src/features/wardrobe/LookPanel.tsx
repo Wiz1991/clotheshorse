@@ -81,16 +81,18 @@ export interface LookBodyProps {
   onDeleted?: () => void;
 }
 
-/** What to do with a whole outfit, and its pieces. */
-export function LookBody({ look, close, onDeleted }: LookBodyProps) {
+/** `missing`: the pieces that cannot be put on now. */
+export function LookActions({
+  look,
+  missing,
+  close,
+  onDeleted,
+}: LookBodyProps & { missing: Item[] }) {
   const { s: state } = useApp();
   const [isNaming, setIsNaming] = useState(false);
   const { items, saved } = look;
-  const missing = findNotReady(items, state);
-  const isMissing = (item: Item) => missing.includes(item);
   return (
     <>
-      <p className="-mt-3 text-sm text-muted-foreground">{describeLook(items, state)}</p>
       <div className="grid gap-2">
         <WearButton look={look} missing={missing} onWorn={close} />
         <div className="flex gap-2 *:flex-1">
@@ -114,6 +116,20 @@ export function LookBody({ look, close, onDeleted }: LookBodyProps) {
         </div>
       </div>
       {isNaming && <NameOutfitSheet items={items} saved={saved} close={() => setIsNaming(false)} />}
+    </>
+  );
+}
+
+/** What to do with a whole outfit, and its pieces. */
+export function LookBody({ look, close, onDeleted }: LookBodyProps) {
+  const { s: state } = useApp();
+  const { items } = look;
+  const missing = findNotReady(items, state);
+  const isMissing = (item: Item) => missing.includes(item);
+  return (
+    <>
+      <p className="-mt-3 text-sm text-muted-foreground">{describeLook(items, state)}</p>
+      <LookActions look={look} missing={missing} close={close} onDeleted={onDeleted} />
       <LookPieces
         items={items}
         isFaded={isMissing}
