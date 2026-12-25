@@ -7,6 +7,7 @@ What changed in each version, for people who use Komoda or run it. The format fo
 ### Changed
 
 - **New licence: no commercial use.** Komoda is now under the [PolyForm Noncommercial License 1.0.0](LICENSE) instead of AGPL-3.0. You may still use, change and share it for anything that is not commercial. Versions up to 0.8.2 stay under AGPL-3.0.
+- Storage in an S3 bucket now goes through Amazon's own client instead of our own code. Nothing to set up: it finds the same files under the same names.
 
 ## [0.8.2] - 2026-12-25
 
