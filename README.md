@@ -89,20 +89,20 @@ Leave out what you don't need.
 
 **Sign-in** ([setup](docs/DEPLOY.md#google-sign-in-and-gmail))
 
-| Variable | Default | Description |
-|---|---|---|
-| `ALLOWED_EMAILS` | | Other people who may sign in, separated by commas |
-| `GOOGLE_CLIENT_ID`<br>`GOOGLE_CLIENT_SECRET` | | Google sign-in, Gmail and Google Calendar. Without them, you sign in with links from the server |
+| Variable | Description |
+|---|---|
+| `ALLOWED_EMAILS` | Other people who may sign in, separated by commas |
+| `GOOGLE_CLIENT_ID`<br>`GOOGLE_CLIENT_SECRET` | Google sign-in, Gmail and Google Calendar. Without them, you sign in with links from the server |
 
 **Storage** ([setup](docs/DEPLOY.md#pictures-in-a-bucket-cloudflare-r2))
 
 Pictures are stored in the Docker volume. To keep them in Cloudflare R2 or another S3 service instead, set all four:
 
-| Variable | Default | Description |
-|---|---|---|
-| `S3_ENDPOINT` | | Address of the service, without the bucket |
-| `S3_BUCKET` | | Bucket name |
-| `S3_ACCESS_KEY_ID`<br>`S3_SECRET_ACCESS_KEY` | | Access key for that bucket |
+| Variable | Description |
+|---|---|
+| `S3_ENDPOINT` | Address of the service, without the bucket |
+| `S3_BUCKET` | Bucket name |
+| `S3_ACCESS_KEY_ID`<br>`S3_SECRET_ACCESS_KEY` | Access key for that bucket |
 
 **AI** ([setup and costs](docs/DEPLOY.md#ai-services))
 
@@ -121,9 +121,9 @@ Ollama and other OpenAI-compatible servers work too, with `AI_PROVIDER=other`, `
 
 **Shops** ([setup](docs/DEPLOY.md#shops-that-keep-servers-out))
 
-| Variable | Default | Description |
-|---|---|---|
-| `CHANNEL3_API_KEY` | | Product details from shops that block servers, such as Zara, H&M and Zalando |
+| Variable | Description |
+|---|---|
+| `CHANNEL3_API_KEY` | Product details from shops that block servers, such as Zara, H&M and Zalando |
 
 ## Documentation
 
