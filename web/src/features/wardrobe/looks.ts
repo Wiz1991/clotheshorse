@@ -53,7 +53,8 @@ export function describeWear(item: Item): string {
   if (!item.total) {
     return 'Never worn';
   }
-  const sinceWash = item.wears ? `, ${item.wears} since washing` : '';
+  const isWashed = item.status === 'washing';
+  const sinceWash = item.wears && !isWashed ? `, ${item.wears} since washing` : '';
   return `Worn ${count(item.total, 'time')}${sinceWash}`;
 }
 

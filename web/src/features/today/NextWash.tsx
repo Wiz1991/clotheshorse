@@ -1,9 +1,10 @@
 import { type ReactNode, useMemo } from 'react';
-import { dryText, type Planned } from '../../../../shared/logic.ts';
+import type { Planned } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon, type IconName } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
+import { isInMachine } from '../laundry/laundry-entries.ts';
 import {
   findDeadlines,
   type Load,
@@ -12,12 +13,14 @@ import {
   sortIntoLoads,
   startLoad,
 } from '../laundry/loads.ts';
+import { describeRun } from '../laundry/run-text.ts';
+import { useLaundryActions } from '../laundry/use-laundry-actions.ts';
 import { LoadDeadline } from '../planning/LoadDeadline.tsx';
 import { LoadSettings } from '../planning/LoadSettings.tsx';
 import { getStartIcon, getStartWord } from '../planning/load-words.ts';
 import { NextLinkName, NextRow } from './NextRow.tsx';
 
-/** The load that something needs soonest. Without one, what is in the machine or drying. Everything else is on Laundry. */
+/** What is in the machine, because nothing else can go in before it is empty. Then the load that something needs soonest, then what dries. Everything else is on Laundry. */
 export function NextWash({ coming }: { coming: Planned[] }) {
   const { s: state } = useApp();
   const deadlines = useMemo(() => findDeadlines(state, coming), [state, coming]);
@@ -25,8 +28,13 @@ export function NextWash({ coming }: { coming: Planned[] }) {
     () => sortIntoLoads(state, deadlines).find(load => load.due),
     [state, deadlines],
   );
-  const [run] = useMemo(() => listRuns(state), [state]);
-  const row = useWashRow({ urgent, run });
+  const runs = useMemo(() => listRuns(state), [state]);
+  const inMachine = runs.find(blocksMachine);
+  const needsMachine = !!urgent && urgent.w.k !== 'clean' && urgent.w.k !== 'wipe';
+  const row = useWashRow({
+    urgent: inMachine && needsMachine ? undefined : urgent,
+    run: inMachine ?? runs[0],
+  });
   if (!row) {
     return null;
   }
@@ -51,7 +59,8 @@ export function NextWash({ coming }: { coming: Planned[] }) {
   );
 }
 
-const lowerFirstLetter = (text: string) => text[0].toLowerCase() + text.slice(1);
+const isAtCleaner = (run: Run) => run.w.k === 'clean';
+const blocksMachine = (run: Run) => isInMachine(run) && !isAtCleaner(run);
 
 interface WashRow {
   id: string;
@@ -67,6 +76,7 @@ interface WashRow {
 /** What the row says about the load to start, or about the wash that runs. */
 function useWashRow({ urgent, run }: { urgent?: Load; run?: Run }): WashRow | null {
   const { s: state, act } = useApp();
+  const { emptyMachine, putAway } = useLaundryActions();
   if (urgent) {
     const { w: load, due } = urgent;
     return {
@@ -87,20 +97,15 @@ function useWashRow({ urgent, run }: { urgent?: Load; run?: Run }): WashRow | nu
   if (!run) {
     return null;
   }
-  const stage = run.k === 'washing' ? 'Washing' : 'Drying';
-  const readyWhen = lowerFirstLetter(dryText(run.items, state.now, state.settings));
-  const ids = run.items.map(item => item.id);
+  const canEmpty = blocksMachine(run);
+  const finishWord = isAtCleaner(run) ? 'Picked up' : 'Put away';
   return {
     id: run.id,
     name: run.name,
-    lines: (
-      <>
-        {stage}, {readyWhen}
-      </>
-    ),
+    lines: describeRun(run, state),
     items: run.items,
-    icon: 'clean',
-    action: 'Clean',
-    onAction: () => act('POST', '/api/laundry/dry', { ids }, 'Clean'),
+    icon: 'ok',
+    action: canEmpty ? 'Emptied' : finishWord,
+    onAction: () => (canEmpty ? emptyMachine(run.id) : putAway(run.items)),
   };
 }

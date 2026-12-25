@@ -262,7 +262,7 @@ function useServerEvents({ refresh, revision, setIsOffline }: ServerEvents, isOf
 
 function chooseDuration({ undo, bad }: Toast) {
   if (undo) {
-    return 9000;
+    return 6000;
   }
   return bad ? 7000 : 4000;
 }

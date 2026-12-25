@@ -62,6 +62,10 @@ function PhotoHeader({ garment, isInPanel, isPhone, take }: PhotoHeaderProps) {
       finishGarment(garment.id);
     }
   };
+  // on a phone the bar at the top has the title, and there is nothing else to show yet
+  if (isPhone && !hasPhotos && !isLater) {
+    return <h2 className="sr-only">Photos</h2>;
+  }
   return (
     <header className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-3">
       <h2
@@ -72,7 +76,7 @@ function PhotoHeader({ garment, isInPanel, isPhone, take }: PhotoHeaderProps) {
       >
         {isLater ? `Item ${number}` : 'Photos'}
       </h2>
-      <div className="flex gap-2">
+      <div className="ml-auto flex gap-2">
         {!isPhone && !hasPhotos && (
           <FileButton isMultiple variant="outline" onFiles={take}>
             Several items

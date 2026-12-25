@@ -267,6 +267,15 @@ test('one load and one plan below the clothes, and the rest where it belongs', a
     await startWash.click();
     await dresser.until(state => washingIn(state).length > washingBefore);
   });
+
+  await test.step('while the machine runs, no other load is offered', async () => {
+    const emptied = button(next, new RegExp(`^${WORDS.laundry.emptied}, `));
+    await expect(emptied).toBeVisible();
+    await expect(startWash).toHaveCount(0);
+    await emptied.click();
+    await dresser.until(state => state.emptied?.length);
+    await expect(emptied).toHaveCount(0);
+  });
 });
 
 test('swap one piece of the outfit', async ({ page, dresser }) => {
@@ -324,15 +333,19 @@ test('a plan of today has a tab of its own', async ({ page, dresser }) => {
   });
   await openToday(page);
   const tab = button(styleTabs(page), /^Concert, 19:00/);
+  const concertBelow = page.getByRole('list', { name: 'Next' }).getByText('Concert');
+  await expect(concertBelow).toBeVisible();
 
   await tab.click();
   await expect(tab).toHaveAttribute('aria-pressed', 'true');
+  await expect(concertBelow, 'it is shown above').toHaveCount(0);
   await wearThis(page).click();
 
   const outing = await dresser.until(state => outingsIn(state)[0]);
   expect(outing).toMatchObject({ planId: plan.id, occ: 'smart' });
   await expect(tab).toHaveAccessibleName(/on now/);
   await expect(backHome(page)).toBeVisible();
+  await expect(concertBelow, 'it is what is worn').toHaveCount(0);
 });
 
 test('two outfits in one day', async ({ page, dresser }) => {

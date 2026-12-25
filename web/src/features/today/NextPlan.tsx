@@ -4,11 +4,18 @@ import { useApp } from '../../lib/store.tsx';
 import { n as count, date, time } from '../../lib/words.ts';
 import { NextLinkName, NextRow } from './NextRow.tsx';
 
-/** The next plan or trip, whichever comes first. */
-export function NextPlan({ coming }: { coming: Planned[] }) {
+interface NextPlanProps {
+  coming: Planned[];
+  /** The plan whose outfit is on the screen already. */
+  shownId?: string;
+}
+
+/** The next plan or trip, whichever comes first. Not the one that is shown above, nor one that somebody is dressed for. */
+export function NextPlan({ coming, shownId }: NextPlanProps) {
   const { s: state } = useApp();
+  const isSeen = (id: string) => id === shownId || state.day.some(({ planId }) => planId === id);
   const [plan, planAfter] = coming
-    .filter(planned => planned.plan.at > state.now)
+    .filter(({ plan: { id, at } }) => at > state.now && !isSeen(id))
     .sort((one, other) => one.plan.at - other.plan.at);
   const [trip] = state.trips
     .filter(({ state: stage, from }) => (stage ?? 'planned') === 'planned' && from > state.now)
@@ -16,7 +23,7 @@ export function NextPlan({ coming }: { coming: Planned[] }) {
   if (plan && (!trip || plan.plan.at <= trip.from)) {
     return (
       <NextEvent
-        href="#plan"
+        href={`#plan-${encodeURIComponent(plan.plan.id)}`}
         name={cap(plan.plan.title)}
         when={describePlanTime(plan, planAfter)}
         items={plan.pick ? pieces(plan.pick.o) : []}

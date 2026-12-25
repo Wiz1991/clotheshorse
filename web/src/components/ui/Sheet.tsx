@@ -99,7 +99,7 @@ function DialogSheet({ title, close, children, isWide }: SheetProps) {
           returnFocus();
         }}
         className={cn(
-          'max-h-[92dvh] gap-5 overflow-y-auto overscroll-contain rounded-lg p-5 outline-none max-sm:top-auto max-sm:bottom-0 max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]',
+          'max-h-[92dvh] max-sm:max-h-[min(92dvh,calc(100dvh-3.75rem-env(safe-area-inset-top,0px)))] gap-5 overflow-y-auto overscroll-contain rounded-lg p-5 outline-none max-sm:top-auto max-sm:bottom-0 max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]',
           isWide ? 'sm:max-w-4xl' : 'sm:max-w-lg',
         )}
       >

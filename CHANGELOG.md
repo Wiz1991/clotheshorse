@@ -4,6 +4,20 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+### Changed
+
+- **Today shows the wash that is in the machine**, when it is ready, and **Emptied**. Until now it offered to start the next load while the machine was still running, and its button marked wet clothes as clean.
+- **Today no longer repeats a plan** below the clothes when its outfit is shown above or already on. A tap on the next plan opens that plan.
+- Choosing your town from Today happens on Today, not in the settings.
+- Of two photos of one garment from the library, the second is taken for the care label, not for the cloth.
+- On a saved outfit with a piece in the laundry the button says **See laundry**. It only ever opened the laundry.
+
+### Fixed
+
+- On a phone a message no longer covers the title and Close of an open sheet, and it goes away after 6 seconds, not 9.
+- A garment in the wash no longer counts how often it was worn since washing.
+- The buttons at the bottom of Today and of a trip stay in place at the end of the page.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added
