@@ -121,8 +121,6 @@ describe('a shop that keeps servers out', () => {
     });
     expect(draft.notes?.join(' ')).toContain('web search');
     expect(draft.item.photos?.shop).toBeTruthy();
-    const spent = dresser.server.store.db.$client.prepare('select distinct what from spend').all();
-    expect(spent).toEqual([{ what: 'link' }, { what: 'words' }]);
   });
 });
 

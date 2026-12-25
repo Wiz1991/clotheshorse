@@ -22,7 +22,6 @@ beforeEach(async () => {
     ANTHROPIC_BASE_URL: ai.url,
     ANTHROPIC_API_KEY: undefined,
     ANTHROPIC_AUTH_TOKEN: undefined,
-    DRESSER_MONTHLY_BUDGET_USD: undefined,
     MODELS_DIR: '/no-models-here',
   });
   dresser = await startDresser({ modules: ['imports', 'capture'], jobs: true });

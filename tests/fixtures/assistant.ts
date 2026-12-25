@@ -14,7 +14,6 @@ const NO_MODEL = {
   AI_PROVIDER: undefined,
   AI_MODEL: undefined,
   AI_BASE_URL: undefined,
-  DRESSER_MONTHLY_BUDGET_USD: undefined,
   ALLOWED_EMAILS: undefined,
 };
 

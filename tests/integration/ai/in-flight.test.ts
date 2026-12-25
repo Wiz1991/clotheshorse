@@ -94,7 +94,7 @@ describe('a refusal because of other requests that are running', () => {
 it('does not try again when the account has no credit', async () => {
   await startRouter(99, 'insufficient_credits', '0');
 
-  await expect(askForName()).rejects.toMatchObject({ status: 409, code: 'ai_off' });
+  await expect(askForName()).rejects.toMatchObject({ status: 402, code: 'ai_used_up' });
 
   expect(questions).toBe(1);
 });

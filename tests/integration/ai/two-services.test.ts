@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { abilities, report, where } from '../../../server/ai/abilities.ts';
 import type { Job } from '../../../server/ai/jobs.ts';
-import { budget, defineAgent, talk } from '../../../server/ai/language.ts';
+import { defineAgent, talk } from '../../../server/ai/language.ts';
 import { wanted } from '../../../server/ai/models.ts';
 import type { Odd } from '../../fakes/ai.ts';
 import { type AgentService, answers, startAgentService, uses } from '../../fixtures/agents.ts';
@@ -45,7 +45,7 @@ const anAgent = (job: Job, isWeb = false) =>
     prompt: (text: string) => ({ text }),
     output: z.object({ name: z.string() }),
     ...(isWeb && { web: { maxUses: 1 } }),
-    limits: { usd: 1, steps: 3 },
+    mostSteps: 3,
   });
 const run = async (job: Job, isWeb?: boolean) => {
   const agent = anAgent(job, isWeb);
@@ -61,7 +61,7 @@ const chat = async () => {
     system: 'Be brief.',
     messages: [{ role: 'user', content: 'Hello' }],
     tools: {},
-    limits: { usd: 1, steps: 12 },
+    mostSteps: 12,
     signal: new AbortController().signal,
   });
   for await (const { text } of pieces) {
@@ -166,7 +166,10 @@ describe('an account that is empty', () => {
   it('is said when all of them are empty', async () => {
     service.failNext(NO_CREDIT, { status: 402, message: 'Insufficient credits' });
 
-    await expect(run('think')).rejects.toMatchObject({ code: 'ai_off' });
+    await expect(run('think')).rejects.toMatchObject({
+      code: 'ai_used_up',
+      message: 'The AI credit or limit of this server is used up.',
+    });
   });
 
   it('does not start again after a tool was used', async () => {
@@ -188,11 +191,13 @@ describe('an account that is empty', () => {
           },
         }),
       }),
-      limits: { usd: 1, steps: 4 },
+      mostSteps: 4,
     });
     service.script(agent, uses('look', {}), answers({ name: 'Shirt' }));
 
-    await expect(agent.run(dresser.server, 'Hello')).rejects.toMatchObject({ code: 'ai_off' });
+    await expect(agent.run(dresser.server, 'Hello')).rejects.toMatchObject({
+      code: 'ai_used_up',
+    });
     expect(used).toBe(1);
   });
 
@@ -201,21 +206,5 @@ describe('an account that is empty', () => {
 
     await expect(run('think')).rejects.toMatchObject({ code: 'unreadable' });
     expect(asked()).toEqual(['anthropic:claude-sonnet-5-6']);
-  });
-});
-
-describe('the monthly limit', () => {
-  it('counts both services together, and stops both', async () => {
-    await run('think');
-    const afterClaude = budget(dresser.server).spent;
-    await run('search', true);
-    const afterBoth = budget(dresser.server).spent;
-
-    expect(afterClaude).toBeGreaterThan(0);
-    expect(afterBoth).toBeGreaterThan(afterClaude);
-
-    withEnv({ DRESSER_MONTHLY_BUDGET_USD: String(afterBoth) });
-    await expect(run('think')).rejects.toMatchObject({ code: 'budget' });
-    await expect(run('search', true)).rejects.toMatchObject({ code: 'budget' });
   });
 });

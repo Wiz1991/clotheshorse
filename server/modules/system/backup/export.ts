@@ -6,7 +6,7 @@ import { eq } from 'drizzle-orm';
 import type { Settings } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { FILE_ENDINGS, type MediaRow } from '../../../core/media.ts';
-import { seen, spend } from '../../../core/schema.ts';
+import { seen } from '../../../core/schema.ts';
 import { keptBoard } from '../../../core/store/kept-board.ts';
 import type { Store } from '../../../core/store.ts';
 import { me } from '../../../core/user.ts';
@@ -79,7 +79,6 @@ function factsOf(dresser: Dresser, media: MediaRow[]) {
     log: store.log(0),
     media,
     seen: seenBy(store),
-    spend: spentBy(store),
   };
 }
 
@@ -110,13 +109,6 @@ const seenBy = ({ db }: Store) =>
     .where(eq(seen.userId, me()))
     .all()
     .map(({ key, at }) => [key, at]);
-
-const spentBy = ({ db }: Store) =>
-  db
-    .select({ at: spend.at, what: spend.what, usd: spend.usd })
-    .from(spend)
-    .where(eq(spend.userId, me()))
-    .all();
 
 /* ---------- the zip ---------- */
 type TextFile = [name: string, content: string];

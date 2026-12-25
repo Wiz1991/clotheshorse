@@ -27,7 +27,6 @@ export async function startShopping(options: { modules?: ModuleName[] } = {}) {
     ANTHROPIC_BASE_URL: ai.url,
     ANTHROPIC_API_KEY: undefined,
     ANTHROPIC_AUTH_TOKEN: undefined,
-    DRESSER_MONTHLY_BUDGET_USD: undefined,
     MODELS_DIR: '/nonexistent/models',
   });
   const dresser = await startDresser({

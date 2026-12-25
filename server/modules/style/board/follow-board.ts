@@ -2,7 +2,7 @@
 import sharp from 'sharp';
 import { HOUR } from '../../../../shared/logic.ts';
 import type { SavedLook } from '../../../../shared/types.ts';
-import { hasAI, needBudget } from '../../../ai/language.ts';
+import { hasAI } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import {
   type KeptBoard,
@@ -184,7 +184,6 @@ async function readNewPins(dresser: Dresser, before: KeptBoard) {
   const known = new Set(before.pins.map(pin => pin.id));
   const fresh = page.pins.filter(pin => !known.has(pin.id));
   for (let start = 0; start < fresh.length; start += PICTURES_AT_ONCE) {
-    needBudget(dresser);
     const read = await readPins(dresser, fresh.slice(start, start + PICTURES_AT_ONCE));
     // kept at once, so that nothing is paid for twice when the rest fails
     update(dresser, since, board => ({

@@ -1,10 +1,9 @@
-// One shared way to define an agent: a job for a language model with a checked answer, tools if it needs them, and a limit of its own.
+// One shared way to define an agent: a job for a language model with a checked answer, tools if it needs them, and a limit to its steps.
 import type { ToolSet } from 'ai';
 import type { ZodType } from 'zod';
 import type { Dresser } from '../core/context.ts';
 import { type Ask, ask } from './ask.ts';
 import type { Job } from './jobs.ts';
-import type { Limits } from './step-account.ts';
 
 type Effort = Ask<unknown>['effort'];
 export interface AgentContext<Input> {
@@ -12,7 +11,7 @@ export interface AgentContext<Input> {
   input: Input;
 }
 export interface AgentDefinition<Input, Answer> {
-  /** Tag for the spend log. */
+  /** Tag for the log. */
   name: string;
   /** What kind of work it is. It decides which model does it, see jobs.ts. */
   job: Job;
@@ -28,8 +27,8 @@ export interface AgentDefinition<Input, Answer> {
   tools?: (context: AgentContext<Input>) => ToolSet;
   /** Lets it search the web. */
   web?: Ask<Answer>['web'] | ((input: Input) => Ask<Answer>['web']);
-  /** For one run. It ends with Fail(422,'too_much') before a step that would pass them. */
-  limits: Limits;
+  /** Answers of the model in one run, those that only use tools or correct something included. After that it ends with Fail(422,'too_much'). */
+  mostSteps: number;
 }
 export interface Agent<Input, Answer> {
   readonly name: string;
@@ -40,7 +39,7 @@ export interface Agent<Input, Answer> {
 export function defineAgent<Input, Answer>(
   definition: AgentDefinition<Input, Answer>,
 ): Agent<Input, Answer> {
-  const { name, job, instructions, prompt, output, effort, maxTokens, tools, web, limits } =
+  const { name, job, instructions, prompt, output, effort, maxTokens, tools, web, mostSteps } =
     definition;
   return {
     name,
@@ -57,7 +56,7 @@ export function defineAgent<Input, Answer>(
           maxTokens,
           web: typeof web === 'function' ? web(input) : web,
         },
-        { tools: tools?.({ dresser, input }), limits, signal },
+        { tools: tools?.({ dresser, input }), mostSteps, signal },
       ),
   };
 }

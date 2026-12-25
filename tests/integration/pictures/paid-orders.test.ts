@@ -26,7 +26,6 @@ async function rig(
     ANTHROPIC_BASE_URL: claude.url,
     DRESSER_ALLOW_PRIVATE_FETCH: '1',
   });
-  delete process.env.DRESSER_MONTHLY_BUDGET_USD;
   const key = (...k: string[]) => {
     for (const v of KEYS) {
       if (k.includes(v)) {
@@ -85,10 +84,6 @@ async function rig(
     });
     return m.id;
   };
-  x.spent = (what?: string) =>
-    x.r.store.db.$client
-      .prepare(`select coalesce(sum(usd),0) s from spend${what ? ' where what=?' : ''}`)
-      .get(...(what ? [what] : [])).s;
   x.stop = async () => {
     await x.r.app.close();
     await x.r.jobs.stop();
@@ -153,7 +148,7 @@ const restart = async (polls?: number) => {
   x.r.jobs.start();
 };
 
-test('another key is added while an order waits: it is finished and counted', async () => {
+test('another key is added while an order waits: it is still finished', async () => {
   x = await rig({ keys: ['FAL_KEY'], jobs: true });
   await x.me();
   await deal('d1');
@@ -164,14 +159,14 @@ test('another key is added while an order waits: it is finished and counted', as
   const c = x.r.store.get('tryon', id).calls;
   await x.r.app.close();
   await x.r.jobs.stop();
-  x.key('GEMINI_API_KEY');
+  x.key('FAL_KEY', 'GEMINI_API_KEY');
   x.f.polls = 0;
   await x.start();
   x.r.store.db.$client.prepare("update jobs set run_at=1 where state='queued'").run();
   x.r.jobs.start();
   await x.r.jobs.idle();
-  const t = x.r.store.get('tryon', id);
-  expect(x.spent('tryon')).toBeGreaterThan(0);
+  expect(x.r.store.get('tryon', id).state).toBe('ready');
+  expect(x.f.orders).toHaveLength(1);
 });
 test('the model is switched while a try-on waits', async () => {
   x = await rig({ keys: ['FAL_KEY', 'GEMINI_API_KEY'], jobs: true });
@@ -187,7 +182,7 @@ test('the model is switched while a try-on waits', async () => {
   const t = x.r.store.get('tryon', id);
   expect(t.state).toBe('ready');
 });
-test('the key is taken away while an order waits: what it cost still counts', async () => {
+test('the key is taken away while an order waits: it is not made elsewhere', async () => {
   x = await rig({ keys: ['FAL_KEY'], jobs: true });
   await x.me();
   await deal('d1');
@@ -197,10 +192,10 @@ test('the key is taken away while an order waits: what it cost still counts', as
   x.key();
   await restart();
   await x.r.jobs.idle();
-  const t = x.r.store.get('tryon', id);
-  expect(x.spent('tryon')).toBeGreaterThan(0);
+  expect(x.r.store.get('tryon', id).state).toBe('failed');
+  expect(x.f.orders).toHaveLength(1);
 });
-test('the model is switched while a flat lay waits: one order, counted', async () => {
+test('the model is switched while a flat lay waits: one order', async () => {
   x = await rig({ keys: ['FAL_KEY', 'GEMINI_API_KEY'], jobs: true, sample: false });
   const cut = await x.r.media.save(await shirt({ noise: 6, shade: 0.08 }), 'cut');
   x.r.store.change(() =>
@@ -233,9 +228,8 @@ test('the model is switched while a flat lay waits: one order, counted', async (
   await x.r.jobs.idle();
   const t = x.r.store.get('flatlay', id);
   expect(x.f.orders).toHaveLength(1);
-  expect(x.spent('flatlay')).toBeGreaterThan(0);
 });
-test('the server stops while OpenAI draws: the order is counted once and not sent again', async () => {
+test('the server stops while OpenAI draws: the order is not sent again', async () => {
   x = await rig({ keys: ['OPENAI_API_KEY'], jobs: true });
   await x.me();
   await deal('d1');
@@ -255,7 +249,6 @@ test('the server stops while OpenAI draws: the order is counted once and not sen
       calls,
     }),
   );
-  const before = x.spent('tryon');
   const orders = x.f.orders.length;
   x.r.jobs.add('tryon', { id }, { key: 'again' });
   await x.r.jobs.idle();
@@ -264,7 +257,6 @@ test('the server stops while OpenAI draws: the order is counted once and not sen
     error: expect.stringMatching(/not ordered again/),
   });
   expect(x.f.orders).toHaveLength(orders);
-  expect(x.spent('tryon')).toBeGreaterThan(before);
 });
 test('throwing away a new picture keeps the ready one', async () => {
   x = await rig({ keys: ['GEMINI_API_KEY'], jobs: true });
