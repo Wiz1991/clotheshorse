@@ -24,7 +24,7 @@ export async function advise(
   const clothes = await numberedSheet(dresser, mostWorn(items));
   const reply = await ask(dresser, {
     what: 'style',
-    model: 'think',
+    job: 'think',
     system: GIVE_ADVICE,
     images: [...ofPerson, ...(clothes ? [clothes.sheet] : [])],
     schema: AdviceReply,
@@ -80,8 +80,8 @@ function sayPicturesOfPerson(count: number, before?: Advice | null): string {
 /* ---------- reading the answer ---------- */
 const withoutStop = (text: string, length: number) =>
   text.trim().replace(/\.$/, '').slice(0, length);
-const phrases = (said: string[] = []) =>
-  said
+const phrases = (said: string[] | null) =>
+  (said ?? [])
     .map(phrase => withoutStop(phrase, 60))
     .filter(Boolean)
     .slice(0, 5);

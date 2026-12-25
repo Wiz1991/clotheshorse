@@ -9,7 +9,7 @@ import {
   hasSearch,
   quoted,
 } from '../../../server/ai/language.ts';
-import { chosen } from '../../../server/ai/models.ts';
+import { choices } from '../../../server/ai/models.ts';
 import { as, OWNER } from '../../../server/core/user.ts';
 import { type FakeAI, type Service, startFakeAI } from '../../fakes/ai.ts';
 import { pdf } from '../../fakes/rig.ts';
@@ -42,20 +42,18 @@ const aQuestion = {
   text: 'What is it?',
   schema: z.object({
     name: z.string().max(80),
-    size: z.string().optional(),
     price: z.number().min(0).max(1000).nullable(),
     tags: z
       .array(z.enum(['a', 'b']))
       .max(4)
-      .default([]),
-    more: z.object({ x: z.number().optional() }).optional(),
+      .nullable(),
   }),
 };
 const aSearch = {
   ...aQuestion,
   web: { maxUses: 3, country: 'gb', domains: ['zara.com'] },
 };
-const A_SHIRT = { name: 'Shirt', price: 3 };
+const A_SHIRT = { name: 'Shirt', price: 3, tags: null };
 
 let fake: FakeAI;
 let dresser: TestDresser;
@@ -118,8 +116,8 @@ describe.each(SERVICES)('a question to %s', service => {
   beforeEach(() => useOnly(service));
 
   describe('that is answered', () => {
-    it('gives the checked answer, without the nulls of optional fields', async () => {
-      answerWith({ name: 'Shirt', size: null, price: null, tags: ['a'], more: null });
+    it('gives the checked answer', async () => {
+      answerWith({ name: 'Shirt', price: null, tags: ['a'] });
 
       const answer = await ask(aQuestion);
 
@@ -248,19 +246,6 @@ describe.each(SERVICES)('a question to %s', service => {
       expect(answer.name).toBe('Shirt');
       expect(fake.calls[1].text).toContain('JSON Schema');
     });
-
-    it('is asked in words from the start when the keys are free', async () => {
-      const sizes = { sizes: { m: 'yes' } };
-      answerWith(sizes);
-
-      const answer = await ask({
-        ...aQuestion,
-        schema: z.object({ sizes: z.record(z.string(), z.string()) }),
-      });
-
-      expect(answer).toEqual(sizes);
-      expect(fake.calls[0].text).toContain('JSON Schema');
-    });
   });
 
   it('sends pictures as JPEG, made small enough', async () => {
@@ -273,6 +258,34 @@ describe.each(SERVICES)('a question to %s', service => {
     expect(call.images).toBe(2);
     const sent = await sharp(pictureIn(call.body)).metadata();
     expect(sent).toMatchObject({ width: 1568, format: 'jpeg' });
+  });
+});
+
+describe('an answer with something around it', () => {
+  const json = JSON.stringify(A_SHIRT);
+
+  it.each([
+    ['thoughts', `<think>{"name": 5}</think>${json}`],
+    ['a code block', `\`\`\`json\n${json}\n\`\`\``],
+    ['talk', `Here it is: ${json} Anything else?`],
+  ])('is read without the %s', async (_what, text) => {
+    useOnly('other');
+    fake.odd.push({ text });
+
+    expect(await ask(aQuestion)).toEqual(A_SHIRT);
+    expect(fake.calls).toHaveLength(1);
+  });
+});
+
+it('thinks as long and answers as much as the question says', async () => {
+  useOnly('anthropic');
+  answerWith(A_SHIRT);
+
+  await ask({ ...aQuestion, job: 'think', effort: 'high', maxTokens: 16_000 });
+
+  expect(fake.calls[0].body).toMatchObject({
+    max_tokens: 16_000,
+    output_config: { effort: 'high' },
   });
 });
 
@@ -297,6 +310,7 @@ describe('web search', () => {
     answerWith({
       name: 'https://www.zara.com/p/1 and https://www.zara.com/p/made-up',
       price: 3,
+      tags: null,
     });
     const listed: string[] = [];
     const answer = await ask({
@@ -443,8 +457,8 @@ describe('a picture for a model that cannot see', () => {
 
 describe('which model is used', () => {
   const chosenModel = () => {
-    const model = chosen();
-    return model && `${model.from}:${model.model}`;
+    const [model] = choices();
+    return model ? `${model.from}:${model.model}` : null;
   };
 
   it('is none without a key, and nothing is sent', async () => {
@@ -477,7 +491,7 @@ describe('which model is used', () => {
     answerWith(A_SHIRT);
 
     await ask(aQuestion);
-    await ask({ ...aQuestion, model: 'think' });
+    await ask({ ...aQuestion, job: 'think' });
 
     const sent = fake.calls.map(call => [call.model, call.body.reasoning.effort]);
     expect(sent).toEqual([

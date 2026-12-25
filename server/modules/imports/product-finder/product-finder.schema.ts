@@ -10,7 +10,7 @@ const match = z.object({
   currency: z.string().max(3).nullable(),
   colour: z.string().max(60).nullable(),
   code: z.string().max(40).nullable(),
-  composition: z.string().max(600).nullish(),
+  composition: z.string().max(600).nullable(),
   why: z.string().max(160),
 });
 export type FoundMatch = z.infer<typeof match>;

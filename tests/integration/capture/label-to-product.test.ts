@@ -40,6 +40,7 @@ const aMatch = (path: string) => ({
   currency: 'GBP',
   colour: 'Light blue',
   code: STYLE,
+  composition: null,
   why: 'Same name',
 });
 const SHIRT = '/en_gb/productpage.1023456002.html';

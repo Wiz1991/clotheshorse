@@ -1,11 +1,11 @@
 // Several services in AI_PROVIDER: who is asked for what, and what happens when the account of one of them is empty.
-import { tool } from 'ai';
+import { type ToolSet, tool } from 'ai';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { abilities, report, where } from '../../../server/ai/abilities.ts';
-import type { Job } from '../../../server/ai/jobs.ts';
-import { defineAgent, talk } from '../../../server/ai/language.ts';
-import { wanted } from '../../../server/ai/models.ts';
+import { ask, talk } from '../../../server/ai/language.ts';
+import type { Job } from '../../../server/ai/models.ts';
+import { wanted } from '../../../server/ai/services.ts';
 import type { Odd } from '../../fakes/ai.ts';
 import { type AgentService, answers, startAgentService, uses } from '../../fixtures/agents.ts';
 import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';
@@ -37,30 +37,25 @@ afterEach(async () => {
   await service.close();
 });
 
-const anAgent = (job: Job, isWeb = false) =>
-  defineAgent({
-    name: 'some-job',
+const run = (job: Job, isWeb = false) => {
+  service.script('some-job', answers({ name: 'Shirt' }));
+  return ask(dresser.server, {
+    what: 'some-job',
     job,
-    instructions: '',
-    prompt: (text: string) => ({ text }),
-    output: z.object({ name: z.string() }),
+    text: 'Hello',
+    schema: z.object({ name: z.string() }),
     ...(isWeb && { web: { maxUses: 1 } }),
-    mostSteps: 3,
   });
-const run = async (job: Job, isWeb?: boolean) => {
-  const agent = anAgent(job, isWeb);
-  service.script(agent, answers({ name: 'Shirt' }));
-  return agent.run(dresser.server, 'Hello');
 };
 const asked = () => service.fake.calls.map(({ from, model }) => `${from}:${model}`);
-const chat = async () => {
-  service.fake.answers.chat = { say: 'Hello.' };
+const chat = async (tools: ToolSet = {}, first?: ReturnType<typeof uses>) => {
+  service.script('chat', ...(first ? [first] : []), { say: 'Hello.' });
   let said = '';
   const pieces = talk(dresser.server, {
     what: 'chat',
     system: 'Be brief.',
     messages: [{ role: 'user', content: 'Hello' }],
-    tools: {},
+    tools,
     mostSteps: 12,
     signal: new AbortController().signal,
   });
@@ -174,31 +169,19 @@ describe('an account that is empty', () => {
 
   it('does not start again after a tool was used', async () => {
     let used = 0;
-    const agent = defineAgent({
-      name: 'with-tools',
-      job: 'think',
-      instructions: '',
-      prompt: (text: string) => ({ text }),
-      output: z.object({ name: z.string() }),
-      tools: () => ({
-        look: tool({
-          description: 'Looks',
-          inputSchema: z.object({}),
-          execute: () => {
-            used++;
-            service.failNext(NO_CREDIT);
-            return 'nothing';
-          },
-        }),
-      }),
-      mostSteps: 4,
+    const look = tool({
+      description: 'Looks',
+      inputSchema: z.object({}),
+      execute: () => {
+        used++;
+        service.failNext(NO_CREDIT);
+        return 'nothing';
+      },
     });
-    service.script(agent, uses('look', {}), answers({ name: 'Shirt' }));
 
-    await expect(agent.run(dresser.server, 'Hello')).rejects.toMatchObject({
-      code: 'ai_used_up',
-    });
+    await expect(chat({ look }, uses('look', {}))).rejects.toMatchObject({ code: 'ai_used_up' });
     expect(used).toBe(1);
+    expect(new Set(asked())).toEqual(new Set(['anthropic:claude-sonnet-5-6']));
   });
 
   it('is not what a busy service is', async () => {

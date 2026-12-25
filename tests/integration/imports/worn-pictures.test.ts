@@ -484,6 +484,7 @@ describe('adding a garment from a shop that shows it on somebody', () => {
         currency: 'GBP',
         colour,
         code: '7654321',
+        composition: null,
         why: 'Same number',
       };
       ai.answers.find = { matches: [match] };

@@ -116,6 +116,9 @@ describe('Advice', () => {
       await addPhotoOfFace();
       ai.answers.style = {
         sum: SUMMARY,
+        suits: null,
+        avoid: null,
+        pieces: null,
         ideas: [
           idea(),
           idea({ type: 'polo', name: 'Navy polo', hex: '#232d4b', texture: 'jersey' }),
@@ -162,7 +165,7 @@ describe('Advice', () => {
   });
 
   it('can be deleted', async () => {
-    ai.answers.style = { sum: 'One', ideas: [] };
+    ai.answers.style = { sum: 'One', suits: null, avoid: null, pieces: null, ideas: [] };
     await advise(dresser.server);
     expect((await adviceNow())!.sum).toBe('One');
 

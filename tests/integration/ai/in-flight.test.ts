@@ -74,20 +74,12 @@ describe('a refusal because of other requests that are running', () => {
     expect(performance.now() - startedAt).toBeGreaterThan(950);
   });
 
-  it('is given up after four tries, as a busy service and not as one without credit', async () => {
+  it('is given up after three tries, as a busy service and not as one without credit', async () => {
     await startRouter(99, IN_FLIGHT, '0');
 
     await expect(askForName()).rejects.toMatchObject({ status: 502, code: 'ai_down' });
 
-    expect(questions).toBe(4);
-  });
-
-  it('is not waited for when that takes too long', async () => {
-    await startRouter(99, IN_FLIGHT, '3600');
-
-    await expect(askForName()).rejects.toMatchObject({ status: 502, code: 'ai_down' });
-
-    expect(questions).toBe(1);
+    expect(questions).toBe(3);
   });
 });
 

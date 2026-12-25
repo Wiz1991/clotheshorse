@@ -5,7 +5,7 @@ import type { Occasion } from '../../../../shared/types.ts';
 
 const words = z.array(z.string());
 const labels = z.object({
-  says: z.array(z.object({ text: z.string(), where: z.string().nullish() })),
+  says: z.array(z.object({ text: z.string(), where: z.string().nullable() })),
   logos: words,
   shows: words,
   shade: words,
@@ -21,7 +21,7 @@ export const descriptions = z.object({
       n: z.number().int(),
       look: z.string(),
       styles: z.array(z.enum(OCCASIONS as [Occasion, ...Occasion[]])),
-      labels: labels.nullish(),
+      labels: labels.nullable(),
     }),
   ),
 });

@@ -2,8 +2,9 @@
 import { createGoogle } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { NoTranscriptGeneratedError, transcribe } from 'ai';
-import { isOutOfCredit, NOT_HERE, only, refusal, USED_UP } from '../../ai/language.ts';
-import { BASE, keyOf, type Voice, voice } from '../../ai/models.ts';
+import { fetchHere } from '../../ai/connect.ts';
+import { isOutOfCredit, NOT_HERE, refusal, USED_UP } from '../../ai/failures.ts';
+import { access, own, voice } from '../../ai/services.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 
@@ -52,11 +53,11 @@ function hints(r: Dresser): string[] {
 }
 /** The model that listens, and how it is told which names to listen for. */
 function ear(
-  { from, model, own }: Voice,
+  { from, model }: ReturnType<typeof voice>,
   words: string[],
 ): Pick<Parameters<typeof transcribe>[0], 'model' | 'providerOptions'> {
   if (from === 'gemini') {
-    const google = createGoogle({ apiKey: keyOf('gemini'), baseURL: BASE.gemini() });
+    const google = createGoogle(access('gemini'));
     return {
       model: google.transcription(model!),
       providerOptions: { google: { customVocabulary: words, mode: 'SMART' } },
@@ -65,13 +66,10 @@ function ear(
   if (from === 'openrouter') {
     return { model: routed(words).transcription(model!) };
   }
-  const openai = own
-    ? createOpenAI({
-        apiKey: own.key ?? 'none',
-        baseURL: own.url,
-        fetch: only(own.url) as typeof fetch,
-      })
-    : createOpenAI({ apiKey: keyOf('openai'), baseURL: BASE.openai() });
+  const home = from === 'other' && own();
+  const openai = createOpenAI(
+    home ? { apiKey: home.key ?? 'none', baseURL: home.url, fetch: fetchHere } : access('openai'),
+  );
   // the older models take their hints as a sentence
   const prompt = `Somebody talks about their clothes: ${words.slice(0, 40).join(', ')}.`;
   return {
@@ -82,8 +80,7 @@ function ear(
 /** OpenRouter takes recordings the way OpenAI does. Only the names go in a field of its own. Which place runs the model cannot be said with an upload, and one that takes no names answers 400: https://openrouter.ai/docs/guides/overview/multimodal/stt */
 const routed = (words: string[]) =>
   createOpenAI({
-    apiKey: keyOf('openrouter'),
-    baseURL: BASE.openrouter(),
+    ...access('openrouter'),
     fetch: (address, options) => {
       const form = options?.body;
       if (form instanceof FormData && words.length) {
