@@ -139,7 +139,7 @@ export async function startFakePinterest() {
   const seen = new Set<string>();
   let url = '';
 
-  const boardAnswer = () => ({
+  const boardAnswer = (origin: string) => ({
     status: 'success',
     data: {
       board: { name: board.name, pin_count: board.pins.length },
@@ -149,12 +149,14 @@ export async function startFakePinterest() {
         .map(({ id }) => ({
           id,
           description: '',
-          images: { '564x': { url: `${url}/564x/${id}.jpg`, width: 564, height: 800 } },
+          images: { '564x': { url: `${origin}/564x/${id}.jpg`, width: 564, height: 800 } },
         })),
     },
   });
   const server = http.createServer(async (request, response) => {
     const path = request.url!.split('?')[0];
+    // the address Dresser knows this server by, which is another one from inside a container
+    const origin = `http://${request.headers.host}`;
     asked.push(path);
     const send = (status: number, type: string, body: string | Buffer) =>
       response.writeHead(status, { 'content-type': type }).end(body);
@@ -163,10 +165,10 @@ export async function startFakePinterest() {
       fetched.add(pin.id);
       send(200, 'image/jpeg', await drawOnce(pin));
     } else if (path === '/v3/pidgets/boards/someone/looks/pins/') {
-      const body = board.status === 200 ? boardAnswer() : { status: 'failure' };
+      const body = board.status === 200 ? boardAnswer(origin) : { status: 'failure' };
       send(board.status, 'application/json', JSON.stringify(body));
     } else if (path === '/pin.it/looks') {
-      response.writeHead(302, { location: `${url}/someone/looks/?invite_code=abc` }).end();
+      response.writeHead(302, { location: `${origin}/someone/looks/?invite_code=abc` }).end();
     } else if (path === '/someone/looks/') {
       send(200, 'text/html', '<title>Looks</title>');
     } else {
