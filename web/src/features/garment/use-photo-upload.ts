@@ -8,6 +8,9 @@ export type PhotoKind = 'front' | 'back' | 'texture' | 'label';
 
 const REMOVING_BACKGROUND = 'Removing background';
 const LONGEST_WAIT = 90_000;
+const MOST_LABEL_PHOTOS = 6;
+/** Beside the first of each kind. */
+const MOST_BESIDE = 12;
 
 async function sendPhoto(kind: PhotoKind, file: File) {
   const form = new FormData();
@@ -38,10 +41,10 @@ export function usePhotoUpload(item: Item) {
     return () => clearTimeout(timer);
   }, [step, cutOut]);
 
-  const readLabel = async (media: string) => {
-    // the server puts a label in its place itself: it may be another page of the one before
+  const readLabel = async ([media, ...more]: string[]) => {
+    // the server puts them beside the parts of the label that are there, and reads all of it
     setStep('Reading label');
-    await act('POST', `${address}/label`, { media }, 'Label read');
+    await act('POST', `${address}/label`, { media, more }, 'Label read');
     setStep('');
   };
   const keepPhoto = async (kind: PhotoKind, media: string) => {
@@ -56,18 +59,35 @@ export function usePhotoUpload(item: Item) {
       setStep('');
     }
   };
-  const upload = async (kind: PhotoKind, file?: File | null) => {
-    if (!file) {
-      return;
-    }
+  const saving = async (save: () => Promise<void>) => {
     setStep('Saving');
     try {
-      const media = await sendPhoto(kind, file);
-      await (kind === 'label' ? readLabel(media) : keepPhoto(kind, media));
+      await save();
     } catch (error) {
       setStep('');
       say((error as Error).message, { bad: true });
     }
   };
-  return { step, upload };
+  const sendAll = (kind: PhotoKind, files: File[]) =>
+    Promise.all(files.map(file => sendPhoto(kind, file)));
+
+  /** Several at once only make sense for a label. */
+  const upload = (kind: PhotoKind, files: File[]) =>
+    saving(async () => {
+      if (kind === 'label') {
+        await readLabel(await sendAll(kind, files.slice(0, MOST_LABEL_PHOTOS)));
+      } else {
+        await keepPhoto(kind, await sendPhoto(kind, files[0]));
+      }
+    });
+  /** Beside the one of this kind that is there. */
+  const addMore = (kind: PhotoKind, files: File[]) =>
+    saving(async () => {
+      const before = item.photos.more ?? [];
+      const added = await sendAll(kind, files.slice(0, MOST_BESIDE - before.length));
+      const more = [...before, ...added];
+      await act('PATCH', address, { photos: { more } }, 'Photo added');
+      setStep('');
+    });
+  return { step, upload, addMore };
 }

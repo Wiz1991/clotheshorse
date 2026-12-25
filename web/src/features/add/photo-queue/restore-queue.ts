@@ -16,7 +16,14 @@ import {
   setGarments,
   wasRemoved,
 } from './garment-list.ts';
-import { listPhotos, type QueuedGarment, type QueuedPhoto, SHOTS } from './queue-types.ts';
+import {
+  findFreeSlot,
+  kindOf,
+  listPhotos,
+  listSlots,
+  type QueuedGarment,
+  type QueuedPhoto,
+} from './queue-types.ts';
 import { forgetFailures, sendWaiting } from './send-photos.ts';
 import { checkLater } from './take-photos.ts';
 
@@ -108,21 +115,21 @@ async function restoreGarment(garment: QueuedGarment) {
     ...others.filter(other => !other.closed),
   ]);
   await saveGarment(restored);
-  for (const kind of SHOTS) {
-    const photo = shots[kind];
+  for (const slot of listSlots(restored)) {
+    const photo = shots[slot];
     if (photo?.state === 'checking') {
-      checkLater(garment.id, kind, photo.id);
+      checkLater(garment.id, kindOf(slot), photo.id);
     }
   }
 }
 
 async function loadShots(garment: QueuedGarment) {
   const shots: QueuedGarment['shots'] = {};
-  for (const kind of SHOTS) {
-    const photo = garment.shots[kind];
-    const restored = photo && (await loadPhoto(photo));
-    if (restored) {
-      shots[kind] = restored;
+  for (const slot of listSlots(garment)) {
+    const restored = await loadPhoto(garment.shots[slot]!);
+    const free = restored && findFreeSlot({ shots }, kindOf(slot));
+    if (free) {
+      shots[free] = restored;
     }
   }
   return shots;

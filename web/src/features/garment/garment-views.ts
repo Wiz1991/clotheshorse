@@ -22,6 +22,12 @@ export function listViews({ photos }: Pick<Item, 'photos'>): GarmentView[] {
     { kind: 'back', id: photos.back, name: 'Back', hasBackground: true },
     { kind: 'texture', id: photos.texture, name: 'Close-up', hasBackground: true },
     { kind: 'label', id: photos.label, name: 'Label', hasBackground: true },
+    ...(photos.labelMore ?? []).map((id, index) => ({
+      kind: `label${index + 2}`,
+      id,
+      name: `Label ${index + 2}`,
+      hasBackground: true,
+    })),
     { kind: 'shop', id: photos.shop, name: 'Shop', hasBackground: true, shownAs: 'shop' },
     ...(photos.more ?? []).map((id, index) => ({
       kind: `more${index}`,

@@ -21,7 +21,7 @@ export interface GarmentViewsProps {
 /** The large picture, swiped through. Until there is one, the drawing. */
 export function GarmentViews({ item, pictures }: GarmentViewsProps) {
   const { views, index, view, goTo, setPicked, isAdding, setIsAdding } = pictures;
-  const { step, upload } = usePhotoUpload(item);
+  const { step, upload, addMore } = usePhotoUpload(item);
   const [isZoomed, setIsZoomed] = useState(false);
   const openZoom = (target: number) => {
     setPicked(target);
@@ -56,7 +56,14 @@ export function GarmentViews({ item, pictures }: GarmentViewsProps) {
           onClose={closeZoom}
         />
       )}
-      {isAdding && <AddPhotosSheet item={item} onPick={upload} close={() => setIsAdding(false)} />}
+      {isAdding && (
+        <AddPhotosSheet
+          item={item}
+          onPick={upload}
+          onPickMore={addMore}
+          close={() => setIsAdding(false)}
+        />
+      )}
     </>
   );
 }

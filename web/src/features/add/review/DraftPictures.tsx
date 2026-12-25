@@ -26,6 +26,7 @@ function listPictures({ photos = {} }: Partial<Item>): NamedPicture[] {
     [photos.front ?? photos.back, 'Photo'],
     [photos.texture, 'Fabric'],
     [photos.label, 'Label'],
+    ...(photos.labelMore ?? []).map((id, index): [string, string] => [id, `Label ${index + 2}`]),
     [photos.back, 'Back'],
   ];
   const pictures = new Map<string, NamedPicture>();

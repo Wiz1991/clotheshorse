@@ -1,6 +1,6 @@
 // Finds the shop page of a garment: from words, from a code on a tag, or from everything its care label says. A model searches the web, then every page it names is opened here, because a model can be wrong about what a page says.
 import type { Settings, ShopMatch } from '../../../../shared/types.ts';
-import { defineAgent } from '../../../ai/language.ts';
+import { defineAgent, hasSearch } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { tidyColour, tidyName } from '../product/names.ts';
 import { fibresInText } from '../product/page-text.ts';
@@ -10,6 +10,8 @@ import { readProduct } from '../product/read-product.ts';
 import { shopPicture } from '../product/shop-pictures.ts';
 import { shopNamed, shopOf } from '../product/shops.ts';
 import type { Code } from '../product-code.ts';
+import { articleOf } from './article-number.ts';
+import { findByNumber } from './find-by-number.ts';
 import { findPrompt, findQuestion, labelPrompt, labelQuestion } from './product-finder.prompt.ts';
 import { type FoundMatch, matches } from './product-finder.schema.ts';
 
@@ -26,6 +28,8 @@ export interface LabelClues {
   ean?: string;
   colour?: string;
   size?: string;
+  /** the company printed on it, which is often not the brand */
+  maker?: string;
 }
 /** A page that was named by the model and is really there. `product` is missing when the shop does not let this server read it. */
 interface OpenedMatch {
@@ -97,6 +101,13 @@ export interface LabelSearch {
   maybe: ShopMatch[];
 }
 export async function findByLabel(dresser: Dresser, clues: LabelClues): Promise<LabelSearch> {
+  const known = await findByNumber(dresser, clues);
+  if (known) {
+    return { exact: known.product, number: known.number, others: [], maybe: [] };
+  }
+  if (!hasSearch()) {
+    return { others: [], maybe: [] };
+  }
   const settings = dresser.store.settings();
   const answer = await byLabel.run(dresser, { clues, settings });
   const opened = await openAll(dresser, answer.matches);
@@ -159,9 +170,17 @@ function numberOn({ product, text }: OpenedMatch, clues: LabelClues): string | u
   }
   const page = [product.url, product.code, product.name, text].map(part => flat(part ?? ''));
   return [clues.style, ...(clues.numbers ?? []), clues.ean].find(
-    number => number && isTelling(number) && page.some(part => part.includes(flat(number))),
+    number =>
+      number &&
+      (isSameArticle(number, product) ||
+        (isTelling(number) && page.some(part => part.includes(flat(number))))),
   );
 }
+/** Labels add the colour to the number of the article, "5755/403/717", and web addresses leave it out. */
+const isSameArticle = (number: string, { url }: Product) => {
+  const code = codeIn(url);
+  return !!code && articleOf(number) === code;
+};
 /** "501" is on many pages. */
 const isTelling = (number: string) => number.length >= 6 && /\d{4}/.test(number);
 

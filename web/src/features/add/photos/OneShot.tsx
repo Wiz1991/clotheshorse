@@ -8,7 +8,7 @@ import { PhotoCount } from './PhotoCount.tsx';
 import { PhotoVerdict } from './PhotoVerdict.tsx';
 import { ShotOutline } from './ShotOutline.tsx';
 import { ShotPicker } from './ShotPicker.tsx';
-import { needsDecision, SHOT_WORDS } from './shot-words.ts';
+import { nameShot, needsDecision, SHOT_WORDS } from './shot-words.ts';
 import type { TakeFiles } from './use-arrivals.tsx';
 import { useOneShot } from './use-one-shot.ts';
 
@@ -35,7 +35,7 @@ export function OneShot({ garment, take }: OneShotProps) {
       </div>
       <ShotPicker
         garment={garment}
-        selected={shot.isDone ? undefined : shot.kind}
+        selected={shot.isDone ? undefined : shot.slot}
         onSelect={shot.select}
       />
     </div>
@@ -43,8 +43,8 @@ export function OneShot({ garment, take }: OneShotProps) {
 }
 
 function ShotPicture({ shot }: Pick<ShotProps, 'shot'>) {
-  const { kind, photo } = shot;
-  const { name } = SHOT_WORDS[kind];
+  const { slot, kind, photo } = shot;
+  const name = nameShot(slot);
   return (
     <div className="relative h-[calc(100dvh-29rem)] max-h-[44dvh] min-h-48 overflow-hidden bg-tile">
       {photo?.url ? (
@@ -114,6 +114,11 @@ function ShotButtons({ garment, shot }: ShotProps) {
     return (
       <>
         <CameraButton onFiles={shot.shootNextGarment}>Next item</CameraButton>
+        {shot.canTakeMoreLabel && (
+          <CameraButton variant="outline" onFiles={files => shot.shootMore('label', files)}>
+            Add label
+          </CameraButton>
+        )}
         <LibraryButton onFiles={shot.shootNextGarment} isMultiple />
       </>
     );
@@ -122,7 +127,7 @@ function ShotButtons({ garment, shot }: ShotProps) {
     return (
       <>
         <CameraButton onFiles={shot.shoot}>Take photo</CameraButton>
-        <LibraryButton onFiles={shot.shoot} isMultiple={!garment} />
+        <LibraryButton onFiles={shot.shoot} isMultiple={!garment || shot.kind === 'label'} />
         <SkipButton garment={garment} shot={shot} />
       </>
     );
@@ -145,6 +150,16 @@ function ShotButtons({ garment, shot }: ShotProps) {
       <CameraButton variant="outline" onFiles={shot.shoot}>
         Retake
       </CameraButton>
+      {shot.canTakeMore && (
+        <FileButton
+          variant="outline"
+          isMultiple
+          onFiles={files => shot.shootMore(shot.kind, files)}
+        >
+          <Icon name="plus" size={18} />
+          Add another
+        </FileButton>
+      )}
       <LibraryButton onFiles={shot.shoot} />
     </>
   );

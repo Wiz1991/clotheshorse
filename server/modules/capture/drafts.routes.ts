@@ -5,7 +5,7 @@ import { hasPictures } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
 import { blank } from '../wardrobe/garment-fields.ts';
-import { withPage } from './draft-label.ts';
+import { labelPages, withPages } from './draft-label.ts';
 import { edit, has, join, SHOTS } from './join-facts.ts';
 import { mediaId, needPicture } from './known-picture.ts';
 import { dropLater } from './unused-pictures.ts';
@@ -15,9 +15,18 @@ type ById = { Params: { id: string } };
 
 const NewDraft = z.object({
   photos: z
-    .object({ front: mediaId, back: mediaId, texture: mediaId, label: mediaId })
+    .object({
+      front: mediaId,
+      back: mediaId,
+      texture: mediaId,
+      label: mediaId,
+      /** the other parts of the label */
+      labelMore: z.array(mediaId).max(5),
+      /** other photos of the front, the back and the fabric */
+      more: z.array(mediaId).max(12),
+    })
     .partial()
-    .refine(photos => Object.values(photos).some(Boolean), 'Take a photo first'),
+    .refine(photos => SHOTS.some(shot => photos[shot]), 'Take a photo first'),
 });
 const Correction = z.object({
   item: z.unknown().optional(),
@@ -48,7 +57,8 @@ export function draftRoutes(r: Dresser) {
 }
 
 export function startDraft(r: Dresser, photos: ItemPhotos) {
-  for (const photo of SHOTS.map(shot => photos[shot])) {
+  const { labelMore = [], more = [] } = photos;
+  for (const photo of [...SHOTS.map(shot => photos[shot]), ...labelMore, ...more]) {
     if (photo) {
       needPicture(r, photo);
     }
@@ -83,14 +93,20 @@ function correctDraft(
     }
   }
   const newLabel = photos?.label !== photosBefore?.label ? photos?.label : undefined;
+  const pagesBefore = labelPages(photosBefore);
+  const newPages = newLabel
+    ? labelPages(photos).filter(page => page === newLabel || !pagesBefore.includes(page))
+    : [];
+  newPages.forEach(page => needPicture(r, page));
   // while it is being read anyway, the label is read along with the other photos
   const readsLabel = !!newLabel && before.state !== 'working';
   const stored = store.change(() => {
     const draft = store.need('draft', draftId);
     const corrected = edit(draft.item, item);
     if (newLabel) {
-      const withOldLabel = { ...corrected.photos, label: draft.item.photos?.label };
-      corrected.photos = withPage({ ...corrected, photos: withOldLabel }, newLabel);
+      const { label, labelMore } = draft.item.photos ?? {};
+      const withOldLabel = { ...corrected.photos, label, labelMore };
+      corrected.photos = withPages({ photos: withOldLabel }, newPages);
     }
     const isSettled = (fact: string) =>
       corrected.src?.[fact as 'name'] === 'you' && has(corrected[fact as 'name']);

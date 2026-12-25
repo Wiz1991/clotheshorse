@@ -4,7 +4,12 @@ import { Button } from '../../../components/ui/button.tsx';
 import { Icon } from '../../../components/ui/Icon.tsx';
 import { cn } from '../../../lib/cn.ts';
 import {
+  addMore,
+  addShot,
   allowShot,
+  findFreeSlot,
+  listSlots,
+  numberOf,
   type QueuedGarment,
   type QueuedPhoto,
   removeShot,
@@ -14,7 +19,7 @@ import {
 import { DeletePhotoButton } from './DeletePhotoButton.tsx';
 import { PhotoVerdict } from './PhotoVerdict.tsx';
 import { ShotOutline } from './ShotOutline.tsx';
-import { SHOT_WORDS } from './shot-words.ts';
+import { describePhoto, nameShot, SHOT_WORDS } from './shot-words.ts';
 import type { TakeFiles } from './use-arrivals.tsx';
 
 export interface AllShotsProps {
@@ -51,16 +56,15 @@ export function AllShots({ garment, take, isInPanel }: AllShotsProps) {
             kind={kind}
             photo={shots[kind]}
             isDraggedOver={draggedOver === kind}
-            canTakeSeveral={kind === 'front' && isEmpty}
-            onFiles={files => take(files, kind)}
+            canTakeSeveral={!shots[kind] && (kind !== 'front' || isEmpty)}
+            onFiles={files => (shots[kind] ? addShot(kind, files[0]) : take(files, kind))}
             onDelete={() => garment && removeShot(garment.id, kind)}
           />
+          {garment && shots[kind] && (
+            <MoreShots garment={garment} kind={kind} onFiles={files => addMore(kind, files)} />
+          )}
           <h2 className="text-sm font-normal">{SHOT_WORDS[kind].name}</h2>
-          <ShotNote
-            kind={kind}
-            photo={shots[kind]}
-            onAllow={() => garment && allowShot(garment.id, kind)}
-          />
+          <ShotNotes kind={kind} garment={garment} />
         </section>
       ))}
     </div>
@@ -110,25 +114,76 @@ function ShotBox({ kind, photo, isDraggedOver, canTakeSeveral, onFiles, onDelete
   );
 }
 
-interface ShotNoteProps {
+interface MoreShotsProps {
+  garment: QueuedGarment;
   kind: ShotKind;
-  photo?: QueuedPhoto;
-  onAllow: () => void;
+  onFiles: (files: File[]) => void;
 }
 
-/** How to take it, and then how it came out. */
-function ShotNote({ kind, photo, onAllow }: ShotNoteProps) {
-  if (!photo) {
+/** The other photos of the same kind, small, and room for one more. */
+function MoreShots({ garment, kind, onFiles }: MoreShotsProps) {
+  const name = SHOT_WORDS[kind].name.toLowerCase();
+  return (
+    <div className="mb-2.5 flex flex-wrap gap-2">
+      {listSlots(garment, [kind])
+        .slice(1)
+        .map(slot => (
+          <span key={slot} className="relative h-17 w-14 overflow-hidden bg-tile">
+            <img
+              src={garment.shots[slot]?.url}
+              alt={`${nameShot(slot)} photo`}
+              className="size-full object-cover"
+            />
+            <DeletePhotoButton
+              label={`Delete ${nameShot(slot).toLowerCase()} photo`}
+              onClick={() => removeShot(garment.id, slot)}
+            />
+          </span>
+        ))}
+      {findFreeSlot(garment, kind) && (
+        <label
+          title="Add another"
+          className="relative grid h-17 w-14 cursor-pointer place-items-center border border-dashed text-muted-foreground hover:border-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring"
+        >
+          <Icon name="plus" size={18} />
+          <FileInput isMultiple onFiles={onFiles} label={`Add another ${name} photo`} />
+        </label>
+      )}
+    </div>
+  );
+}
+
+/** How to take it, and then how each one came out. */
+function ShotNotes({ kind, garment }: { kind: ShotKind; garment?: QueuedGarment }) {
+  const slots = garment ? listSlots(garment, [kind]) : [];
+  if (!garment || !slots.length) {
     return <p className="text-[13px] text-muted-foreground">{SHOT_WORDS[kind].tip}</p>;
   }
+  // the others are only spoken of when something is wrong with them
+  const shown = slots.filter((slot, index) => !index || describePhoto(garment.shots[slot]!));
   return (
     <div className="mt-1 grid justify-items-start gap-2">
-      <PhotoVerdict photo={photo} />
-      {photo.state === 'ask' && (
-        <Button type="button" variant="outline" size="sm" onClick={onAllow}>
-          Use anyway
-        </Button>
-      )}
+      {shown.map(slot => {
+        const photo = garment.shots[slot]!;
+        return (
+          <div key={slot} className="grid justify-items-start gap-2">
+            {numberOf(slot) > 1 && (
+              <span className="text-[13px] text-muted-foreground">{nameShot(slot)}</span>
+            )}
+            <PhotoVerdict photo={photo} />
+            {photo.state === 'ask' && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => allowShot(garment.id, slot)}
+              >
+                Use anyway
+              </Button>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

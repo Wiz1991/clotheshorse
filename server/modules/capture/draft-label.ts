@@ -9,20 +9,18 @@ import { FACTS, join } from './join-facts.ts';
 import { productLinkIn } from './product-link.ts';
 
 /* ---------- pages ---------- */
-/** Labels are little books. The newest page comes first. */
+/** Labels are little books, and a garment often has more than one. */
+const MOST_PAGES = 6;
+/** The newest page comes first. */
 export const labelPages = (photos?: ItemPhotos): string[] =>
   [photos?.label, ...(photos?.labelMore ?? [])].filter(page => !!page) as string[];
 
-/** Puts a new label photo in. While the pages so far lack the fibres or the washing, it is another page of the same label; otherwise it takes the place of the old one. */
-export function withPage(item: Partial<Item>, photo: string): ItemPhotos {
-  const { labelMore: _, ...photos } = item.photos ?? {};
-  const before = labelPages(item.photos).filter(page => page !== photo);
-  const isUnfinished = !item.comp?.length || !item.care;
-  return {
-    ...photos,
-    label: photo,
-    ...(isUnfinished && before.length && { labelMore: before.slice(0, 3) }),
-  };
+/** Puts new label photos before the ones that are there. All of them are read together. */
+export function withPages({ photos = {} }: Partial<Item>, added: string[]): ItemPhotos {
+  const { labelMore: _, ...others } = photos;
+  const pages = [...new Set([...added, ...labelPages(photos)])].slice(0, MOST_PAGES);
+  const [label, ...labelMore] = pages;
+  return { ...others, label, ...(labelMore.length && { labelMore }) };
 }
 
 /* ---------- reading ---------- */
@@ -53,6 +51,7 @@ export async function readLabelPhotos(
       ...(code && { style: code }),
       ...(numbers.length && { numbers }),
       ...(ean && { ean }),
+      ...(label.maker && { maker: label.maker }),
       ...(colour && { colour }),
       ...(size && { size }),
     },

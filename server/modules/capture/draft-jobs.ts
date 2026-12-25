@@ -1,6 +1,5 @@
 // Reading the photos of a draft, step by step: cut out, label, product, what it is.
 import type { Draft, Item } from '../../../shared/types.ts';
-import { hasSearch } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Retry } from '../../core/jobs.ts';
 import { Fail } from '../../core/store.ts';
@@ -11,7 +10,7 @@ import type { LabelRead } from './care-label/merge-readings.ts';
 import { cutGarment } from './cut-garment.ts';
 import { changeDraft, failDraft, finishDraft, identifyOrFinish, sayStep } from './draft-changes.ts';
 import { addLabel, labelPages, readLabelPhotos } from './draft-label.ts';
-import { searchProduct } from './draft-product.ts';
+import { NOT_FOUND, searchProduct } from './draft-product.ts';
 import { join } from './join-facts.ts';
 import { MISSING, type SayMissing } from './missing-parts.ts';
 import { dropLater } from './unused-pictures.ts';
@@ -74,7 +73,7 @@ async function readPhotos(r: Dresser, id: string, sayMissing: SayMissing) {
     if (!changeDraft(r, id, now => withLabel(now, label, sayMissing))) {
       return;
     }
-    if (hasSearch() && canSearchBy(clues)) {
+    if (canSearchBy(clues)) {
       lookForProduct(r, id, clues);
       return;
     }
@@ -117,7 +116,7 @@ async function readNewLabel(r: Dresser, id: string, media: string, sayMissing: S
   const draft = changeDraft(r, id, now =>
     now.item.photos?.label === media ? withLabel(now, label, sayMissing) : {},
   );
-  if (draft && !draft.item.url && hasSearch() && canSearchBy(clues)) {
+  if (draft && !draft.item.url && canSearchBy(clues)) {
     lookForProduct(r, id, clues);
   } else {
     sayStep(r, id, undefined);
@@ -128,7 +127,7 @@ function withLabel(draft: Draft, label: LabelRead, sayMissing: SayMissing) {
   const nothingRead = () => (ocrWhole() ? RETAKE_LABEL : sayMissing('label'));
   return addLabel(draft, label, {
     unread: label.by === 'none' ? nothingRead() : undefined,
-    settled: [RETAKE_LABEL, MISSING.label],
+    settled: [RETAKE_LABEL, MISSING.label, NOT_FOUND],
   });
 }
 
@@ -146,10 +145,7 @@ async function findProduct(r: Dresser, id: string, clues: LabelClues) {
   if (!draft) {
     return;
   }
-  const change = await searchProduct(r, draft, clues);
-  if (change) {
-    changeDraft(r, id, change);
-  }
+  changeDraft(r, id, await searchProduct(r, draft, clues));
   afterSearch(r, id);
 }
 

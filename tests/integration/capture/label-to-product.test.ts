@@ -1,4 +1,8 @@
 // From the photo of a care label to the product in a shop: what the label says is searched for, and only a page that shows the label's number counts as the product.
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Draft } from '../../../shared/types.ts';
@@ -208,6 +212,165 @@ describe('a second label page of a garment in the wardrobe', () => {
     const { photos, comp } = dresser.server.store.need('item', body.data.id);
     expect(photos).toMatchObject({ label: second, labelMore: [draft.item.photos!.label] });
     expect(comp).toEqual([{ fibre: 'cotton', pct: 100 }]);
+  });
+});
+
+describe('several photos of one label', () => {
+  const twoPhotos = async () => ({
+    label: await save(await labelWithQr('fibres')),
+    labelMore: [await save(await labelWithQr('washing'))],
+  });
+
+  it('are read together from the start', async () => {
+    const photos = await twoPhotos();
+    const { body } = await dresser.post('/api/drafts', { photos });
+    await dresser.jobsDone();
+
+    expect(questions('label').map(({ images }) => images)).toEqual([2]);
+    expect(read(body.data.id).item.photos).toMatchObject(photos);
+  });
+  it('are refused when one of them is not there', async () => {
+    const photos = { ...(await twoPhotos()), labelMore: ['m00000000'] };
+
+    expect((await dresser.post('/api/drafts', { photos })).status).toBe(404);
+  });
+  it('are added beside the first, also when that had everything', async () => {
+    const first = await photographed();
+    const before = first.item.photos!.label;
+    const added = await twoPhotos();
+    await dresser.patch(`/api/drafts/${first.id}`, { item: { photos: added } });
+    await dresser.jobsDone();
+
+    expect(questions('label').at(-1)?.images).toBe(3);
+    expect(read(first.id).item.photos).toMatchObject({
+      label: added.label,
+      labelMore: [...added.labelMore, before],
+    });
+  });
+  it('stay together when the garment is joined to one that has a label', async () => {
+    const accept = async (body: object) =>
+      dresser.post(`/api/drafts/${(await photographed()).id}/accept`, body);
+    const { body } = await accept({ item: { name: 'Oxford shirt', type: 'shirt' } });
+    const { label: kept } = body.data.photos;
+    await accept({ into: body.data.id });
+
+    const { photos } = dresser.server.store.need('item', body.data.id);
+    expect(photos.label).toBe(kept);
+    expect(photos.labelMore).toHaveLength(1);
+    expect(photos.more).toBeUndefined();
+  });
+});
+
+describe('the label of a garment in the wardrobe', () => {
+  const inWardrobe = async () => {
+    ai.answers.label = aLabelAnswer({ size: 'M' });
+    const { id } = await photographed();
+    const item = { name: 'My blue shirt', type: 'shirt', colour: 'Light blue' };
+    const { body } = await dresser.post(`/api/drafts/${id}/accept`, { item });
+    ai.answers.label = label;
+    return body.data.id as string;
+  };
+  const scan = async (id: string) => {
+    const media = await save(await labelWithQr('label'));
+    await dresser.post(`/api/items/${id}/label`, { media });
+    await dresser.jobsDone();
+    return dresser.server.store.need('item', id);
+  };
+
+  it('brings the shop, the price and the picture, and leaves the name and colour', async () => {
+    const id = await inWardrobe();
+    ai.answers.find = { matches: [aMatch(SHIRT)] };
+
+    expect(await scan(id)).toMatchObject({
+      name: 'My blue shirt',
+      colour: 'Light blue',
+      price: 19.99,
+      url: shop.url + SHIRT,
+      photos: { shop: expect.any(String) },
+    });
+  });
+  it('brings nothing from a page that does not show its number', async () => {
+    const id = await inWardrobe();
+    ai.answers.find = { matches: [aMatch('/boots')] };
+
+    expect((await scan(id)).url).toBeUndefined();
+  });
+});
+
+describe('a garment that no shop has', () => {
+  it('says so, until a shop page is given', async () => {
+    const draft = await photographed();
+    expect(draft.notes).toContain('Not found in shops');
+
+    await dresser.post('/api/lookup', { text: shop.url + '/boots', draft: draft.id });
+    await dresser.jobsDone();
+    expect(read(draft.id).notes ?? []).not.toContain('Not found in shops');
+  });
+});
+
+describe('a label without a brand', () => {
+  it('is searched for by its company and the shape of its number', async () => {
+    ai.answers.label = {
+      ...label,
+      brand: null,
+      code: '5755/403/717',
+      maker: 'INDITEX S.A., Arteixo',
+    };
+    await photographed();
+
+    const [{ text }] = questions('find');
+    expect(text).toContain('INDITEX S.A., Arteixo');
+    expect(text).toContain('one of Zara');
+  });
+});
+
+describe('a label of Zara', () => {
+  const ZARA = 'https://www.zara.com/pl/pl/sweter-z-we%C5%82ny-p05755403.html';
+  const picture = (name: string) => `${shop.url}/zara/${name}/${name}.png`;
+  const zaraLabel = { ...label, brand: 'ZARA', product: null, colour: null };
+  let folder: string;
+  beforeEach(async () => {
+    folder = mkdtempSync(join(tmpdir(), 'lists-'));
+    withEnv({ ZARA_PICTURES: '1', ZARA_LISTS_URL: `${shop.url}/lists`, DATA_DIR: folder });
+    const names = ['05755403800-e1', '05755403717-e1'];
+    const images = names.map(name => `<image:loc>${picture(name)}</image:loc>`).join('');
+    const list = (name: string, text: string) => {
+      shop.pages[`/lists/${name}`] = [200, 'application/octet-stream', gzipSync(text)];
+    };
+    list('sitemap-index.xml.gz', '<loc>https://x/sitemap-images-pl-pl.xml.gz</loc>');
+    list('sitemap-images-pl-pl.xml.gz', `<url> <loc>${ZARA}</loc> ${images} </url>`);
+    for (const name of names) {
+      shop.pages[`/zara/${name}/${name}.png`] = [200, 'image/png', await shirt({})];
+    }
+    await dresser.patch('/api/settings', { country: 'PL' });
+  });
+  afterEach(() => rmSync(folder, { recursive: true, force: true }));
+
+  it('leads to the product by its number, without a web search', async () => {
+    ai.answers.label = { ...zaraLabel, code: '5755/403/717' };
+    const { item } = await photographed();
+
+    expect(item).toMatchObject({ url: ZARA, brand: 'ZARA', store: 'Zara', name: 'Sweter z wełny' });
+    expect(item.photos?.shop).toBeTruthy();
+    expect(shop.seen.filter(path => path.startsWith('/zara/'))).toEqual([
+      '/zara/05755403717-e1/05755403717-e1.png',
+    ]);
+    expect(questions('find')).toEqual([]);
+  });
+  it('has no shop picture when its colour is no longer sold', async () => {
+    ai.answers.label = { ...zaraLabel, code: '5755/403/999' };
+    const { item } = await photographed();
+
+    expect(item.url).toBe(ZARA);
+    expect(item.photos?.shop).toBeUndefined();
+  });
+  it('is searched for when the number is not in the lists, or belongs to a sister brand', async () => {
+    ai.answers.label = { ...zaraLabel, code: '1111/222/333' };
+    await photographed();
+    ai.answers.label = { ...zaraLabel, brand: 'Bershka', code: '5755/403/717' };
+    await photographed();
+
+    expect(questions('find')).toHaveLength(2);
   });
 });
 

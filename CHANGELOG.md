@@ -4,6 +4,23 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- **Several photos of one kind.** When a label is split, photograph every part of it, up to six. They are read together as one label, while adding and later on the page of a garment. Front, back and fabric take more than one photo too.
+- **The shop from the number on the label.** For Uniqlo and H&M Komoda opens the page of the product straight from its number. With `ZARA_PICTURES=1` it finds Zara products that way too, in the colour of the label. Only when that fails does it search the web.
+- **A label scanned for a garment in the wardrobe** also brings its shop page, price and picture, when the page shows the number on the label. The name, the type and the colour stay as they are.
+- While checking a new piece, its shop is shown with a link to the page. When no shop has it, **Not found in shops** says so.
+
+### Changed
+
+- A label without a brand is searched for by the company printed on it and the shape of its number.
+- A new label photo no longer takes the place of the one before.
+
+### Fixed
+
+- Zara and its sister brands print the colour behind the article number, and that kept their own page from being recognised as the right one.
+- Without AI, a label on two photos lost whatever was not on the photo with the fibres.
+
 ## [0.6.0] - 2026-12-25
 
 Claude has not been asked directly with a real key yet, only through OpenRouter.

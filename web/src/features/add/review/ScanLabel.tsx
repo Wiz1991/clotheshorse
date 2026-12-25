@@ -12,7 +12,7 @@ export interface ScanLabelProps {
   item: Partial<Item>;
 }
 
-/** What it is made of is only believed from a label, a shop page or the person. So the one thing worth doing now is offered right there. */
+/** What it is made of is only believed from a label, a shop page or the person. So the one thing worth doing now is offered right there. A label can have more parts than were photographed. */
 export function ScanLabel({ draft, item }: ScanLabelProps) {
   const label = useLabelPhoto(draft);
   const { held } = label;
@@ -20,17 +20,17 @@ export function ScanLabel({ draft, item }: ScanLabelProps) {
   if (progress) {
     return <Spinner label={progress} />;
   }
-  if (isMaterialKnown(item)) {
-    return null;
-  }
   if (!held) {
+    const isRead = isMaterialKnown(item);
     return (
       <div className="flex flex-wrap items-center gap-3">
-        <FileButton size="sm" variant="outline" onFiles={label.take}>
+        <FileButton isMultiple size="sm" variant="outline" onFiles={label.take}>
           <Icon name="camera" size={16} />
-          Scan label
+          {item.photos?.label ? 'Add label' : 'Scan label'}
         </FileButton>
-        {item.photos?.label && <span className="text-[13px] text-warn">Label not readable</span>}
+        {item.photos?.label && !isRead && (
+          <span className="text-[13px] text-warn">Label not readable</span>
+        )}
       </div>
     );
   }

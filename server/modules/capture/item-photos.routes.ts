@@ -4,12 +4,15 @@ import type { Item, ItemPhotos } from '../../../shared/types.ts';
 import { hasAI } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
+import { toItem } from '../imports/product/to-item.ts';
+import { canSearchBy, type LabelClues } from '../imports/product-finder/product-finder.agent.ts';
 import { hasOcr, ocrWhole } from './care-label/label-ocr.ts';
 import type { LabelRead } from './care-label/merge-readings.ts';
 import { cutGarment } from './cut-garment.ts';
 import { hasModel } from './cutout/model.ts';
 import { RETAKE_LABEL } from './draft-jobs.ts';
-import { joinLabel, labelFacts, labelPages, readLabelPhotos, withPage } from './draft-label.ts';
+import { joinLabel, labelFacts, labelPages, readLabelPhotos, withPages } from './draft-label.ts';
+import { productOnLabel } from './draft-product.ts';
 import { HeldRequests, type ItemAnswer } from './held-requests.ts';
 import { join } from './join-facts.ts';
 import { mediaId, needPicture } from './known-picture.ts';
@@ -20,6 +23,15 @@ type ById = { Params: { id: string } };
 interface LabelJob {
   id: string;
   media: string;
+}
+/** `more`: other parts of the same label, photographed together. */
+const NewPages = z.object({
+  media: mediaId.optional(),
+  more: z.array(mediaId).max(5).default([]),
+});
+interface ProductJob {
+  id: string;
+  clues: LabelClues;
 }
 /** A newer photo can arrive while one is being cut out. */
 const MOST_PHOTOS = 3;
@@ -33,8 +45,8 @@ export function itemPhotoRoutes(r: Dresser, sayMissing: SayMissing) {
   const held = new HeldRequests();
 
   app.post<ById>('/api/items/:id/label', async req => {
-    const { media } = z.object({ media: mediaId.optional() }).parse(req.body ?? {});
-    const job = startLabel(r, req.params.id, media);
+    const { media, more } = NewPages.parse(req.body ?? {});
+    const job = startLabel(r, req.params.id, media, more);
     if (!hasOcr() && !hasAI()) {
       throw new Fail(409, 'no_reader', sayMissing('label'));
     }
@@ -56,6 +68,12 @@ export function itemPhotoRoutes(r: Dresser, sayMissing: SayMissing) {
     },
     { lane: 'label', tries: 2, dead: (job: LabelJob) => held.find(labelKey(job))?.(unread()) },
   );
+
+  jobs.on('item.product', ({ id, clues }: ProductJob) => findItemProduct(r, id, clues), {
+    lane: 'ai',
+    // every try is paid for
+    tries: 1,
+  });
 
   app.post<ById>('/api/items/:id/cutout', async req => {
     const item = store.need('item', req.params.id);
@@ -92,18 +110,20 @@ export function itemPhotoRoutes(r: Dresser, sayMissing: SayMissing) {
 
 /* ---------- the label ---------- */
 /** Puts the photo with the garment. Without a new one, the label it has is read again. */
-function startLabel(r: Dresser, id: string, media: string | undefined): LabelJob {
+function startLabel(r: Dresser, id: string, media: string | undefined, more: string[]): LabelJob {
   const { store } = r;
   const item = store.need('item', id);
   const photo = media ?? item.photos.label;
   if (!photo) {
     throw new Fail(400, 'no_picture', 'Take a label photo first');
   }
-  needPicture(r, photo);
-  if (item.photos.label !== photo) {
+  const added = [photo, ...(media ? more : [])];
+  added.forEach(page => needPicture(r, page));
+  const isNew = item.photos.label !== photo || added.length > 1;
+  if (isNew) {
     store.change(() => {
       const now = store.need('item', id);
-      store.put('item', { ...now, photos: withPage(now, photo), updated: Date.now() });
+      store.put('item', { ...now, photos: withPages(now, added), updated: Date.now() });
     });
   }
   return { id, media: photo };
@@ -119,11 +139,15 @@ async function readItemLabel(
   if (!item) {
     return gone();
   }
-  const { label } = await readLabelPhotos(r, labelPages({ ...item.photos, label: media }));
+  const pages = [...new Set([media, ...labelPages(item.photos)])];
+  const { label, clues } = await readLabelPhotos(r, pages);
   if (label.by === 'none' && !Object.keys(label.item).length) {
     return;
   }
   const facts = factsWithDoubts(label);
+  if (!item.url && canSearchBy(clues)) {
+    r.jobs.add('item.product', { id, clues }, { key: 'product:' + id });
+  }
   return store.change(() => {
     const now = store.get('item', id);
     if (!now) {
@@ -138,6 +162,45 @@ async function readItemLabel(
       updated: Date.now(),
     });
   }, 'Label read') as ItemAnswer;
+}
+
+/** Fills in what the shop knows about a garment that is in the wardrobe: the page, the price, the picture. Only when the page shows the number on the label, because nobody is asked. */
+async function findItemProduct(r: Dresser, id: string, clues: LabelClues) {
+  const { store } = r;
+  const item = store.get('item', id);
+  if (!item || item.url) {
+    return;
+  }
+  const { exact } = await productOnLabel(r, item, clues);
+  if (!exact) {
+    return;
+  }
+  const { product, photos, number } = exact;
+  const { item: facts } = toItem(product);
+  if (number) {
+    facts.code = number;
+  }
+  store.change(() => {
+    const now = store.get('item', id);
+    if (!now || now.url) {
+      return;
+    }
+    // what it is and how it looks were settled when it was added
+    const settled = { type: 'you', name: 'you', colour: 'you' } as const;
+    const joined = join({ ...now, src: { ...now.src, ...settled } }, { ...facts, photos });
+    const { type, name, colour } = now.src;
+    const hasNewPicture = !now.photos.shop && !!joined.photos.shop;
+    const isChosen = !!now.photos.shown || !!now.photos.flat;
+    store.put('item', {
+      ...joined,
+      src: { ...joined.src, type, name, colour },
+      photos: {
+        ...joined.photos,
+        ...(hasNewPicture && !isChosen && photos.shown && { shown: photos.shown }),
+      },
+      updated: Date.now(),
+    });
+  }, 'Found in a shop');
 }
 
 /** There is no list of doubts on a finished item, so a doubtful fact is stored as a guess, which is always shown as one. */
