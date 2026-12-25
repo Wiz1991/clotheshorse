@@ -23,6 +23,57 @@ export function withPages({ photos = {} }: Partial<Item>, added: string[]): Item
   return { ...others, label, ...(labelMore.length && { labelMore }) };
 }
 
+/** Facts that only the label gives. The name and the colour stay: they can be seen on the garment too. */
+const ONLY_ON_LABEL = {
+  brand: '',
+  comp: [],
+  care: undefined,
+  careRules: undefined,
+  origin: undefined,
+  size: '',
+  code: undefined,
+} satisfies Partial<Item>;
+
+/** Takes one photo of the label away, with everything the label said: it may have been the label of something else. The photos that are left are to be read again. */
+export function withoutPage<T extends Partial<Item>>(item: T, page: string): T {
+  const { label: _, labelMore: __, ...others } = item.photos ?? {};
+  const [label, ...labelMore] = labelPages(item.photos).filter(other => other !== page);
+  const src = { ...item.src };
+  // a doubtful reading is kept as a guess, and so is what a search found at a shop
+  const fromLabel = (Object.keys(ONLY_ON_LABEL) as (keyof typeof ONLY_ON_LABEL)[]).filter(
+    fact => src[fact] === 'label' || (src[fact] === 'guess' && !item.url),
+  );
+  for (const fact of fromLabel) {
+    delete src[fact];
+  }
+  return {
+    ...item,
+    ...Object.fromEntries(fromLabel.map(fact => [fact, ONLY_ON_LABEL[fact]])),
+    src,
+    photos: { ...others, ...(label && { label }), ...(labelMore.length && { labelMore }) },
+  };
+}
+/** What a reading says beside the facts. */
+const LABEL_NOTE =
+  /^(?:Check the fibres|Check .* on the label|Fibres add up|Lining:|Filling:|Trim:|Another part:|Retake the label)/;
+
+export function draftWithoutPage(draft: Draft, page: string): Draft {
+  const item = withoutPage(draft.item, page);
+  const isGone = (fact: string) =>
+    !!draft.item.src?.[fact as 'comp'] && !item.src?.[fact as 'comp'];
+  const either = draft.either?.filter(({ k }) => !isGone(k));
+  return {
+    ...draft,
+    item,
+    unsure: draft.unsure.filter(fact => !isGone(fact)),
+    notes: draft.notes?.filter(note => !LABEL_NOTE.test(note)),
+    either: either?.length ? either : undefined,
+  };
+}
+/** Whether a reading of these pages still counts, or one of them was deleted while it was read. */
+export const hasPages = (photos: ItemPhotos | undefined, pages: string[]) =>
+  pages.every(page => labelPages(photos).includes(page));
+
 /* ---------- reading ---------- */
 /** What the label says, and what it gives to look the product up with. */
 export async function readLabelPhotos(

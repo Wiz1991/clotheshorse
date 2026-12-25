@@ -297,6 +297,52 @@ describe('the label of a garment in the wardrobe', () => {
   });
 });
 
+describe('a label photo that is deleted', () => {
+  const wool = [{ part: 'shell' as const, fibres: [{ fibre: 'wool', pct: 100 }] }];
+
+  it('takes what the label said along, and the rest is read again', async () => {
+    ai.answers.label = { ...label, parts: wool };
+    const first = await photographed();
+    const right = await save(await labelWithQr('right'));
+    await dresser.patch(`/api/drafts/${first.id}`, { item: { photos: { label: right } } });
+    await dresser.jobsDone();
+    ai.answers.label = { ...label, brand: null };
+    const searches = questions('find').length;
+    await dresser.delete(`/api/drafts/${first.id}/label/${first.item.photos!.label}`);
+    await dresser.jobsDone();
+
+    const { item, step } = read(first.id);
+    expect(questions('label').at(-1)?.images).toBe(1);
+    expect(item.photos).toMatchObject({ label: right });
+    expect(item.photos?.labelMore).toBeUndefined();
+    expect(item.comp).toEqual([{ fibre: 'cotton', pct: 100 }]);
+    expect(item.brand).toBeFalsy();
+    expect(step).toBeUndefined();
+    // the same number is not searched for again
+    expect(questions('find')).toHaveLength(searches);
+  });
+  it('leaves nothing of the label when it was the only one', async () => {
+    const draft = await photographed();
+    const item = { name: 'Shirt', type: 'shirt', size: 'L' };
+    const { body } = await dresser.post(`/api/drafts/${draft.id}/accept`, { item });
+    const { id, photos } = body.data;
+    await dresser.delete(`/api/items/${id}/label/${photos.label}`);
+    await dresser.jobsDone();
+
+    const kept = dresser.server.store.need('item', id);
+    expect(kept.photos.label).toBeUndefined();
+    expect(kept.comp).toEqual([]);
+    expect(kept.care).toBeUndefined();
+    // typed by the person
+    expect(kept.size).toBe('L');
+  });
+  it('has to be one of that garment', async () => {
+    const { id } = await photographed();
+
+    expect((await dresser.delete(`/api/drafts/${id}/label/m00000000`)).status).toBe(404);
+  });
+});
+
 describe('a garment that no shop has', () => {
   it('says so, until a shop page is given', async () => {
     const draft = await photographed();

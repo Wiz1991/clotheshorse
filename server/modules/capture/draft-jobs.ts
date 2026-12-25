@@ -9,7 +9,7 @@ import { ocrWhole } from './care-label/label-ocr.ts';
 import type { LabelRead } from './care-label/merge-readings.ts';
 import { cutGarment } from './cut-garment.ts';
 import { changeDraft, failDraft, finishDraft, identifyOrFinish, sayStep } from './draft-changes.ts';
-import { addLabel, labelPages, readLabelPhotos } from './draft-label.ts';
+import { addLabel, hasPages, labelPages, readLabelPhotos } from './draft-label.ts';
 import { NOT_FOUND, searchProduct } from './draft-product.ts';
 import { join } from './join-facts.ts';
 import { MISSING, type SayMissing } from './missing-parts.ts';
@@ -44,7 +44,7 @@ export function draftJobs(r: Dresser, sayMissing: SayMissing) {
       finishDraft(r, id);
     },
   });
-  jobs.on('draft.label', ({ id, media }: LabelJob) => readNewLabel(r, id, media, sayMissing), {
+  jobs.on('draft.label', (job: LabelJob) => readNewLabel(r, job, sayMissing), {
     lane: 'label',
     tries: 2,
     dead: failed,
@@ -105,18 +105,31 @@ async function cutOut(r: Dresser, id: string, photo: string, sayMissing: SayMiss
 /* ---------- the label ---------- */
 interface LabelJob extends ById {
   media: string;
+  /** The number that was looked for already. The same one is not paid for twice. */
+  searched?: string;
 }
 /** A label that was added after the photos were read. */
-async function readNewLabel(r: Dresser, id: string, media: string, sayMissing: SayMissing) {
+async function readNewLabel(
+  r: Dresser,
+  { id, media, searched }: LabelJob,
+  sayMissing: SayMissing,
+) {
   const photos = r.store.get('draft', id)?.item.photos;
   if (photos?.label !== media) {
     return;
   }
-  const { label, clues } = await readLabelPhotos(r, labelPages(photos));
+  const pages = labelPages(photos);
+  const { label, clues } = await readLabelPhotos(r, pages);
+  const isCurrent = ({ item }: Draft) =>
+    item.photos?.label === media && hasPages(item.photos, pages);
   const draft = changeDraft(r, id, now =>
-    now.item.photos?.label === media ? withLabel(now, label, sayMissing) : {},
+    isCurrent(now) ? withLabel(now, label, sayMissing) : {},
   );
-  if (draft && !draft.item.url && canSearchBy(clues)) {
+  if (draft && !isCurrent(draft)) {
+    return; // another reading is on its way
+  }
+  const isNewNumber = !searched || clues.style !== searched;
+  if (draft && !draft.item.url && isNewNumber && canSearchBy(clues)) {
     lookForProduct(r, id, clues);
   } else {
     sayStep(r, id, undefined);

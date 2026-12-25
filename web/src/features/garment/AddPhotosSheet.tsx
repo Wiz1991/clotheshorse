@@ -1,10 +1,11 @@
 import type { Item } from '../../../../shared/types.ts';
+import { DeletePhotoButton } from '../../components/DeletePhotoButton.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { getMediaUrl } from '../../lib/garment.ts';
 import { PhotoInput } from './PhotoInput.tsx';
-import type { PhotoKind } from './use-photo-upload.ts';
+import { labelPhotos, type PhotoKind } from './use-photo-upload.ts';
 
 const PHOTOS: { kind: PhotoKind; name: string; tip: string }[] = [
   { kind: 'front', name: 'Front', tip: 'Whole garment, flat or on a hanger' },
@@ -18,11 +19,18 @@ export interface AddPhotosSheetProps {
   onPick: (kind: PhotoKind, files: File[]) => void;
   /** Another one beside the one that is there. */
   onPickMore: (kind: PhotoKind, files: File[]) => void;
+  onDeleteLabel: (media: string) => void;
   close: () => void;
 }
 
 /** The photos worth having of a garment, each with a place to add or replace it. */
-export function AddPhotosSheet({ item, onPick, onPickMore, close }: AddPhotosSheetProps) {
+export function AddPhotosSheet({
+  item,
+  onPick,
+  onPickMore,
+  onDeleteLabel,
+  close,
+}: AddPhotosSheetProps) {
   const closeAnd = (add: AddPhotosSheetProps['onPick'], kind: PhotoKind) => (files: File[]) => {
     close();
     add(kind, files);
@@ -75,6 +83,19 @@ export function AddPhotosSheet({ item, onPick, onPickMore, close }: AddPhotosShe
                   </Button>
                 )}
               </span>
+              {isLabel && photo && (
+                <div className="col-span-full flex flex-wrap gap-2">
+                  {labelPhotos(item).map((id, index) => (
+                    <span key={id} className="relative h-17 w-14 overflow-hidden bg-tile">
+                      <img className="size-full object-cover" src={getMediaUrl(id, 160)} alt="" />
+                      <DeletePhotoButton
+                        label={`Delete label photo ${index + 1}`}
+                        onClick={() => onDeleteLabel(id)}
+                      />
+                    </span>
+                  ))}
+                </div>
+              )}
             </li>
           );
         })}

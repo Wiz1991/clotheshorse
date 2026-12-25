@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DeletePhotoButton } from '../../../components/DeletePhotoButton.tsx';
 import { FileInput } from '../../../components/FileButton.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import { Icon } from '../../../components/ui/Icon.tsx';
@@ -16,7 +17,6 @@ import {
   SHOTS,
   type ShotKind,
 } from '../photo-queue/index.ts';
-import { DeletePhotoButton } from './DeletePhotoButton.tsx';
 import { PhotoVerdict } from './PhotoVerdict.tsx';
 import { ShotOutline } from './ShotOutline.tsx';
 import { describePhoto, nameShot, SHOT_WORDS } from './shot-words.ts';

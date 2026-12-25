@@ -12,6 +12,10 @@ const MOST_LABEL_PHOTOS = 6;
 /** Beside the first of each kind. */
 const MOST_BESIDE = 12;
 
+/** Every part of the label that was photographed. */
+export const labelPhotos = ({ photos }: Pick<Item, 'photos'>) =>
+  [photos.label, ...(photos.labelMore ?? [])].filter(id => !!id) as string[];
+
 async function sendPhoto(kind: PhotoKind, file: File) {
   const form = new FormData();
   form.append('kind', kind);
@@ -75,7 +79,18 @@ export function usePhotoUpload(item: Item) {
   const upload = (kind: PhotoKind, files: File[]) =>
     saving(async () => {
       if (kind === 'label') {
-        await readLabel(await sendAll(kind, files.slice(0, MOST_LABEL_PHOTOS)));
+        const count = labelPhotos(item).length;
+        const taken = files.slice(0, Math.max(0, MOST_LABEL_PHOTOS - count));
+        const leftOut = files.length - taken.length;
+        if (!taken.length) {
+          setStep('');
+          say(`${MOST_LABEL_PHOTOS} at most, delete one first`, { bad: true });
+          return;
+        }
+        await readLabel(await sendAll(kind, taken));
+        if (leftOut) {
+          say(`${MOST_LABEL_PHOTOS} at most, ${leftOut} left out`);
+        }
       } else {
         await keepPhoto(kind, await sendPhoto(kind, files[0]));
       }
@@ -84,10 +99,22 @@ export function usePhotoUpload(item: Item) {
   const addMore = (kind: PhotoKind, files: File[]) =>
     saving(async () => {
       const before = item.photos.more ?? [];
-      const added = await sendAll(kind, files.slice(0, MOST_BESIDE - before.length));
+      const taken = files.slice(0, Math.max(0, MOST_BESIDE - before.length));
+      const leftOut = files.length - taken.length;
+      if (!taken.length) {
+        setStep('');
+        say(`${MOST_BESIDE} at most, delete one first`, { bad: true });
+        return;
+      }
+      const added = await sendAll(kind, taken);
       const more = [...before, ...added];
-      await act('PATCH', address, { photos: { more } }, 'Photo added');
+      const isSaved = await act('PATCH', address, { photos: { more } }, 'Photo added');
       setStep('');
+      if (isSaved && leftOut) {
+        say(`${MOST_BESIDE} at most, ${leftOut} left out`);
+      }
     });
-  return { step, upload, addMore };
+  const deleteLabel = (media: string) =>
+    act('DELETE', `${address}/label/${media}`, undefined, 'Photo deleted');
+  return { step, upload, addMore, deleteLabel };
 }

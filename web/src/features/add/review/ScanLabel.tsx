@@ -46,7 +46,7 @@ export function ScanLabel({ draft, item }: ScanLabelProps) {
           <FileButton isCamera size="sm" variant="outline" onFiles={label.take}>
             Retake
           </FileButton>
-          <Button type="button" size="sm" variant="outline" onClick={() => label.send(held.file)}>
+          <Button type="button" size="sm" variant="outline" onClick={() => label.send(held.files)}>
             Use anyway
           </Button>
         </div>

@@ -14,7 +14,7 @@ What changed in each version, for people who use Komoda or run it. The format fo
 ### Changed
 
 - A label without a brand is searched for by the company printed on it and the shape of its number.
-- A new label photo no longer takes the place of the one before.
+- A new label photo no longer takes the place of the one before. A wrong one can be deleted, while checking and under **Photos** of a garment. What the label said goes with it, and the rest is read again.
 
 ### Fixed
 

@@ -5,13 +5,14 @@ import { hasPictures } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
 import { blank } from '../wardrobe/garment-fields.ts';
-import { labelPages, withPages } from './draft-label.ts';
+import { draftWithoutPage, labelPages, withPages } from './draft-label.ts';
 import { edit, has, join, SHOTS } from './join-facts.ts';
 import { mediaId, needPicture } from './known-picture.ts';
 import { dropLater } from './unused-pictures.ts';
 import { needsDrawing } from './which-picture.ts';
 
 type ById = { Params: { id: string } };
+type ByPage = { Params: { id: string; media: string } };
 
 const NewDraft = z.object({
   photos: z
@@ -51,6 +52,9 @@ export function draftRoutes(r: Dresser) {
     dropLater(r, draft.item.photos);
     return removed;
   });
+  app.delete<ByPage>('/api/drafts/:id/label/:media', async req =>
+    deletePage(r, req.params.id, req.params.media),
+  );
   app.post<ById>('/api/drafts/:id/accept', async req =>
     acceptDraft(r, req.params.id, Acceptance.parse(req.body ?? {})),
   );
@@ -122,6 +126,30 @@ function correctDraft(
     const key = `label:${before.id}:${newLabel}`;
     r.jobs.add('draft.label', { id: before.id, media: newLabel }, { key });
   }
+  return stored;
+}
+
+/** What is left of the label is read again. */
+function deletePage(r: Dresser, draftId: string, page: string) {
+  const { store } = r;
+  const before = store.need('draft', draftId);
+  if (before.state === 'working') {
+    throw new Fail(409, 'still_working', 'Still being read, wait a moment');
+  }
+  if (!labelPages(before.item.photos).includes(page)) {
+    throw new Fail(404, 'not_found', 'That is not here any more.');
+  }
+  const stored = store.change(() => {
+    const draft = draftWithoutPage(store.need('draft', draftId), page);
+    const step = draft.item.photos?.label ? 'Reading the label' : undefined;
+    return store.put('draft', { ...draft, step });
+  }, 'Photo deleted');
+  const { label: media } = stored.data!.item.photos ?? {};
+  if (media) {
+    const job = { id: draftId, media, searched: before.item.code };
+    r.jobs.add('draft.label', job, { key: `label:${draftId}:without:${page}` });
+  }
+  dropLater(r, { label: page });
   return stored;
 }
 

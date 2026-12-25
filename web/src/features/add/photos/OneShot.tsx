@@ -1,9 +1,9 @@
+import { DeletePhotoButton } from '../../../components/DeletePhotoButton.tsx';
 import { FileButton, type FileButtonProps } from '../../../components/FileButton.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import { Icon } from '../../../components/ui/Icon.tsx';
 import { StateIcon } from '../../../components/ui/StateIcon.tsx';
 import type { QueuedGarment } from '../photo-queue/index.ts';
-import { DeletePhotoButton } from './DeletePhotoButton.tsx';
 import { PhotoCount } from './PhotoCount.tsx';
 import { PhotoVerdict } from './PhotoVerdict.tsx';
 import { ShotOutline } from './ShotOutline.tsx';

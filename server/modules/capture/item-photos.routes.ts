@@ -11,7 +11,15 @@ import type { LabelRead } from './care-label/merge-readings.ts';
 import { cutGarment } from './cut-garment.ts';
 import { hasModel } from './cutout/model.ts';
 import { RETAKE_LABEL } from './draft-jobs.ts';
-import { joinLabel, labelFacts, labelPages, readLabelPhotos, withPages } from './draft-label.ts';
+import {
+  hasPages,
+  joinLabel,
+  labelFacts,
+  labelPages,
+  readLabelPhotos,
+  withoutPage,
+  withPages,
+} from './draft-label.ts';
 import { productOnLabel } from './draft-product.ts';
 import { HeldRequests, type ItemAnswer } from './held-requests.ts';
 import { join } from './join-facts.ts';
@@ -23,6 +31,8 @@ type ById = { Params: { id: string } };
 interface LabelJob {
   id: string;
   media: string;
+  /** The number that was looked for already. The same one is not paid for twice. */
+  searched?: string;
 }
 /** `more`: other parts of the same label, photographed together. */
 const NewPages = z.object({
@@ -55,6 +65,9 @@ export function itemPhotoRoutes(r: Dresser, sayMissing: SayMissing) {
       jobs.add('item.label', job, { key }),
     );
   });
+  app.delete<{ Params: { id: string; media: string } }>('/api/items/:id/label/:media', async req =>
+    deletePage(r, req.params.id, req.params.media),
+  );
   const unread = () =>
     ocrWhole()
       ? new Fail(422, 'unreadable', RETAKE_LABEL)
@@ -129,23 +142,50 @@ function startLabel(r: Dresser, id: string, media: string | undefined, more: str
   return { id, media: photo };
 }
 
+/** What is left of the label is read again. */
+function deletePage(r: Dresser, id: string, page: string) {
+  const { store } = r;
+  const before = store.need('item', id);
+  if (!labelPages(before.photos).includes(page)) {
+    throw gone();
+  }
+  const stored = store.change(() => {
+    const item = withoutPage(store.need('item', id), page);
+    return store.put('item', { ...item, updated: Date.now() });
+  }, 'Photo deleted');
+  const { label: media } = stored.data!.photos;
+  if (media) {
+    const job = { id, media, searched: before.code };
+    r.jobs.add('item.label', job, { key: `label:${id}:without:${page}` });
+  }
+  dropLater(r, { label: page });
+  return stored;
+}
+
 /** Undefined when nothing can be read on it. */
 async function readItemLabel(
   r: Dresser,
-  { id, media }: LabelJob,
+  { id, media, searched }: LabelJob,
 ): Promise<ItemAnswer | Fail | undefined> {
   const { store } = r;
   const item = store.get('item', id);
   if (!item) {
     return gone();
   }
-  const pages = [...new Set([media, ...labelPages(item.photos)])];
+  const pages = labelPages(item.photos);
+  if (!pages.includes(media)) {
+    return gone();
+  }
   const { label, clues } = await readLabelPhotos(r, pages);
   if (label.by === 'none' && !Object.keys(label.item).length) {
     return;
   }
   const facts = factsWithDoubts(label);
-  if (!item.url && canSearchBy(clues)) {
+  if (!hasPages(store.get('item', id)?.photos, pages)) {
+    return gone();
+  }
+  const isNewNumber = !searched || clues.style !== searched;
+  if (!item.url && isNewNumber && canSearchBy(clues)) {
     r.jobs.add('item.product', { id, clues }, { key: 'product:' + id });
   }
   return store.change(() => {
