@@ -1,4 +1,5 @@
 // Turns what a search claims into finds that can be shown: the address leads to one product, the shop's page says what it costs, and the rules say it suits this person.
+import pMap from 'p-map';
 import { itemFrom } from '../../../../shared/clothes/item-from.ts';
 import { dressy, gaps, similar, slot, TYPES } from '../../../../shared/logic.ts';
 import {
@@ -316,11 +317,8 @@ async function checkOffer(checking: Checking, offer: Offer): Promise<Candidate |
 }
 
 export async function checkOffers(checking: Checking, offers: Offer[]): Promise<Candidate[]> {
-  const checked: (Candidate | null)[] = [];
-  const queue = offers.slice(0, MOST_OFFERS);
-  for (let start = 0; start < queue.length; start += AT_ONCE) {
-    const together = queue.slice(start, start + AT_ONCE);
-    checked.push(...(await Promise.all(together.map(offer => checkOffer(checking, offer)))));
-  }
+  const checked = await pMap(offers.slice(0, MOST_OFFERS), offer => checkOffer(checking, offer), {
+    concurrency: AT_ONCE,
+  });
   return checked.filter(candidate => candidate !== null);
 }
