@@ -1,5 +1,4 @@
 // A week, and what is worn on each day of it. A day can hold several outfits. What was tapped opens beside the week, or in a sheet on a phone.
-
 import { DAY } from '../../../../shared/logic.ts';
 import type { State, Trip } from '../../../../shared/types.ts';
 import { Page } from '../../components/Page.tsx';

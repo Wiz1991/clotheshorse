@@ -1,5 +1,4 @@
 // The packing list: what has to be washed first, the garments, and the basics. Once the person has left, what was packed.
-
 import { slot } from '../../../../shared/logic.ts';
 import type { Item, Slot } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
