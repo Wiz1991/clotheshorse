@@ -7,7 +7,8 @@ import type { Chosen } from './models.ts';
 
 /** Said to people wherever something needs a service that this deployment does not have. */
 export const NOT_HERE = 'Not set up on this server.';
-export const SPENT = 'Not available until the 1st.';
+/** The account at the service is empty, or its key reached the limit set there. */
+export const USED_UP = 'The AI credit or limit of this server is used up.';
 export const AWAY = 'Not available right now. Try again in a few minutes.';
 /** Said when there is a model, but it lacks what is needed. */
 export const CANNOT = {
@@ -93,15 +94,25 @@ const turnedDown = (reason: string): Explanation => ({
   sentence: 'Not available right now.',
   reason,
 });
+const usedUp: Explanation = {
+  status: 402,
+  code: 'ai_used_up',
+  sentence: USED_UP,
+  reason:
+    'the account at the AI service has no credit left, or its key reached the limit set there',
+};
+/** The service did nothing and will not soon, so another one can be asked. */
+export const isTurnedDown = (error: unknown) =>
+  error instanceof Fail && ['ai_off', 'ai_used_up'].includes(error.code);
 const explainSilence = (error: unknown) =>
   away(isLate(error) ? 'the AI service took too long' : 'the AI service could not be reached');
 
 function explainRefusal(refused: Refusal, model: Chosen, hadImages: boolean): Explanation {
-  if (refused.status === 402 && refused.text.includes(IN_FLIGHT)) {
+  if (isInFlight(refused)) {
     return away('too many questions at once for the credit at the AI service');
   }
   if (isOutOfCredit(refused)) {
-    return turnedDown('the account at the AI service has no credit left, or reached its own limit');
+    return usedUp;
   }
   if (isUnknownModel(refused)) {
     return turnedDown('this model is not offered to this key, see AI_MODEL');
@@ -131,11 +142,15 @@ const blind: Explanation = {
   sentence: CANNOT.images,
   reason: 'this model does not take pictures',
 };
-const isOutOfCredit = ({ status, text }: Refusal) =>
-  status === 402 ||
-  /insufficient_quota|credit balance|billing|exceeded your current quota|api usage limits|enforced_spend_limit_reached/i.test(
-    text,
-  );
+/** The credit is there, but others have to finish first. */
+export const isInFlight = ({ status, text }: Pick<Refusal, 'status' | 'text'>) =>
+  status === 402 && text.includes(IN_FLIGHT);
+export const isOutOfCredit = ({ status, text }: Pick<Refusal, 'status' | 'text'>) =>
+  !isInFlight({ status, text }) &&
+  (status === 402 ||
+    /insufficient_quota|credit balance|billing|exceeded your current quota|api usage limits|enforced_spend_limit_reached|spending cap|credits are depleted|key limit exceeded|openrouter_(key_limit|(guardrail|workspace)_budget)/i.test(
+      text,
+    ));
 const isUnknownModel = ({ status, text }: Refusal) =>
   status === 404 ||
   /model_not_found|model .{0,80}(does not exist|not found)|not a valid model/i.test(text);

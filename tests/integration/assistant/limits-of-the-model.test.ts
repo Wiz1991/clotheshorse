@@ -201,50 +201,31 @@ it('Nonsense from the model becomes an answer it can learn from', async () => {
   expect(await trips()).toEqual([]);
 });
 
-describe('The monthly limit', () => {
-  const setLimit = (dollars: string) => withEnv({ DRESSER_MONTHLY_BUDGET_USD: dollars });
-  const spend = (dollars: number) => dresser.server.store.spend('chat', dollars);
+describe('When the credit or the limit of the key is used up', () => {
+  const USED_UP = 'The AI credit or limit of this server is used up.';
+  const EMPTY = { status: 402 };
 
   beforeEach(useModel);
 
-  it('lets the rules answer when it is used up', async () => {
-    setLimit('0');
+  it('says so, and lets the rules answer', async () => {
+    services.ai.odd.push(EMPTY);
 
     const reply = await say('dinner Friday at 8');
 
-    expect(services.ai.calls).toHaveLength(0);
-    expect(reply.text).toBe('Planned.');
+    expect(reply.error).toBe('');
+    expect(reply.text).toBe(`${USED_UP}\n\nPlanned.`);
     expect(await plans()).toHaveLength(1);
   });
 
-  it('lets the rules answer when it is reached before anything was made', async () => {
-    setLimit('0.1');
-    spend(0.02);
-    services.script(call => {
-      spend(0.08);
-      return plansLisbon(call);
-    });
-
-    const reply = await say('Lisbon');
-
-    expect(services.ai.calls).toHaveLength(1);
-    expect(reply.error).toBe('');
-    expect(reply.text).toBe('When?');
-    expect(await trips()).toEqual([]);
-  });
-
-  it('keeps what was made when it is reached after that, and says why it ends there', async () => {
-    setLimit('0.2');
-    spend(0.1);
+  it('keeps what was made before that, and says why it ends there', async () => {
     services.script(() => {
-      spend(0.2);
+      services.ai.odd.push(EMPTY);
       return { use: [{ name: 'save_trip', input: LISBON }] };
     });
 
     const reply = await say('Lisbon');
 
-    expect(services.ai.calls).toHaveLength(1);
-    expect(reply.error).toBe('Not available until the 1st.');
+    expect(reply.error).toBe(USED_UP);
     expect(reply.cards).toHaveLength(1);
     expect(await trips()).toHaveLength(1);
   });
@@ -264,15 +245,6 @@ describe('When the service does not do its part', () => {
     expect(chunksIn(again.body).at(-1)!.type).toBe('finish');
     expect(await rolesKept()).toEqual(['user', 'assistant']);
     expect(await trips()).toHaveLength(1);
-  });
-
-  it('books nothing for a question that was refused', async () => {
-    useModel();
-    services.ai.odd.push({ status: 402 });
-
-    await say('Lisbon');
-
-    expect(dresser.server.store.spent(0)).toBe(0);
   });
 
   it('gives way to the rules for a model without tools, and remembers that', async () => {

@@ -1,33 +1,20 @@
 // Which service turns speech into words, from the environment alone.
-import {
-  atHome,
-  BASE,
-  env,
-  keyOf,
-  type Own,
-  own,
-  PROVIDERS,
-  providerNamed,
-  wanted,
-} from './providers.ts';
+import { BASE, env, keyOf, type Own, own, PROVIDERS, providerNamed, wanted } from './providers.ts';
 
 const DAY = 864e5;
 const FIVE_MINUTES = 3e5;
 
 export type VoiceProvider = 'openai' | 'gemini' | 'openrouter' | 'other';
-/** Who turns speech into words when nothing is said, and for how much a minute at most. 22 Dec 2026, from the price pages named in text-models.ts. */
-const USUAL: Record<VoiceProvider, { model?: string; perMinute: number }> = {
-  openai: { model: 'gpt-transcribe', perMinute: 0.006 },
-  gemini: { model: 'gemini-transcribe-1', perMinute: 0.005 },
-  // $0.0000166625 a second; OpenRouter sends the bill with every answer, and that is what counts
-  openrouter: { model: 'nvidia/nemotron-3.5-transcribe', perMinute: 0.001 },
-  other: { perMinute: 0 },
+/** Who turns speech into words when nothing is said. */
+const USUAL: Partial<Record<VoiceProvider, string>> = {
+  openai: 'gpt-transcribe',
+  gemini: 'gemini-transcribe-1',
+  openrouter: 'nvidia/nemotron-3.5-transcribe',
 };
 export interface Voice {
   from?: VoiceProvider;
   model?: string;
   own?: Own;
-  perMinute: number;
   /** Why it stays off although somebody asked for it. */
   bad?: string;
 }
@@ -56,18 +43,12 @@ export function voice(): Voice {
     : off(`VOICE_PROVIDER is ${from}, but ${PROVIDERS[from].env} is empty.`);
 }
 
-const off = (bad?: string): Voice => ({ perMinute: 0, ...(bad && { bad }) });
+const off = (bad?: string): Voice => (bad ? { bad } : {});
 
-function voiceOf(from: VoiceProvider, model: string | undefined): Voice {
-  const usual = USUAL[from];
-  // OpenRouter has many models, and what another one costs is not known here
-  const isUnknownPrice = from === 'openrouter' && model && model !== usual.model;
-  return {
-    from,
-    model: model ?? usual.model,
-    perMinute: isUnknownPrice ? 0.01 : usual.perMinute,
-  };
-}
+const voiceOf = (from: VoiceProvider, model: string | undefined): Voice => ({
+  from,
+  model: model ?? USUAL[from],
+});
 /** The provider for text when it can hear as well, else the first key in order. */
 function voiceOfAnyKey(model: string | undefined): Voice {
   const withKey = (['openai', 'gemini', 'openrouter'] as const).filter(provider => keyOf(provider));
@@ -84,7 +65,7 @@ function voiceOfOwnServer(model: string | undefined): Voice {
   if (!model) {
     return off('VOICE_MODEL is empty. An address of your own needs the name of a model.');
   }
-  return { from: 'other', model, own: server, perMinute: atHome(server.url) ? 0 : 0.01 };
+  return { from: 'other', model, own: server };
 }
 
 /* ---------- names to listen for ---------- */

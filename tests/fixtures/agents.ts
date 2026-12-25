@@ -25,7 +25,6 @@ const NOTHING_SET_UP = {
   OPENAI_API_KEY: undefined,
   GEMINI_API_KEY: undefined,
   OPENROUTER_API_KEY: undefined,
-  DRESSER_MONTHLY_BUDGET_USD: undefined,
 };
 
 /** Starts the stand-in and sets the environment up for this service alone, until the end of the test. Call it before startDresser(), and close() in afterEach. */

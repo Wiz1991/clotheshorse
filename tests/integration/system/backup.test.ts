@@ -37,7 +37,13 @@ interface BackupData {
   version: number;
   settings: Record<string, unknown>;
   dryer?: unknown;
-  docs: { item: Record<string, unknown>[]; outfit?: unknown[]; trip?: unknown[] };
+  docs: {
+    item: Record<string, unknown>[];
+    outfit?: unknown[];
+    trip?: unknown[];
+    flatlay?: unknown[];
+  };
+  spend?: unknown;
   skips?: unknown;
   memories?: unknown;
   media: { bytes: number }[];
@@ -110,7 +116,6 @@ const furnish = async (): Promise<MediaRow> => {
   store.change(() => store.setKv('skips', { 's6,s16': [1, 2] }));
   addMemory(dresser.server, 'Hates ironing');
   store.firstTime('mail:order-1');
-  store.spend('label', 0.04);
   return picture;
 };
 
@@ -277,6 +282,17 @@ describe('a backup of an earlier version', () => {
       delete data.settings.washDays;
       data.settings.washDay = 6;
       data.dryer = DRYER;
+      data.spend = [{ at: 1, what: 'label', usd: 0.04 }];
+      data.docs.flatlay = [
+        {
+          id: 'f1',
+          itemId: CLOTHES.navyJumper,
+          state: 'failed',
+          candidates: [],
+          created: 1,
+          cost: 0.03,
+        },
+      ];
       itemCount = data.docs.item.length;
       data.docs.item.push({ ...data.docs.item[0], id: 'sock1', type: 'socks', photos: {} });
     });
@@ -289,6 +305,13 @@ describe('a backup of an earlier version', () => {
 
   it('has its one wash day taken over', () => {
     expect(restored.settings.washDays).toEqual([6]);
+  });
+
+  it('comes back without what was spent, which is not counted any more', () => {
+    const flatLay = dresser.server.store.all('flatlay').find(({ id }) => id === 'f1');
+
+    expect(flatLay).toBeDefined();
+    expect(flatLay).not.toHaveProperty('cost');
   });
 
   it('comes back without the socks, which are not kept', () => {

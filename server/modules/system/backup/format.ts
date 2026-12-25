@@ -158,7 +158,6 @@ export const backupFormat = z.object({
   }),
   log: list(z.looseObject({ id: recordId, at: time, ids: recordIds, occ: occasion })),
   seen: list(z.tuple([z.string().max(1000), time])),
-  spend: list(z.object({ at: time, what: text, usd: z.number().min(0) })),
   media: list(
     z.object({
       id: pictureId,

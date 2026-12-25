@@ -27,7 +27,7 @@ const anAgent = (job: Job) =>
     instructions: '',
     prompt: (text: string) => ({ text }),
     output: z.object({ name: z.string(), size: z.string().optional() }),
-    limits: { usd: 1, steps: 2 },
+    mostSteps: 2,
   });
 async function modelFor(job: Job) {
   const agent = anAgent(job);
@@ -116,7 +116,7 @@ describe('a run of several steps on Claude', () => {
       system: 'Be brief.',
       messages: [{ role: 'user', content: 'Hello' }],
       tools: {},
-      limits: { usd: 1, steps: 12 },
+      mostSteps: 12,
       signal: new AbortController().signal,
     });
     for await (const _piece of pieces) {

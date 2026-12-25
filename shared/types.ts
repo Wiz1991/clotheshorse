@@ -604,7 +604,6 @@ export interface PictureCall {
   state: 'sending' | 'sent' | 'done' | 'failed';
   id?: string;
   media?: string[];
-  usd?: number;
   /** All pictures ordered together with this one are here or lost. None of them is ordered again. */
   closed?: boolean;
   /** What checking each picture found. It is paid for too, so it is kept for a job that runs again. Null: it could not be checked. */
@@ -627,7 +626,6 @@ export interface FlatLay {
     checks: { name: string; ok: boolean; note?: string }[];
   }[];
   created: number;
-  cost?: number;
 }
 export interface TryOn {
   id: string;
@@ -639,7 +637,6 @@ export interface TryOn {
   media?: string;
   model?: string;
   created: number;
-  cost?: number;
   keep?: boolean /** what is happening now, while working */;
   step?: string /** what changed besides the clothes */;
   checks?: { name: string; ok: boolean; note?: string }[];

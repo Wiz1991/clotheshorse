@@ -1,4 +1,4 @@
-// One answer of the service: held to the budget, paid for, and with the real addresses of what a search found.
+// One answer of the service: with the real addresses of what a search found.
 import {
   generateText,
   type JSONSchema7,
@@ -8,9 +8,7 @@ import {
 } from 'ai';
 import type { Ask } from './ask.ts';
 import type { Request, Turn } from './ask-request.ts';
-import { costOf } from './budget.ts';
 import { tagForTests } from './connect.ts';
-import { isLate } from './failures.ts';
 import { followSearchLinks, isOnSite, withoutMark } from './search-results.ts';
 import { runWithTools } from './tool-run.ts';
 
@@ -40,22 +38,12 @@ export interface LastStep {
 type Targets = Map<string, string>;
 
 export async function send(request: Request<unknown>, turn: Turn): Promise<Reply> {
-  const { account, around } = request;
   const targets: Targets = new Map();
   const onStep = (step: Step) => settleStep(request, step, targets);
-  try {
-    const last = around.tools
-      ? await runWithTools(request, turn, onStep)
-      : await askOnce(request, turn, onStep);
-    return replyFrom(last, targets);
-  } catch (error) {
-    if (isLate(error) || around.signal?.aborted) {
-      account.breakOff();
-    }
-    throw error;
-  } finally {
-    account.settle();
-  }
+  const last = request.around.tools
+    ? await runWithTools(request, turn, onStep)
+    : await askOnce(request, turn, onStep);
+  return replyFrom(last, targets);
 }
 
 async function askOnce(
@@ -63,11 +51,10 @@ async function askOnce(
   turn: Turn,
   onStep: (step: Step) => Promise<void>,
 ): Promise<LastStep> {
-  const mostTokens = request.account.begin(request.expected);
   const result = await generateText({
     ...settingsFor(request, turn),
     messages: turn.messages,
-    maxOutputTokens: Math.min(turn.maxTokens, mostTokens),
+    maxOutputTokens: turn.maxTokens,
     abortSignal: request.around.signal,
   });
   const step = result.steps.at(-1)!;
@@ -104,20 +91,9 @@ export function settingsFor({ question, model, service, around }: Request<unknow
   };
 }
 
-/** Books what a step cost, and passes on what its search found. */
-async function settleStep(
-  { question, model, account, around }: Request<unknown>,
-  step: Step,
-  all: Targets,
-) {
-  // some servers do not count the tokens of an answer in pieces, and a limit must hold there too
-  const isCounted = !around.tools || step.usage.totalTokens !== undefined;
-  const usd = costOf(model, {
-    usage: step.usage,
-    providerMetadata: step.providerMetadata,
-    searches: countSearches(step),
-  });
-  account.end(isCounted ? usd : undefined);
+/** Counts a step, and passes on what its search found. */
+async function settleStep({ question, steps }: Request<unknown>, step: Step, all: Targets) {
+  steps.finished++;
   const found = step.sources.flatMap(source => (source.sourceType === 'url' ? [source.url] : []));
   const targets = await followSearchLinks(found);
   for (const [address, target] of targets) {
@@ -150,17 +126,6 @@ function replyFrom({ step, asked, messages }: LastStep, targets: Targets): Reply
   };
 }
 
-/** Google says what it searched for, with the others each search is a call of the tool. */
-function countSearches(step: Step): number {
-  const grounding = step.providerMetadata?.google?.groundingMetadata as
-    | { webSearchQueries?: string[] }
-    | null
-    | undefined;
-  return (
-    grounding?.webSearchQueries?.length ??
-    step.toolCalls.filter(call => call.toolName === 'web_search').length
-  );
-}
 function reportListed(web: Ask<unknown>['web'], addresses: string[]) {
   if (!web?.listed) {
     return;

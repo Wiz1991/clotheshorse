@@ -1,5 +1,5 @@
 // A made picture while it is under way: a flat lay or a try-on, its orders at the picture service, and what is said about it.
-import type { FlatLay, PictureCall, TryOn } from '../../../shared/types.ts';
+import type { FlatLay, TryOn } from '../../../shared/types.ts';
 import type { Book } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Retry } from '../../core/jobs.ts';
@@ -20,9 +20,6 @@ export interface PictureOrders {
   ) => (payload: Payload, job: { tries: number }) => Promise<void>;
 }
 const TRIES_FOR_OUR_FAULTS = 3;
-
-const costOf = (calls: PictureCall[]) =>
-  Math.round(calls.reduce((sum, call) => sum + (call.usd ?? 0), 0) * 1e4) / 1e4;
 
 /** An error of a job, without the promise to go on that no longer holds once it has given up. */
 export const finalWords = (error: string) =>
@@ -50,7 +47,7 @@ export function pictureOrders(
         old => old.key !== call.key || (old.state === 'failed' && old.at !== call.at),
       );
       const calls = [...others, call];
-      put({ ...record, calls, cost: costOf(calls) });
+      put({ ...record, calls });
     },
   });
 

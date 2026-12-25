@@ -27,7 +27,7 @@ export const machineIdentifier = defineAgent({
 - null for whatever cannot be read. One wrong character finds the wrong manual, so do not guess.`,
   prompt: ({ photos }) => ({ images: photos, text: 'Which machine is this?' }),
   output: Plate,
-  limits: { usd: 0.5, steps: 2 },
+  mostSteps: 2,
 });
 
 /** Brand and model from a photo of the type plate or the front. */

@@ -2,7 +2,7 @@
 import { createGoogle } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { transcribe } from 'ai';
-import { budget, hold, NOT_HERE, noMoney, only, refusal } from '../../ai/language.ts';
+import { isOutOfCredit, NOT_HERE, only, refusal, USED_UP } from '../../ai/language.ts';
 import { BASE, keyOf, termsFor, type Voice, voice } from '../../ai/models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
@@ -81,18 +81,21 @@ const FORMAT: Record<string, string> = {
 };
 class No extends Error {
   status: number;
-  constructor(status: number) {
+  /** What it said, for deciding and never for showing. */
+  text: string;
+  constructor(status: number, text: string) {
     super(`answered ${status}`);
     this.status = status;
+    this.text = text;
   }
 }
-/** OpenRouter: one address for every speech model, and the price of each recording comes with the words. https://openrouter.ai/docs/guides/overview/multimodal/stt */
+/** OpenRouter: one address for every speech model. https://openrouter.ai/docs/guides/overview/multimodal/stt */
 async function routed(
   model: string,
   sound: Buffer,
   kind: string,
   words: string[],
-): Promise<{ text: string; usd?: number }> {
+): Promise<string> {
   const input_audio = { data: sound.toString('base64'), format: FORMAT[kind] };
   const take = await termsFor(model);
   const names =
@@ -113,13 +116,9 @@ async function routed(
     });
     const j: any = await x.json().catch(() => null);
     if (!x.ok || typeof j?.text !== 'string') {
-      throw new No(x.ok ? 502 : x.status);
+      throw new No(x.ok ? 502 : x.status, JSON.stringify(j?.error ?? ''));
     }
-    return {
-      text: j.text as string,
-      ...(typeof j.usage?.cost === 'number' &&
-        j.usage.cost >= 0 && { usd: j.usage.cost as number }),
-    };
+    return j.text as string;
   };
   // not every place that runs a model takes the names: rather without them than not at all. A service that stumbled gets one more chance too
   try {
@@ -131,8 +130,8 @@ async function routed(
     return ask({});
   }
 }
-/** The words that were spoken, empty when there were none. `seconds` is what the page says it recorded, for the bill. */
-export async function hear(r: Dresser, sound: Buffer, seconds = 15): Promise<string> {
+/** The words that were spoken, empty when there were none. */
+export async function hear(r: Dresser, sound: Buffer): Promise<string> {
   const v = voice();
   if (!v.model) {
     throw new Fail(409, 'no_ai', NOT_HERE);
@@ -141,24 +140,13 @@ export async function hear(r: Dresser, sound: Buffer, seconds = 15): Promise<str
   if (!kind) {
     throw new Fail(400, 'sound', 'That recording cannot be read.');
   }
-  const usd = (Math.max(5, Math.min(120, seconds)) / 60) * v.perMinute;
-  const b = budget(r);
-  if (usd && b.left < usd) {
-    throw noMoney(r, b);
-  }
-  const letGo = hold(r, usd);
-  const paid = (usd: number) => {
-    if (usd) {
-      r.store.spend('voice', usd);
-    }
-    r.log.info({ what: 'voice', from: v.from, model: v.model, usd: +usd.toFixed(6) }, 'ai');
-  };
+  const heard = () => r.log.info({ what: 'voice', from: v.from, model: v.model }, 'ai');
   const tidy = (t: string) => t.replace(/\s+/g, ' ').trim().slice(0, 2000);
   try {
     if (v.from === 'openrouter') {
-      const x = await routed(v.model, sound, kind, hints(r));
-      paid(x.usd ?? usd);
-      return tidy(x.text);
+      const text = await routed(v.model, sound, kind, hints(r));
+      heard();
+      return tidy(text);
     }
     const { model, providerOptions } = ear(v, hints(r));
     const x = await transcribe({
@@ -168,31 +156,29 @@ export async function hear(r: Dresser, sound: Buffer, seconds = 15): Promise<str
       maxRetries: 1,
       abortSignal: AbortSignal.timeout(40_000),
     });
-    paid(usd);
+    heard();
     return tidy(x.text);
   } catch (e) {
     if ((e as Error).name === 'AI_NoTranscriptGeneratedError') {
-      if (usd) {
-        r.store.spend('voice', usd);
-      }
       return '';
     }
-    const no =
-      e instanceof No
-        ? { status: e.status, code: e.status === 402 ? 'no credit left' : 'refused' }
-        : refusal(e);
+    const no = e instanceof No ? { status: e.status, code: 'refused', text: e.text } : refusal(e);
+    const isUsedUp = !!no && isOutOfCredit(no);
     r.log.error(
       {
         from: v.from,
         model: v.model,
-        ...(no ? { status: no.status, code: no.code } : { err: (e as Error).name }),
+        ...(no
+          ? { status: no.status, code: isUsedUp ? 'no credit left' : no.code }
+          : { err: (e as Error).name }),
       },
       'speech',
     );
+    if (isUsedUp) {
+      throw new Fail(402, 'ai_used_up', USED_UP);
+    }
     throw no && [400, 415, 422].includes(no.status)
       ? new Fail(422, 'unreadable', 'That could not be understood. Try again.')
       : new Fail(502, 'ai_down', 'Speaking does not work right now. Type it instead.');
-  } finally {
-    letGo();
   }
 }

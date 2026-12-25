@@ -1,6 +1,6 @@
 // The style profile: colours measured in a photo, and advice from a model. The profile itself is part of the settings.
 import { z } from 'zod';
-import { hasAI, NOT_HERE, needBudget } from '../../ai/language.ts';
+import { hasAI, NOT_HERE } from '../../ai/language.ts';
 import type { Module } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { notify, unnotify } from '../notifications/notifications.ts';
@@ -102,7 +102,6 @@ export const style: Module = r => {
       if (!hasAI()) {
         throw new Fail(409, 'no_ai', KEY);
       }
-      needBudget(r);
       return readPhotos(r);
     },
   );
@@ -114,7 +113,6 @@ export const style: Module = r => {
       if (!hasAI()) {
         throw new Fail(409, 'no_ai', KEY);
       }
-      needBudget(r);
       if (jobs.open('style.advice').length) {
         throw new Fail(409, 'busy', 'Komoda is already on it.');
       }
@@ -130,7 +128,6 @@ export const style: Module = r => {
       if (!hasAI()) {
         throw new Fail(409, 'no_ai', KEY);
       }
-      needBudget(r);
       const pictures: Buffer[] = [];
       for await (const file of req.files()) {
         pictures.push(await file.toBuffer());
@@ -152,7 +149,6 @@ export const style: Module = r => {
     if (!hasAI()) {
       throw new Fail(409, 'no_ai', KEY);
     }
-    needBudget(r);
   };
   app.post(
     '/api/style/board',

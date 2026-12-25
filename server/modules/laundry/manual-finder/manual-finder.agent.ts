@@ -21,7 +21,7 @@ export const manualFinder = defineAgent({
   output: Manuals,
   web: ({ country, listed }) => ({ maxUses: 6, country, listed }),
   // a service may pause a long search several times, and each pause counts as a step
-  limits: { usd: 1.5, steps: 8 },
+  mostSteps: 8,
 });
 
 const MOST_MODELS = 8;

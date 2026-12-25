@@ -1,6 +1,6 @@
 // Reading the manual of a machine as a background job: starting it, what follows when it is done, and what is said when it fails.
 import type { Machine } from '../../../shared/types.ts';
-import { hasAI, NOT_HERE, needBudget } from '../../ai/language.ts';
+import { hasAI, NOT_HERE } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { notify, unnotify } from '../notifications/notifications.ts';
@@ -36,7 +36,6 @@ export function startReading(
 ) {
   const { store, jobs } = dresser;
   needAI();
-  needBudget(dresser);
   const at = Date.now();
   unnotify(dresser, which);
   return store.change(() => {

@@ -77,28 +77,16 @@ describe('A trip in one sentence', () => {
   }
   const slotsOf = (outfit: Parameters<typeof pieces>[0]) => pieces(outfit).map(slot);
 
-  it.each(Object.keys(KEYS) as Service[])('is planned and paid for with %s', async service => {
+  it.each(Object.keys(KEYS) as Service[])('is planned with %s', async service => {
     useService(service);
 
     await makesTheTrip(service);
-
-    expect(dresser.server.store.spent(0)).toBeGreaterThan(0);
   });
 
-  it('costs what OpenRouter says it does', async () => {
-    useService('openrouter');
-
-    await makesTheTrip('openrouter');
-
-    expect(dresser.server.store.spent(0)).toBeCloseTo(0.0123 * 3);
-  });
-
-  it('is planned for nothing with a server of their own', async () => {
+  it('is planned with a server of their own', async () => {
     withEnv({ AI_BASE_URL: services.ai.home, AI_MODEL: 'llama-4' });
 
     await makesTheTrip('other');
-
-    expect(dresser.server.store.spent(0)).toBe(0);
   });
 
   it.each([...(Object.keys(KEYS) as Service[]), 'other' as const])(

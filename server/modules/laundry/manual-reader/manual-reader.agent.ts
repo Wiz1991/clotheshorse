@@ -35,7 +35,7 @@ export const manualReader = defineAgent({
     ...(source.pdf ? { pdfs: [source.pdf] } : { images: source.photos }),
   }),
   output: Reading,
-  limits: { usd: 2, steps: 2 },
+  mostSteps: 2,
 });
 
 /** The whole reading: pages picked, read twice, compared. */
