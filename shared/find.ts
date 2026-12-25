@@ -13,12 +13,12 @@ import { isCalled, wordFit } from './language/item-words.ts';
 import { toneOf } from './stylist/tones.ts';
 import type { GarmentType, Item } from './types.ts';
 
-export interface Hit {
+interface Hit {
   item: Item;
   /** 0 to 1 */
   score: number;
 }
-export interface Found {
+interface Found {
   hits: Hit[];
   /** one piece is meant, beyond doubt */
   sure: boolean;

@@ -15,7 +15,7 @@ interface Photos {
   photos: Buffer[];
   of: Which;
 }
-export const machineIdentifier = defineAgent({
+const machineIdentifier = defineAgent({
   name: 'identify-machine',
   job: 'think',
   effort: 'low',

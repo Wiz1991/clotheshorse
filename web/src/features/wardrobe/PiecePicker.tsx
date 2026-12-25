@@ -58,7 +58,7 @@ function OutfitNote({ outfit, obstacle }: { outfit: Outfit; obstacle?: Choice })
   );
 }
 
-export interface PiecePickerProps {
+interface PiecePickerProps {
   title: string;
   start: Outfit;
   /** The kind that is open first. */

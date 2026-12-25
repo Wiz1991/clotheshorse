@@ -17,7 +17,7 @@ import { Fail, id } from '../../../core/store.ts';
 import { withoutUnset } from './without-unset.ts';
 
 /** What is asked for. Without `id` it is a new event, with it only what is given changes. */
-export interface EventChange {
+interface EventChange {
   id?: string;
   title?: string;
   occ?: Occasion;

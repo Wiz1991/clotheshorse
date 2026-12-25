@@ -9,9 +9,9 @@ import { typeOf } from './kind-words.ts';
 
 export { careIn } from './care-words.ts';
 export { colourIn, hexOf } from './colour-words.ts';
-export { fibresIn, patternOf, textureOf } from './fabric-words.ts';
+export { fibresIn } from './fabric-words.ts';
 export { notClothes, typeOf, unkept } from './kind-words.ts';
-export { amount, MONEY, moneyIn } from './price-words.ts';
+export { amount, moneyIn } from './price-words.ts';
 export { isSize, sizeIn, tidySize } from './size-words.ts';
 
 const FOR_RAIN = /waterproof|water-?repellent|gore-?tex|wasserdicht|imperméable/i;

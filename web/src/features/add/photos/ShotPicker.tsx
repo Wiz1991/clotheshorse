@@ -11,7 +11,7 @@ import {
 import { ShotOutline } from './ShotOutline.tsx';
 import { describePhoto, nameShot, needsDecision } from './shot-words.ts';
 
-export interface ShotPickerProps {
+interface ShotPickerProps {
   garment?: QueuedGarment;
   selected?: ShotSlot;
   onSelect: (slot: ShotSlot) => void;

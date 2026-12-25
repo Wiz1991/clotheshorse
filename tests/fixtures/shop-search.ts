@@ -11,7 +11,7 @@ import { NOW } from './wardrobe.ts';
 export const DAY = 864e5;
 
 /** What the search says about one page. The price is what the search claims, not what the shop asks. */
-export interface FakeOffer {
+interface FakeOffer {
   page: string;
   /** Words of the line it answers. */
   for: string;

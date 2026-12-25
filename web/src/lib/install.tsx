@@ -10,7 +10,7 @@ type InstallPrompt = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 };
 /** How it goes on this device. */
-export type How = 'ask' | ManualHow | 'https' | null;
+type How = 'ask' | ManualHow | 'https' | null;
 /** The browser cannot ask, so its own steps are shown. */
 type ManualHow = 'ios' | 'mac' | 'android' | 'windows';
 
@@ -68,7 +68,7 @@ function findHow(): How {
   return installPrompt ? 'ask' : findManualHow();
 }
 
-export const useInstall = () => useSyncExternalStore(subscribe, findHow);
+const useInstall = () => useSyncExternalStore(subscribe, findHow);
 
 /** Called once at the start: the browser says only once that it can ask. */
 export function watchInstall() {

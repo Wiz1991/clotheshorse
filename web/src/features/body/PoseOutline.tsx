@@ -7,7 +7,7 @@ const BUST =
 const GREEN = '#4ade80';
 const WHITE = '#fff';
 
-export interface PoseGuideProps {
+interface PoseGuideProps {
   kind: Kind;
   /** The person stands where they should. */
   isInPlace?: boolean;

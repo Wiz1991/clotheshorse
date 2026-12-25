@@ -1,21 +1,21 @@
 // The helper process itself: takes one photo after the other and sends the answers back. Started by ../cutout.ts.
 import sharp from 'sharp';
-import { type Want, work } from './work.ts';
+import type { Cutout } from './render.ts';
+import { work } from './work.ts';
 
 export interface Ask {
   id: number;
   photo: Uint8Array;
-  want: Want;
 }
 export interface Reply {
   id: number;
-  ok?: unknown;
+  ok?: Cutout;
   error?: string;
 }
 
-async function answer({ id, photo, want }: Ask): Promise<Reply> {
+async function answer({ id, photo }: Ask): Promise<Reply> {
   try {
-    return { id, ok: await work(photo, want) };
+    return { id, ok: await work(photo) };
   } catch (e) {
     return { id, error: String((e as Error)?.message ?? e) };
   }

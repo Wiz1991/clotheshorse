@@ -20,7 +20,7 @@ import { PhotoBusy } from './PhotoBusy.tsx';
 import { PosePicture } from './PoseOutline.tsx';
 import { type DoubtfulPhoto, useAddPhoto } from './use-add-photo.ts';
 
-export interface BodyPhotosProps {
+interface BodyPhotosProps {
   kinds?: Kind[];
   className?: string;
 }

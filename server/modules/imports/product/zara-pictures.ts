@@ -48,7 +48,7 @@ async function findIn(lists: string[], page: string): Promise<string[] | undefin
 }
 
 /* ---------- by the number on a label ---------- */
-export interface ListedAtZara {
+interface ListedAtZara {
   url: string;
   /** made from its address */
   name: string;
@@ -128,7 +128,7 @@ const partsOf = (picture: string) => {
   return { colour, isAlone: kind === 'e' };
 };
 
-export function picturesIn(entry: string): string[] {
+function picturesIn(entry: string): string[] {
   const pictures = [...entry.matchAll(/<image:loc>([^<]{1,1000})<\/image:loc>/g)].map(match =>
     match[1].replaceAll('&amp;', '&'),
   );

@@ -49,7 +49,7 @@ const notABoard = () =>
     'not_a_board',
     'This is not the link of a board. Open the board and copy its link.',
   );
-export const boardGone = () =>
+const boardGone = () =>
   new Fail(404, 'board_gone', 'No board was found there. It has to be public.');
 const boardAway = () => new Fail(502, 'board_away', 'Pinterest did not answer. Try again later.');
 

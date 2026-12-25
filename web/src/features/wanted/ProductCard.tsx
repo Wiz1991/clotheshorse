@@ -9,7 +9,7 @@ import { getShopLink } from '../../lib/shop-link.ts';
 import { useApp } from '../../lib/store.tsx';
 import { type CheckedPage, forgetDraft } from './check-draft.ts';
 
-export interface ProductCardProps {
+interface ProductCardProps {
   page: CheckedPage;
   name: string;
   url: string;

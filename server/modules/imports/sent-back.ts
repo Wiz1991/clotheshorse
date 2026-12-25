@@ -8,7 +8,7 @@ import type { Line, Order } from './orders.ts';
 const DAY = 864e5;
 const MOST_ORDERS_KEPT = 400;
 
-export interface OrderSentBack {
+interface OrderSentBack {
   at: number;
   kind: 'return' | 'cancel';
   /** the keys of the lines that went back. None means that the message did not say which. */

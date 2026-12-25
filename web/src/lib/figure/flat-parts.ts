@@ -2,7 +2,7 @@ import { slot } from '../../../../shared/logic.ts';
 import type { GarmentFit, GarmentType } from '../../../../shared/types.ts';
 
 export type FlatKey = keyof GarmentFit;
-export interface FlatPart {
+interface FlatPart {
   k: FlatKey;
   label: string;
   how: string;

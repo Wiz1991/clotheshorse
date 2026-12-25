@@ -6,7 +6,7 @@ import { SearchField } from './SearchField.tsx';
 
 const SMALL = 'h-11 shrink-0 font-normal pointer-fine:h-9';
 
-export interface WardrobeSearchProps {
+interface WardrobeSearchProps {
   view: ClothesView;
   change: (changes: Partial<ClothesView>) => void;
   hasFocus: boolean;
@@ -70,7 +70,7 @@ const KindButton = ({ kind, isOn, onClick }: KindButtonProps) => (
   </button>
 );
 
-export interface ClothesToolbarProps extends WardrobeSearchProps {
+interface ClothesToolbarProps extends WardrobeSearchProps {
   isWide: boolean;
   /** The kinds that are in the wardrobe. */
   kinds: Slot[];

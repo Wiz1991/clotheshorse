@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Switch } from './switch.tsx';
 
-export interface ToggleRowProps {
+interface ToggleRowProps {
   isOn: boolean;
   onChange: (isOn: boolean) => void;
   children: ReactNode;

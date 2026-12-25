@@ -3,7 +3,7 @@ import { Button } from '../../../components/ui/button.tsx';
 import { linkToGarment } from '../../../lib/garment.ts';
 import type { Twin } from '../drafts/find-twin.ts';
 
-export interface TwinNoteProps {
+interface TwinNoteProps {
   twin: Twin;
   isBusy: boolean;
   onMerge: () => void;

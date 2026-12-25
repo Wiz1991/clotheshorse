@@ -9,7 +9,7 @@ import type { Chosen } from './models.ts';
 export const NOT_HERE = 'Not set up on this server.';
 /** The account at the service is empty, or its key reached the limit set there. */
 export const USED_UP = 'The AI credit or limit of this server is used up.';
-export const AWAY = 'Not available right now. Try again in a few minutes.';
+const AWAY = 'Not available right now. Try again in a few minutes.';
 /** Said when there is a model, but it lacks what is needed. */
 export const CANNOT = {
   images: 'Photos cannot be read on this server.',
@@ -26,9 +26,9 @@ export function cannot(r: Dresser, model: Chosen, what: keyof typeof CANNOT) {
 /** The error behind the last of several tries. */
 export const rootOf = (error: unknown) => (RetryError.isInstance(error) ? error.lastError : error);
 const nameOf = (error: unknown) => (rootOf(error) as Error)?.name;
-export const isLate = (error: unknown) => /^(TimeoutError|AbortError)$/.test(String(nameOf(error)));
+const isLate = (error: unknown) => /^(TimeoutError|AbortError)$/.test(String(nameOf(error)));
 
-export interface Refusal {
+interface Refusal {
   status: number;
   text: string;
   code: string;

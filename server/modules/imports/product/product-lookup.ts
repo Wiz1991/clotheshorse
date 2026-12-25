@@ -57,7 +57,7 @@ type Found = z.infer<typeof Found>;
 const keyOnServer = () => process.env.CHANNEL3_API_KEY?.trim() || undefined;
 
 /* ---------- the monthly limit ---------- */
-export interface Lookups {
+interface Lookups {
   /** When the month began that is being counted. */
   month: number;
   count: number;

@@ -51,7 +51,7 @@ export function makeLegPanels(cut: LegCut, dip = DIP): Panel[] {
 }
 
 /** Long soft light down each leg. */
-export function makeLegLight(cut: LegCut): Fold[] {
+function makeLegLight(cut: LegCut): Fold[] {
   const middle = findHemMiddle(cut);
   const hipX = 200 - cut.hipHalf;
   const kneeY = findKnee(cut);
@@ -93,7 +93,7 @@ export const makeLegFolds = (cut: LegCut): Fold[] => [
   ...makeBreaks(cut),
 ];
 
-export interface Waistband {
+interface Waistband {
   /** the back of the band, which shows behind the dip of the front */
   behind: string;
   outline: string;

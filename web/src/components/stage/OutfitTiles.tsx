@@ -26,7 +26,7 @@ function getPhoneSize(count: number, index: number) {
   return count === 5 && index < 2 ? HALF_WIDTH_OF_FIVE : THIRD_WIDTH;
 }
 
-export interface OutfitTileProps {
+interface OutfitTileProps {
   item: Item;
   /** How many there are, and which one this is. */
   count: number;

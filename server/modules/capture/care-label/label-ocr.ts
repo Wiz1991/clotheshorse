@@ -6,7 +6,7 @@ import { modelsDir } from '../../../core/paths.ts';
 import { blobs, boxBlur } from '../cutout/shapes.ts';
 import { type LabelFacts, parseLabel } from './label-text.ts';
 
-export const ocrDir = () => join(modelsDir(), 'ocr');
+const ocrDir = () => join(modelsDir(), 'ocr');
 const LANGS = ['eng', 'fra', 'deu', 'spa', 'ita', 'por', 'nld', 'pol'];
 export const hasOcr = () => existsSync(join(ocrDir(), 'eng.traineddata'));
 /** Every language is there. While one is missing, a label that cannot be read is not blamed on the photo. */
@@ -237,7 +237,7 @@ function glyphs(g: ArrayLike<number>, w: number, h: number): Glyphs[] {
   return out;
 }
 /** How the lines of text run: the angle that makes them level, found from how sharply rows of ink and rows of paper alternate, and where the text is. */
-export interface Lines {
+interface Lines {
   angle: number;
   box: [number, number, number, number];
   height: number;
@@ -247,7 +247,7 @@ export interface Lines {
   cloth: boolean /** middles of the letters after levelling, from the middle of the photo */;
   at: number[][];
 }
-export function lines(g: ArrayLike<number>, w: number, h: number): Lines[] {
+function lines(g: ArrayLike<number>, w: number, h: number): Lines[] {
   const found: Lines[] = [];
   for (const { ids, keep, height, count, dark, quiet, cloth, at } of glyphs(g, w, h)) {
     const pts: number[] = [];
@@ -345,7 +345,7 @@ interface Sheet {
   h: number /** where print was found, best first; sizes in pixels of the full photo */;
   blocks: Lines[];
 }
-export async function sheetOf(photo: Buffer): Promise<Sheet> {
+async function sheetOf(photo: Buffer): Promise<Sheet> {
   const { data: full, info } = await sharp(photo, { limitInputPixels: 80e6 })
     .rotate()
     .greyscale()
@@ -399,7 +399,7 @@ export async function sheetOf(photo: Buffer): Promise<Sheet> {
   return { full, w: info.width, h: info.height, blocks };
 }
 /** Level, letters about 34 pixels tall, evenly lit, black on white. */
-export async function clean(
+async function clean(
   sh: Sheet,
   turn: 0 | 90 | 180 | 270 = 0,
   zoom = 1,

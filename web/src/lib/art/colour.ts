@@ -18,7 +18,7 @@ const NAMED: Record<string, string> = {
 const NEUTRAL = '#8a8d94';
 
 /** A channel from 0 to 255 as two hex digits. */
-export const toHexPair = (value: number) =>
+const toHexPair = (value: number) =>
   Math.max(0, Math.min(255, Math.round(value)))
     .toString(16)
     .padStart(2, '0');

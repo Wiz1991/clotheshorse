@@ -26,7 +26,7 @@ export function soundKind(b: Buffer): string | null {
             : null;
 }
 /** Brands and names from the wardrobe, so that "Uniqlo" is not heard as "you need low". The shortest and most common first; services take only so many. */
-export function hints(r: Dresser): string[] {
+function hints(r: Dresser): string[] {
   const n = new Map<string, number>();
   const add = (t?: string) => {
     const x = t?.replace(/\s+/g, ' ').trim();

@@ -6,7 +6,7 @@ import { values } from '../../core/schema.ts';
 import { Fail, id } from '../../core/store.ts';
 import { me } from '../../core/user.ts';
 
-export interface Memory {
+interface Memory {
   id: string;
   text: string;
   at: number;

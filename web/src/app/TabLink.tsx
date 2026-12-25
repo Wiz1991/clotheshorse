@@ -27,7 +27,7 @@ const dot = cva('absolute size-1.5 animate-tick rounded-full bg-destructive', {
   },
 });
 
-export interface TabLinkProps {
+interface TabLinkProps {
   tab: Tab;
   /** The name of the screen that is open. */
   screen: string;

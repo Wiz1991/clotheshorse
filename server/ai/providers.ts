@@ -5,7 +5,7 @@ import { isPublic } from '../core/network-address.ts';
 export type ProviderId = 'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'other';
 export type TextProvider = ProviderId;
 
-export interface Provider {
+interface Provider {
   name: string;
   /** The variable that turns it on. */
   env: string;
@@ -87,7 +87,7 @@ const ALIAS: Record<string, ProviderId> = {
 /** The provider somebody wrote down. It may be one that does not exist. */
 export const providerNamed = (name: string) => ALIAS[name] ?? (name as ProviderId);
 
-export interface Wanted {
+interface Wanted {
   from?: ProviderId;
   model?: string;
   /** Who else may answer, in this order. */

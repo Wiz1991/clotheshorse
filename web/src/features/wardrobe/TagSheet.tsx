@@ -9,7 +9,7 @@ import type { TagChange } from './use-bulk-actions.ts';
 
 const LONGEST_TAG = 40;
 
-export interface TagSheetProps {
+interface TagSheetProps {
   chosen: Item[];
   close: () => void;
   onChange: (change: TagChange, toast: string) => void;

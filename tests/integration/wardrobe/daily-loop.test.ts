@@ -8,7 +8,6 @@ import {
   gaps,
   isWorn,
   pack,
-  parseAsk,
   upcoming,
   washTasks,
 } from '../../../shared/logic.ts';
@@ -16,7 +15,6 @@ import { ideas, sample } from '../../../shared/sample.ts';
 import type { Item, State } from '../../../shared/types.ts';
 import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';
 import { pairTablet } from '../../fixtures/tablet.ts';
-import { NOW } from '../../fixtures/wardrobe.ts';
 
 const DAY = 864e5;
 const SIGNED_OUT = { cookie: '' };
@@ -221,24 +219,6 @@ describe('looking ahead', () => {
     answer(manyItems, context);
 
     expect(performance.now() - start).toBeLessThan(900);
-  });
-});
-
-describe('plain words', () => {
-  it('become an occasion and a time', () => {
-    const asked = parseAsk('dinner date on friday at 8', NOW);
-
-    expect(asked.occ).toBe('smartcasual');
-    expect(new Date(asked.at!).getDate()).toBe(25);
-    expect(new Date(asked.at!).getHours()).toBe(20);
-  });
-
-  it('mean sport when they name the gym', () => {
-    expect(parseAsk('gym tomorrow morning', NOW).occ).toBe('sporty');
-  });
-
-  it('stay open when they name neither', () => {
-    expect(parseAsk('something nice', NOW)).toMatchObject({ occ: null, at: null });
   });
 });
 

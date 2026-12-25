@@ -8,7 +8,7 @@ export const PartHeading = ({ title, note }: { title: string; note?: ReactNode }
   </div>
 );
 
-export interface GarmentSectionProps {
+interface GarmentSectionProps {
   /** `part-` and what the address says to scroll to it. */
   id?: string;
   title: string;

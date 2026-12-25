@@ -12,7 +12,7 @@ type MarkState = Parameters<typeof StateIcon>[0]['state'];
 
 const MOST_SHOWN = 90;
 
-export interface PickGarmentSheetProps {
+interface PickGarmentSheetProps {
   title: string;
   items: Item[];
   /** The line under the name. The default is the colour. */

@@ -20,7 +20,7 @@ import { TwinNote } from './TwinNote.tsx';
 import type { GoOnAfter } from './use-review.ts';
 import { useReviewForm } from './use-review-form.ts';
 
-export interface ReviewFormProps {
+interface ReviewFormProps {
   draft: Draft;
   drafts: Drafts;
   goOnAfter: GoOnAfter;

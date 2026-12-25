@@ -41,7 +41,7 @@ function useShopList(saved: string[]) {
   return { shops, typed, setTyped, add, remove };
 }
 
-export interface SearchPreferencesProps {
+interface SearchPreferencesProps {
   settings: Settings;
   close: () => void;
 }

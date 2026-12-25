@@ -12,7 +12,7 @@ import { WayContent } from './WayContent.tsx';
 import { WayLinks } from './WayLinks.tsx';
 import { PAPER_TYPES } from './ways/receipt-papers.ts';
 
-export interface TwoColumnsProps {
+interface TwoColumnsProps {
   drafts: Drafts;
   way?: Way;
   reviewId: string;

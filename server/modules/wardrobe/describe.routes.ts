@@ -24,7 +24,7 @@ const pictureToRead = ({ photos }: Item) =>
 const sourcePicture = ({ photos }: Item) =>
   photos.front ?? photos.shop ?? photos.cut ?? photos.flat;
 
-export const needsLook = (item: Item) =>
+const needsLook = (item: Item) =>
   (item.look === undefined || item.labels === undefined) && !!pictureToRead(item);
 
 export const describe: Module = dresser => {

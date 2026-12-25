@@ -12,7 +12,7 @@ import { nameShot, needsDecision, SHOT_WORDS } from './shot-words.ts';
 import type { TakeFiles } from './use-arrivals.tsx';
 import { useOneShot } from './use-one-shot.ts';
 
-export interface OneShotProps {
+interface OneShotProps {
   garment?: QueuedGarment;
   take: TakeFiles;
 }

@@ -1,6 +1,6 @@
 import { FRAME } from './outlines.ts';
 
-export interface Rect {
+interface Rect {
   x: number;
   y: number;
   w: number;

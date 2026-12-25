@@ -23,7 +23,7 @@ function useNewTablet(tablets: Tablet[]) {
   return tablets.find(tablet => !knownIds.current.has(tablet.id));
 }
 
-export interface ConnectTabletSheetProps {
+interface ConnectTabletSheetProps {
   /** The address the server was given, once it is known. */
   url: string | null;
   close: () => void;

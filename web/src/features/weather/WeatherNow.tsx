@@ -7,7 +7,7 @@ import { summariseWeather } from './forecast.ts';
 import { SkyIcon } from './SkyIcon.tsx';
 import { WeatherSheet } from './WeatherSheet.tsx';
 
-export interface WeatherNowProps {
+interface WeatherNowProps {
   forecast: Forecast;
   now: number;
   /** Shorter, for the bar at the top of a phone. */

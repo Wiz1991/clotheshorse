@@ -7,7 +7,7 @@ export const plainMail = (email: string) => email.trim().toLowerCase();
 export const ownerMail = () => plainMail(process.env.OWNER_EMAIL ?? '');
 
 /** Everybody who may sign in, from the settings of the server: OWNER_EMAIL and ALLOWED_EMAILS, separated by commas. */
-export function allowedMails(): string[] {
+function allowedMails(): string[] {
   const others = (process.env.ALLOWED_EMAILS ?? '').split(/[\s,;]+/).map(plainMail);
   const addresses = [ownerMail(), ...others].filter(address => address.includes('@'));
   return [...new Set(addresses)];

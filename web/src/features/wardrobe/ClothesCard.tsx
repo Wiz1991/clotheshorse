@@ -5,7 +5,7 @@ import { cn } from '../../lib/cn.ts';
 import { pictureOf } from '../../lib/motion/shared-picture.ts';
 import { TickMark } from './TickMark.tsx';
 
-export interface ClothesCardProps {
+interface ClothesCardProps {
   item: Item;
   /** A plain string, so scrolling and selecting redraw only the boxes that change. */
   line: string;

@@ -6,7 +6,7 @@ export interface Shop {
   /** it sells its own brand only */
   own: boolean;
 }
-export interface KnownShop extends Shop {
+interface KnownShop extends Shop {
   /** the words in its web address, as alternatives of a regular expression */
   hosts: string;
 }

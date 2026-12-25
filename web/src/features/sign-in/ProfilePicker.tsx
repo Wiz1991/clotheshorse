@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/button.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { api } from '../../lib/api.ts';
 
-export interface ProfilePickerProps {
+interface ProfilePickerProps {
   profiles: Profile[];
   setError: (message: string) => void;
   onSignedIn: () => void;

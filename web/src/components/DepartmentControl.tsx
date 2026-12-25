@@ -9,7 +9,7 @@ const DEPARTMENTS: [Department, string][] = [
   ['any', 'Both'],
 ];
 
-export interface DepartmentControlProps {
+interface DepartmentControlProps {
   value: Department;
   onChange: (department: Department) => void;
 }

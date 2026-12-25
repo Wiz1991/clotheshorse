@@ -75,7 +75,7 @@ function SavedOutfitButtons({ saved, onRename, onDeleted }: SavedOutfitButtonsPr
   );
 }
 
-export interface LookBodyProps {
+interface LookBodyProps {
   look: Look;
   close: () => void;
   onDeleted?: () => void;
@@ -141,7 +141,7 @@ export function LookBody({ look, close, onDeleted }: LookBodyProps) {
   );
 }
 
-export interface LookPanelProps extends LookBodyProps, Pick<SidePanelProps, 'title' | 'back'> {}
+interface LookPanelProps extends LookBodyProps, Pick<SidePanelProps, 'title' | 'back'> {}
 
 export const LookPanel = ({ look, title, back, close, onDeleted }: LookPanelProps) => (
   <SidePanel title={title} back={back} close={close}>

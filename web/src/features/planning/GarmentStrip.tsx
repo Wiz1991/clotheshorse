@@ -2,7 +2,7 @@ import type { Item } from '../../../../shared/types.ts';
 import { GarmentPicture } from '../../components/GarmentPicture.tsx';
 import { cn } from '../../lib/cn.ts';
 
-export interface GarmentStripProps {
+interface GarmentStripProps {
   items: Item[];
   isBig?: boolean;
   /** One outfit, always in one row, small. */

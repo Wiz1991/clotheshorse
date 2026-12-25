@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '../../../lib/cn.ts';
 
-export interface OptionButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface OptionButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   isOn: boolean;
   /** At least as wide as it is high, for a text as short as "M". */
   isSquare?: boolean;

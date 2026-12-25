@@ -1,8 +1,7 @@
 import { readNumber } from './read-number.ts';
 import { TextInput, type TextInputProps } from './TextInput.tsx';
 
-export interface NumberInputProps
-  extends Omit<TextInputProps, 'value' | 'onChange' | 'isMultiline'> {
+interface NumberInputProps extends Omit<TextInputProps, 'value' | 'onChange' | 'isMultiline'> {
   value?: number;
   onChange: (value: number | undefined) => void;
   /** Digits after the point. Whole numbers stay without. */

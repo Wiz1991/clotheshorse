@@ -13,7 +13,7 @@ const YEAR = 365 * 864e5;
 /** How old "last seen" may get before it is written again. */
 const SEEN_EVERY = 10 * 60_000;
 
-export interface Wall {
+interface Wall {
   hash: string;
   userId: string;
   tablet: string;

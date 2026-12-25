@@ -3,7 +3,7 @@ import type { Language } from '../languages.ts';
 import type { Item, Worded } from '../types.ts';
 
 export const WORDED = ['name', 'colour'] as const;
-export type WordedFact = (typeof WORDED)[number];
+type WordedFact = (typeof WORDED)[number];
 
 /** Undefined once the fact has been changed by something else, such as the person. */
 const wordingOf = (item: Partial<Item>, fact: WordedFact): Worded | undefined => {

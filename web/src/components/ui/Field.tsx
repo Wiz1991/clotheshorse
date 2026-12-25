@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export interface FieldProps {
+interface FieldProps {
   label: string;
   /** One line under the control, only when the format is not obvious. */
   hint?: ReactNode;

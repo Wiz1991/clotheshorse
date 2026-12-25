@@ -32,7 +32,7 @@ const ChipGroup = ({ label, children }: { label: string; children: ReactNode }) 
   </div>
 );
 
-export interface ClothesFiltersProps {
+interface ClothesFiltersProps {
   view: ClothesView;
   change: (changes: Partial<ClothesView>) => void;
   /** Only colours that are in the wardrobe can be chosen. */

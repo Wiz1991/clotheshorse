@@ -22,7 +22,7 @@ import { arrangeOutfit, findWornFit, isWornOpen } from './outfit.ts';
 import { cleanHex, drawPath, drawWhole, format, mirror, RIB_PLACEHOLDER } from './paths.ts';
 import type { Unit } from './units.ts';
 
-export interface FigureOpts {
+interface FigureOpts {
   /** makes ids unique on the page */
   uid: string;
   dept?: Department;

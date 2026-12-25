@@ -1,7 +1,6 @@
 // "The green shirt": which piece is meant, and when nobody can be sure.
 import { describe, expect, it } from 'vitest';
 import { find } from '../../../shared/find.ts';
-import { kindOnly } from '../../../shared/language/garment-words.ts';
 import type { Item } from '../../../shared/types.ts';
 import { anItem } from '../../fixtures/wardrobe.ts';
 
@@ -154,19 +153,6 @@ describe('nobody can be sure', () => {
 
   it.each(['a scarf', 'that one'])('and finds nothing for "%s"', words => {
     expect(find(words, WARDROBE).hits).toEqual([]);
-  });
-});
-
-describe('a kind on its own', () => {
-  it.each([
-    ['boots', ['boot']],
-    ['the jackets', ['jacket', 'shell']],
-  ])('is known: %s', (words, kinds) => {
-    expect(kindOnly(words)).toEqual(kinds);
-  });
-
-  it.each(['black jeans', 'tuba'])('is not "%s"', words => {
-    expect(kindOnly(words)).toBeNull();
   });
 });
 

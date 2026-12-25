@@ -8,7 +8,7 @@ import { hasModel } from './cutout/model.ts';
 import { cutout } from './cutout.ts';
 import type { SayMissing } from './missing-parts.ts';
 
-export interface CutGarment {
+interface CutGarment {
   item: Partial<Item>;
   ok: boolean;
   /** what to do about it when it is not */

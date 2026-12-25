@@ -6,22 +6,13 @@ import { canReachPerson, send } from './delivery.ts';
 
 export type NewNotice = Omit<Notice, 'id' | 'at'>;
 
-const DISMISSED = 'dismissed';
-/** The words of dismissed notices, by key. */
-const dismissedWords = ({ store }: Dresser) => store.kv<Record<string, string>>(DISMISSED) ?? {};
-const wordsOf = ({ title, body }: Pick<Notice, 'title' | 'body'>) => title + '\n' + (body ?? '');
-
-/** One notice per key: calling again with the same key updates it quietly. `push` also sends it to phones, once per key.
- *  A notice the person dismissed stays away until its words change or unnotify() has cleared it. */
+/** One notice per key: calling again with the same key updates it quietly. `push` also sends it to phones, once per key. */
 export async function notify(
   dresser: Dresser,
   notice: NewNotice,
   options: { push?: boolean } = {},
 ) {
   const { store } = dresser;
-  if (dismissedWords(dresser)[notice.key] === wordsOf(notice)) {
-    return;
-  }
   const old = store.all('notice').find(one => one.key === notice.key);
   const next: Notice = { ...notice, id: old?.id ?? id('n'), at: old?.at ?? Date.now() };
   if (!old || JSON.stringify({ ...old, ...notice }) !== JSON.stringify(old)) {
@@ -35,25 +26,10 @@ export async function notify(
 export function unnotify(dresser: Dresser, key: string) {
   const { store } = dresser;
   const notices = store.all('notice').filter(notice => notice.key === key);
-  const { [key]: words, ...others } = dismissedWords(dresser);
-  if (words !== undefined) {
-    store.setKv(DISMISSED, others);
-  }
   if (notices.length) {
     store.change(() => notices.forEach(notice => store.del('notice', notice.id)));
   }
 }
-export const dismiss = (dresser: Dresser, noticeId: string) => {
-  const { store } = dresser;
-  return store.change(() => {
-    const notice = store.need('notice', noticeId);
-    const others = Object.entries(dismissedWords(dresser))
-      .filter(([key]) => key !== notice.key)
-      .slice(-199);
-    store.setKv(DISMISSED, Object.fromEntries([...others, [notice.key, wordsOf(notice)]]));
-    store.del('notice', noticeId);
-  }, 'Dismissed');
-};
 
 /* ---------- not a nag ---------- */
 const NIGHT_FROM = 22 * 60;

@@ -7,12 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vit
 import { abilities, report } from '../../../server/ai/abilities.ts';
 import { ai } from '../../../server/ai/ai.routes.ts';
 import type { Dresser } from '../../../server/core/context.ts';
-import { OWNER } from '../../../server/core/user.ts';
 import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';
 import { withEnv } from '../../fixtures/environment.ts';
 import { pairTablet } from '../../fixtures/tablet.ts';
-
-const DAY = 864e5;
 
 const NOTHING_SET = {
   AI_PROVIDER: undefined,

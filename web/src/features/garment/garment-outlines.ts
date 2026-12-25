@@ -5,7 +5,7 @@ export type Measure = keyof GarmentFit;
 /** From one end of the tape to the other: x1, y1, x2, y2. */
 export type TapeLine = [number, number, number, number];
 
-export interface GarmentOutline {
+interface GarmentOutline {
   path: string;
   /** In the order in which they are asked. */
   lines: Partial<Record<Measure, TapeLine>>;

@@ -13,7 +13,7 @@ interface Wanted {
   /** Told every address the search returned. */
   listed: (url: string) => void;
 }
-export const manualFinder = defineAgent({
+const manualFinder = defineAgent({
   name: 'find-manual',
   job: 'think',
   instructions: ({ of }: Wanted) => findingRules(of),
@@ -25,7 +25,7 @@ export const manualFinder = defineAgent({
 });
 
 const MOST_MODELS = 8;
-export interface FoundManuals {
+interface FoundManuals {
   manuals: { title: string; url: string; exact: boolean }[];
   /** Exact models to choose from, when what was typed is a whole series: "PerfectCare 600". Empty when it is one model. */
   models: string[];

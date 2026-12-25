@@ -3,7 +3,7 @@ import type { FieldTie } from './FormField.tsx';
 import { OptionButton } from './OptionButton.tsx';
 import { TextInput } from './TextInput.tsx';
 
-export interface SizePickerProps {
+interface SizePickerProps {
   value: string;
   onChange: (size: string) => void;
   sizes: string[];

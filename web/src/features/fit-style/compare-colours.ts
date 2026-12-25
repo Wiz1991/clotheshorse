@@ -24,7 +24,7 @@ export const ROUNDS = 14;
 /** The most one answer can move a score. */
 const LARGEST_STEP = 0.7;
 
-export interface Comparison {
+interface Comparison {
   /** From -1 to 1. */
   scores: Scores;
   timesSeen: Map<Tone, number>;

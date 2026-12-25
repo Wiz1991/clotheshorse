@@ -15,7 +15,7 @@ import { hasPhoto } from './try-ons.ts';
 const VIEWS = ['front', 'threequarter', 'side', 'back'] as const;
 type View = (typeof VIEWS)[number];
 
-export interface SendTryOnProps {
+interface SendTryOnProps {
   items: Item[];
   isSending: boolean;
   onSend: (photoId: string) => void;

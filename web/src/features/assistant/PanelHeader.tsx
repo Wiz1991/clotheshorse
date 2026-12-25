@@ -10,7 +10,7 @@ import { useApp } from '../../lib/store.tsx';
 import { MENU_ROW } from '../planning/control-classes.ts';
 import { clearConversation } from './conversation.ts';
 
-export interface PanelHeaderProps {
+interface PanelHeaderProps {
   canClear: boolean;
   close: () => void;
 }

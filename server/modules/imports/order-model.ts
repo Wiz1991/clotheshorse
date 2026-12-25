@@ -39,7 +39,7 @@ const Answer = z.object({
     )
     .max(40),
 });
-export const HOW = `List what was bought. One line per product, in the order written. name: as written, without the size. price: the price paid for one piece, a number exactly as written. date: the purchase date as YYYY-MM-DD. quantity: how many. wearable: true for clothes, shoes, bags, belts, hats, scarves and gloves; false for everything else such as socks, tights and underwear, delivery, gift cards, cosmetics, jewellery and home goods. picture: the number in the [picture N] mark that belongs to the product. Leave out products that are only advertised. kind: return for a return or refund, cancel for a cancellation, other when nothing was bought.`;
+const HOW = `List what was bought. One line per product, in the order written. name: as written, without the size. price: the price paid for one piece, a number exactly as written. date: the purchase date as YYYY-MM-DD. quantity: how many. wearable: true for clothes, shoes, bags, belts, hats, scarves and gloves; false for everything else such as socks, tights and underwear, delivery, gift cards, cosmetics, jewellery and home goods. picture: the number in the [picture N] mark that belongs to the product. Leave out products that are only advertised. kind: return for a return or refund, cancel for a cancellation, other when nothing was bought.`;
 export type Said = z.infer<typeof Answer>;
 type SaidLine = Said['lines'][number];
 

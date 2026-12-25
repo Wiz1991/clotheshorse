@@ -51,7 +51,7 @@ export function GarmentChoice({ item, line, isOn = false, onPick }: GarmentChoic
   );
 }
 
-export interface GarmentChoicesProps {
+interface GarmentChoicesProps {
   ready: Item[];
   unavailable: Item[];
   /** The one that is on. */

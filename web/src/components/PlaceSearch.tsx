@@ -9,7 +9,7 @@ function describeRegion({ name, region, country }: Place) {
   return [region !== name && region, country].filter(Boolean).join(', ');
 }
 
-export interface PlaceSearchProps {
+interface PlaceSearchProps {
   onPick: (place: Place) => void;
   /** Offers the town of this device's clock. */
   hasSuggestion?: boolean;

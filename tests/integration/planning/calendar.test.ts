@@ -197,16 +197,6 @@ describe('a trip in a calendar', () => {
       kind: 'trip',
     });
   });
-
-  it('is not suggested again once that was dismissed', async () => {
-    await connect();
-    const [suggestion] = await suggestions();
-
-    await dresser.post(`/api/notices/${suggestion.id}/dismiss`);
-    await sync();
-
-    expect(await suggestions()).toHaveLength(0);
-  });
 });
 
 describe('the next sync', () => {

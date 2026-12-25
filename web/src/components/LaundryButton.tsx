@@ -4,7 +4,7 @@ import { useApp } from '../lib/store.tsx';
 import { Button } from './ui/button.tsx';
 import { Icon } from './ui/Icon.tsx';
 
-export interface LaundryButtonProps {
+interface LaundryButtonProps {
   item: Item;
   /** The outing it was worn on. */
   outing?: string;

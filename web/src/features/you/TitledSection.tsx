@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { SectionHeading } from '../../components/SectionHeading.tsx';
 
-export interface TitledSectionProps {
+interface TitledSectionProps {
   title: string;
   /** Stands at the other end of the heading. */
   action?: ReactNode;

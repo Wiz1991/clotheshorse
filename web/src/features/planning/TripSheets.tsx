@@ -21,7 +21,7 @@ interface SheetProps {
   close: () => void;
 }
 
-export interface DayOutfitPickerProps extends SheetProps {
+interface DayOutfitPickerProps extends SheetProps {
   /** Counted from 0. */
   dayIndex: number;
   /** The kind of garment that opens first. */

@@ -4,7 +4,7 @@ import { GarmentThumbnails } from '../../components/GarmentThumbnails.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { cn } from '../../lib/cn.ts';
 
-export interface NextRowProps {
+interface NextRowProps {
   words: ReactNode;
   items: Item[];
   /** The button at the end. */

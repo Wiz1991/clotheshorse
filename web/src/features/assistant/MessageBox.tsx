@@ -9,7 +9,7 @@ import { cancelListening, canHear } from './voice.ts';
 
 const LONGEST_MESSAGE = 2000;
 
-export interface MessageBoxProps {
+interface MessageBoxProps {
   field: RefObject<HTMLTextAreaElement | null>;
   /** An answer is being made. The button stops it. */
   isBusy: boolean;

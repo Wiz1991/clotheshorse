@@ -11,7 +11,7 @@ const KEY =
 
 const keepDigits = (text: string) => text.replace(/\D/g, '').slice(0, LENGTH);
 
-export interface CodePadProps {
+interface CodePadProps {
   /** What is filled in already. */
   start?: string;
   /** Gives back what went wrong, in words, or nothing. */

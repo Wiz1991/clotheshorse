@@ -15,7 +15,7 @@ const GIVE = 0.12;
 /** Whoever is asked may keep it open. */
 const ANSWER_TIME = 150;
 
-export interface SwipeAwayOptions {
+interface SwipeAwayOptions {
   toward: 'up' | 'down';
   /** Asked when a finger comes down. */
   isOn: () => boolean;

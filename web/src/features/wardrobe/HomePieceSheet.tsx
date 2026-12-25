@@ -9,7 +9,7 @@ import { findHomeOutfit } from '../today/home-outfit.ts';
 import { CurrentPieceActions, DetailsButton, GarmentChoices } from './GarmentChoices.tsx';
 import { useHomeChoices } from './use-home-choices.ts';
 
-export interface HomePieceSheetProps {
+interface HomePieceSheetProps {
   /** The piece to change. Without it one is added. */
   current?: Item;
   close: () => void;

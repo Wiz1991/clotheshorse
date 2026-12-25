@@ -10,9 +10,9 @@ import { toItem } from '../imports/product/to-item.ts';
 import { findByLabel, type LabelClues } from '../imports/product-finder/product-finder.agent.ts';
 import { isSameColour, shade } from './shade.ts';
 
-export type DraftChange = (draft: Draft) => Partial<Draft>;
+type DraftChange = (draft: Draft) => Partial<Draft>;
 
-export interface LabelledProduct {
+interface LabelledProduct {
   product: Product;
   photos: Partial<ItemPhotos>;
   /** the number on the label that the shop's page shows too */
@@ -83,7 +83,7 @@ async function picturesOfIt(
 }
 
 /** `number`: the one on the label that the shop's page shows too. Labels print several, and only this one is sure to be the product's. */
-export function addProduct(
+function addProduct(
   draft: Draft,
   product: Product,
   photos: Partial<ItemPhotos> = {},

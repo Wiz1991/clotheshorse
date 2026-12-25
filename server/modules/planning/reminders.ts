@@ -27,7 +27,7 @@ import {
 export { called } from './reminder-words.ts';
 
 /** Everything that is true right now. Pure, so it can be asked about any moment. */
-export function reminders(
+function reminders(
   state: State,
   options: {
     /** the day most washes are started on, while none is chosen */

@@ -20,7 +20,7 @@ import { looksLikeSize, sizeMatch } from './chart-sizes.ts';
 import { type Table, tablesIn } from './chart-tables.ts';
 import { pageText } from './product/page-text.ts';
 
-export interface Chart {
+interface Chart {
   fit: GarmentFit;
   note: string;
   kind: 'garment' | 'body' | 'none';

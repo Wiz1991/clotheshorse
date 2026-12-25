@@ -3,7 +3,7 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { time } from '../../lib/words.ts';
 import type { DayOutfit } from './week.ts';
 
-export interface OutfitTabsProps {
+interface OutfitTabsProps {
   outfits: DayOutfit[];
   open?: DayOutfit;
   isAdding: boolean;

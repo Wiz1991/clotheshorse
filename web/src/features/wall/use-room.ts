@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export interface Room {
+interface Room {
   /** On an iPad everything fits on the screen, phones scroll. */
   isFit: boolean;
   isLandscape: boolean;

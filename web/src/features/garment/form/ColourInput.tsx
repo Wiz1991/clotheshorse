@@ -5,7 +5,7 @@ import { TextInput } from './TextInput.tsx';
 
 const PLAIN_GREY = '#8a8d94';
 
-export interface ColourInputProps {
+interface ColourInputProps {
   tie: FieldTie;
   colour: string;
   hex: string;

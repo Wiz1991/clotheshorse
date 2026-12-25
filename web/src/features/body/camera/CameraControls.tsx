@@ -3,7 +3,7 @@ import { Button } from '../../../components/ui/button.tsx';
 import { CameraTool } from './CameraTool.tsx';
 import type { FaultAnswer, PhotoRun } from './use-photo-run.ts';
 
-export interface CameraControlsProps {
+interface CameraControlsProps {
   /** Gets the focus. */
   mainButton: RefObject<HTMLButtonElement | null>;
   run: Pick<PhotoRun, 'phase' | 'start' | 'stop' | 'answerFault'>;

@@ -7,7 +7,7 @@ import { useApp } from '../../lib/store.tsx';
 import { date as formatDate } from '../../lib/words.ts';
 import { findItems, nameClothes } from './try-ons.ts';
 
-export interface TriedOnProps {
+interface TriedOnProps {
   tried: TryOn;
   isChosen?: boolean;
   /** For the box of the picture. */

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '../../../components/ui/button.tsx';
 import { Sheet } from '../../../components/ui/Sheet.tsx';
 
-export interface ArrivalSheetProps {
+interface ArrivalSheetProps {
   files: File[];
   onSameGarment: () => void;
   onOneEach: () => void;

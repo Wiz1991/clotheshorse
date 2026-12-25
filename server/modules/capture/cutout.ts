@@ -6,7 +6,6 @@ import { type ChildProcess, fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import type { Ask, Reply } from './cutout/helper-process.ts';
 import type { Cutout } from './cutout/render.ts';
-import type { Found, Want } from './cutout/work.ts';
 
 const HELPER = fileURLToPath(new URL('./cutout/helper-process.ts', import.meta.url));
 const IDLE = 5 * 60_000;
@@ -15,7 +14,7 @@ const LIMIT = 90_000;
 const MOST_TRIES = 3;
 
 interface Waiting {
-  resolve: (answer: any) => void;
+  resolve: (answer: Cutout) => void;
   reject: (error: Error) => void;
 }
 
@@ -31,11 +30,9 @@ const waiting = new Map<number, Waiting>();
 
 /** The garment on a clear 1000 x 1200 canvas. Throws when nothing in the picture can be told apart. */
 export async function cutout(photo: Buffer): Promise<Cutout> {
-  const made = await send<Cutout>(photo, 'cut');
+  const made = await send(photo);
   return { ...made, image: Buffer.from(made.image) };
 }
-/** Only where the garment is, after one look. Makes a cut-out of the same photo faster afterwards. */
-export const locate = (photo: Buffer): Promise<Found> => send<Found>(photo, 'find');
 
 export function stopCutout() {
   clearTimeout(idle);
@@ -46,10 +43,10 @@ export function stopCutout() {
 }
 
 /** A crash is tried again, the last time without the model, which needs far less memory. */
-async function send<Answer>(photo: Buffer, want: Want): Promise<Answer> {
+async function send(photo: Buffer): Promise<Cutout> {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await askHelper<Answer>(photo, want);
+      return await askHelper(photo);
     } catch (error) {
       if (!isCrash(error) || attempt === MOST_TRIES) {
         throw error;
@@ -62,7 +59,7 @@ async function send<Answer>(photo: Buffer, want: Want): Promise<Answer> {
   }
 }
 
-async function askHelper<Answer>(photo: Buffer, want: Want): Promise<Answer> {
+async function askHelper(photo: Buffer): Promise<Cutout> {
   clearTimeout(idle);
   helper ??= startHelper({ plain: crashes > 1 });
   const current = helper;
@@ -71,14 +68,14 @@ async function askHelper<Answer>(photo: Buffer, want: Want): Promise<Answer> {
   const id = ++lastId;
   let tooLate: NodeJS.Timeout | undefined;
   try {
-    return await new Promise<Answer>((resolve, reject) => {
+    return await new Promise<Cutout>((resolve, reject) => {
       waiting.set(id, { resolve, reject });
       tooLate = setTimeout(() => {
         if (waiting.has(id)) {
           helper?.kill('SIGKILL');
         }
       }, LIMIT);
-      current.send({ id, photo, want } satisfies Ask, error => {
+      current.send({ id, photo } satisfies Ask, error => {
         if (error) {
           waiting.delete(id);
           reject(markCrashed(error));
@@ -135,7 +132,7 @@ function takeReply({ id, ok, error }: Reply) {
   if (error) {
     asker?.reject(new Error(error));
   } else {
-    asker?.resolve(ok);
+    asker?.resolve(ok!);
   }
   rest();
 }

@@ -33,12 +33,6 @@ export interface FoundGarment extends Finding {
   width: number;
   height: number;
 }
-export interface FirstLook {
-  look: Look;
-  /** milliseconds */
-  took: number;
-}
-
 interface SmallCopy {
   lab: Float32Array;
   width: number;
@@ -46,16 +40,11 @@ interface SmallCopy {
 }
 type Shape = Pick<FoundGarment, 'garment' | 'confident' | 'method' | 'why'>;
 
-/** Looking three times is only worth it when one look is quick. */
+/** Looking three times is only worth it when one look takes less than this. */
 const SLOW = 6000;
 
-/** The photo stands upright. `quick` stops after one look; that look can be handed in again later as `first`. */
-export async function findGarment(
-  photo: Photo,
-  infer: Infer | null,
-  quick = false,
-  first?: FirstLook,
-): Promise<FoundGarment & { first?: FirstLook }> {
+/** The photo stands upright. */
+export async function findGarment(photo: Photo, infer: Infer | null): Promise<FoundGarment> {
   const small = await smallCopy(photo);
   const { lab, width, height } = small;
   const plain = flood(lab, width, height);
@@ -67,8 +56,7 @@ export async function findGarment(
   };
   if (infer) {
     const square = await modelSquare(photo);
-    first ??= await lookOnce(infer, square, small);
-    shape = await lookWithModel(infer, square, small, plain, first, quick);
+    shape = await lookWithModel(infer, square, small, plain);
   }
   const { garment, method } = shape;
   const { main, paper: marked, hasOthers } = keepOneGarment(garment, lab, width, height);
@@ -88,7 +76,6 @@ export async function findGarment(
     method,
     ...(why && { why }),
     ...(paper && { paper }),
-    ...(first && { first }),
   };
 }
 
@@ -108,22 +95,16 @@ const modelSquare = (photo: Photo) =>
 const toSmallCopy = (square: Float32Array, { width, height }: SmallCopy) =>
   resample(square, MODEL_SIDE, MODEL_SIDE, width, height);
 
-async function lookOnce(infer: Infer, square: Buffer, small: SmallCopy): Promise<FirstLook> {
-  const started = performance.now();
-  const look = toSmallCopy(await infer(square), small);
-  return { look, took: performance.now() - started };
-}
-
 async function lookWithModel(
   infer: Infer,
   square: Buffer,
   small: SmallCopy,
   plain: Flooded,
-  { look, took }: FirstLook,
-  quick: boolean,
 ): Promise<Shape> {
-  const isOdd = !quick && looksOdd(look, small, plain);
-  if (!isOdd || took >= SLOW) {
+  const started = performance.now();
+  const look = toSmallCopy(await infer(square), small);
+  const isSlow = performance.now() - started >= SLOW;
+  if (isSlow || !looksOdd(look, small, plain)) {
     return { garment: Float32Array.from(look), confident: true, method: 'model' };
   }
   // turned one way, looked at, and turned back

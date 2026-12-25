@@ -30,7 +30,7 @@ function watchWaiting(listener: () => void) {
 export const useUpdate = () => useSyncExternalStore(watchWaiting, () => !!waitingWorker);
 
 /** Switch to the new version. Every open window reloads once it has taken over. */
-export function applyUpdate() {
+function applyUpdate() {
   isApplying = true;
   if (waitingWorker) {
     waitingWorker.postMessage('apply');

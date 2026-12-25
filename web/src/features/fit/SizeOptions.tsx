@@ -1,7 +1,7 @@
 import type { Judged } from '../../lib/fitcheck/index.ts';
 import { VerdictIcon } from './Verdict.tsx';
 
-export interface SizeOptionsProps {
+interface SizeOptionsProps {
   sizes: { size: string; judged: Judged }[];
   chosenIndex: number;
   onChoose: (index: number) => void;

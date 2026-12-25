@@ -179,7 +179,7 @@ const STRAP_HOLES = [84, 94, 104]
     return `M${x} ${format(166.5 - drop)}h.1M${x + 6} ${format(238.5 - drop)}h.1`;
   })
   .join('');
-export function drawSandal(kit: Kit): Layer[] {
+export function drawSandal(): Layer[] {
   const strap = (y: number, inset: number) =>
     `M${50 + inset} ${y + 16}Q116 ${y - 26} ${183 - inset} ${y + 10}Q${185 - inset} ${y + 30} ${182 - inset} ${y + 50}Q116 ${y + 14} ${52 + inset} ${y + 56}Q${48 + inset} ${y + 36} ${50 + inset} ${y + 16}Z`;
   const buckle = (x: number, y: number) =>

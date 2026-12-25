@@ -11,7 +11,7 @@ import type { FieldTie } from './FormField.tsx';
 
 export type Choice = [value: string, text: string];
 
-export interface ChoiceSelectProps extends Partial<FieldTie> {
+interface ChoiceSelectProps extends Partial<FieldTie> {
   value: string;
   onChange: (value: string) => void;
   /** Either a flat list, or one with titles. */

@@ -31,7 +31,7 @@ const FIBRES = [
   'down',
 ];
 
-export interface MaterialFieldProps {
+interface MaterialFieldProps {
   value: Fibre[];
   onChange: (fibres: Fibre[]) => void;
   needsCheck: boolean;

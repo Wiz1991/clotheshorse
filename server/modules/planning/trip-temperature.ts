@@ -147,7 +147,7 @@ function sameDatesInPastYears(start: Date, days: number, now: number) {
   return spans;
 }
 
-/** The trip form shows our numbers and sends them back with the trip. Those are still ours, so they keep following the forecast. */
+/** A trip can be saved with numbers that were looked up here. Those are still ours, so they keep following the forecast. */
 export function adopt({ store }: Dresser) {
   for (const trip of store.all('trip')) {
     if (!hasCoordinates(trip)) {

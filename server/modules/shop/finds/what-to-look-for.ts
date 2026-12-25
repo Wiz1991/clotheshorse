@@ -9,7 +9,6 @@ import {
   pieces,
   similar,
   slot,
-  TYPES,
 } from '../../../../shared/logic.ts';
 import { ideasFor } from '../../../../shared/sample.ts';
 import { judge, person, toneOf } from '../../../../shared/stylist.ts';
@@ -202,7 +201,7 @@ function ideasInTurn(ideas: Idea[], turn: number): Idea[] {
   return [...ideas.slice(0, 2), ...others.slice(start), ...others.slice(0, start)];
 }
 
-export interface LookOptions {
+interface LookOptions {
   /** How many searches there were: the ideas after the first two take turns. */
   turn?: number;
   /** How the coming days feel, in °C. */

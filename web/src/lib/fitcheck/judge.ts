@@ -1,7 +1,7 @@
 import { compare, type FitRow, fit } from '../../../../shared/logic.ts';
 import type { Body, GarmentType, Item } from '../../../../shared/types.ts';
 
-export type Piece = Pick<Item, 'type' | 'fit'> & { comp?: Item['comp'] };
+type Piece = Pick<Item, 'type' | 'fit'> & { comp?: Item['comp'] };
 type Reference = Pick<Item, 'fit'> & { type?: GarmentType };
 type Comparison = NonNullable<ReturnType<typeof compare>>;
 type BodyFit = NonNullable<ReturnType<typeof fit>>;
@@ -21,9 +21,6 @@ export interface Judged {
 const PENALTY = { ok: 0, warn: 100, bad: 200 };
 const UNKNOWN_PENALTY = 1e6;
 const REFERENCE_TEXT = { ok: 'Fits', warn: 'Nearly the same', bad: 'Does not fit' };
-
-export const hasMeasurements = (body: Body) =>
-  !!(body.chest || body.waist || body.hip || body.shoulder || body.arm || body.inseam);
 
 /** Body measurements decide when there are any; without them, the best-fitting piece does. Neither: unknown, and what is missing. */
 export function judgeFit(piece: Piece, body: Body, reference?: Reference): Judged {

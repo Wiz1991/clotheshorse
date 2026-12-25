@@ -73,11 +73,7 @@ async function noteFailure(dresser: Dresser, watchId: string, reason: string) {
 }
 
 /** The watch after a look at the page. A price in another currency starts a new history. */
-export function withNewPrice(
-  watch: Watch,
-  page: ProductPage & { price: number },
-  now: number,
-): Watch {
+function withNewPrice(watch: Watch, page: ProductPage & { price: number }, now: number): Watch {
   const currency = page.currency ?? watch.currency;
   const isSameCurrency = watch.currency === undefined || watch.currency === currency;
   const history = isSameCurrency ? (watch.prices ?? []) : [];
@@ -102,7 +98,7 @@ export function withNewPrice(
 }
 
 /** What is worth a message: the size is back, the price somebody named, or the lowest so far. */
-export function newsAbout(before: Watch, after: Watch, now: number) {
+function newsAbout(before: Watch, after: Watch, now: number) {
   const { title, currency } = after;
   const price = after.price!;
   const isSameCurrency = before.currency === undefined || before.currency === currency;

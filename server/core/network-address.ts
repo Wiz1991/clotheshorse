@@ -62,7 +62,7 @@ const notFound = (host: string) => new Fail(502, 'unreachable', `${host} could n
 const isPrivate = () =>
   new Fail(400, 'private_url', 'That address is on a private network, so it was not opened.');
 
-export interface Address {
+interface Address {
   address: string;
   family: number;
 }
@@ -98,7 +98,7 @@ export async function publicAddressesOf(hostname: string): Promise<Address[]> {
 
 type LookupCallback = (error: any, address?: any, family?: number) => void;
 /** Answers a lookup the way node:dns does: all addresses when that is asked for, else the first. */
-export function answerLookup(found: Address[], options: any, callback: LookupCallback) {
+function answerLookup(found: Address[], options: any, callback: LookupCallback) {
   if (typeof options === 'object' && options.all) {
     callback(null, found);
   } else {

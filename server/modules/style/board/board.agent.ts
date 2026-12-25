@@ -17,7 +17,7 @@ const LOOKS_IN_WORDS = 60;
 const tidy = (text: string, longest: number) => text.replace(/\s+/g, ' ').trim().slice(0, longest);
 
 /* ---------- what is worn in each picture ---------- */
-export const lookReader = defineAgent({
+const lookReader = defineAgent({
   name: 'style:board',
   job: 'look',
   instructions: SEE_LOOKS,
@@ -74,7 +74,7 @@ const inWords = ({ style, about, pieces }: SavedLook) => {
   return `${style}: ${about ? `${about}. ` : ''}${worn.join(', ')}`;
 };
 
-export const tasteWriter = defineAgent({
+const tasteWriter = defineAgent({
   name: 'style:board-taste',
   job: 'look',
   instructions: DESCRIBE_TASTE,

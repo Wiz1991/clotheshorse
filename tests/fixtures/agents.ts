@@ -5,7 +5,7 @@ import { withEnv } from './environment.ts';
 
 type AnyAgent = Pick<Agent<never, unknown>, 'name'>;
 /** What the model does in one step: it answers, or it uses tools first. */
-export type ModelStep = Say & { toJSON?: () => unknown };
+type ModelStep = Say & { toJSON?: () => unknown };
 
 /** The model answers with this. */
 export const answers = (answer: unknown): ModelStep => ({

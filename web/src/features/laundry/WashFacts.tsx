@@ -13,7 +13,7 @@ import { useApp } from '../../lib/store.tsx';
 import { keepTimesTogether } from '../planning/load-words.ts';
 import { listDryerLines } from './wash-text.ts';
 
-export interface FactProps {
+interface FactProps {
   name: string;
   isSmall?: boolean;
   isUrgent?: boolean;

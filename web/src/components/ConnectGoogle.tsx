@@ -3,7 +3,7 @@ import { api } from '../lib/api.ts';
 import { useApp } from '../lib/store.tsx';
 import { Button } from './ui/button.tsx';
 
-export interface ConnectGoogleProps extends ComponentProps<typeof Button> {
+interface ConnectGoogleProps extends ComponentProps<typeof Button> {
   part: 'mail' | 'calendar';
   /** It was connected before. */
   isAgain?: boolean;

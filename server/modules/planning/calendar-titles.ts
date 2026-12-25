@@ -32,7 +32,7 @@ export function occasionOf(title: string, allDay = false): Occasion | false | nu
 }
 
 /** What was learned about titles, 0 for "does not matter". */
-export type KnownTitles = Record<string, Occasion | 0>;
+type KnownTitles = Record<string, Occasion | 0>;
 const KNOWN_TITLES = 'calendar:titles';
 const MOST_KEPT = 2000;
 const MOST_ASKED = 180;

@@ -14,7 +14,7 @@ import {
   wearsAgain,
   where,
 } from '../../../../shared/logic.ts';
-import type { Item, Occasion, State, Trip } from '../../../../shared/types.ts';
+import type { Item, Occasion, State } from '../../../../shared/types.ts';
 import { describeItem } from '../garment-facts.ts';
 import { at, make, nil, short, state, style, type Turn, text, usable } from '../turn.ts';
 

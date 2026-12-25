@@ -8,7 +8,7 @@ import { useApp } from '../../lib/store.tsx';
 import { suggestName } from './looks.ts';
 import { useSave } from './use-save.ts';
 
-export interface NameOutfitSheetProps {
+interface NameOutfitSheetProps {
   items: Item[];
   /** Left out for an outfit that is not saved yet. */
   saved?: SavedOutfit;

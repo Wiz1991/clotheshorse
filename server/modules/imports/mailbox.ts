@@ -89,7 +89,7 @@ interface ConnectionError {
   authenticationFailed?: boolean;
 }
 /** What went wrong, for the person. Never contains the password. */
-export function mailFail(error: unknown, login: MailLogin): Fail {
+function mailFail(error: unknown, login: MailLogin): Fail {
   if (error instanceof Fail) {
     return error;
   }

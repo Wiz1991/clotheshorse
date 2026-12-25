@@ -8,7 +8,7 @@ import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { type Destination, useSorting } from './use-sorting.ts';
 
-export interface BackHomeSheetProps {
+interface BackHomeSheetProps {
   outing: Outing;
   close: () => void;
   onSaved?: () => void;

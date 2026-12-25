@@ -14,15 +14,7 @@ import { isAdvert, kindOf } from './order-words.ts';
 import { codeIn } from './product/product-address.ts';
 import { shopNamed, shopOf } from './product/shops.ts';
 
-export { readLines } from './order-line.ts';
-export {
-  askReceipt,
-  believe,
-  forModel,
-  HOW,
-  type Said,
-  understand,
-} from './order-model.ts';
+export { askReceipt, believe, forModel, type Said, understand } from './order-model.ts';
 export { dateIn, orderId } from './order-number.ts';
 export { fromText } from './order-text.ts';
 export { clean } from './order-tidy.ts';

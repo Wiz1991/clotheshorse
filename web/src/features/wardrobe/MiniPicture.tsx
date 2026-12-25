@@ -2,7 +2,7 @@ import type { Item } from '../../../../shared/types.ts';
 import { GarmentPicture } from '../../components/GarmentPicture.tsx';
 import { cn } from '../../lib/cn.ts';
 
-export interface MiniPictureProps {
+interface MiniPictureProps {
   item: Item;
   width: number;
   /** Not clean or not here. */

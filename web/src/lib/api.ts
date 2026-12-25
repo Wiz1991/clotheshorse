@@ -1,4 +1,4 @@
-import type { ApiError, Changed } from '../../../shared/types.ts';
+import type { ApiError } from '../../../shared/types.ts';
 export class ApiFail extends Error {
   code: string;
   status: number;
@@ -63,4 +63,3 @@ export async function api<T = any>(
   }
   return j as T;
 }
-export type { Changed };

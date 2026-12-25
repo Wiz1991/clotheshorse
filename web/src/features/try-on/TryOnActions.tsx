@@ -5,7 +5,7 @@ import { go } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able as canDo } from '../../lib/words.ts';
 
-export interface TryOnActionsProps {
+interface TryOnActionsProps {
   tried: TryOn;
   items: Item[];
   onRetry: () => void;

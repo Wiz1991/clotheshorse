@@ -4,7 +4,7 @@ import type { PoseHint } from './use-pose-hint.ts';
 
 export type Phase = 'ready' | 'count' | 'shoot' | 'check' | 'done' | 'fix';
 
-export interface CameraMoment {
+interface CameraMoment {
   hasPicture: boolean;
   phase: Phase;
   kind: Kind;

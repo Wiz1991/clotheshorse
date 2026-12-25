@@ -1,22 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DAY,
-  HOUR,
-  look,
-  type Outfit,
-  pieces,
-  upcoming,
-  upper,
-  wday,
-} from '../../../shared/logic.ts';
+import { HOUR, look, type Outfit, pieces, upcoming, upper, wday } from '../../../shared/logic.ts';
 import { sample } from '../../../shared/sample.ts';
 import type { Item, Occasion, Outing, State } from '../../../shared/types.ts';
-import {
-  findChosenTab,
-  findCurrentKey,
-  listStyleTabs,
-} from '../../../web/src/components/stage/style-tabs.ts';
-import { findLoadMates, listWashJobs } from '../../../web/src/features/laundry/loads.ts';
+import { findChosenTab, listStyleTabs } from '../../../web/src/components/stage/style-tabs.ts';
+import { findLoadMates } from '../../../web/src/features/laundry/loads.ts';
 import { findHomeOutfit } from '../../../web/src/features/today/home-outfit.ts';
 import { explainNothing } from '../../../web/src/features/today/nothing-to-wear.ts';
 import {
@@ -25,7 +12,7 @@ import {
   suggest,
 } from '../../../web/src/features/today/suggestion.ts';
 import { startSession } from '../../../web/src/features/today/suggestion-session.ts';
-import { FRIDAY, onDay, THURSDAY, TUESDAY, WEDNESDAY } from '../../fixtures/clock.ts';
+import { onDay, TUESDAY, WEDNESDAY } from '../../fixtures/clock.ts';
 import { SAMPLE } from '../../fixtures/sample-clothes.ts';
 import { aState, someSettings } from '../../fixtures/state.ts';
 import { aPlan } from '../../fixtures/wardrobe.ts';
@@ -281,56 +268,15 @@ describe('the reason why there is no outfit', () => {
         ],
       });
 
-    it('says when nothing is packed, and asks for no wash of what is at home', () => {
+    it('says when nothing is packed', () => {
       const state = awayWith([]);
 
       expect(reasonFor(state).title).toBe('Nothing packed');
-      expect(listWashJobs(state, upcoming(state), 3 * DAY)).toEqual([]);
-    });
-
-    it('never asks for a wash of what was not packed', () => {
-      const packed: string[] = [
-        SAMPLE.whiteShirt,
-        SAMPLE.blueShirt,
-        SAMPLE.indigoJeans,
-        SAMPLE.chelseaBoots,
-      ];
-      const state = awayWith(packed);
-
-      for (const job of listWashJobs(state, upcoming(state), 3 * DAY)) {
-        for (const item of [...job.items, ...job.more]) {
-          expect(packed).toContain(item.id);
-        }
-      }
     });
   });
 });
 
 describe('washing for plans', () => {
-  it('asks once per piece, for the first thing that needs it', () => {
-    const state = sampleState({
-      plans: [
-        aPlan({
-          title: 'Dinner',
-          at: onDay(THURSDAY, 19),
-          ids: [SAMPLE.whiteShirt, SAMPLE.woolTrousers, SAMPLE.chelseaBoots],
-        }),
-        aPlan({
-          title: 'Party',
-          at: onDay(FRIDAY, 20),
-          ids: [SAMPLE.whiteShirt, SAMPLE.indigoJeans, SAMPLE.chelseaBoots],
-        }),
-      ],
-      trips: [],
-    });
-
-    const jobs = listWashJobs(state, upcoming(state), 5 * DAY);
-
-    const jobsForTheShirt = jobs.filter(job => idsOf(job.items).includes(SAMPLE.whiteShirt));
-    expect(jobsForTheShirt).toHaveLength(1);
-    expect(jobs[0]).toMatchObject({ title: 'Dinner', must: true });
-  });
-
   it.each([
     {
       load: 'light',

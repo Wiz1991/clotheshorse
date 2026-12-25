@@ -15,7 +15,7 @@ import { cn } from '../../../lib/cn.ts';
 /** 44 px for a finger, 36 px with a mouse. */
 export const TOUCH_HEIGHT = 'h-11 pointer-fine:h-9';
 
-export interface SettingButtonProps extends ComponentProps<typeof Button> {
+interface SettingButtonProps extends ComponentProps<typeof Button> {
   /** For a screen reader, where the word on the button is not enough without the row. */
   label?: string;
 }
@@ -24,7 +24,7 @@ export const SettingButton = ({ label, ...rest }: SettingButtonProps) => (
   <Button type="button" variant="outline" size="sm" aria-label={label} {...rest} />
 );
 
-export interface SettingSwitchProps {
+interface SettingSwitchProps {
   label: string;
   isOn: boolean;
   onChange: (isOn: boolean) => void;
@@ -38,7 +38,7 @@ export const SettingSwitch = ({ label, isOn, onChange }: SettingSwitchProps) => 
   </label>
 );
 
-export interface SettingSelectProps {
+interface SettingSelectProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -63,7 +63,7 @@ export const SettingSelect = ({ label, value, onChange, options }: SettingSelect
   </Select>
 );
 
-export interface SettingInputProps extends Omit<ComponentProps<'input'>, 'value'> {
+interface SettingInputProps extends Omit<ComponentProps<'input'>, 'value'> {
   label: string;
   value: string;
   onSave: (value: string) => void;

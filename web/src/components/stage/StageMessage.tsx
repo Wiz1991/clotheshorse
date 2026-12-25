@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Drawing, type DrawingName } from '../Drawing.tsx';
 
-export interface StageMessageProps {
+interface StageMessageProps {
   text: string;
   drawing: DrawingName;
   /** What can be done about it. */

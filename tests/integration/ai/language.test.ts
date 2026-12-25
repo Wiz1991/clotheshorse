@@ -9,7 +9,7 @@ import {
   hasSearch,
   quoted,
 } from '../../../server/ai/language.ts';
-import { chosen, type TextProvider } from '../../../server/ai/models.ts';
+import { chosen } from '../../../server/ai/models.ts';
 import { as, OWNER } from '../../../server/core/user.ts';
 import { type FakeAI, type Service, startFakeAI } from '../../fakes/ai.ts';
 import { pdf } from '../../fakes/rig.ts';

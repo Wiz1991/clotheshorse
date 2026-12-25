@@ -11,7 +11,7 @@ import { Verdict } from '../fit/Verdict.tsx';
 import type { SizeVerdict } from './judge-sizes.ts';
 import type { ShopCheckState } from './use-shop-check.ts';
 
-export interface CheckResultProps {
+interface CheckResultProps {
   check: ShopCheckState;
   verdict: SizeVerdict;
   product: Item;

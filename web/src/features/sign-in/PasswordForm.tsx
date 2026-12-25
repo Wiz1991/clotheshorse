@@ -4,7 +4,7 @@ import { Field } from '../../components/ui/Field.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { api } from '../../lib/api.ts';
 
-export interface PasswordFormProps {
+interface PasswordFormProps {
   /** Nobody has used this server yet: the first person chooses a name and a password. */
   isNew: boolean;
   setError: (message: string) => void;

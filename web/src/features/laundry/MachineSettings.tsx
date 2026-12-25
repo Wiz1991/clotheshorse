@@ -8,7 +8,7 @@ import {
 } from '../../../../shared/washing.ts';
 import { cn } from '../../lib/cn.ts';
 
-export interface MachineSettingsProps {
+interface MachineSettingsProps {
   load: Wash;
   /** For the wall. */
   isBig?: boolean;

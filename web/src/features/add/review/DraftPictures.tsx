@@ -42,7 +42,7 @@ function listPictures(item: Partial<Item>): NamedPicture[] {
 const isLabelPhoto = ({ photos }: Partial<Item>, id: string) =>
   photos?.label === id || !!photos?.labelMore?.includes(id);
 
-export interface DraftPicturesProps {
+interface DraftPicturesProps {
   draft: Draft;
   item: Partial<Item>;
   /** Goes beside the picture. */

@@ -14,7 +14,7 @@ const PHOTOS: { kind: PhotoKind; name: string; tip: string }[] = [
   { kind: 'label', name: 'Label', tip: 'Every part of it, text readable' },
 ];
 
-export interface AddPhotosSheetProps {
+interface AddPhotosSheetProps {
   item: Item;
   onPick: (kind: PhotoKind, files: File[]) => void;
   /** Another one beside the one that is there. */

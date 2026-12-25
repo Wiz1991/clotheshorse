@@ -12,7 +12,7 @@ interface Pixels {
   height: number;
   lab: Float32Array;
 }
-export interface WornGarment {
+interface WornGarment {
   /** as in "the brown overshirt" */
   name: string;
   /** a picture with only this garment in it */

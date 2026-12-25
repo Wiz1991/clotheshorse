@@ -8,7 +8,7 @@ import { type Chosen, choices, learnTextModels } from './models.ts';
 import { needTools, toolsRefused } from './tool-use.ts';
 import { rememberTurnedDown } from './turned-down.ts';
 
-export interface Talk {
+interface Talk {
   /** Tag for the log. */
   what: string;
   system: string;

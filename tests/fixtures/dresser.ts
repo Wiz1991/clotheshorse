@@ -25,7 +25,7 @@ export interface Answer {
   body: any;
   headers: Record<string, unknown>;
 }
-export interface UploadFile {
+interface UploadFile {
   name: string;
   type: string;
   data: Buffer;
@@ -117,7 +117,7 @@ export async function startDresser(options: StartOptions = {}) {
 const namesOf = (modules: StartOptions['modules']) => (Array.isArray(modules) ? modules : []);
 
 /** The body of a form with files, as a browser sends it. */
-export function multipart(files: UploadFile[], fields: Record<string, string> = {}) {
+function multipart(files: UploadFile[], fields: Record<string, string> = {}) {
   const boundary = 'dresser-test-boundary';
   const parts: Buffer[] = Object.entries(fields).map(([name, value]) =>
     Buffer.from(

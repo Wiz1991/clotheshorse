@@ -1,7 +1,7 @@
 // What to do to a load besides choosing the programme.
 import { hasRule } from '../care-rules.ts';
 import { hsl } from '../clothes/colour.ts';
-import type { GarmentType, Item } from '../types.ts';
+import type { Item } from '../types.ts';
 import { clothOf, isDenim, isPale, lightness, losesDye, warmestFor } from './cloths.ts';
 import type { Setting } from './programmes.ts';
 

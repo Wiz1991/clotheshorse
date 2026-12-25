@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Occasion } from '../../../../shared/types.ts';
 import type { StyleTab } from './style-tabs.ts';
 
-export type StyleIcon = (props: { size: number }) => ReactNode;
+type StyleIcon = (props: { size: number }) => ReactNode;
 
 const fromLucide =
   (LucideDrawing: LucideIcon): StyleIcon =>

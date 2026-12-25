@@ -22,7 +22,7 @@ const MEASURES: Record<string, Measure | undefined> = {
 
 const isOff = (row: FitRow) => row.k === 'tight' || row.k === 'loose';
 
-export interface FitTableProps {
+interface FitTableProps {
   judged: Judged;
   body: Body;
   /** The measurements of the garment. */

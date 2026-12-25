@@ -9,7 +9,7 @@ import { PhotoBusy } from '../PhotoBusy.tsx';
 import { PosePicture } from '../PoseOutline.tsx';
 import type { BodyShot } from './body-shot.ts';
 
-export interface ShotCardProps {
+interface ShotCardProps {
   kind: Kind;
   shot?: BodyShot;
   isBusy: boolean;

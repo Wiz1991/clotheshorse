@@ -24,7 +24,7 @@ interface OneReading extends Source {
   pages?: number[];
   isSecond: boolean;
 }
-export const manualReader = defineAgent({
+const manualReader = defineAgent({
   name: 'read-manual',
   job: 'think',
   effort: ({ isSecond }: OneReading) => (isSecond ? 'medium' : 'high'),

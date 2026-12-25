@@ -5,7 +5,7 @@ import type { Item } from '../types.ts';
 import { dryClean } from './care.ts';
 import { civil, type Dry, dryHours, turnaround, washEnd } from './wash-time.ts';
 
-export interface Where {
+interface Where {
   k: 'ready' | 'washing' | 'drying' | 'basket' | 'away';
   until?: number;
   ready?: number;

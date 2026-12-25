@@ -6,7 +6,7 @@ import { InProgress } from './InProgress.tsx';
 import { ReviewList } from './review/ReviewList.tsx';
 import { useProgress } from './use-progress.ts';
 
-export interface ArrivingProps {
+interface ArrivingProps {
   drafts: Drafts;
   /** The draft that is open beside the list. */
   selectedId?: string;

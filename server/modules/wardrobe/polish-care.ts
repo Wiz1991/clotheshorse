@@ -13,7 +13,7 @@ const LETTERS: Record<string, string> = {
 };
 
 /** Only the Polish ones: "wäsche" and "délicat" have to stay as they are. */
-export const withoutPolishAccents = (lower: string) =>
+const withoutPolishAccents = (lower: string) =>
   lower.replace(/[ąćęłńóśźż]/g, letter => LETTERS[letter]);
 
 const TO_WASH = 'pra(?:c|nie|nia|niu)';

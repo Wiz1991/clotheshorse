@@ -87,7 +87,7 @@ function PlanPicker({ outfit, plan, item, close }: PlanPickerProps) {
   );
 }
 
-export interface DayPanelProps {
+interface DayPanelProps {
   day: number;
   title: string;
   outfits: DayOutfit[];

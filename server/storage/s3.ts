@@ -26,7 +26,7 @@ import {
   typeOf,
 } from './storage.ts';
 
-export interface Bucket {
+interface Bucket {
   endpoint: string;
   bucket: string;
   keyId: string;

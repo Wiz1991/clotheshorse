@@ -37,7 +37,7 @@ const MoreActions = ({ actions, isDisabled }: { actions: BulkAction[]; isDisable
   </DropdownMenu>
 );
 
-export interface SelectionBarProps {
+interface SelectionBarProps {
   isWide: boolean;
   count: number;
   isAll: boolean;

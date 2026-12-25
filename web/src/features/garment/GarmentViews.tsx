@@ -20,16 +20,12 @@ export interface GarmentViewsProps {
 
 /** The large picture, swiped through. Until there is one, the drawing. */
 export function GarmentViews({ item, pictures }: GarmentViewsProps) {
-  const { views, index, view, goTo, setPicked, isAdding, setIsAdding } = pictures;
+  const { views, index, goTo, setPicked, isAdding, setIsAdding } = pictures;
   const { step, upload, addMore, deleteLabel } = usePhotoUpload(item);
   const [isZoomed, setIsZoomed] = useState(false);
   const openZoom = (target: number) => {
     setPicked(target);
     setIsZoomed(true);
-  };
-  const closeZoom = (target: number) => {
-    setIsZoomed(false);
-    goTo(target, false);
   };
   return (
     <>
@@ -47,15 +43,14 @@ export function GarmentViews({ item, pictures }: GarmentViewsProps) {
       {(step || item.photos.worn === 'busy') && (
         <Spinner label={step || 'Extracting the clothing'} />
       )}
-      {isZoomed && view && (
-        <PictureZoom
-          views={views}
-          startIndex={index}
-          garmentName={item.name}
-          findSource={target => pictures.track.current?.children[target]?.querySelector('img')}
-          onClose={closeZoom}
-        />
-      )}
+      <PictureZoom
+        views={views}
+        isOpen={isZoomed}
+        index={index}
+        garmentName={item.name}
+        onStep={target => goTo(target, false)}
+        onClose={() => setIsZoomed(false)}
+      />
       {isAdding && (
         <AddPhotosSheet
           item={item}

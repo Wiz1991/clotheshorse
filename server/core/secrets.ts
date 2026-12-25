@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { Store } from './store.ts';
 
 /** Keys for AI are not among them: those come from the environment, see ai/models.ts. */
-export type SecretName = 'mail' | 'calendar' | 'vapid' | 'ntfy';
+type SecretName = 'mail' | 'calendar' | 'vapid' | 'ntfy';
 
 const CIPHER = 'aes-256-gcm';
 /** What is stored: the IV, then the tag that shows whether something was changed, then the text. */

@@ -14,7 +14,7 @@ import { NumberInput } from '../garment/form/NumberInput.tsx';
 
 const MOST_PRICES = 5;
 
-export interface PriceAlertSheetProps {
+interface PriceAlertSheetProps {
   /** Without it, a new one is made. */
   watch?: Watch;
   close: () => void;

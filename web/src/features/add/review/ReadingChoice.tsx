@@ -21,7 +21,7 @@ function getReading(field: Field, item: Partial<Item>) {
   return field === 'care' ? `${item.care?.wash} ${item.care?.temp ?? ''}` : item[field];
 }
 
-export interface ReadingChoiceProps {
+interface ReadingChoiceProps {
   choice: Either;
   item: Partial<Item>;
   onPick: (change: Partial<Item>) => void;

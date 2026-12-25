@@ -9,7 +9,7 @@ const FILLING = 'absolute inset-0 size-full object-cover';
 /** The front camera is shown like a mirror. */
 const MIRRORED = '-scale-x-100';
 
-export interface ViewfinderProps {
+interface ViewfinderProps {
   video: RefObject<HTMLVideoElement | null>;
   kind: Kind;
   phase: Phase;

@@ -90,7 +90,7 @@ export const canSearchBy = (clues: LabelClues) =>
     (clues.product && (clues.brand || clues.site))
   );
 
-export interface LabelSearch {
+interface LabelSearch {
   /** the very product: its page shows the number that is on the label */
   exact?: Product;
   /** the same product at other shops, for their pictures */

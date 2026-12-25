@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from './button.tsx';
 
-export interface ChipProps {
+interface ChipProps {
   isOn?: boolean;
   onClick: () => void;
   children: ReactNode;

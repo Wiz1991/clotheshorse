@@ -7,7 +7,7 @@ import { mark } from '../../core/integrations.ts';
 import { publicLookup } from '../../core/network-address.ts';
 import { Fail } from '../../core/store.ts';
 
-export interface PhoneSubscription {
+interface PhoneSubscription {
   endpoint: string;
   keys: { p256dh: string; auth: string };
   added: number;

@@ -45,7 +45,7 @@ function LookPiece({ item, note, isFaded, hasNoteBelow, onSwap }: LookPieceProps
   );
 }
 
-export interface LookPiecesProps {
+interface LookPiecesProps {
   items: Item[];
   describe: (item: Item) => ReactNode;
   isFaded?: (item: Item) => boolean;

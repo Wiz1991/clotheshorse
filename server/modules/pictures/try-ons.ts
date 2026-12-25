@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { kindOf } from '../../../shared/logic.ts';
 import { isStudioPhoto, type StudioPose } from '../../../shared/studio.ts';
-import type { BodyPhoto, Item, TryOn } from '../../../shared/types.ts';
+import type { BodyPhoto, TryOn } from '../../../shared/types.ts';
 import { plainTry } from '../../ai/abilities.ts';
 import { hasPictures, make } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';

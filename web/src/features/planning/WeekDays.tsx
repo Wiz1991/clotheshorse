@@ -134,7 +134,7 @@ function DayColumn({ weekDay, state, onOpen, isShown, chosen }: DayColumnProps) 
   );
 }
 
-export interface WeekDaysProps {
+interface WeekDaysProps {
   days: WeekDay[];
   state: State;
   isWide: boolean;

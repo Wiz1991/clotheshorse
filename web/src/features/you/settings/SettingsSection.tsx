@@ -22,7 +22,7 @@ import { TownSheet } from './TownSheet.tsx';
 import { UseAsTabletSheet } from './UseAsTabletSheet.tsx';
 import { useFetched } from './use-fetched.ts';
 
-export interface SettingsSectionProps {
+interface SettingsSectionProps {
   name: SettingsSectionName;
   /** Open straight away. */
   sheet?: SettingsSheetName;

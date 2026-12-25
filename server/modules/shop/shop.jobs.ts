@@ -10,7 +10,7 @@ import { recheckFinds } from './recheck-finds.ts';
 const CHECKED = 'deals:checked';
 const MINUTE = 60_000;
 
-export interface SearchJob {
+interface SearchJob {
   /** Asked for by a person. */
   manual?: boolean;
   askedAt?: number;

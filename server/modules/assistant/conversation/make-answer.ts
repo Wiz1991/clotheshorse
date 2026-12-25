@@ -3,7 +3,6 @@ import { pack } from '../../../../shared/logic.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { Fail } from '../../../core/store.ts';
 import { modelTurn, ruleTurn } from '../assistant.ts';
-import { clothesRules } from '../clothes-rules.ts';
 import type { Pending } from '../plan-rules.ts';
 import { remarks } from '../plans/remarks.ts';
 import type { Turn } from '../turn.ts';

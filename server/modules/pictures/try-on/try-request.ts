@@ -14,7 +14,7 @@ export interface WornGarment {
   /** nothing else is in the picture */
   plain: boolean;
 }
-export interface Dressing {
+interface Dressing {
   model: Model;
   photo: BodyPhoto;
   person: Buffer;

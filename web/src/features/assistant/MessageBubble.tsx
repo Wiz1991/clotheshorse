@@ -3,7 +3,7 @@ import { AnswerCard } from './AnswerCard.tsx';
 import { type Message, removeMarkdown } from './conversation.ts';
 import { useSubject } from './use-subject.ts';
 
-export interface MessageBubbleProps {
+interface MessageBubbleProps {
   message: Message;
   /** Whether the card with this id stands under this message. */
   hasCard: (id: string) => boolean;

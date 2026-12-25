@@ -6,7 +6,6 @@ import {
   civil,
   DAY,
   pack,
-  parseAsk,
   tripAt,
   turnaround,
   upcoming,
@@ -367,36 +366,5 @@ describe('a suitcase', () => {
 
     expect(away.list.length).toBeGreaterThan(0);
     expect(idsOf(away.list).every(id => packedIds.includes(id))).toBe(true);
-  });
-});
-
-describe('a plan that was typed', () => {
-  it.each([
-    {
-      typed: 'dinner on friday at 8',
-      style: 'smartcasual',
-      at: onDay(FRIDAY, 20),
-      title: 'Dinner',
-    },
-    { typed: 'Office tomorrow', style: 'smartcasual', at: onDay(WEDNESDAY, 9), title: 'Office' },
-    {
-      typed: 'wedding 9 january at 14:30',
-      style: 'smart',
-      at: new Date(2027, 0, 9, 14, 30).getTime(),
-      title: 'Wedding',
-    },
-  ])('has a style, a time and a title: "$typed"', ({ typed, style, at, title }) => {
-    expect(parseAsk(typed, TUESDAY_MORNING)).toMatchObject({ occ: style, at, title });
-  });
-
-  it('can have a short month and a time without "at"', () => {
-    const { at, title } = parseAsk('theatre 31 dec 19:30', TUESDAY_MORNING);
-
-    expect(at).toBe(new Date(2026, 11, 31, 19, 30).getTime());
-    expect(title).toBe('Theatre');
-  });
-
-  it('leaves the day open when none was said', () => {
-    expect(parseAsk('something nice', TUESDAY_MORNING).at).toBeNull();
   });
 });

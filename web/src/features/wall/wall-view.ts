@@ -86,4 +86,3 @@ export function describeWall(state: State, suggestion: CurrentSuggestion, findIt
     isOffAtHome,
   };
 }
-export type WallView = ReturnType<typeof describeWall>;

@@ -13,7 +13,6 @@ import {
 import type { Item, State } from '../../../../shared/types.ts';
 import { drying, type Wash, washes } from '../../../../shared/washing.ts';
 import type { useApp } from '../../lib/store.tsx';
-import { findCurrentTrip } from '../planning/current-trip.ts';
 
 const PLAN_DAYS = 10;
 
@@ -34,17 +33,6 @@ export interface Run {
   /** The machine is done and nobody has emptied it. */
   full: boolean;
 }
-export interface WashJob {
-  items: Item[];
-  /** What is in the basket and belongs in the same load. */
-  more: Item[];
-  by: number;
-  title: string;
-  at: number;
-  link: string;
-  must: boolean;
-}
-
 /** Nobody runs a machine for one shirt: the rest of that load in the basket goes with it. */
 export function findLoadMates(all: Item[], items: Item[]): Item[] {
   const loads = new Set<LoadKey>(items.map(loadOf));
@@ -55,34 +43,6 @@ export function findLoadMates(all: Item[], items: Item[]): Item[] {
   return all.filter(
     item => item.status === 'basket' && !ids.has(item.id) && loads.has(loadOf(item)),
   );
-}
-
-/** Deadlines from plans and trips, one per machine: a white shirt and black jeans are two jobs. Each piece appears once, for the first thing that needs it. */
-export function listWashJobs(state: State, coming: Planned[], within: number): WashJob[] {
-  const packed = findCurrentTrip(state)?.packed;
-  // away: what hangs at home cannot be washed
-  const isHere = (item: Item) => !packed || packed.includes(item.id);
-  const here = state.items.filter(isHere);
-  const taken = new Set<string>();
-  const isFree = (item: Item) => !taken.has(item.id);
-  const jobs: WashJob[] = [];
-  const tasks = washTasks(state, PLAN_DAYS, coming).filter(task => task.by <= state.now + within);
-  for (const task of tasks) {
-    for (const load of new Set(task.items.map(loadOf))) {
-      const items = task.items.filter(
-        item => loadOf(item) === load && item.status === 'basket' && isFree(item) && isHere(item),
-      );
-      if (!items.length) {
-        continue;
-      }
-      const more = findLoadMates(here, items).filter(isFree);
-      for (const item of [...items, ...more]) {
-        taken.add(item.id);
-      }
-      jobs.push({ ...task, items, more });
-    }
-  }
-  return jobs;
 }
 
 /** Everything on the worn pile, last worn first. What is being worn right now is not on it. */

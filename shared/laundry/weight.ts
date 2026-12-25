@@ -2,7 +2,7 @@
 import type { GarmentType, Item } from '../types.ts';
 
 /** Rough dry weight in kg, only to judge how full a machine is. */
-export const KG: Partial<Record<GarmentType, number>> = {
+const KG: Partial<Record<GarmentType, number>> = {
   tee: 0.2,
   shirt: 0.25,
   polo: 0.25,

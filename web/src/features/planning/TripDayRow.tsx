@@ -56,7 +56,7 @@ const TryOnLink = ({ items, dayDate }: { items: Item[]; dayDate: string }) => (
   </Button>
 );
 
-export interface TripDayRowProps {
+interface TripDayRowProps {
   trip: Trip;
   day: TripDay;
   isToday: boolean;

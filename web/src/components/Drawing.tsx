@@ -28,7 +28,7 @@ export type DrawingName =
   /** Full of clothes. */
   | 'full';
 
-export interface DrawingProps {
+interface DrawingProps {
   name: DrawingName;
   className?: string;
 }

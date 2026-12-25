@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export interface SettingRowProps {
+interface SettingRowProps {
   icon?: ReactNode;
   title: ReactNode;
   /** One muted line under the title. */

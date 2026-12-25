@@ -33,7 +33,7 @@ export const WallPanel = ({ title, tools, close, children }: WallPanelProps) => 
   </div>
 );
 
-export interface CenteredMessageProps {
+interface CenteredMessageProps {
   title: string;
   drawing: DrawingName;
   children?: ReactNode;

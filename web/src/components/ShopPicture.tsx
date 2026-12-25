@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { getMediaUrl } from '../lib/garment.ts';
 import { Icon } from './ui/Icon.tsx';
 
-export interface ShopPictureProps {
+interface ShopPictureProps {
   /** A media id. */
   id?: string;
   alt?: string;

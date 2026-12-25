@@ -18,7 +18,7 @@ const tabClass = cva(
 );
 const ICON_SIZES = { default: 20, big: 28 };
 
-export interface StyleTabsProps {
+interface StyleTabsProps {
   tabs: StyleTab[];
   chosenKey: string;
   /** What is worn now. */

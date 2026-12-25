@@ -2,7 +2,7 @@
 import type { ChatDone, ChatMessage } from '../../shared/types.ts';
 import type { TestDresser } from './dresser.ts';
 
-export interface Reply {
+interface Reply {
   status: number;
   text: string;
   done?: ChatDone;

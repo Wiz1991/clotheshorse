@@ -11,7 +11,6 @@ import {
   OCCASIONS,
   outfitName,
   pack,
-  parseAsk,
   pieces,
   type Scored,
   slot,
@@ -353,28 +352,5 @@ describe.each([
 
       expect(daysWorn.length).toBeLessThanOrEqual(WEARS_BEFORE_WASH[after(item)] * washCycles);
     }
-  });
-});
-
-describe('a time of day in plain words', () => {
-  const [SUNDAY, MONDAY, , WEDNESDAY, THURSDAY, FRIDAY, SATURDAY] = [0, 1, 2, 3, 4, 5, 6];
-
-  it.each([
-    { words: 'gym tomorrow at 7', weekday: THURSDAY, hour: 7 },
-    { words: 'dinner on friday at 9', weekday: FRIDAY, hour: 21 },
-    { words: 'client meeting monday 10:30', weekday: MONDAY, hour: 10 },
-    { words: 'wedding on saturday', weekday: SATURDAY, hour: 11 },
-    { words: 'pub tonight', weekday: WEDNESDAY, hour: 19 },
-    { words: 'brunch on sunday at 11', weekday: SUNDAY, hour: 11 },
-  ])('follows what it is for: "$words" is at $hour:00', ({ words, weekday, hour }) => {
-    const { at } = parseAsk(words, WEDNESDAY_MORNING);
-
-    expect(at).toBeTruthy();
-    expect(new Date(at!).getDay()).toBe(weekday);
-    expect(new Date(at!).getHours()).toBe(hour);
-  });
-
-  it('is left open when nothing was said about it', () => {
-    expect(parseAsk('something blue', WEDNESDAY_MORNING)).toMatchObject({ occ: null, at: null });
   });
 });
