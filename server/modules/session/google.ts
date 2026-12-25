@@ -50,7 +50,7 @@ const connectAgain = (part: Part) =>
   new Fail(
     409,
     `${part}_login`,
-    `Google no longer lets Dresser read this. Connect ${NAMES[part].service} again.`,
+    `Google no longer lets Komoda read this. Connect ${NAMES[part].service} again.`,
   );
 
 async function fetchWithToken(part: Part, url: string, token?: string): Promise<Response> {

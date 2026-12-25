@@ -83,7 +83,7 @@ async function trim(name, max) {
 const inside = link => { try { const u = new URL(link || '/', location.origin + '/'); return u.origin === location.origin ? u : new URL('/', location.origin); } catch { return new URL('/', location.origin); } };
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch { d = { body: e.data?.text() }; }
-  e.waitUntil(self.registration.showNotification(String(d.title || 'Dresser'), { body: d.body ? String(d.body) : undefined, tag: d.key || d.tag || undefined, icon: '/icon-192.png', badge: '/badge-96.png', data: { link: inside(d.link || d.url).href } }));
+  e.waitUntil(self.registration.showNotification(String(d.title || 'Komoda'), { body: d.body ? String(d.body) : undefined, tag: d.key || d.tag || undefined, icon: '/icon-192.png', badge: '/badge-96.png', data: { link: inside(d.link || d.url).href } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close(); const u = inside(e.notification.data?.link);

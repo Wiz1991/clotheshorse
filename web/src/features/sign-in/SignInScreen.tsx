@@ -89,7 +89,7 @@ export function SignInScreen({ hasGoogle, hasOwner, onSignedIn }: SignInScreenPr
   if (isTablet) {
     return (
       <main className="grid min-h-dvh place-items-center px-4 py-8">
-        <h1 className="sr-only">Dresser</h1>
+        <h1 className="sr-only">Komoda</h1>
         <CodePad start={scannedCode} onSubmit={pairTablet}>
           {switchButton}
         </CodePad>
@@ -100,7 +100,7 @@ export function SignInScreen({ hasGoogle, hasOwner, onSignedIn }: SignInScreenPr
     <main className="mx-auto w-full max-w-[372px] px-4 pt-[18vh] pb-10">
       <h1 className="mb-7 flex items-center gap-3 text-xl font-medium">
         <Logo size={32} />
-        Dresser
+        Komoda
       </h1>
       <div className="grid gap-4">
         {hasGoogle && hasOwner ? (

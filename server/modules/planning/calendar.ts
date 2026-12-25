@@ -275,7 +275,7 @@ async function suggestPacking(
       key,
       kind: 'trip',
       title: place ? `Pack for ${place}?` : 'Pack for your trip?',
-      body: `${event.title.slice(0, 80)}, ${date}, ${days} days. Add it as a trip and Dresser plans what to take.`,
+      body: `${event.title.slice(0, 80)}, ${date}, ${days} days. Add it as a trip and Komoda plans what to take.`,
       link: '#plan',
       due: event.at,
     });

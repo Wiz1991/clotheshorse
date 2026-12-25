@@ -1,6 +1,6 @@
 # Security
 
-Dresser holds photos of people, what they own and where they are going. If you find a way to get at any of that, please say so in private first.
+Komoda holds photos of people, what they own and where they are going. If you find a way to get at any of that, please say so in private first.
 
 ## Reporting a problem
 
@@ -19,7 +19,7 @@ Test only on a server of your own.
 
 ## Which versions are looked after
 
-The newest release. Dresser is at 0.x, so fixes come in a new release and not for older ones.
+The newest release. Komoda is at 0.x, so fixes come in a new release and not for older ones.
 
 ## What the app protects
 

@@ -1,16 +1,18 @@
 # Changelog
 
-What changed in each version, for people who use Dresser or run it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a new minor version may change how something is set up. That is then said here.
+What changed in each version, for people who use Komoda or run it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a new minor version may change how something is set up. That is then said here.
 
 ## [Unreleased]
+
+## [0.3.0] - 2026-12-25
 
 **Not tried with real AI models yet**, only against stand-ins: reading the looks of a board.
 
 ### Added
 
-- **Works offline.** Dresser opens at once and shows all your clothes with pictures and care labels, your outfits, laundry, plans and trips, also when the server or the VPN is off. What you wear, wash, pack, plan and save goes on, is kept on the device and is sent later with the time at which you did it.
+- **Works offline.** Komoda opens at once and shows all your clothes with pictures and care labels, your outfits, laundry, plans and trips, also when the server or the VPN is off. What you wear, wash, pack, plan and save goes on, is kept on the device and is sent later with the time at which you did it.
 - **Install:** the steps for Firefox on Android and on Windows. The [guide](docs/GUIDE.md#on-your-phone-and-computer) has every device.
-- **Follow a Pinterest board.** Paste the link of a public board under You, Style, **Looks you like**. Dresser looks once a day for new pins and reads the clothes in them. What repeats becomes part of your taste, and outfits, finds and advice follow it. What you said yourself always comes first, and a like you remove does not come back. **Unfollow** takes it all back. Only words and colours are kept, never the pictures. Needs a service that reads.
+- **Follow a Pinterest board.** Paste the link of a public board under You, Style, **Looks you like**. Komoda looks once a day for new pins and reads the clothes in them. What repeats becomes part of your taste, and outfits, finds and advice follow it. What you said yourself always comes first, and a like you remove does not come back. **Unfollow** takes it all back. Only words and colours are kept, never the pictures. Needs a service that reads.
 - **Wear this look.** The looks of the board are in Wardrobe, **Outfits**. Tap one to see it made from your own clean clothes, with what stands in for what. **Find** looks in shops for a piece you don't have. Putting a look together asks no AI and costs nothing.
 - **Motion:** pages, sheets, lists and pictures move the way they do in the apps of a phone. A sheet is pulled down to close it and a message is pushed up. The picture of a garment grows into its page, and a photo in full screen follows the finger. Whoever asks their device for less motion gets short fades.
 - **Shops that keep servers out**, such as Zara, H&M and Zalando: with a key of Channel3 on the server, links, price alerts and finds get the name, price, sizes and stock there. `ZARA_PICTURES=1` adds pictures of Zara products. [How to set it up](docs/DEPLOY.md#shops-that-keep-servers-out).
@@ -18,6 +20,7 @@ What changed in each version, for people who use Dresser or run it. The format f
 
 ### Changed
 
+- **Dresser is now called Komoda**, Polish for a dresser. Only the name you read has changed. The repository, the image, the settings in `.env` and your data keep theirs, and older backups can still be restored. On a phone where the app is installed already, the old name may stay under the icon until you remove it and add it to the home screen again.
 - The app starts from what it last knew instead of waiting for the server.
 - When the server does not answer, a button says so after a few seconds. Before, nothing happened for a long time.
 
@@ -25,7 +28,7 @@ What changed in each version, for people who use Dresser or run it. The format f
 
 - On very small phones the plus in Wardrobe lay over the button to You.
 - On the packing list, clothes showed through between **Done packing** and the tabs.
-- The page with which Zara checks visitors is recognised. Dresser said that there is no product on it, instead of that Zara keeps servers out.
+- The page with which Zara checks visitors is recognised. Komoda said that there is no product on it, instead of that Zara keeps servers out.
 
 ## [0.2.1] - 2026-12-25
 
@@ -146,6 +149,7 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.3.0]: https://github.com/Wiz1991/dresser/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/Wiz1991/dresser/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Wiz1991/dresser/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Wiz1991/dresser/compare/v0.1.0...v0.1.1

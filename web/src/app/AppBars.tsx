@@ -33,7 +33,7 @@ export function AppHeader({ screen }: BarProps) {
           data-logo=""
           className="hit-x -ml-1 flex py-2 no-underline"
           href="#today"
-          aria-label="Dresser, today"
+          aria-label="Komoda, today"
         >
           <Logo size={30} />
         </a>

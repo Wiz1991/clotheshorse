@@ -132,7 +132,7 @@ describe('a page that stays closed', () => {
     expect(await watchOf(id)).toMatchObject({
       state: 'broken',
       fails: 5,
-      error: 'The shop does not let Dresser read this page.',
+      error: 'The shop does not let Komoda read this page.',
     });
     expect(await search.notices()).toEqual(['A price can no longer be followed']);
   });

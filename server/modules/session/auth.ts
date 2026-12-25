@@ -42,7 +42,7 @@ export function makeAuth({ db, secret, people, warn, onGranted }: AuthOptions) {
   };
 
   return betterAuth({
-    appName: 'Dresser',
+    appName: 'Komoda',
     secret,
     basePath: '/api/auth',
     telemetry: { enabled: false },

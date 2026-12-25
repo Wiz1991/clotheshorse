@@ -72,7 +72,7 @@ export function readBoardNow(dresser: Dresser) {
     throw new Fail(404, 'no_board', 'No board is followed.');
   }
   if (jobs.open(READ).length) {
-    throw new Fail(409, 'busy', 'Dresser is already on it.');
+    throw new Fail(409, 'busy', 'Komoda is already on it.');
   }
   const changed = store.change(() => keepBoard(store, { ...board, reading: true }));
   queueReading(dresser);

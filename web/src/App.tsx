@@ -34,8 +34,8 @@ const SCREENS_THAT_STAY = ['plan', 'wardrobe', 'you', 'add'];
 
 function getTitle(screen: string) {
   const tab = TABS.find(({ name }) => name === screen);
-  const title = screen === 'you' ? 'You' : (tab?.title ?? 'Dresser');
-  return screen === 'wall' ? title : `${title} · Dresser`;
+  const title = screen === 'you' ? 'You' : (tab?.title ?? 'Komoda');
+  return screen === 'wall' ? title : `${title} · Komoda`;
 }
 
 /** Another place starts at the top. */

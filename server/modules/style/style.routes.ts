@@ -116,7 +116,7 @@ export const style: Module = r => {
       }
       needBudget(r);
       if (jobs.open('style.advice').length) {
-        throw new Fail(409, 'busy', 'Dresser is already on it.');
+        throw new Fail(409, 'busy', 'Komoda is already on it.');
       }
       jobs.add('style.advice', { photos: !!b.photos }, { key: 'style.advice' });
       return { ok: true as const, rev: store.rev() };

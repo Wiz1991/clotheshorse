@@ -65,7 +65,7 @@ export function LikedLooks() {
       {liked && <LikedStyle liked={liked} />}
       {canRead && service && (
         <p className="mt-1 text-[13px] text-muted-foreground">
-          Up to {MOST_PICTURES} at a time. {service} reads them once, Dresser doesn’t keep them.
+          Up to {MOST_PICTURES} at a time. {service} reads them once, Komoda doesn’t keep them.
         </p>
       )}
       {(board || canRead) && (

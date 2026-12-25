@@ -37,7 +37,7 @@ const stillOn = (dresser: Dresser, watchId: string) => {
 async function readPriced(dresser: Dresser, watch: Watch) {
   const page = await readProductPage(dresser, watch.url, watch.size);
   if (page.price === undefined) {
-    throw new Fail(422, 'no_price', 'There is no price on this page that Dresser can read.');
+    throw new Fail(422, 'no_price', 'There is no price on this page that Komoda can read.');
   }
   return { ...page, price: page.price };
 }
@@ -66,7 +66,7 @@ async function noteFailure(dresser: Dresser, watchId: string, reason: string) {
       key: noticeKey(watchId, 'broken'),
       kind: 'deal',
       title: 'A price can no longer be followed',
-      body: `${watch.title}: ${reason.replace(/\.$/, '')}. Dresser tried ${TRIES} times.`,
+      body: `${watch.title}: ${reason.replace(/\.$/, '')}. Komoda tried ${TRIES} times.`,
       link: LINK,
     });
   }

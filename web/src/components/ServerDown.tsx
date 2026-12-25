@@ -15,7 +15,7 @@ export function ServerDown({ onRetry }: { onRetry: () => void }) {
     <main className="grid min-h-dvh place-content-center justify-items-center gap-5 p-6 text-center">
       <Logo size={32} />
       <div className="grid gap-1.5">
-        <h1 className="text-base font-medium">Dresser can't be reached</h1>
+        <h1 className="text-base font-medium">Komoda can't be reached</h1>
         <p className="text-[15px] text-muted-foreground">
           Trying again every {SECONDS_BETWEEN_TRIES} seconds
         </p>

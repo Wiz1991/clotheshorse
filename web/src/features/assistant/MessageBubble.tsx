@@ -46,7 +46,7 @@ const ANSWER = 'grid max-w-full gap-3 text-[15px] break-words';
 /** `data-mine` marks the questions, so that the conversation can scroll to them. */
 const Bubble = ({ isOwn, children }: { isOwn: boolean; children: ReactNode }) => (
   <div data-mine={isOwn || undefined} className={isOwn ? OWN_BUBBLE : ANSWER}>
-    <span className="sr-only">{isOwn ? 'You' : 'Dresser'}: </span>
+    <span className="sr-only">{isOwn ? 'You' : 'Komoda'}: </span>
     {children}
   </div>
 );

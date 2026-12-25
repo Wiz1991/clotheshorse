@@ -215,7 +215,7 @@ describe('a shirt that is worn for one plan and needed for the next', () => {
   });
 });
 
-describe('Dresser keeps quiet', () => {
+describe('Komoda keeps quiet', () => {
   beforeEach(() => {
     ownAnOutfit('dirty');
     planDate(december(23, 23));
