@@ -230,7 +230,7 @@ VOICE_PROVIDER=openrouter
 - **The monthly limit** counts both together. Anthropic sends no bill with its answers, so Komoda counts them at the list prices, also when they are paid from credit you got for free.
 - **The credit of a Claude plan.** Max, Ultra and Team plans include [monthly API credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers). Claim them on claude.ai under Settings, Billing, and make the key in the Console organization you linked. What is left at the end of the billing cycle is lost. When the credit is used up and that organization has bought credit as well, Claude goes on with the bought one.
 
-Claude has not been asked directly with a real key yet, only through OpenRouter. Try one photo and one question to the assistant first.
+A care label and a conversation were tried with a real key on 25 December 2026. Try one photo and one question to the assistant first.
 
 `AI_PROVIDER` takes any services in this way, the first one before the others. `AI_MODEL` is then a model of the first.
 
