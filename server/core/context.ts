@@ -34,6 +34,8 @@ declare module 'fastify' {
   interface FastifyContextConfig {
     open?: boolean;
     tablet?: boolean;
+    /** The key in its address says whose it is, and nothing else does. See modules/session/share-keys.ts */
+    byKey?: boolean;
   }
 }
 export type Req = FastifyRequest;

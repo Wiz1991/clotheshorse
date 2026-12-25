@@ -36,41 +36,44 @@ function changed(watch: Watch, change: z.infer<typeof WatchChange>): Watch {
   };
 }
 
+/** Follows the price behind this address from now on. One that is followed already goes on. */
+export function followPrice(dresser: Dresser, body: z.infer<typeof NewWatch>) {
+  const { store, jobs } = dresser;
+  const url = tidyUrl(/^[a-z]+:/i.test(body.url) ? body.url : `https://${body.url}`);
+  const all = store.all('watch');
+  const existing = all.find(x => x.url === url && (x.size ?? '') === (body.size || ''));
+  if (!existing && all.length >= MOST_WATCHES) {
+    throw new Fail(409, 'full', 'That is a hundred prices already. Stop watching one first.');
+  }
+  const deal = store.all('deal').find(x => x.url === url);
+  const watch: Watch = existing
+    ? startAgain(existing, body.target)
+    : {
+        id: id('w'),
+        url,
+        title: deal?.title ?? `Something from ${shopOf(new URL(url).hostname).name}`,
+        state: 'on',
+        created: Date.now(),
+        ...(body.size && { size: body.size }),
+        ...(body.target != null && { target: body.target }),
+      };
+  const result = store.change(() => {
+    store.put('watch', watch);
+    if (deal) {
+      const state = deal.state === 'new' ? 'saved' : deal.state;
+      store.put('deal', { ...deal, watchId: watch.id, state });
+    }
+    return watch;
+  }, 'Watching the price');
+  jobs.add('watch.check', { id: watch.id });
+  return result;
+}
+
 export function watchRoutes(dresser: Dresser) {
   const { app, store, jobs } = dresser;
   const checkNow = (watch: Watch) => jobs.add('watch.check', { id: watch.id });
 
-  app.post('/api/watches', async request => {
-    const body = NewWatch.parse(request.body);
-    const url = tidyUrl(/^[a-z]+:/i.test(body.url) ? body.url : `https://${body.url}`);
-    const all = store.all('watch');
-    const existing = all.find(x => x.url === url && (x.size ?? '') === (body.size || ''));
-    if (!existing && all.length >= MOST_WATCHES) {
-      throw new Fail(409, 'full', 'That is a hundred prices already. Stop watching one first.');
-    }
-    const deal = store.all('deal').find(x => x.url === url);
-    const watch: Watch = existing
-      ? startAgain(existing, body.target)
-      : {
-          id: id('w'),
-          url,
-          title: deal?.title ?? `Something from ${shopOf(new URL(url).hostname).name}`,
-          state: 'on',
-          created: Date.now(),
-          ...(body.size && { size: body.size }),
-          ...(body.target != null && { target: body.target }),
-        };
-    const result = store.change(() => {
-      store.put('watch', watch);
-      if (deal) {
-        const state = deal.state === 'new' ? 'saved' : deal.state;
-        store.put('deal', { ...deal, watchId: watch.id, state });
-      }
-      return watch;
-    }, 'Watching the price');
-    checkNow(watch);
-    return result;
-  });
+  app.post('/api/watches', async request => followPrice(dresser, NewWatch.parse(request.body)));
 
   app.patch<{ Params: { id: string } }>('/api/watches/:id', async request => {
     const change = WatchChange.parse(request.body);
