@@ -1,4 +1,4 @@
-// Pictures that a service makes: flat lays and try-ons.
+// Pictures that a service makes: product pictures and try-ons.
 import { button, exactButton, mainView, widthOfPicture } from './support/controls.ts';
 import type { Dresser } from './support/dresser.ts';
 import { asFile, asForm, garment, person } from './support/pictures.ts';
@@ -7,7 +7,7 @@ import { openItem, openScreen } from './support/screens.ts';
 import { expect, test } from './support/test.ts';
 import { WORDS } from './support/words.ts';
 
-const FLAT_LAY = WORDS.flatLay;
+const PRODUCT_PICTURE = WORDS.productPicture;
 const TRY_ON = WORDS.tryOn;
 const { whiteShirt } = CLOTHES;
 
@@ -21,7 +21,7 @@ async function uploadPhoto(dresser: Dresser): Promise<string> {
 test.describe('with a picture service', () => {
   test.use({ keys: true, heavy: true });
 
-  test('a flat lay is offered beside the real photo and only replaces it when chosen', async ({
+  test('a product picture is made from the photo and shown at once, and the photo stays', async ({
     page,
     dresser,
   }) => {
@@ -31,37 +31,22 @@ test.describe('with a picture service', () => {
       photos: { front: photoId },
       hex: '#2f5a86',
     });
-    const choice = page.getByRole('region', { name: FLAT_LAY.chooseThePicture });
 
     await test.step('it is made', async () => {
       await openItem(page, whiteShirt);
-      await button(page, FLAT_LAY.make).click();
-      const flatLay = await dresser.until(
+      await button(page, PRODUCT_PICTURE.make).click();
+      const made = await dresser.until(
         ({ flatlays }) =>
           flatlays.find(({ itemId, state }) => itemId === whiteShirt && state !== 'working'),
         120_000,
       );
-      expect(flatLay.error, 'it worked').toBeFalsy();
-      expect(flatLay.candidates.length).toBeGreaterThan(0);
+      expect(made.error, 'it worked').toBeFalsy();
     });
 
-    await test.step('it is offered beside the photo', async () => {
-      const { photos } = await dresser.item(whiteShirt);
-      expect(photos.flat, 'not before it is chosen').toBeFalsy();
-      // on a phone it opens from a line under the picture
-      const opener = exactButton(page, FLAT_LAY.open);
-      await expect(choice.or(opener)).toBeVisible();
-      if (await opener.isVisible()) {
-        await opener.click();
-      }
-      await expect(choice).toContainText(FLAT_LAY.madeByAi);
-      await expect(choice.getByAltText(FLAT_LAY.photo, { exact: true })).toBeVisible();
-    });
-
-    await test.step('once chosen it is shown, and the photo stays', async () => {
-      await exactButton(choice, FLAT_LAY.use).first().click();
+    await test.step('it is the main picture, and says that AI made it', async () => {
       await dresser.until(({ items }) => items.find(({ id }) => id === whiteShirt)!.photos.flat);
-      await expect(mainView(page)).toContainText(FLAT_LAY.madeByAi);
+      await expect(mainView(page)).toContainText(PRODUCT_PICTURE.madeByAi);
+      await expect(button(page, PRODUCT_PICTURE.makeAnother)).toBeVisible();
       const { photos } = await dresser.item(whiteShirt);
       expect(photos.front, 'the original stays').toBe(photoId);
     });

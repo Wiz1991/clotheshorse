@@ -162,12 +162,9 @@ export const WORDS = {
     receiptText: 'Text',
     read: 'Read',
   },
-  flatLay: {
-    make: 'Make flat lay',
-    chooseThePicture: 'Choose the picture',
-    open: 'Choose',
-    use: 'Use',
-    photo: 'Photo',
+  productPicture: {
+    make: 'Make product picture',
+    makeAnother: 'New product picture',
     madeByAi: 'AI image',
   },
   tryOn: {

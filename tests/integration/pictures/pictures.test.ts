@@ -167,39 +167,34 @@ const wear = async (ids: string[]) => {
 const queued = () =>
   r.store.db.$client.prepare("update jobs set run_at=1 where state='queued'").run();
 
-test('a flat lay is made, checked, offered, chosen and undone, and the real photo always stays', async () => {
-  const it = await add('tee');
-  const l = await flat(it);
-  expect(l.state).toBe('ready');
-  expect(l.candidates.length).toBeGreaterThanOrEqual(1);
-  const [a, b] = l.candidates;
-  expect(a.score).toBeGreaterThan(0.9);
-  expect(a.checks.every(c => c.ok)).toBe(true);
-  expect(b.checks.find(c => c.name === 'Shape')).toMatchObject({
-    ok: false,
-    note: expect.stringMatching(/wider/),
+test('a faithful product picture is shown at once, and the photo stays and can come back', async () => {
+  const tee = await add('tee');
+
+  const flatLay = await flat(tee);
+
+  const [made] = flatLay.candidates;
+  expect(flatLay).toMatchObject({ state: 'ready', candidates: [{ score: expect.any(Number) }] });
+  expect(made.score).toBeGreaterThan(0.9);
+  expect(r.store.get('item', tee.id)!.photos).toEqual({
+    ...tee.photos,
+    flat: made.media,
+    shown: 'flat',
   });
-  expect((await state()).items[0].photos.flat).toBeUndefined();
-  const m = await sharp(await r.media.read(a.media)).metadata();
-  expect([m.width, m.height, m.hasAlpha]).toEqual([1000, 1200, true]);
-  const o = f.orders[0];
+  const picture = await sharp(await r.media.read(made.media)).metadata();
+  expect([picture.width, picture.height, picture.hasAlpha]).toEqual([1000, 1200, true]);
+  const kept = await call('POST', `/api/flatlays/${flatLay.id}/choose`, { media: null });
+  expect(kept.body.data.photos).toEqual({ ...tee.photos, shown: 'cut' });
+});
+test('one picture is ordered, in private, and counted', async () => {
+  const flatLay = await flat(await add('tee'));
+
   expect(f.orders).toHaveLength(1);
-  expect(o.model).toBe('bytedance/seedream/v5/flash/edit');
-  expect(o.headers['x-fal-store-io']).toBe('0');
-  expect(JSON.stringify(o.body)).not.toMatch(/https?:/);
-  expect(l.cost).toBeCloseTo(0.054);
-  expect(r.store.spent(0)).toBeCloseTo(0.054);
-  expect((await call('POST', `/api/flatlays/${l.id}/choose`, { media: 'mother' })).status).toBe(
-    404,
-  );
-  const c = await call('POST', `/api/flatlays/${l.id}/choose`, { media: a.media });
-  expect(c.body.data.photos).toMatchObject({ ...it.photos, flat: a.media, shown: 'flat' });
-  expect(r.store.all('flatlay')).toHaveLength(0);
-  await call('POST', '/api/undo/' + c.body.undo);
-  expect(r.store.get('item', it.id)!.photos.flat).toBeUndefined();
-  expect(
-    (await call('POST', `/api/flatlays/${l.id}/choose`, { media: null })).body.data.photos.shown,
-  ).toBe('cut');
+  const [order] = f.orders;
+  expect(order.model).toBe('bytedance/seedream/v5/flash/edit');
+  expect(order.headers['x-fal-store-io']).toBe('0');
+  expect(JSON.stringify(order.body)).not.toMatch(/https?:/);
+  expect(flatLay.cost).toBeCloseTo(0.027);
+  expect(r.store.spent(0)).toBeCloseTo(0.027);
 });
 /** Claude looks at both pictures and answers with these, one after the other; the last one stays. */
 const judgedAs = async (...answers: { differences: object[]; overall: string }[]) => {
@@ -214,7 +209,35 @@ const NO_POCKET = {
   differences: [{ what: 'The chest pocket is missing.', weight: 'big' }],
   overall: 'different',
 };
+const LOST_BUTTON = {
+  differences: [{ what: 'One button is missing', weight: 'big' }],
+  overall: 'close',
+};
 
+test('a doubtful picture is only offered, and choosing it can be undone', async () => {
+  await judgedAs(LOST_BUTTON);
+  const tee = await add('tee');
+
+  const { id, candidates } = await flat(tee);
+
+  expect((await state()).items[0].photos).toEqual(tee.photos);
+  const choose = (media: string) => call('POST', `/api/flatlays/${id}/choose`, { media });
+  expect((await choose('mother')).status).toBe(404);
+  const chosen = await choose(candidates[0].media);
+  expect(chosen.body.data.photos).toMatchObject({ flat: candidates[0].media, shown: 'flat' });
+  expect(r.store.all('flatlay')).toHaveLength(0);
+  await call('POST', '/api/undo/' + chosen.body.undo);
+  expect(r.store.get('item', tee.id)!.photos).toEqual(tee.photos);
+});
+test('a new picture does not push out the one that is shown', async () => {
+  const tee = await add('tee');
+  const shown = (await flat(tee)).candidates[0].media;
+
+  const [another] = (await flat(tee)).candidates;
+
+  expect(another.media).not.toBe(shown);
+  expect(r.store.get('item', tee.id)!.photos.flat).toBe(shown);
+});
 test('close-up and back go along with the photo', async () => {
   await judgedAs(SAME);
   const tee = await add('tee');
@@ -229,7 +252,7 @@ test('close-up and back go along with the photo', async () => {
   expect(f.orders[0].prompt).toMatch(/Picture 2 is a close-up.*Picture 3 shows its back/);
 });
 test('a picture that lost a pocket is drawn once more, with the mistake named', async () => {
-  await judgedAs(NO_POCKET, NO_POCKET, SAME);
+  await judgedAs(NO_POCKET, SAME);
 
   const flatLay = await flat(await add('tee'));
 
@@ -243,7 +266,7 @@ test('when the better one has to wait, the first pictures are not judged or orde
   claude = await startFakeAI({
     judge: () => {
       looks++;
-      return looks <= 2 ? NO_POCKET : SAME;
+      return looks <= 1 ? NO_POCKET : SAME;
     },
   });
   process.env.ANTHROPIC_BASE_URL = claude.url;
@@ -264,31 +287,25 @@ test('when the better one has to wait, the first pictures are not judged or orde
 
   const [flatLay] = r.store.all('flatlay');
   expect(flatLay).toMatchObject({ state: 'ready', candidates: [{ score: 1 }] });
-  expect(looks).toBe(3);
+  expect(looks).toBe(2);
   expect(f.orders).toHaveLength(2);
 }, 40000);
-test('a picture that was paid for and lost is not ordered again when the job runs again', async () => {
-  keys('GEMINI_API_KEY'); // makes one picture per order
-  await judgedAs(NO_POCKET, SAME);
+test('a better one that was paid for and lost is not ordered again', async () => {
+  await judgedAs(LOST_BUTTON);
   const drawShirt = f.draw;
   f.draw = async (...order) => {
-    f.odd.push('cut', { status: 503 }); // the second is lost, the better one has to wait
+    f.odd.push('cut'); // the line breaks when the next one is ordered
     return drawShirt(...order);
   };
-  const tee = await add('tee');
 
-  await call('POST', `/api/items/${tee.id}/flatlay`);
-  await expect.poll(() => r.store.all('flatlay')[0].step, { timeout: 30000 }).toMatch(/^Busy/);
-  f.draw = drawShirt;
-  queued();
-  await r.jobs.idle();
+  const flatLay = await flat(await add('tee'));
 
-  expect(r.store.all('flatlay')[0].state).toBe('ready');
-  expect(f.orders).toHaveLength(3);
+  expect(flatLay).toMatchObject({ state: 'ready', candidates: [{ score: 0.5 }] });
+  expect(f.orders).toHaveLength(2);
 }, 40000);
 test('a better one that was ordered before a restart is collected, not judged away', async () => {
   let looks = 0;
-  claude = await startFakeAI({ judge: () => (looks++ < 2 ? NO_POCKET : SAME) });
+  claude = await startFakeAI({ judge: () => (looks++ < 1 ? NO_POCKET : SAME) });
   process.env.ANTHROPIC_BASE_URL = claude.url;
   process.env.ANTHROPIC_API_KEY = 'fake';
   const drawShirt = f.draw;
@@ -319,9 +336,9 @@ test('a better one that was ordered before a restart is collected, not judged aw
 
   const [flatLay] = r.store.all('flatlay');
   expect(flatLay).toMatchObject({ state: 'ready', candidates: [{ score: 1 }] });
-  expect(looks).toBe(3);
+  expect(looks).toBe(2);
   expect(f.orders).toHaveLength(2);
-  expect(flatLay.cost).toBeCloseTo(0.081); // three pictures, each paid once
+  expect(flatLay.cost).toBeCloseTo(0.054); // two pictures, each paid once
 }, 60000);
 test('a garment with a shop picture is never redrawn', async () => {
   const tee = await add('tee');
@@ -344,8 +361,8 @@ test('a garment the shop only shows on a model can still be drawn from your phot
 
   expect((await flat(tee)).state).toBe('ready');
 });
-test('nothing is drawn by itself until that is switched on', () => {
-  expect(r.store.settings().flatAuto).toBe(false);
+test('product pictures are made by themselves until that is switched off', () => {
+  expect(r.store.settings().flatAuto).toBe(true);
 });
 test('good pictures are not drawn again', async () => {
   await judgedAs(SAME);
@@ -353,7 +370,7 @@ test('good pictures are not drawn again', async () => {
   const flatLay = await flat(await add('tee'));
 
   expect(f.orders).toHaveLength(1);
-  expect(flatLay.candidates).toHaveLength(2);
+  expect(flatLay.candidates).toHaveLength(1);
 });
 test('when every picture is a different garment, none is offered and the reason is given', async () => {
   await judgedAs(NO_POCKET);
@@ -366,11 +383,7 @@ test('when every picture is a different garment, none is offered and the reason 
   expect(flatLay.error).toContain('The chest pocket is missing');
 });
 test('a refused second try does not lose the first pictures', async () => {
-  const lostButton = {
-    differences: [{ what: 'One button is missing', weight: 'big' }],
-    overall: 'close',
-  };
-  await judgedAs(lostButton);
+  await judgedAs(LOST_BUTTON);
   const drawShirt = f.draw;
   f.draw = async (...order) => {
     f.odd.push('content'); // the next order is turned down
@@ -411,7 +424,7 @@ test('a restart picks up the same order and pays once', async () => {
   const l = r.store.get('flatlay', saved.id)!;
   expect(l.state).toBe('ready');
   expect(f.orders).toHaveLength(1);
-  expect(r.store.spent(0)).toBeCloseTo(0.054);
+  expect(r.store.spent(0)).toBeCloseTo(0.027);
   // finished, but the server stopped before the queue knew: nothing is ordered again
   r.store.db.$client.prepare("update jobs set state='queued', tries=1, run_at=1").run();
   await r.jobs.idle();
@@ -425,7 +438,7 @@ test('an order that broke off half way is counted and not sent twice', async () 
   expect(l.error).toMatch(/not ordered again/);
   expect(l.error).not.toMatch(/fal|pay/i);
   expect(f.orders).toHaveLength(1);
-  expect(r.store.spent(0)).toBeCloseTo(0.054);
+  expect(r.store.spent(0)).toBeCloseTo(0.027);
 });
 test('an order that can no longer be collected counts as paid', async () => {
   const it = await add('tee');
@@ -454,7 +467,7 @@ test('an order that can no longer be collected counts as paid', async () => {
     state: 'failed',
     error: 'Not available right now.',
   });
-  expect(r.store.spent(0)).toBeCloseTo(0.054);
+  expect(r.store.spent(0)).toBeCloseTo(0.027);
   expect(f.orders).toHaveLength(0);
 });
 test('refusals are explained and not charged, a busy service is tried again', async () => {
@@ -476,7 +489,7 @@ test('refusals are explained and not charged, a busy service is tried again', as
   queued();
   (r.jobs as any).add('noop');
   await expect.poll(() => r.store.all('flatlay')[0].state, { timeout: 45000 }).toBe('ready');
-  expect(r.store.spent(0)).toBeCloseTo(0.108);
+  expect(r.store.spent(0)).toBeCloseTo(0.054);
 }, 60000);
 test('no key, no photo or no budget is said before anything is ordered', async () => {
   const it = await add('tee');
@@ -509,16 +522,16 @@ test('throwing a running job away cancels it at the service', async () => {
   expect(r.store.all('flatlay')).toHaveLength(0);
 });
 test.each([
-  ['GEMINI_API_KEY', 'gemini-nano-banana-3', 2],
-  ['FASHN_API_KEY', 'edit', 1],
-] as const)('flat lays work with only %s', async (k, model, n) => {
+  ['GEMINI_API_KEY', 'gemini-nano-banana-3', 0.03],
+  ['FASHN_API_KEY', 'edit', 0.06],
+] as const)('flat lays work with only %s', async (k, model, least) => {
   keys(k);
   const l = await flat(await add('tee'));
   expect(l.state, l.error).toBe('ready');
   expect(l.candidates[0].score).toBeGreaterThan(0.9);
-  expect(f.orders).toHaveLength(n);
+  expect(f.orders).toHaveLength(1);
   expect(f.orders[0].model).toBe(model);
-  expect(l.cost).toBeGreaterThan(0.06);
+  expect(l.cost).toBeGreaterThan(least);
 });
 
 test('try-on asks for confirmation first, and refuses what it should', async () => {
@@ -675,10 +688,10 @@ test('OpenAI makes flat lays and try-ons, from several pictures at once, and its
   expect(f.orders[0]).toMatchObject({
     service: 'openai',
     model: 'gpt-image-2.5-sunburst',
-    n: 2,
+    n: 1,
     body: { size: '1024x1232', quality: 'medium' },
   });
-  expect(l.cost).toBeCloseTo((400 * 5 + 1000 * 8 + 1200 * 30) / 1e6, 5);
+  expect(l.cost).toBeCloseTo((400 * 5 + 1000 * 8 + 600 * 30) / 1e6, 5);
   expect(r.store.spent(0)).toBeCloseTo(l.cost!, 5);
   const s = await state();
   expect(s.can).toEqual({ read: true, search: true, pictures: true, tryon: true, hear: true });
@@ -723,24 +736,24 @@ test("a model Komoda does not know works at OpenRouter and at an address of one'
   pick('openrouter', 'maker/new-model');
   const l = await flat(it);
   expect(l.state, l.error).toBe('ready');
-  expect(f.orders).toHaveLength(2);
+  expect(f.orders).toHaveLength(1);
   expect(f.orders[0]).toMatchObject({
     service: 'openrouter',
     model: 'maker/new-model',
     body: { aspect_ratio: '4:5' },
   });
-  expect(l.cost).toBeCloseTo(0.0864);
+  expect(l.cost).toBeCloseTo(0.0432);
   delete process.env.OPENROUTER_API_KEY;
   pick('other', 'my-model');
   Object.assign(process.env, { IMAGE_BASE_URL: f.url + '/other/v1', IMAGE_PRICE_USD: '.01' });
   const o = await flat(it);
   expect(o.state, o.error).toBe('ready');
-  expect(f.orders[2]).toMatchObject({
+  expect(f.orders[1]).toMatchObject({
     service: 'other',
     model: 'my-model',
     body: { size: '1024x1024' },
   });
-  expect(o.cost).toBeCloseTo(0.02);
+  expect(o.cost).toBeCloseTo(0.01);
 });
 test('a named service is the only one used, its best model for each job; names in old orders still count', async () => {
   const { choose, modelOf } = await import('../../../server/ai/picture-models.ts');

@@ -287,8 +287,8 @@ For tests only: `ANTHROPIC_BASE_URL` `OPENAI_BASE_URL` `OPENROUTER_BASE_URL` `DR
 These were weighed before the first version. Open an issue before you change one.
 
 - Whether a photo is good enough is judged by image maths, not by a language model.
-- The cut-out with the real pixels is the default picture. A flat lay made by AI is an extra that has to pass checks.
-- A flat lay (`modules/pictures/product-picture.ts`) is drawn twice, cut out, brought back to the colours measured in the photo (`cloth-colour.ts`) and compared by a model that sees both (`same-garment.ts`). One that got something wrong is drawn once more with the mistake named. No picture model keeps a colour by itself, so the colour is measured and never described to it.
+- Which picture stands for a garment: the shop's picture of it alone, else a product picture made by AI from the person's photo (`flatlay`), else the cut-out with the real pixels. A made picture has to pass checks before it is shown.
+- A flat lay (`modules/pictures/product-picture.ts`) is drawn, cut out, brought back to the colours measured in the photo (`cloth-colour.ts`) and compared by a model that sees both (`same-garment.ts`). One that got something wrong is drawn once more with the mistake named. A soft shadow (`soft-shadow.ts`) puts the garment back on a ground. One that is faithful is shown at once, any other is only offered. No picture model keeps a colour by itself, so the colour is measured and never described to it.
 - Uneven light is taken out of a cut-out only where the garment and the ground around it show the same slope (`modules/capture/even-light.ts`), so a garment that fades by design keeps its fade.
 - A try-on picture shows style, not fit. The fit is calculated in centimetres and stands beside it.
 - There is no count of wears and no limit on them. "Worn" is one pile, and the person decides when a piece is washed.

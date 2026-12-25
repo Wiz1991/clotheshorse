@@ -147,7 +147,7 @@ Everything is set on the server, in `.env`. Only the first one is needed. [.env.
 | Outfits, laundry, plans, trips, reminders | The same, and trips and plans written in your own words |
 | Photos cut out and care labels read on your server | Difficult labels, receipts and the manual of your washing machine |
 | The assistant understands the usual sentences, in English | You talk or write as you like, in your language |
-| Shop pictures that show only the garment | A clean picture made from a photo of a model wearing it, flat lays, trying things on |
+| Shop pictures that show only the garment | A product picture made from your own photo or from a photo of a model wearing it, trying things on |
 
 Keys belong to the server. People who use the app never see or enter one.
 

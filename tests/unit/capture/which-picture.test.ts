@@ -6,14 +6,15 @@ import { needsDrawing } from '../../../server/modules/capture/which-picture.ts';
 describe('making a picture of a new garment', () => {
   it.each([
     ['a shop picture of it alone', { front: 'f', shop: 's' }],
-    ['a good cut-out', { front: 'f', cut: 'c' }],
+    ['only the shop to cut it from', { shop: 's', worn: 'done' as const, cut: 'c' }],
     ['a made one already', { front: 'f', flat: 'a' }],
     ['no photo to work from', {}],
   ])('is not needed with %s', (_, photos) => {
     expect(needsDrawing(photos)).toBe(false);
   });
   it.each([
-    ['the cut-out is doubtful', { front: 'f', cut: 'c', shown: 'front' as const }],
+    ['there is only a cut-out from the photo', { front: 'f', cut: 'c' }],
+    ['the photo itself was thrown away', { cut: 'c' }],
     ['the shop only shows it on somebody', { front: 'f', shop: 's', worn: 'done' as const }],
   ])('is needed when %s', (_, photos) => {
     expect(needsDrawing(photos)).toBe(true);

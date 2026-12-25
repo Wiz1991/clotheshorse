@@ -15,6 +15,7 @@ import { join } from './join-facts.ts';
 import { mediaId, needPicture } from './known-picture.ts';
 import type { SayMissing } from './missing-parts.ts';
 import { dropLater } from './unused-pictures.ts';
+import { drawIfNeeded } from './which-picture.ts';
 
 type ById = { Params: { id: string } };
 interface LabelJob {
@@ -77,6 +78,10 @@ export function itemPhotoRoutes(r: Dresser, sayMissing: SayMissing) {
         const outcome = await cutItem(r, id, sayMissing);
         if (outcome) {
           answer?.(outcome);
+          const item = store.get('item', id);
+          if (item) {
+            drawIfNeeded(r, item);
+          }
           return;
         }
       }

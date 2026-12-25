@@ -5,6 +5,7 @@ import { evenOut, findLight, type Light } from '../even-light.ts';
 import { type Crop, GARMENT_HEIGHT, GARMENT_WIDTH, planCrop } from './crop.ts';
 import { sharpenOutline } from './edges.ts';
 import type { Finding, FoundGarment, Photo } from './find-garment.ts';
+import { fillFaintPatches } from './garment-pieces.ts';
 import { paint } from './paint.ts';
 import { grow, resample, shrink, solid } from './shapes.ts';
 import { tilt } from './tilt.ts';
@@ -40,6 +41,7 @@ export async function render(photo: Photo, found: FoundGarment): Promise<Picture
     ]);
   }
   const alpha = sharpenOutline(cropMask(found, crop), rgb, outWidth, outHeight, perMaskPixel);
+  fillFaintPatches(alpha, outWidth, outHeight);
   const gains = (gain ?? [1, 1, 1]).map(gainTable);
   const pixels = paint(rgb, alpha, outWidth, outHeight, perMaskPixel, gains);
   return {

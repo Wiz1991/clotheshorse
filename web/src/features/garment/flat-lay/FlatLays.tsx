@@ -1,4 +1,4 @@
-// A flat lay made from the person's own photo. Nothing replaces the real picture until they have compared the two and said so.
+// A product picture made from the person's own photo. A faithful one is shown at once. One that is not sure waits until they have compared the two.
 import { useState } from 'react';
 import type { FlatLay, Item } from '../../../../../shared/types.ts';
 import { Button } from '../../../components/ui/button.tsx';
@@ -30,7 +30,7 @@ export function FlatLays({ item, phonePlace }: FlatLaysProps) {
   if (!flatLay || step === 'start') {
     return canMake ? (
       <Button variant="outline" size="sm" disabled={isBusy} onClick={start}>
-        {item.photos.flat ? 'New flat lay' : 'Make flat lay'}
+        {item.photos.flat ? 'New product picture' : 'Make product picture'}
       </Button>
     ) : null;
   }
@@ -40,7 +40,7 @@ export function FlatLays({ item, phonePlace }: FlatLaysProps) {
   if (step === 'failed') {
     return (
       <FailedLine
-        text={flatLay.error || 'Flat lay failed'}
+        text={flatLay.error || 'Product picture failed'}
         canRetry={canMake}
         isBusy={isBusy}
         onRetry={start}
@@ -63,7 +63,7 @@ export function FlatLays({ item, phonePlace }: FlatLaysProps) {
   return (
     <>
       <div data-line="" className="flex min-h-11 items-center justify-between gap-3 text-sm">
-        <p>Flat lay ready</p>
+        <p>Product picture ready</p>
         <Button variant="outline" size="sm" onClick={() => setIsChoosing(true)}>
           Choose
         </Button>
@@ -83,7 +83,7 @@ const WorkingLine = ({ flatLay }: { flatLay: FlatLay }) => (
     className="flex items-center justify-between text-sm max-md:min-h-11 md:border-y md:py-3"
     role="status"
   >
-    <Spinner label={flatLay.step || 'Making flat lay'} />
+    <Spinner label={flatLay.step || 'Making the product picture'} />
     <span className="text-muted-foreground tabular-nums">
       <ElapsedTime from={flatLay.created} />
     </span>

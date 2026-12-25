@@ -152,7 +152,9 @@ export async function learnPictures(name: string) {
 /** For tests. */
 export const forgetPictures = () => facts.clear();
 const wantedSize = (s: Shot, sizes?: string[]) => {
-  const w = s.what === 'flatlay' ? '1K' : '2K';
+  // between the two where a model has it: more of the cloth than 1K, and seldom dearer
+  const flat = sizes?.includes('1.5K') ? '1.5K' : '1K';
+  const w = s.what === 'flatlay' ? flat : '2K';
   return !sizes
     ? w
     : !sizes.length

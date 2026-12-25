@@ -24,7 +24,7 @@ export function PictureChoices(props: PictureChoicesProps) {
   const { photo, candidates, hasTitle, isBusy, onChoose } = props;
   const best = candidates.find(isFaithful);
   const nameCandidate = (index: number) =>
-    candidates.length > 1 ? `Flat lay ${index + 1}` : 'Flat lay';
+    candidates.length > 1 ? `Product picture ${index + 1}` : 'Product picture';
   return (
     <section aria-label="Choose the picture">
       {hasTitle && <h2 className="mb-3 text-base font-medium">Main picture</h2>}

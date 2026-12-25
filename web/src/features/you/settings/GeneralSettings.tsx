@@ -39,9 +39,9 @@ export function GeneralSettings() {
         />
       </SettingRow>
       {able(state, 'pictures') && (
-        <SettingRow title="Flat lays" note="Redraws new clothes when there is no shop picture">
+        <SettingRow title="Product pictures" note="Made from your photo when the shop has none">
           <SettingSwitch
-            label="Flat lays"
+            label="Product pictures"
             isOn={flatAuto}
             onChange={isOn => save({ flatAuto: isOn })}
           />

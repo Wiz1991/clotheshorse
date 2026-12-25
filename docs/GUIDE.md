@@ -176,7 +176,7 @@ Adding clothes also works. Photos are checked and cut out on your server, care l
 
 It is set up on the server, for everybody who uses it. Nobody chooses, sees or pays for a service in the app, and what is not set up is not shown there. Whoever runs the server pays the service directly. [AI services](DEPLOY.md#ai-services) has the shortest setup.
 
-| Key on the server | Reads and advises | Flat lays and try-on | Speech | Rough cost |
+| Key on the server | Reads and advises | Product pictures and try-on | Speech | Rough cost |
 |---|---|---|---|---|
 | `OPENROUTER_API_KEY` | yes | yes | yes | What the models cost there. With the setup in [DEPLOY.md](DEPLOY.md#ai-services): reading as below, 6 to 12 cents a picture, a tenth of a cent for a minute of speech |
 | `OPENAI_API_KEY` | yes | yes | yes | Reading as below, 6 to 12 cents a picture |
@@ -186,7 +186,7 @@ It is set up on the server, for everybody who uses it. Nobody chooses, sees or p
 | `FASHN_API_KEY` | no | yes | no | 8 cents a picture |
 | `AI_BASE_URL` with `AI_MODEL` | yes, without web search | with `IMAGE_PROVIDER=other` and `IMAGE_MODEL` | with `VOICE_PROVIDER=other` and `VOICE_MODEL` | Nothing at an address in your home network |
 
-The costs are estimates from the prices of the services in December 2026. OpenAI does not publish the price of one picture, so that figure is the least certain. As an example, adding 100 pieces and making a flat lay of each comes to about $10 with fal.ai or Gemini, about $15 with OpenAI and up to $20 with FASHN, once; a flat lay is often made as two pictures to choose from. After that, a few new things and a few try-ons a month stay under about $3.
+The costs are estimates from the prices of the services in December 2026. OpenAI does not publish the price of one picture, so that figure is the least certain. As an example, adding 100 pieces with a product picture of each comes to about $6 with OpenRouter, fal.ai or Gemini, about $10 with OpenAI and up to $12 with FASHN, once. A picture that got something wrong is made a second time, which can double the price of that one. After that, a few new things and a few try-ons a month stay under about $3.
 
 Komoda stops using paid services when a month reaches $20, for everybody together. `DRESSER_MONTHLY_BUDGET_USD` on the server changes that.
 
@@ -194,7 +194,7 @@ Komoda stops using paid services when a month reaches $20, for everybody togethe
 
 **Descriptions.** A few seconds after a garment is added, its picture goes to the service that reads, if its model can see pictures. It writes one sentence on what the garment looks like, so that the assistant finds it, and says which of the five styles it belongs to. Garments you already have get theirs too. Sportswear and things only for at home get the sentence alone. You can change both under **Edit**, **More**, and styles you chose yourself stay as they are.
 
-**Flat lays** are pictures of a garment as a shop would lay it out, drawn by AI from your photo. They are the last resort: a shop picture of just the garment comes first and is never redrawn, then your own photo without its background, which is free. **Make flat lay** on a garment makes one. You, General, **Flat lays** makes them by itself for new clothes that have no shop picture and no good cut-out, and is off at the start.
+**Product pictures** show a garment as a web shop would: smooth, straight, evenly lit, with a soft shadow. A picture from the shop itself always comes first and is never redrawn. Without one, Komoda has a picture made from your photo when you add the garment, puts its colours back to the ones in the photo and compares the two. A faithful one becomes the main picture. A doubtful one is only offered, with what differs. It is marked **AI image**, your own photo stays, and you can make that the main picture again. What the photo does not show is a guess, so photograph the whole garment. On OpenRouter this costs about 3 cents a garment, about 6 when it takes two tries. **Make product picture** on a garment makes one for clothes you already have. You, General, **Product pictures** switches off that they are made by themselves.
 
 **Clothes from a shop** are shown on their own. Komoda goes through all pictures of the product and takes the one of just the garment, which needs no AI. When the shop only shows it on a model, Komoda looks for the same product at other shops, if a model that searches the web is there. Only when none of them has a picture of the garment alone, and you took no photo of your own, Komoda cuts the photo to the garment and has a picture made of the garment alone from all the views the shop has. It compares the result with the shop's photos and keeps the shop photo when it does not match. For clothes from order emails this happens once you keep them.
 
