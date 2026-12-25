@@ -1,6 +1,6 @@
 // The subject of a picture on plain ground, by simple image maths.
 import sharp from 'sharp';
-import { boundsOf } from '../../../../shared/pose.ts';
+import { boundsOf } from '../../../shared/pose.ts';
 import { median, quantile } from './statistics.ts';
 
 const CLEAR = '#0000';

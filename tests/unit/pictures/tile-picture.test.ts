@@ -1,7 +1,7 @@
 // How a picture is framed for a product box: every garment about as large, whatever is around it.
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { maskOf } from '../../../server/modules/pictures/fidelity/plain-ground.ts';
+import { maskOf } from '../../../server/modules/pictures/plain-ground.ts';
 import { makeTile } from '../../../server/modules/pictures/tile-picture.ts';
 import { boundsOf } from '../../../shared/pose.ts';
 

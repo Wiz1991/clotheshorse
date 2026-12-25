@@ -4,7 +4,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import sharp, { type OverlayOptions } from 'sharp';
-import { maskOf, plainCut } from '../../server/modules/pictures/fidelity/plain-ground.ts';
+import { maskOf, plainCut } from '../../server/modules/pictures/plain-ground.ts';
 import { boundsOf } from '../../shared/pose.ts';
 
 export interface Order {

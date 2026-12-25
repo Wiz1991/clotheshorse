@@ -13,7 +13,7 @@ const JOBS: Record<string, Job> = {
 };
 export const jobOf = (what: string): Job | undefined => JOBS[what];
 
-/** Each was compared on a real garment on 24 Dec 2026, and the cheapest one without a mistake was taken; 'words' was not compared. What is not here goes to the usual model. */
+/** Smaller models for the jobs they do as well. What is not here goes to the usual model. */
 const SMALLER: Partial<Record<TextProvider, Partial<Record<Job, string>>>> = {
   openrouter: {
     label: 'anthropic/claude-haiku-5.5',

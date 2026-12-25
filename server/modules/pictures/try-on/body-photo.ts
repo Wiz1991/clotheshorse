@@ -2,7 +2,7 @@
 import sharp from 'sharp';
 import { type Fault, standing } from '../../../../shared/pose.ts';
 import type { BodyPhoto, BodySide } from '../../../../shared/types.ts';
-import { quantile } from '../fidelity/statistics.ts';
+import { quantile } from '../statistics.ts';
 import { smallPicture } from './small-picture.ts';
 
 const MOST_USEFUL: BodyPhoto['kind'][] = ['studio', 'front', 'threequarter', 'side', 'back'];

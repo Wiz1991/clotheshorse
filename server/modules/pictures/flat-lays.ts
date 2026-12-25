@@ -156,7 +156,6 @@ async function fromOwnPhoto(
     closeup: await extraPicture(r, item.photos.texture),
     back: await extraPicture(r, item.photos.back),
     model,
-    known: { type: item.type, pattern: item.pattern },
     book: orders.book(key),
     tell: text => orders.step(key, text),
   });

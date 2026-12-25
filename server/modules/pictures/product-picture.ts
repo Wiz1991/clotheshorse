@@ -6,7 +6,6 @@ import type { Dresser } from '../../core/context.ts';
 import { Retry } from '../../core/jobs.ts';
 import { isAway } from '../../storage/storage.ts';
 import { matchColour } from './cloth-colour.ts';
-import type { Known } from './fidelity.ts';
 import { onGround } from './ground.ts';
 import { tile } from './lift/tile.ts';
 import { productPicturePrompt, type References } from './product-picture.prompt.ts';
@@ -27,20 +26,19 @@ interface ProductPictureOrder {
   closeup?: Buffer | null;
   back?: Buffer | null;
   model: Model;
-  known: Known;
   book: Book;
   tell: (step: string) => void;
 }
 
 async function checkVersion(
   dresser: Dresser,
-  { real, known, model }: ProductPictureOrder,
+  { real, model }: ProductPictureOrder,
   made: Buffer,
 ): Promise<CheckedVersion> {
   const cut = await tile(made);
   const matched = await matchColour(real, cut);
   const image = matched?.image ?? cut;
-  const { score, checks, mistakes } = await judgeSameGarment(dresser, real, image, known);
+  const { score, checks, mistakes } = await judgeSameGarment(dresser, real, image);
   dresser.log.info(
     {
       model: model.id,
@@ -180,7 +178,8 @@ export async function drawProductPicture(
   order.tell('Making the product picture');
   let versions = await drawRound(dresser, order, { key: 'flat' });
   const best = bestFirst(versions)[0];
-  if (best && best.score < GOOD) {
+  // without a named mistake the next one would be no better, and it costs as much
+  if (best && best.score < GOOD && best.mistakes.length) {
     versions = [...versions, ...(await drawBetterOne(dresser, order, best.mistakes.slice(0, 5)))];
   }
   const candidates = bestFirst(versions)
