@@ -79,7 +79,7 @@ const BasicsList = ({ basics, tickedIds, onTick }: BasicsListProps) => (
 );
 
 const NothingToPack = ({ hasClothes }: { hasClothes: boolean }) => (
-  <EmptyState title="Nothing to pack">
+  <EmptyState title="Nothing to pack" drawing="suitcase">
     {!hasClothes && (
       <Button asChild>
         <a href="#add">

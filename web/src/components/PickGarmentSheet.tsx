@@ -2,6 +2,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { kindOf } from '../../../shared/logic.ts';
 import type { Item } from '../../../shared/types.ts';
 import { GarmentPicture } from './GarmentPicture.tsx';
+import { EmptyState } from './ui/EmptyState.tsx';
 import { Icon } from './ui/Icon.tsx';
 import { Input } from './ui/input.tsx';
 import { Sheet } from './ui/Sheet.tsx';
@@ -46,7 +47,7 @@ export function PickGarmentSheet(props: PickGarmentSheetProps) {
           />
         ))}
       </div>
-      {!found.length && <p className="py-6 text-center text-sm">No items</p>}
+      {!found.length && <EmptyState title="No items" drawing="searched" />}
     </Sheet>
   );
 }

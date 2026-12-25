@@ -1,5 +1,6 @@
 import type { TryOn } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
+import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
@@ -47,7 +48,7 @@ const TryOnLink = () => (
 
 function TryOnGrid({ tryOns }: { tryOns: TryOn[] }) {
   if (!tryOns.length) {
-    return <p className="text-sm text-muted-foreground">Nothing yet</p>;
+    return <EmptyState title="Nothing yet" drawing="mirror" />;
   }
   return (
     <ul className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-5">

@@ -55,7 +55,7 @@ function useGoogleReady() {
 function ConnectMail() {
   const isReady = useGoogleReady();
   return (
-    <EmptyState title="Find clothes in your order emails">
+    <EmptyState title="Find clothes in your order emails" drawing="parcels">
       {isReady === false ? (
         <p className="text-sm text-muted-foreground">Gmail is not set up on this server</p>
       ) : (

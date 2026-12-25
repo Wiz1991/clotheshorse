@@ -4,6 +4,10 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- **Drawings where a page is empty**: a komoda with open drawers when there are no clothes, with folded piles when all is clean, with a suitcase before a trip. They are also on the sign-in page, in the first start, on the wall and when the server can't be reached.
+
 ## [0.3.0] - 2026-12-25
 
 **Not tried with real AI models yet**, only against stand-ins: reading the looks of a board.

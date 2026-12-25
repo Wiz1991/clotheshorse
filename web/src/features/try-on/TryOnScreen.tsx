@@ -164,7 +164,7 @@ interface ChooseClothesProps {
 function ChooseClothes({ items, isWide, onPick }: ChooseClothesProps) {
   if (!items.length) {
     return (
-      <EmptyState title="Choose clothes">
+      <EmptyState title="Choose clothes" drawing="mirror">
         <Button onClick={() => onPick('any')}>
           <Icon name="wardrobe" />
           Choose

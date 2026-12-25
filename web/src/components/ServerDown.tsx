@@ -1,6 +1,6 @@
 // The server did not answer. A tablet on the wall has nobody to press the button, so it also tries by itself.
 import { useEffect } from 'react';
-import { Logo } from './Logo.tsx';
+import { Drawing } from './Drawing.tsx';
 import { Button } from './ui/button.tsx';
 import { Icon } from './ui/Icon.tsx';
 
@@ -13,7 +13,7 @@ export function ServerDown({ onRetry }: { onRetry: () => void }) {
   }, [onRetry]);
   return (
     <main className="grid min-h-dvh place-content-center justify-items-center gap-5 p-6 text-center">
-      <Logo size={32} />
+      <Drawing name="broken" />
       <div className="grid gap-1.5">
         <h1 className="text-base font-medium">Komoda can't be reached</h1>
         <p className="text-[15px] text-muted-foreground">

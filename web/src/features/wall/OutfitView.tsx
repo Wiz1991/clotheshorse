@@ -44,7 +44,7 @@ function Clothes({ wall, isFit }: { wall: Wall; isFit: boolean }) {
   const { trip, items, mode } = wall.view;
   if (trip) {
     return (
-      <CenteredMessage title={trip.place}>
+      <CenteredMessage title={trip.place} drawing="suitcase">
         <p className="text-lg text-muted-foreground">Back {date(trip.from + trip.days * DAY)}</p>
       </CenteredMessage>
     );
@@ -122,7 +122,7 @@ function NoClothes({ wall }: { wall: Wall }) {
   const { state, view, isTablet, setOpen } = wall;
   if (!state.items.length) {
     return (
-      <CenteredMessage title="No clothes yet">
+      <CenteredMessage title="No clothes yet" drawing="empty">
         {!isTablet && (
           <LinkButton href="#add">
             <Icon name="plus" />
@@ -134,7 +134,7 @@ function NoClothes({ wall }: { wall: Wall }) {
   }
   if (view.mode === 'home') {
     return (
-      <CenteredMessage title="What do you wear at home?">
+      <CenteredMessage title="What do you wear at home?" drawing="hangers">
         <Button className={SMALL_BUTTON} onClick={() => setOpen({ kind: 'home' })}>
           <Icon name="wardrobe" />
           Choose
@@ -145,9 +145,9 @@ function NoClothes({ wall }: { wall: Wall }) {
   if (!view.obstacle) {
     return null;
   }
-  const { title, link } = view.obstacle;
+  const { title, drawing, link } = view.obstacle;
   return (
-    <CenteredMessage title={title}>
+    <CenteredMessage title={title} drawing={drawing}>
       {link && !isTablet && <LinkButton href={link[0]}>{link[1]}</LinkButton>}
     </CenteredMessage>
   );

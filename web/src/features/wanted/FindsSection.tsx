@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { FindsInfo } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
+import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { MovingList } from '../../components/ui/MovingList.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
@@ -52,7 +53,7 @@ export function FindsSection() {
         </MovingList>
       )}
       {!finds.length && !search.isSearching && (
-        <p className="text-sm text-muted-foreground">{describeEmpty(info)}</p>
+        <EmptyState title={describeEmpty(info)} drawing={info?.last ? 'searched' : 'parcels'} />
       )}
       {hasPreferences && (
         <SearchPreferences settings={state.settings} close={() => setHasPreferences(false)} />

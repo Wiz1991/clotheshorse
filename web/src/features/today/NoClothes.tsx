@@ -1,3 +1,4 @@
+import { Drawing } from '../../components/Drawing.tsx';
 import { Page } from '../../components/Page.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
@@ -12,7 +13,8 @@ export function NoClothes() {
   return (
     <Page>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="grid justify-items-center gap-4 pt-[18vh]">
+        <div className="grid justify-items-center gap-4 pt-[6vh]">
+          <Drawing name="empty" className="w-64" />
           <h1 className="text-base font-medium">No clothes yet</h1>
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild>
