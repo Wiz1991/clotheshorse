@@ -1,7 +1,7 @@
 // Try-ons: ordering one, dressing the person, and checking that only the clothes changed.
 import { z } from 'zod';
 import { kindOf } from '../../../shared/logic.ts';
-import { isStudioPhoto } from '../../../shared/studio.ts';
+import { isStudioPhoto, type StudioPose } from '../../../shared/studio.ts';
 import type { BodyPhoto, Item, TryOn } from '../../../shared/types.ts';
 import { plainTry } from '../../ai/abilities.ts';
 import { afford, hasPictures, make, NO_KEY, waitingAt } from '../../ai/picture-models.ts';
@@ -23,6 +23,8 @@ interface Payload {
   id: string;
   /** asked for by the app itself, not by the person */
   auto?: boolean;
+  /** of a studio photo */
+  pose?: StudioPose;
 }
 const Order = z.object({
   ids: z
@@ -38,7 +40,7 @@ export function tryOns(r: Dresser, orders: PictureOrders) {
     'tryon',
     orders.guard<Payload>(
       ({ id: key }) => (store.get('tryon', key)?.state === 'working' ? key : null),
-      key => dress(r, orders, key),
+      (key, { pose }) => dress(r, orders, key, pose),
     ),
     {
       tries: 20,
@@ -133,7 +135,7 @@ async function orderTryOn(r: Dresser, order: z.infer<typeof Order>): Promise<Try
 }
 
 /* ---------- making it ---------- */
-async function dress(r: Dresser, orders: PictureOrders, key: string) {
+async function dress(r: Dresser, orders: PictureOrders, key: string, pose?: StudioPose) {
   const { store, media } = r;
   const tryOn = store.need('tryon', key);
   if (isFindDiscarded(r, tryOn)) {
@@ -141,7 +143,7 @@ async function dress(r: Dresser, orders: PictureOrders, key: string) {
     return;
   }
   if (isStudioPhoto(tryOn)) {
-    await makeStudioPhoto(r, orders, tryOn);
+    await makeStudioPhoto(r, orders, tryOn, pose);
     return;
   }
   const items = wornItems(r, tryOn);

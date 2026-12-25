@@ -1,5 +1,6 @@
 // The studio photo: one good picture of the person that every try-on starts from. Made only when they ask, as often as they like, and used once they choose it.
-import { isStudioPhoto } from '../../../shared/studio.ts';
+import { z } from 'zod';
+import { isStudioPhoto, STUDIO_POSES, type StudioPose } from '../../../shared/studio.ts';
 import type { BodyPhoto, BodySide, TryOn } from '../../../shared/types.ts';
 import { plainTry } from '../../ai/abilities.ts';
 import {
@@ -24,11 +25,16 @@ const RATIO = 2 / 3;
 const NO_FACE = () =>
   new Fail(409, 'no_face', 'Add a close photo of your face first, so that it stays yours.');
 
+const Order = z.object({ pose: z.enum(STUDIO_POSES).default('relaxed') });
+
 type ById = { Params: { id: string } };
 
 export function studioPhotos(r: Dresser) {
   const { app, store } = r;
-  app.post('/api/body/studio', async () => ({ data: plainTry(await orderStudioPhoto(r)) }));
+  app.post('/api/body/studio', async req => {
+    const { pose } = Order.parse(req.body ?? {});
+    return { data: plainTry(await orderStudioPhoto(r, pose)) };
+  });
   app.post<ById>('/api/body/studio/:id/choose', async req => {
     const made = store.need('tryon', req.params.id);
     if (!isStudioPhoto(made) || made.state !== 'ready' || !made.media) {
@@ -68,7 +74,7 @@ const photoOf = ({ store }: Dresser, side: BodySide) =>
     .filter(photo => photo.kind === side)
     .sort((one, other) => other.at - one.at)[0];
 
-async function orderStudioPhoto(r: Dresser): Promise<TryOn> {
+async function orderStudioPhoto(r: Dresser, pose: StudioPose): Promise<TryOn> {
   const { store, jobs } = r;
   needAdult(r);
   if (!hasPictures()) {
@@ -105,13 +111,18 @@ async function orderStudioPhoto(r: Dresser): Promise<TryOn> {
       created: Date.now(),
     }),
   ).data!;
-  jobs.add('tryon', { id: order.id }, { key: 'tryon:' + order.id, at: 1 });
+  jobs.add('tryon', { id: order.id, pose }, { key: 'tryon:' + order.id, at: 1 });
   return order;
 }
 
 /* ---------- making it ---------- */
 /** Nothing is checked by the app: pose and light are meant to differ, and whether it is them only the person can say. */
-export async function makeStudioPhoto(r: Dresser, orders: PictureOrders, order: TryOn) {
+export async function makeStudioPhoto(
+  r: Dresser,
+  orders: PictureOrders,
+  order: TryOn,
+  pose?: StudioPose,
+) {
   needAdult(r);
   const front = r.store.get('bodyphoto', order.photo);
   const face = photoOf(r, 'face');
@@ -135,7 +146,10 @@ export async function makeStudioPhoto(r: Dresser, orders: PictureOrders, order: 
   );
   const shot: Shot = {
     what: 'tryon',
-    prompt: studioPrompt(r.store.settings().body ?? {}, { side: turned && 3 }),
+    prompt: studioPrompt(r.store.settings().body ?? {}, {
+      side: turned && 3,
+      pose,
+    }),
     images: [person, ...closeups],
     n: 1,
     ratio: RATIO,

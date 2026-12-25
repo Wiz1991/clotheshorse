@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { chosenStudioPhoto, isStudioPhoto } from '../../../../shared/studio.ts';
+import { chosenStudioPhoto, isStudioPhoto, type StudioPose } from '../../../../shared/studio.ts';
 import type { State } from '../../../../shared/types.ts';
 import { useApp } from '../../lib/store.tsx';
 import { findLatestPhoto } from './body-photos.ts';
@@ -17,6 +17,7 @@ function findMissing({ bodyPhotos }: State): string {
 /** The studio photo that is used, the ones to choose from, and what can be done with them. */
 export function useStudioPhoto() {
   const { s: state, act } = useApp();
+  const [pose, setPose] = useState<StudioPose>('relaxed');
   const [isBusy, setIsBusy] = useState(false);
   const chosen = chosenStudioPhoto(state.bodyPhotos);
   const orders = state.tryons
@@ -38,7 +39,9 @@ export function useStudioPhoto() {
     error: latest?.state === 'failed' ? (latest.error ?? 'No picture this time') : '',
     missing: findMissing(state),
     isBusy,
-    make: () => run(() => act('POST', '/api/body/studio', {})),
+    pose,
+    setPose,
+    make: () => run(() => act('POST', '/api/body/studio', { pose })),
     choose: (id: string) =>
       run(() => act('POST', `/api/body/studio/${id}/choose`, {}, 'Used for try-ons')),
     discard: (id: string) => run(() => act('DELETE', `/api/tryon/${id}`, undefined, 'Deleted')),

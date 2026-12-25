@@ -634,8 +634,8 @@ const addFace = async () => {
     .toBuffer();
   expect((await upload(face, 'face')).statusCode).toBe(200);
 };
-const makeStudio = async () => {
-  const x = await call('POST', '/api/body/studio', {});
+const makeStudio = async (pose?: string) => {
+  const x = await call('POST', '/api/body/studio', { pose });
   expect(x.status, JSON.stringify(x.body)).toBe(200);
   await r.jobs.idle();
   return r.store.get('tryon', x.body.data.id) as TryOn;
@@ -645,12 +645,13 @@ test('a studio photo is made from the front and the face, and try-ons start from
   const front = await me();
   await addFace();
 
-  const made = await makeStudio();
+  const made = await makeStudio('walking');
 
   expect(made).toMatchObject({ state: 'ready', ids: [], photo: front });
   expect(made.cost).toBeGreaterThan(0);
   expect(f.orders[0].images).toHaveLength(2);
-  expect(f.orders[0].prompt).toMatch(/studio photo.*Picture 2 is a close-up/);
+  expect(f.orders[0].prompt).toMatch(/fashion photo.*Picture 2 is a close-up/);
+  expect(f.orders[0].prompt).toMatch(/Pose: walking/);
   const tee = await add('tee');
   expect((await wear([tee.id])).photo).toBe(front);
 

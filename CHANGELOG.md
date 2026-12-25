@@ -4,14 +4,15 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
-The new instructions for try-ons and the studio photo have not been run with a real picture model yet.
+Tried with GPT Image 2.5 on an invented person: eight pictures of a T-shirt, a ribbed polo and the four poses. Not yet on anybody real.
 
 ### Added
 
-- **Studio photo.** Under You, Photos, Komoda makes one good picture of you from your front and face photos: even light, a relaxed pose, plain clothes, the same face and build. Make as many as you like, press **Use** on the best one, and try-ons from the front start from it. Each one costs about as much as a try-on, and none is made by itself.
+- **Studio photo.** Under You, Photos, Komoda makes one good picture of you from your front and face photos: shot like a model for a shop, in one of four poses, with the same face and build. Make as many as you like, press **Use** on the best one, and try-ons from the front start from it. Each one costs about as much as a try-on, and none is made by itself.
 
 ### Changed
 
+- **Try-ons are larger** with GPT Image 2.5, 1360 by 2048 pixels, so faces and cloth are sharper. With the close-ups a try-on costs about 9 cents, up from 6.
 - **Try-ons know the cut.** Oversized, relaxed, slim or regular, from the name, your tags and notes or the description, and whether the size is the one you usually wear. An oversized shirt no longer has to follow the outline of what you wear in your photo.
 - **Try-ons get the cloth from close up.** Your close-up photo of the fabric goes along. Without one, a piece of the garment's picture does when the cloth has ribs or a weave to show.
 

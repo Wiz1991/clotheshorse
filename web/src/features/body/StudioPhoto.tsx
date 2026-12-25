@@ -1,12 +1,21 @@
 // One good picture of the person, made by AI from their own photos. Try-ons start from the one they choose.
 import type { ReactNode } from 'react';
+import { STUDIO_POSES, type StudioPose } from '../../../../shared/studio.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { getMediaUrl } from '../../lib/garment.ts';
 import { usePhotoConsent } from '../you/use-photo-consent.tsx';
 import { usePhotoServices } from '../you/use-photo-services.ts';
 import { useStudioPhoto } from './use-studio-photo.ts';
+
+const POSE_NAMES: Record<StudioPose, string> = {
+  relaxed: 'Relaxed',
+  pocket: 'Pocket',
+  walking: 'Walking',
+  turned: 'Turned',
+};
 
 export function StudioPhoto() {
   const studio = useStudioPhoto();
@@ -17,7 +26,7 @@ export function StudioPhoto() {
   return (
     <div className="grid gap-4">
       <p className="max-w-prose text-[15px] text-muted-foreground">
-        You in good light and a relaxed pose, made from your photos. Try-ons start from it.
+        You as a model in a studio, made from your photos. Try-ons start from it.
       </p>
       {(hasAny || working) && (
         <ul className="grid grid-cols-2 gap-x-2 gap-y-5 sm:grid-cols-4">
@@ -55,6 +64,15 @@ export function StudioPhoto() {
           {error}
         </p>
       )}
+      <div className="grid gap-1.5">
+        <p className="text-sm text-muted-foreground">Pose</p>
+        <SegmentedControl
+          label="Pose"
+          value={studio.pose}
+          onChange={studio.setPose}
+          options={STUDIO_POSES.map(pose => [pose, POSE_NAMES[pose]])}
+        />
+      </div>
       <div className="grid justify-items-start gap-2">
         <Button
           variant={hasAny ? 'outline' : 'default'}

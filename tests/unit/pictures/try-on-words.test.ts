@@ -6,6 +6,7 @@ import { cutOf, cutWords, sizeWords } from '../../../server/modules/pictures/try
 import { studioPrompt } from '../../../server/modules/pictures/try-on/studio.prompt.ts';
 import { tryPrompt } from '../../../server/modules/pictures/try-on/try-on.prompt.ts';
 import { blank } from '../../../server/modules/wardrobe/garment-fields.ts';
+import { STUDIO_POSES } from '../../../shared/studio.ts';
 import type { Item } from '../../../shared/types.ts';
 import { photoForAnother } from '../../../web/src/features/try-on/try-ons.ts';
 
@@ -77,6 +78,13 @@ describe('what the picture model is asked for', () => {
     expect(prompt).toMatch(/ribbed knit/);
     expect(prompt).toMatch(/Picture 3 is a close-up of the cloth/);
     expect(prompt).toMatch(/Picture 4 is a close-up of the same person/);
+  });
+
+  it('for a studio photo asks for another pose each time one is chosen', () => {
+    const prompts = STUDIO_POSES.map(pose => studioPrompt({}, { pose }));
+
+    expect(new Set(prompts).size).toBe(STUDIO_POSES.length);
+    expect(studioPrompt({}, { pose: 'walking' })).toMatch(/Pose: walking/);
   });
 
   it('for a studio photo keeps the build and takes the face from the close photo', () => {
