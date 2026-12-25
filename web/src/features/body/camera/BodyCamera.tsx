@@ -134,43 +134,45 @@ export function BodyCamera({
   const box = useRef<HTMLDivElement>(null);
   return (
     <Dialog.Root open disablePointerDismissal onOpenChange={leave}>
-      <Dialog.Portal ref={keepForExit}>
-        <Dialog.Popup data-slot="sheet" ref={box} initialFocus={box} className={FULL_SCREEN}>
-          <Dialog.Title className="sr-only">Photos</Dialog.Title>
-          {liveKinds ? (
-            <LiveCamera
-              key={liveKinds.join()}
-              kinds={liveKinds}
-              onShot={put}
-              onEnd={() => setLiveKinds(null)}
-              close={leave}
-              onChooseFiles={chooseFiles}
-              onFail={reason => {
-                setProblem(reason);
-                chooseFiles();
-              }}
-            />
-          ) : (
-            <ShotReview
-              kinds={kinds}
-              shots={shots}
-              busy={busy}
-              problem={problem}
-              isChoosingFiles={isChoosingFiles}
-              onToggleFiles={() => {
-                setProblem(null);
-                setIsChoosingFiles(!isChoosingFiles);
-              }}
-              onRetryCamera={retryCamera}
-              onRetake={kind => setLiveKinds([kind])}
-              onChooseFile={choose}
-              onSave={confirmAndSave}
-              close={leave}
-            />
-          )}
-          {consentSheet}
-          {isLeaving && <DiscardSheet onDiscard={close} close={() => setIsLeaving(false)} />}
-        </Dialog.Popup>
+      <Dialog.Portal>
+        <div ref={keepForExit}>
+          <Dialog.Popup data-slot="sheet" ref={box} initialFocus={box} className={FULL_SCREEN}>
+            <Dialog.Title className="sr-only">Photos</Dialog.Title>
+            {liveKinds ? (
+              <LiveCamera
+                key={liveKinds.join()}
+                kinds={liveKinds}
+                onShot={put}
+                onEnd={() => setLiveKinds(null)}
+                close={leave}
+                onChooseFiles={chooseFiles}
+                onFail={reason => {
+                  setProblem(reason);
+                  chooseFiles();
+                }}
+              />
+            ) : (
+              <ShotReview
+                kinds={kinds}
+                shots={shots}
+                busy={busy}
+                problem={problem}
+                isChoosingFiles={isChoosingFiles}
+                onToggleFiles={() => {
+                  setProblem(null);
+                  setIsChoosingFiles(!isChoosingFiles);
+                }}
+                onRetryCamera={retryCamera}
+                onRetake={kind => setLiveKinds([kind])}
+                onChooseFile={choose}
+                onSave={confirmAndSave}
+                close={leave}
+              />
+            )}
+            {consentSheet}
+            {isLeaving && <DiscardSheet onDiscard={close} close={() => setIsLeaving(false)} />}
+          </Dialog.Popup>
+        </div>
       </Dialog.Portal>
     </Dialog.Root>
   );

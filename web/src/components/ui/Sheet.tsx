@@ -37,40 +37,42 @@ export function Sheet({ title, close, children, isWide }: SheetProps) {
         }
       }}
     >
-      <Drawer.Portal ref={keepForExit}>
-        <Drawer.Backdrop
-          forceRender
-          data-slot="veil"
-          className="fixed inset-0 z-50 animate-fade bg-black/50 opacity-[calc(1-var(--drawer-swipe-progress,0))]"
-        />
-        <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
-          <Drawer.Popup
-            ref={box}
-            data-slot="sheet"
-            {...(matchMedia('(min-width: 640px)').matches && { 'data-base-ui-swipe-ignore': '' })}
-            // a field that asked for the focus keeps it; otherwise the sheet itself gets it, not its first button
-            initialFocus={() => !box.current?.contains(document.activeElement) && box.current}
-            className={cn(
-              'relative grid max-h-[min(92dvh,calc(100dvh-3.75rem-env(safe-area-inset-top,0px)))] w-full gap-5 overflow-y-auto overscroll-contain rounded-t-lg border bg-background p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] outline-none',
-              'max-sm:translate-y-(--drawer-swipe-movement-y,0) max-sm:animate-sheet max-sm:transition-[translate] max-sm:duration-(--sheet-time) max-sm:ease-(--sheet) max-sm:data-swiping:duration-0',
-              'sm:max-h-[92dvh] sm:w-[calc(100%-2rem)] sm:animate-pop sm:rounded-lg sm:pb-5',
-              isWide ? 'sm:max-w-4xl' : 'sm:max-w-lg',
-            )}
-          >
-            <span
-              aria-hidden="true"
-              className="absolute top-1.5 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-input sm:hidden"
-            />
-            <Drawer.Title className="pr-8 text-base leading-none">{title}</Drawer.Title>
-            {children}
-            <Drawer.Close
-              aria-label="Close"
-              className="absolute top-2 right-2 grid size-11 press place-items-center rounded-md text-muted-foreground hover:text-foreground"
+      <Drawer.Portal>
+        <div ref={keepForExit}>
+          <Drawer.Backdrop
+            forceRender
+            data-slot="veil"
+            className="fixed inset-0 z-50 animate-fade bg-black/50 opacity-[calc(1-var(--drawer-swipe-progress,0))]"
+          />
+          <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+            <Drawer.Popup
+              ref={box}
+              data-slot="sheet"
+              {...(matchMedia('(min-width: 640px)').matches && { 'data-base-ui-swipe-ignore': '' })}
+              // a field that asked for the focus keeps it; otherwise the sheet itself gets it, not its first button
+              initialFocus={() => !box.current?.contains(document.activeElement) && box.current}
+              className={cn(
+                'relative grid max-h-[min(92dvh,calc(100dvh-3.75rem-env(safe-area-inset-top,0px)))] w-full gap-5 overflow-y-auto overscroll-contain rounded-t-lg border bg-background p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] outline-none',
+                'max-sm:translate-y-(--drawer-swipe-movement-y,0) max-sm:animate-sheet max-sm:transition-[translate] max-sm:duration-(--sheet-time) max-sm:ease-(--sheet) max-sm:data-swiping:duration-0',
+                'sm:max-h-[92dvh] sm:w-[calc(100%-2rem)] sm:animate-pop sm:rounded-lg sm:pb-5',
+                isWide ? 'sm:max-w-4xl' : 'sm:max-w-lg',
+              )}
             >
-              <XIcon className="size-5" />
-            </Drawer.Close>
-          </Drawer.Popup>
-        </Drawer.Viewport>
+              <span
+                aria-hidden="true"
+                className="absolute top-1.5 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-input sm:hidden"
+              />
+              <Drawer.Title className="pr-8 text-base leading-none">{title}</Drawer.Title>
+              {children}
+              <Drawer.Close
+                aria-label="Close"
+                className="absolute top-2 right-2 grid size-11 press place-items-center rounded-md text-muted-foreground hover:text-foreground"
+              >
+                <XIcon className="size-5" />
+              </Drawer.Close>
+            </Drawer.Popup>
+          </Drawer.Viewport>
+        </div>
       </Drawer.Portal>
     </Drawer.Root>
   );
