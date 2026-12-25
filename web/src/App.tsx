@@ -122,7 +122,7 @@ export function App() {
     return firstPicture;
   }
   if (!session.role) {
-    return <SignInScreen hasGoogle={session.google} hasOwner={session.owner} onSignedIn={check} />;
+    return <SignInScreen session={session} onSignedIn={check} />;
   }
   return (
     <AppProvider key={visit} loading={firstPicture}>

@@ -3,8 +3,8 @@ import { randomBytes } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../../core/db.ts';
 import { shareKeys, users } from '../../core/schema.ts';
-import { isAllowed } from './addresses.ts';
 import { sha256 } from './hash.ts';
+import { mayEnter } from './may-enter.ts';
 
 export class ShareKeys {
   db: Db;
@@ -24,7 +24,7 @@ export class ShareKeys {
     return key;
   }
 
-  /** Whose key it is. Nobody's once they were taken off the list. */
+  /** Whose key it is. Nobody's once they may no longer come in. */
   ownerOf(key: string): string | null {
     const found = this.db
       .select({ userId: shareKeys.userId, email: users.email })
@@ -32,7 +32,9 @@ export class ShareKeys {
       .innerJoin(users, eq(users.id, shareKeys.userId))
       .where(eq(shareKeys.hash, sha256(key)))
       .get();
-    return found && isAllowed(found.email) ? found.userId : null;
+    return found && mayEnter(this.db, { id: found.userId, email: found.email })
+      ? found.userId
+      : null;
   }
 
   markUsed(userId: string) {

@@ -54,7 +54,8 @@ export const privateOk = () => /^(?:1|only)$/.test(process.env.DRESSER_ALLOW_PRI
 const isPrivateOnly = () => process.env.DRESSER_ALLOW_PRIVATE_FETCH === 'only';
 
 const LOCAL_NAME = /(^|\.)(localhost|local|internal|intranet|lan|home|corp|arpa)$/i;
-const isLocalName = (name: string) =>
+/** A name that only means something on this network. */
+export const isLocalName = (name: string) =>
   LOCAL_NAME.test(name.replace(/\.$/, '')) || !name.includes('.');
 
 const notFound = (host: string) => new Fail(502, 'unreachable', `${host} could not be found.`);

@@ -2,7 +2,7 @@
 #   Start:   docker compose up -d
 #   Update:  docker compose pull && docker compose up -d
 #   Build it yourself, in a copy of the repository:  docker compose up -d --build
-# Settings go in a file called .env next to this one. One line is enough to sign in: OWNER_EMAIL=you@example.com. The others are in .env.example.
+# Then open http://<this machine>:8080 and choose a name and a password. Settings are optional. They go in a file called .env next to this one, and .env.example lists them.
 name: dresser
 services:
   dresser:

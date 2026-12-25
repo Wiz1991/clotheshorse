@@ -18,7 +18,7 @@ Komoda is a young project. Version 0.1.0 is the first public one. The daily part
 ## First steps
 
 1. **The first screens** ask for photos of you, your sizes, what you like to wear, your town and your first clothes. You can skip any of them. The weather needs the town.
-2. **Add clothes.** Press the plus at the top. You can take photos, scan a barcode or the QR code on a care label, paste a link to a shop, add a receipt or read your order emails. Order emails need [Google sign-in](DEPLOY.md#google-sign-in-and-gmail) on the server. On a laptop you can also drop photos, receipts and saved emails on the page. What was found waits under **To review**: **Save** takes a piece as it is, a tap on it opens it to check first, and **Save all** takes everything that is clear.
+2. **Add clothes.** Press the plus at the top. You can take photos, scan a barcode or the QR code on a care label, paste a link to a shop, add a receipt or read your order emails. Order emails need [Google](DEPLOY.md#google-sign-in-and-gmail) on the server. On a laptop you can also drop photos, receipts and saved emails on the page. What was found waits under **To review**: **Save** takes a piece as it is, a tap on it opens it to check first, and **Save all** takes everything that is clear.
 3. **Or look around first.** The sample wardrobe has made-up clothes and an example washer-dryer. Add and remove it under **You**, the person at the top right, in **Data**.
 4. **Install it.** You, Account, **Install app**, and [here](#on-your-phone-and-computer) for each device. Open it from there and switch on alerts: You, Alerts, **This device**. Both need [HTTPS](DEPLOY.md#why-https).
 5. **Add your washing machine.** Laundry, **Machine**. Take a photo of the plate inside the door or type the model. The tumble dryer and your wash days are in the same place.
@@ -251,7 +251,9 @@ The server also keeps a copy of its database for each of the last seven nights. 
 | Google says "redirect_uri_mismatch" | The address in your browser is not the one entered at Google, or `DRESSER_URL` is missing. See [Google sign-in and Gmail](DEPLOY.md#google-sign-in-and-gmail). |
 | Google sign-in does not work at all | `docker compose exec dresser node server/sign-in.ts` prints a link that lets you in. |
 | Gmail stops after a week | The project at Google is still on "Testing". Publish it, then connect once more. |
-| "Too many tries" at sign-in | Wait five minutes. |
+| Password forgotten | Whoever owns the server gives you a new one in You, Account, **People**. If that is you: `docker compose exec dresser node server/new-password.ts`. |
+| "This Komoda has no sign-in …" | It only opens on the home network, and under a name it knows. See [Signing in](DEPLOY.md#signing-in). |
+| "Too many tries" or "Too many wrong passwords" | Wait as long as it says. |
 | Signed out after moving to HTTPS | Sign in once more; the new address is a new site for the browser. |
 | "Offline", but the internet works | The device does not reach your server. Look whether the VPN is on, such as Tailscale, and whether the server runs. |
 | "2 to send" does not go away | It goes once the server answers. Keep Komoda open for a moment; it looks every eight seconds. |

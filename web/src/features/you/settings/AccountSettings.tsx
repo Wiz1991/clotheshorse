@@ -6,6 +6,8 @@ import { disablePush } from '../../../lib/push.ts';
 import { forget } from '../../../lib/pwa.tsx';
 import { useApp } from '../../../lib/store.tsx';
 import { leaving } from '../../../lib/who.ts';
+import { PasswordRow } from './PasswordSheets.tsx';
+import { PeopleSettings } from './PeopleSettings.tsx';
 import { SettingButton } from './SettingControls.tsx';
 import { SettingRow, SettingRows } from './SettingRow.tsx';
 
@@ -28,16 +30,23 @@ export function AccountSettings({ version }: { version?: string }) {
       say((error as Error).message, { bad: true });
     }
   };
+  const { way, name, email, admin } = state.me ?? {};
+  const isOpen = way === 'none';
+  const title = email || (isOpen ? state.settings.name : '') || name || 'Signed in';
   return (
-    <SettingRows>
-      <SettingRow title={state.me?.email ?? 'Signed in'} note={version && `Version ${version}`}>
-        <SettingButton onClick={signOut}>
-          <Icon name="out" />
-          Sign out
-        </SettingButton>
-      </SettingRow>
-      <InstallRow />
-    </SettingRows>
+    <div className="grid gap-8">
+      <SettingRows>
+        <SettingRow title={title} note={version && `Version ${version}`}>
+          <SettingButton onClick={signOut}>
+            <Icon name="out" />
+            {isOpen ? 'Switch person' : 'Sign out'}
+          </SettingButton>
+        </SettingRow>
+        {way === 'password' && <PasswordRow />}
+        <InstallRow />
+      </SettingRows>
+      {way && (isOpen || admin) && <PeopleSettings way={way} />}
+    </div>
   );
 }
 

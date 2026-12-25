@@ -5,18 +5,40 @@ You need a 64-bit Linux machine (Intel/AMD or ARM) with Docker Engine 25 or newe
 ```sh
 mkdir dresser && cd dresser
 curl -fsSLO https://raw.githubusercontent.com/Wiz1991/dresser/main/compose.yaml
-echo "OWNER_EMAIL=you@example.com" > .env      # your Google address
 docker compose up -d
-docker compose exec dresser node server/sign-in.ts
 ```
 
 This fetches the published image, `ghcr.io/wiz1991/dresser:latest`, and builds nothing. [Building it yourself](#building-it-yourself) is the other way.
 
-The last line prints a link that signs you in, once, within ten minutes. Replace `localhost` in it if you open it on another device. That is enough for a first look. Then set up [HTTPS](#why-https) and [Google sign-in](#google-sign-in-and-gmail), so that you and the others can sign in from any device. How to use the app is in [GUIDE.md](GUIDE.md).
+Open `http://<the server>:8080` and choose a name and a password. Do it right away: whoever opens a new server first owns it. That is enough for a first look. Then set up [HTTPS](#why-https). [Signing in](#signing-in) has the other ways, and how to use the app is in [GUIDE.md](GUIDE.md).
 
-Everything else in `.env` is optional. [.env.example](../.env.example) lists all settings with a comment each. Set `TZ` if you are not in the UK, because wash times and reminders use it. After a change in `.env` run `docker compose up -d` again.
+Settings go in a file called `.env` beside `compose.yaml`. All of them are optional. [.env.example](../.env.example) lists all settings with a comment each. Set `TZ` if you are not in the UK, because wash times and reminders use it. After a change in `.env` run `docker compose up -d` again.
 
 **This is a young project.** Version 0.1.0 is the first public one. Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have only been tested against stand-ins, not with real accounts and keys. The steps below follow what these services document. Try each one after you set it up, keep a [backup](#backups), and [say so](https://github.com/Wiz1991/dresser/issues) when something does not work.
+
+## Signing in
+
+`SIGN_IN` in `.env` says how people get in:
+
+| `SIGN_IN` | How it works | Good for |
+|---|---|---|
+| `password` | A name and a password. The first person makes theirs in the browser and adds the others. This is what a new server does. | Most people |
+| `google` | One button, and only for the addresses in `OWNER_EMAIL` and `ALLOWED_EMAILS`. This is what a server with one of those does. [How to set it up](#google-sign-in-and-gmail) | Those who want no passwords |
+| `none` | No sign-in. You tap your name, or go straight in when you are the only one. | A server that only your home can reach |
+
+**With passwords** you add people in You, Account, **People**, give them a new password there and remove them. Everybody changes their own in You, Account. Forgotten yours? This prints a new one; with a name behind it, it is for somebody else:
+
+```sh
+docker compose exec dresser node server/new-password.ts
+```
+
+**Without a sign-in** everybody who can open Komoda can open every wardrobe, photos included. So it only answers devices on the home network or in your Tailscale network, and only under an IP address, a local name such as `nas.local` or the name in `DRESSER_URL`. It looks at the visitor's address, also the one a proxy or a tunnel passes on. That is a safety net and not a lock: a tunnel that does not say who is asking gets past it, so never put such a server on the internet. If it takes a device at home for a stranger, which can happen with IPv6, open it by its IPv4 address.
+
+**Changing it later** keeps every wardrobe.
+
+- To `password` on a server that had another way: run the command above for your first password. It also shows the name you sign in with, which is your address if you came with Google. The others get theirs from you in the app.
+- To `google`: your wardrobe goes to `OWNER_EMAIL`. People who were added by name cannot come along, because Google knows no names. They make a [backup](#backups) first and restore it after they sign in with Google.
+- Away from `none`: everybody is signed out, tablets and iPhone share menus too.
 
 ## Why HTTPS
 
@@ -180,13 +202,17 @@ You do this once, for the whole server. It takes about ten minutes in the [Googl
    DRESSER_URL=https://wardrobe.example.com
    ```
 
-Now the first page has one button, **Continue with Google**. Komoda asks Google who you are and nothing else.
+If `SIGN_IN` is in your `.env`, set it to `google` or take the line out. Now the first page has one button, **Continue with Google**. Komoda asks Google who you are and nothing else.
 
 **Gmail and Google Calendar** are separate permissions that everybody gives for themselves: You, Connections, **Connect**. Komoda may then read them, never send, change or delete anything. In Gmail it searches for the shops on its list and opens only those messages. In the calendar it reads the main one, so that plans get an outfit. Reading Gmail is something Google normally reviews an app for. Yours is for your own household and not reviewed, so Google shows a warning first: press **Advanced**, then **Go to …**. An app like that can have up to 100 users. To take a permission back, press **Disconnect** in the same place, or do it in your Google account.
 
 Google accepts a domain name, not an IP address. If it does not accept yours, for example a private one, use a domain of your own.
 
-**Without Google** Komoda still works. `docker compose exec dresser node server/sign-in.ts partner@example.com` prints a sign-in link for any address on the list, but Gmail and Google Calendar cannot be connected. A sign-in lasts as long as the device is used at least once a year.
+**When Google does not work**, `docker compose exec dresser node server/sign-in.ts partner@example.com` prints a link that signs in any address on the list, once, within ten minutes.
+
+**Gmail and the calendar, but no Google sign-in.** Do steps 1 to 4, put the client ID, the secret and `DRESSER_URL` in `.env` and set `SIGN_IN=password`. Google then only connects the two and lets nobody in.
+
+A sign-in lasts as long as the device is used at least once a year, whichever way you choose.
 
 ## AI services
 
@@ -350,7 +376,9 @@ Use a local disk. SQLite does not work reliably on NFS or SMB shares.
 
 ## Several people
 
-Only `OWNER_EMAIL` and the addresses in `ALLOWED_EMAILS` can sign in. Everybody else is refused, whatever Google says about them. There is nothing about this in the app.
+With passwords or without a sign-in, you add and remove people in You, Account, **People**. Whoever is removed is out everywhere, also on tablets. Their wardrobe stays and is there again when you add the same name.
+
+With Google, only `OWNER_EMAIL` and the addresses in `ALLOWED_EMAILS` can sign in. Everybody else is refused, whatever Google says about them. There is nothing about this in the app.
 
 **Add somebody.** Put the address of their Google account in `ALLOWED_EMAILS` in `.env`, separated by commas, and run `docker compose up -d`. They open Komoda and press **Continue with Google**.
 
@@ -420,7 +448,7 @@ gh attestation verify oci://ghcr.io/wiz1991/dresser:0.8.2 --repo Wiz1991/dresser
 ```sh
 git clone https://github.com/Wiz1991/dresser.git
 cd dresser
-cp .env.example .env            # then set OWNER_EMAIL to your Google address, and DRESSER_IMAGE=dresser:local
+cp .env.example .env            # then set DRESSER_IMAGE=dresser:local
 docker compose up -d --build
 ```
 
@@ -443,7 +471,7 @@ A photo is never lost to it. When background removal takes longer than 90 second
 
 ## How it is closed off
 
-The container runs as an ordinary user with no special rights, cannot write anywhere but `/data` and `/tmp`, and is capped at 3 GB of memory (`DRESSER_MEMORY`). There are no passwords. Google says who somebody is, and the list says whether they may come in; the list is checked again with every request, so taking an address off it works at once. Pairing a tablet allows ten tries in five minutes for each network address, and twenty wrong codes in all, from wherever they come. A paired tablet can see outfits and laundry, without prices, shops, notes or photos of you, and its access can be taken away in Settings.
+The container runs as an ordinary user with no special rights, cannot write anywhere but `/data` and `/tmp`, and is capped at 3 GB of memory (`DRESSER_MEMORY`). With Google sign-in, Google says who somebody is, and the list says whether they may come in; the list is checked again with every request, so taking an address off it works at once. Passwords are stored as scrypt hashes. Ten tries in five minutes are allowed for each network address, and twenty wrong ones in 15 minutes for each account; then that account takes no password for a while, and devices that are signed in stay in. Pairing a tablet allows ten tries in five minutes for each network address, and twenty wrong codes in all, from wherever they come. A paired tablet can see outfits and laundry, without prices, shops, notes or photos of you, and its access can be taken away in Settings.
 
 Emails, web pages, PDFs and calendars are read in a part of their own with a limit on time and memory. One that is broken, or made to do harm, is skipped.
 
@@ -457,7 +485,7 @@ The server makes these connections, and only in the cases named. This helps if y
 |---|---|
 | `api.open-meteo.com` `geocoding-api.open-meteo.com` `archive-api.open-meteo.com` | The weather in your town and on trips, finding a town by its name, and the usual weather for a trip that no forecast reaches yet |
 | `www.ecb.europa.eu` | Exchange rates, only while a garment, a find or a price alert has a price in another currency than the one chosen, about twice a day at most |
-| `oauth2.googleapis.com` `www.googleapis.com` `gmail.googleapis.com` | Google sign-in, and Gmail and Google Calendar for those who connected them |
+| `oauth2.googleapis.com` `www.googleapis.com` `gmail.googleapis.com` | Google sign-in, if it is set up, and Gmail and Google Calendar for those who connected them |
 | The push service of a browser, for example of Apple, Google or Mozilla | Alerts, for devices that switched them on |
 | `widgets.pinterest.com` `i.pinimg.com` `pin.it` `www.pinterest.com` | Only for those who follow a Pinterest board: new pins once a day, their pictures when a screen shows them, and the last two to open a short link |
 | Shops and other web pages | Links you add or check, price alerts, finds, garments from order emails, the manual of a washing machine |

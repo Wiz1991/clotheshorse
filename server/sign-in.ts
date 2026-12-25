@@ -6,7 +6,13 @@ import { Store } from './core/store.ts';
 import { isAllowed, ownerMail, plainMail } from './modules/session/addresses.ts';
 import { makeAuth, oneTime } from './modules/session/auth.ts';
 import { People } from './modules/session/people.ts';
+import { signInWay } from './modules/session/way.ts';
 
+if (signInWay() !== 'google') {
+  stop(
+    'These links are for servers with Google sign-in. For a new password: node server/new-password.ts',
+  );
+}
 const email = plainMail(process.argv[2] ?? ownerMail());
 const db = openDb();
 const people = new People(db, new Store(db));
