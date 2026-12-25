@@ -1,44 +1,10 @@
 // What the two pickers of clothes share: search with the kinds below it, and boxes that are ticked.
 import type { ReactNode } from 'react';
-import type { Item, Slot } from '../../../../shared/types.ts';
-import { GarmentPicture } from '../../components/GarmentPicture.tsx';
+import type { Slot } from '../../../../shared/types.ts';
 import { SearchField } from '../../components/SearchField.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
-import { cn } from '../../lib/cn.ts';
 import { TALL_FIELD } from '../planning/control-classes.ts';
 import { KIND_NAMES } from './kinds.ts';
-import { TickMark } from './TickMark.tsx';
-
-interface PickBoxProps {
-  item: Item;
-  isOn: boolean;
-  /** Under the name. The default is the colour. */
-  line?: string;
-  isRed?: boolean;
-  isDisabled?: boolean;
-  onTap: () => void;
-}
-
-/** A small product box with a tick. */
-export const PickBox = ({ item, isOn, line, isRed, isDisabled, onTap }: PickBoxProps) => (
-  <button
-    type="button"
-    aria-pressed={isOn}
-    disabled={isDisabled}
-    onClick={onTap}
-    title={item.name}
-    className="block w-full self-start text-left no-underline disabled:opacity-40"
-  >
-    <span className="relative mb-2 grid aspect-[4/5] place-items-center overflow-hidden bg-tile">
-      <GarmentPicture item={item} width={480} alt="" isTile />
-      <TickMark isOn={isOn} />
-    </span>
-    <span className="block truncate text-sm">{item.name}</span>
-    <span className={cn('block text-[13px]', isRed ? 'text-destructive' : 'text-muted-foreground')}>
-      {line || item.colour}
-    </span>
-  </button>
-);
 
 /** Keeps its height while a search leaves less and less in it. */
 export const PickGrid = ({ isEmpty, children }: { isEmpty: boolean; children: ReactNode }) => (

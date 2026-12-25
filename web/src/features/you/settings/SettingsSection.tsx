@@ -1,6 +1,6 @@
 // The settings under You, a page for each section. Only what belongs to the person or this device: connections, alerts, tablets, backup. The washing machine is in Laundry, and everything about the server in its .env.
 // Every choice is saved as it is made. #you-weather opens that sheet straight away.
-import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { type State, type Tablet } from '../../../../../shared/types.ts';
 import { Button } from '../../../components/ui/button.tsx';
 import { Sheet } from '../../../components/ui/Sheet.tsx';
@@ -21,7 +21,7 @@ import { GmailSheet } from './GmailSheet.tsx';
 import { RestoreSheet } from './RestoreSheet.tsx';
 import { SettingButton } from './SettingControls.tsx';
 import { SettingRow, SettingRows } from './SettingRow.tsx';
-import { SheetButtons, SheetNote, SheetProblem } from './SheetParts.tsx';
+import { SheetNote, SheetProblem } from './SheetParts.tsx';
 import type {
   Connections,
   ServerInfo,
@@ -175,12 +175,8 @@ function TabletSettings({ onOpen }: { onOpen: (sheet: SettingsSheetName) => void
 
 /** This browser stops being somebody's own and only shows the tablet view. The way back is signing in again. */
 function UseAsTabletSheet({ close }: { close: () => void }) {
-  const { say } = useApp();
   const [name, setName] = useState('');
-  const [isBusy, setIsBusy] = useState(false);
-  const turnIntoTablet = async (event: FormEvent) => {
-    event.preventDefault();
-    setIsBusy(true);
+  const turnIntoTablet = async () => {
     const stay = leaving();
     try {
       await disablePush().catch(() => {});
@@ -191,26 +187,15 @@ function UseAsTabletSheet({ close }: { close: () => void }) {
       dispatchEvent(new Event('dresser:signed-out'));
     } catch (error) {
       stay();
-      say((error as Error).message, { bad: true });
-      setIsBusy(false);
+      throw error;
     }
   };
   return (
-    <Sheet title="Use as tablet" close={close}>
-      <form className="grid gap-5" onSubmit={turnIntoTablet}>
-        <p className="text-sm">
-          This device will only show today's outfit and the laundry. To leave, tap the clock.
-        </p>
-        <TabletNameField value={name} onChange={setName} placeholder="Bathroom" />
-        <SheetButtons>
-          <Button variant="outline" onClick={close}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={isBusy}>
-            Use as tablet
-          </Button>
-        </SheetButtons>
-      </form>
+    <Sheet title="Use as tablet" close={close} onDo={turnIntoTablet} action="Use as tablet">
+      <p className="text-sm">
+        This device will only show today's outfit and the laundry. To leave, tap the clock.
+      </p>
+      <TabletNameField value={name} onChange={setName} placeholder="Bathroom" />
     </Sheet>
   );
 }

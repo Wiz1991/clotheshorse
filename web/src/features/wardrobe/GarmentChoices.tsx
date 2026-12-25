@@ -5,21 +5,37 @@ import { GarmentFlag } from '../../components/GarmentFlag.tsx';
 import { GarmentPicture } from '../../components/GarmentPicture.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
-import { Icon } from '../../components/ui/Icon.tsx';
-import { SheetInPlace } from '../../components/ui/Sheet.tsx';
+import { Sheet, SheetInPlace } from '../../components/ui/Sheet.tsx';
+import { cn } from '../../lib/cn.ts';
 import { linkToGarment } from '../../lib/garment.ts';
+import { useApp } from '../../lib/store.tsx';
+import { TickMark } from './TickMark.tsx';
 
 export const DIALOG_GRID = 'grid grid-cols-2 gap-x-2 gap-y-5 sm:grid-cols-3 lg:grid-cols-4';
 
-interface GarmentChoiceProps {
+interface GarmentBoxProps {
   item: Item;
-  line: string;
+  /** Under the name. The default is the colour. */
+  line?: string;
+  isRed?: boolean;
   isOn?: boolean;
+  /** One of several, so the ring for the tick is always there. */
+  isTickable?: boolean;
+  isDisabled?: boolean;
   /** Without it the box is only shown: not available now. */
   onPick?: () => void;
 }
 
-export function GarmentChoice({ item, line, isOn = false, onPick }: GarmentChoiceProps) {
+/** A piece to choose, with a tap. */
+export function GarmentBox({
+  item,
+  line,
+  isRed,
+  isOn = false,
+  isTickable,
+  isDisabled,
+  onPick,
+}: GarmentBoxProps) {
   const content = (
     <>
       <span className="relative mb-2 grid aspect-[4/5] place-items-center overflow-hidden bg-tile">
@@ -31,60 +47,92 @@ export function GarmentChoice({ item, line, isOn = false, onPick }: GarmentChoic
           className={onPick ? undefined : 'opacity-40'}
         />
         {!onPick && <GarmentFlag item={item} />}
-        {onPick && isOn && (
-          <span className="absolute top-2 left-2 grid size-7 place-items-center rounded-full bg-neutral-900 text-white">
-            <Icon name="ok" size={16} />
-          </span>
-        )}
+        {onPick && (isTickable || isOn) && <TickMark isOn={isOn} />}
       </span>
       <span className="block truncate text-sm">{item.name}</span>
-      <span className="block truncate text-[13px] text-muted-foreground">{line}</span>
+      <span
+        className={cn(
+          'block truncate text-[13px]',
+          isRed ? 'text-destructive' : 'text-muted-foreground',
+        )}
+      >
+        {line || item.colour}
+      </span>
     </>
   );
-  if (!onPick) {
-    return <div>{content}</div>;
-  }
-  return (
-    <button type="button" aria-pressed={isOn} onClick={onPick} className="block w-full text-left">
+  return onPick ? (
+    <button
+      type="button"
+      aria-pressed={isOn}
+      disabled={isDisabled}
+      title={item.name}
+      onClick={onPick}
+      className="block w-full self-start text-left disabled:opacity-40"
+    >
       {content}
     </button>
+  ) : (
+    <div>{content}</div>
   );
 }
 
-interface GarmentChoicesProps {
+interface PieceSheetProps {
+  title: string;
+  /** The one that is on. */
+  current?: Item;
   ready: Item[];
   unavailable: Item[];
-  /** The one that is on. */
-  currentId?: string;
   describe: (item: Item) => string;
   describeUnavailable: (item: Item) => string;
   onPick: (item: Item) => void;
+  /** Left out when it has to stay on. */
+  onTakeOff?: () => void;
+  /** What else can be done with the one that is on. */
+  children?: ReactNode;
+  close: () => void;
 }
 
-/** What can be put on, and apart from that what cannot be worn now. */
-export function GarmentChoices({
+/** Another piece in the place of the one that is on: what can be put on, and apart from that what cannot be worn now. */
+export function PieceSheet({
+  title,
+  current,
   ready,
   unavailable,
-  currentId,
   describe,
   describeUnavailable,
   onPick,
-}: GarmentChoicesProps) {
+  onTakeOff,
+  children,
+  close,
+}: PieceSheetProps) {
+  const { s: state } = useApp();
   // beside an outfit there is room for three, in a dialog for more
-  const isInPlace = useContext(SheetInPlace);
-  const grid = isInPlace ? 'grid grid-cols-3 gap-x-2 gap-y-4' : DIALOG_GRID;
-  if (!ready.length && !unavailable.length) {
-    return <EmptyState title="Nothing here" drawing="empty" />;
-  }
+  const grid = useContext(SheetInPlace) ? 'grid grid-cols-3 gap-x-2 gap-y-4' : DIALOG_GRID;
   return (
-    <>
+    <Sheet title={title} close={close} isWide>
+      {current && (
+        <div className="flex flex-wrap gap-2 empty:hidden">
+          {state.role !== 'tablet' && (
+            <Button variant="outline" href={linkToGarment(current)}>
+              Details
+            </Button>
+          )}
+          {children}
+          {onTakeOff && (
+            <Button variant="outline" onClick={onTakeOff}>
+              Take off
+            </Button>
+          )}
+        </div>
+      )}
+      {!ready.length && !unavailable.length && <EmptyState title="Nothing here" drawing="empty" />}
       {ready.length > 0 && (
         <div className={grid}>
           {ready.map(item => (
-            <GarmentChoice
+            <GarmentBox
               key={item.id}
               item={item}
-              isOn={item.id === currentId}
+              isOn={item.id === current?.id}
               line={describe(item)}
               onPick={() => onPick(item)}
             />
@@ -96,22 +144,11 @@ export function GarmentChoices({
           <h3 className="mb-3 text-sm font-medium">Not available</h3>
           <div className={grid}>
             {unavailable.map(item => (
-              <GarmentChoice key={item.id} item={item} line={describeUnavailable(item)} />
+              <GarmentBox key={item.id} item={item} line={describeUnavailable(item)} />
             ))}
           </div>
         </section>
       )}
-    </>
+    </Sheet>
   );
 }
-
-/** What else there is to do with the piece that is on: its page, the laundry, and without it. */
-export const CurrentPieceActions = ({ children }: { children: ReactNode }) => (
-  <div className="flex flex-wrap gap-2 empty:hidden">{children}</div>
-);
-
-export const DetailsButton = ({ item }: { item: Item }) => (
-  <Button variant="outline" href={linkToGarment(item)}>
-    Details
-  </Button>
-);

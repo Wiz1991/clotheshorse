@@ -7,15 +7,14 @@ import { Sheet } from '../../components/ui/Sheet.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { statusText } from '../../lib/words.ts';
 import { findHomeOutfit } from '../today/home-outfit.ts';
-import { DIALOG_GRID, GarmentChoice } from './GarmentChoices.tsx';
+import { DIALOG_GRID, GarmentBox } from './GarmentChoices.tsx';
 import { listHomeClothes } from './home-clothes.ts';
 import { findNotReady } from './looks.ts';
-import { useSave } from './use-save.ts';
 
 const MOST_PIECES = 8;
 
 /** Which pieces are ticked, and how they are saved. */
-function useHomeSet(close: () => void) {
+function useHomeSet() {
   const { s: state, act } = useApp();
   const wornItems = findHomeOutfit(state).items;
   const wornIds = wornItems.map(item => item.id);
@@ -32,17 +31,17 @@ function useHomeSet(close: () => void) {
         : [...chosenIds, id].slice(-MOST_PIECES),
     );
   };
-  const { isBusy, run: save } = useSave(() => {
+  const save = () => {
     const ids = chosenIds.filter(id => !wetIds.includes(id) || touchedIds.includes(id));
     return act('POST', '/api/home', { ids, set: chosenIds }, 'At home');
-  }, close);
-  return { wornIds, chosenIds, isBusy, toggle, save };
+  };
+  return { wornIds, chosenIds, toggle, save };
 }
 
 /** What is worn at home, from now on until it is changed. */
 export function HomeClothesSheet({ close }: { close: () => void }) {
   const { s: state } = useApp();
-  const { wornIds, chosenIds, isBusy, toggle, save } = useHomeSet(close);
+  const { wornIds, chosenIds, toggle, save } = useHomeSet();
   const all = useMemo(() => listHomeClothes(state.items, wornIds), [state.items]);
   const describe = (item: Item) => statusText(item, state.settings) || item.colour;
   if (!all.length) {
@@ -58,10 +57,22 @@ export function HomeClothesSheet({ close }: { close: () => void }) {
     );
   }
   return (
-    <Sheet title="At home" close={close} isWide>
+    <Sheet
+      title="At home"
+      close={close}
+      isWide
+      onDo={save}
+      action={
+        <>
+          <Icon name="wardrobe" />
+          Wear
+        </>
+      }
+      isBlocked={!chosenIds.length}
+    >
       <div className={DIALOG_GRID}>
         {all.map(item => (
-          <GarmentChoice
+          <GarmentBox
             key={item.id}
             item={item}
             isOn={chosenIds.includes(item.id)}
@@ -69,15 +80,6 @@ export function HomeClothesSheet({ close }: { close: () => void }) {
             onPick={() => toggle(item.id)}
           />
         ))}
-      </div>
-      <div className="sticky -bottom-5 -mx-5 -mb-5 flex justify-end gap-2 border-t bg-background px-5 py-3 max-sm:-bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
-        <Button variant="outline" onClick={close}>
-          Cancel
-        </Button>
-        <Button disabled={isBusy || !chosenIds.length} onClick={save}>
-          <Icon name="wardrobe" />
-          Wear
-        </Button>
       </div>
     </Sheet>
   );

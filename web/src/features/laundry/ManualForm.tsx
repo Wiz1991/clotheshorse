@@ -1,3 +1,4 @@
+import { SheetFooter } from '../../components/ui/Sheet.tsx';
 // Which manual: one that was found, a link, a PDF or photos of its pages.
 
 import { type FormEvent, useState } from 'react';
@@ -10,7 +11,6 @@ import { Input } from '../../components/ui/input.tsx';
 import { prepareUpload } from '../../lib/photo/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useBusy } from '../../lib/use-busy.ts';
-import { FormButtons } from './FormButtons.tsx';
 import { getMachineUrl, type Which } from './machine-text.ts';
 
 const PDF = 'application/pdf,.pdf';
@@ -80,7 +80,7 @@ export function ManualForm({ of, machine, onDone, onChangeModel }: ManualFormPro
           Photos of pages
         </FileButton>
       </div>
-      <FormButtons>
+      <SheetFooter>
         {hasFailed ? (
           <>
             <Button variant="outline" onClick={onChangeModel}>
@@ -95,7 +95,7 @@ export function ManualForm({ of, machine, onDone, onChangeModel }: ManualFormPro
             Cancel
           </Button>
         )}
-      </FormButtons>
+      </SheetFooter>
     </div>
   );
 }

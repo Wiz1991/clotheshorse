@@ -6,12 +6,11 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from '../../components/ui/dropdown-menu.tsx';
-import { SheetInPlace } from '../../components/ui/Sheet.tsx';
+import { SheetFooter, SheetInPlace } from '../../components/ui/Sheet.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
 import { FindMachine } from './FindMachine.tsx';
-import { FormButtons } from './FormButtons.tsx';
 import { ManualForm } from './ManualForm.tsx';
 import { QUIET_BUTTON } from './machine-styles.ts';
 import { getMachineName, getMachineUrl, MACHINE_NAMES, type Which } from './machine-text.ts';
@@ -94,14 +93,14 @@ function ReadingManual({ of, machine }: { of: Which; machine: Machine }) {
       <div className="grid min-h-28 place-items-center">
         <Spinner label={machine.step ?? 'Reading'} />
       </div>
-      <FormButtons>
+      <SheetFooter>
         <Button
           variant="outline"
           onClick={() => act('POST', getMachineUrl(of, '/stop'), undefined, 'Stopped')}
         >
           Stop
         </Button>
-      </FormButtons>
+      </SheetFooter>
     </div>
   );
 }

@@ -1,5 +1,4 @@
-import { type FormEvent, useState } from 'react';
-import { Button } from '../../../components/ui/button.tsx';
+import { useState } from 'react';
 import { Field } from '../../../components/ui/field.tsx';
 import { Icon } from '../../../components/ui/Icon.tsx';
 import { Input } from '../../../components/ui/input.tsx';
@@ -11,10 +10,10 @@ import { disablePush } from '../../../lib/push.ts';
 import { forget } from '../../../lib/pwa.tsx';
 import { useApp } from '../../../lib/store.tsx';
 import { leaving } from '../../../lib/who.ts';
-import { PasswordField, PasswordRow, PersonPasswordSheet, useSend } from './PasswordSheets.tsx';
+import { PasswordField, PasswordRow, PersonPasswordSheet } from './PasswordSheets.tsx';
 import { SettingButton } from './SettingControls.tsx';
 import { SettingRow, SettingRows } from './SettingRow.tsx';
-import { SheetButtons, SheetNote, SheetProblem } from './SheetParts.tsx';
+import { SheetNote } from './SheetParts.tsx';
 import { useFetched } from './use-fetched.ts';
 
 // Who else has a wardrobe on this server. Only where people are made in the app: with Google the list is in the settings of the server.
@@ -99,69 +98,54 @@ function PersonRow({ person, isMe, way, onOpen }: PersonRowProps) {
 function AddPersonSheet({ way, close }: { way: Way; close: () => void }) {
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
-  const { error, isBusy, send } = useSend(close);
+  const { say } = useApp();
   const hasPassword = way === 'password';
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    send('/api/people', { name, ...(hasPassword && { password }) }, 'Added');
+  const add = async () => {
+    await api('POST', '/api/people', { name, ...(hasPassword && { password }) });
+    say('Added');
+    return true;
   };
   return (
-    <Sheet title="Add person" close={close}>
-      <form className="grid gap-5" onSubmit={submit}>
-        <Field label="Name">
-          <Input
-            className="h-11"
-            value={name}
-            onChange={event => setName(event.target.value)}
-            autoComplete="off"
-            maxLength={60}
-            required
-          />
-        </Field>
-        {hasPassword && (
-          <>
-            <PasswordField label="Password" value={password} onChange={setPassword} isNew />
-            <SheetNote>They can change it in You, Account.</SheetNote>
-          </>
-        )}
-        <SheetProblem text={error} />
-        <SheetButtons>
-          <Button type="submit" disabled={isBusy}>
-            Add
-          </Button>
-        </SheetButtons>
-      </form>
+    <Sheet title="Add person" close={close} onDo={add} action="Add">
+      <Field label="Name">
+        <Input
+          className="h-11"
+          value={name}
+          onChange={event => setName(event.target.value)}
+          autoComplete="off"
+          maxLength={60}
+          required
+        />
+      </Field>
+      {hasPassword && (
+        <>
+          <PasswordField label="Password" value={password} onChange={setPassword} isNew />
+          <SheetNote>They can change it in You, Account.</SheetNote>
+        </>
+      )}
     </Sheet>
   );
 }
 
 function RemovePersonSheet({ person, close }: { person: Person; close: () => void }) {
   const { say } = useApp();
-  const [error, setError] = useState('');
   const remove = async () => {
-    try {
-      await api('DELETE', `/api/people/${person.id}`);
-      say('Removed');
-      close();
-    } catch (problem) {
-      setError((problem as Error).message);
-    }
+    await api('DELETE', `/api/people/${person.id}`);
+    say('Removed');
+    return true;
   };
   return (
-    <Sheet title={`Remove ${person.name}?`} close={close}>
+    <Sheet
+      title={`Remove ${person.name}?`}
+      close={close}
+      onDo={remove}
+      action="Remove"
+      isDestructive
+    >
       <p className="text-sm">
         They can no longer open Komoda. Their wardrobe stays on the server, and is there again when
         you add {person.signInName} once more.
       </p>
-      <SheetProblem text={error} />
-      <SheetButtons>
-        <Button variant="outline" onClick={close}>
-          Cancel
-        </Button>
-        <Button variant="destructive" onClick={remove}>
-          Remove
-        </Button>
-      </SheetButtons>
     </Sheet>
   );
 }

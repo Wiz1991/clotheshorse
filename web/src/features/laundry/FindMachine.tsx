@@ -1,3 +1,4 @@
+import { SheetFooter } from '../../components/ui/Sheet.tsx';
 // Which machine it is: brand and model, typed, read from a photo of the plate, or taken over from somebody in the same home.
 
 import { type FormEvent, useEffect, useState } from 'react';
@@ -12,7 +13,6 @@ import { api } from '../../lib/api.ts';
 import { prepareUpload } from '../../lib/photo/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
-import { FormButtons } from './FormButtons.tsx';
 import { getMachineName, getMachineUrl, type Which } from './machine-text.ts';
 
 type Model = Pick<Machine, 'brand' | 'model'>;
@@ -154,11 +154,11 @@ export function FindMachine({ of, machine, onDone }: FindMachineProps) {
         </p>
       )}
       <ModelFields of={of} {...find} />
-      <FormButtons>
+      <SheetFooter>
         <Button type="submit" disabled={isBusy || find.model.trim().length < MIN_MODEL_LENGTH}>
           {able(state, 'search') ? 'Find manual' : 'Save'}
         </Button>
-      </FormButtons>
+      </SheetFooter>
     </form>
   );
 }

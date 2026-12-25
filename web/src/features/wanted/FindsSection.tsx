@@ -15,7 +15,6 @@ import { Spinner } from '../../components/ui/Spinner.tsx';
 import { useFindsInfo } from '../../lib/finds.ts';
 import { MovingList } from '../../lib/motion/moving.tsx';
 import { useApp } from '../../lib/store.tsx';
-import { useBusy } from '../../lib/use-busy.ts';
 import { able, when } from '../../lib/words.ts';
 import { FindCard } from './FindCard.tsx';
 import { sortNewestFirst } from './sort-deals.ts';
@@ -61,40 +60,21 @@ interface SearchPreferencesProps {
 function SearchPreferences({ settings, close }: SearchPreferencesProps) {
   const { act } = useApp();
   const [budget, setBudget] = useState(settings.budget);
-  const [isSaving, run] = useBusy();
   const list = useShopList(settings.shops);
   const save = async () => {
     const shops = list.add();
     // null clears the budget on the server
     const changes = { budget: budget || null, shops };
-    if (await run(() => act('PATCH', '/api/settings', changes, 'Saved'))) {
-      close();
-    }
+    return act('PATCH', '/api/settings', changes, 'Saved');
   };
   return (
-    <Sheet title="Budget and shops" close={close}>
-      <form
-        className="grid gap-5"
-        onSubmit={event => {
-          event.preventDefault();
-          save();
-        }}
-      >
-        <div className="w-1/2">
-          <Field label={`Max price, ${settings.currency}`}>
-            <NumberInput value={budget} onChange={setBudget} placeholder="No limit" />
-          </Field>
-        </div>
-        <ShopList list={list} />
-        <div className="sticky -bottom-5 -mx-5 -mb-5 flex justify-end gap-2 border-t bg-background px-5 py-3">
-          <Button variant="outline" size="sm" onClick={close}>
-            Cancel
-          </Button>
-          <Button type="submit" size="sm" disabled={isSaving}>
-            Save
-          </Button>
-        </div>
-      </form>
+    <Sheet title="Budget and shops" close={close} onDo={save}>
+      <div className="w-1/2">
+        <Field label={`Max price, ${settings.currency}`}>
+          <NumberInput value={budget} onChange={setBudget} placeholder="No limit" />
+        </Field>
+      </div>
+      <ShopList list={list} />
     </Sheet>
   );
 }

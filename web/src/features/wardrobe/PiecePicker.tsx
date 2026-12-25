@@ -9,17 +9,15 @@ import {
   upper,
 } from '../../../../shared/logic.ts';
 import type { Item, Slot } from '../../../../shared/types.ts';
-import { Button } from '../../components/ui/button.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { cn } from '../../lib/cn.ts';
 import { useApp } from '../../lib/store.tsx';
-import { SHEET_FOOTER } from '../planning/control-classes.ts';
 import { GarmentStrip } from '../planning/GarmentStrip.tsx';
 import { describeAvailability, isDueSoon } from '../planning/plan-words.ts';
+import { GarmentBox } from './GarmentChoices.tsx';
 import { createSearch } from './garment-search.ts';
 import { KIND_ORDER } from './kinds.ts';
-import { GarmentFinder, PickBox, PickGrid } from './PickerParts.tsx';
-import { useSave } from './use-save.ts';
+import { GarmentFinder, PickGrid } from './PickerParts.tsx';
 
 // Putting an outfit together by hand: what can be put in, and what is still missing.
 
@@ -114,7 +112,7 @@ function OutfitNote({ outfit, obstacle }: { outfit: Outfit; obstacle?: Choice })
   return (
     <p
       className={cn(
-        'flex min-w-0 items-baseline gap-2 text-[13px] empty:hidden max-sm:basis-full sm:order-1',
+        'flex min-w-0 items-baseline gap-2 text-[13px] empty:hidden max-sm:-order-1 max-sm:basis-full',
         isCalm ? 'text-muted-foreground' : 'text-destructive',
       )}
       aria-live="polite"
@@ -158,7 +156,6 @@ export function PiecePicker({
   const [kind, setKind] = useState<Slot>(firstKind ?? chooseFirstKind(start));
   const [query, setQuery] = useState('');
   const chosen = pieces(outfit);
-  const { isBusy, run: save } = useSave(() => onSave(chosen.map(item => item.id)), close);
   const candidates = useMemo(() => listCandidates(state.items, start, context), [state.items]);
   const isFound = createSearch(query);
   // worked out when a kind is opened: the boxes must not move under a finger
@@ -167,7 +164,20 @@ export function PiecePicker({
     return rankChoices(shown, outfit, context, checkAvailability);
   }, [candidates, kind, query]);
   return (
-    <Sheet title={title} close={close} isWide>
+    <Sheet
+      title={title}
+      close={close}
+      isWide
+      onDo={() => onSave(chosen.map(item => item.id))}
+      isBlocked={!isWhole(outfit)}
+      isEnterFree
+      footer={
+        <>
+          <GarmentStrip items={chosen} isRow className="mr-auto min-w-0 flex-1" />
+          <OutfitNote outfit={outfit} obstacle={findObstacle(chosen, checkAvailability)} />
+        </>
+      }
+    >
       <GarmentFinder
         query={query}
         onQuery={setQuery}
@@ -180,28 +190,19 @@ export function PiecePicker({
           const place = slot(item);
           const isOn = outfit[place]?.id === item.id;
           return (
-            <PickBox
+            <GarmentBox
+              isTickable
               key={item.id}
               item={item}
               isOn={isOn}
               isDisabled={availability.k === 'no' && !isOn}
               line={describeAvailability(availability, item)}
               isRed={isUrgent(availability, state.now)}
-              onTap={() => setOutfit(isOn ? takeOut(outfit, place) : putIn(outfit, item))}
+              onPick={() => setOutfit(isOn ? takeOut(outfit, place) : putIn(outfit, item))}
             />
           );
         })}
       </PickGrid>
-      <div className={cn(SHEET_FOOTER, 'flex-wrap')}>
-        <OutfitNote outfit={outfit} obstacle={findObstacle(chosen, checkAvailability)} />
-        <GarmentStrip items={chosen} isRow className="mr-auto min-w-0 flex-1" />
-        <Button variant="outline" className="order-2 max-sm:hidden" onClick={close}>
-          Cancel
-        </Button>
-        <Button className="order-3" disabled={!isWhole(outfit) || isBusy} onClick={save}>
-          Save
-        </Button>
-      </div>
     </Sheet>
   );
 }

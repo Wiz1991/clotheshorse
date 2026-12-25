@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '../../../components/ui/button.tsx';
 import { Field } from '../../../components/ui/field.tsx';
 import { Input } from '../../../components/ui/input.tsx';
 import { Progress } from '../../../components/ui/progress.tsx';
@@ -7,7 +6,7 @@ import { Sheet } from '../../../components/ui/Sheet.tsx';
 import { whose } from '../../../lib/api.ts';
 import { useApp } from '../../../lib/store.tsx';
 import { n } from '../../../lib/words.ts';
-import { SheetButtons, SheetNote, SheetProblem } from './SheetParts.tsx';
+import { SheetNote } from './SheetParts.tsx';
 
 function describeFailure({ status, responseText }: XMLHttpRequest) {
   let answer: { error?: string } = {};
@@ -25,40 +24,39 @@ function describeFailure({ status, responseText }: XMLHttpRequest) {
 }
 
 /** Sends a backup. `progress` is the part that was sent, from 0 to 1, or null while nothing is going on. */
-function useRestore(onRestored: () => void) {
+function useRestore() {
   const [progress, setProgress] = useState<number | null>(null);
-  const [error, setError] = useState('');
   const running = useRef<XMLHttpRequest | null>(null);
   useEffect(() => () => running.current?.abort(), []);
 
-  const send = (file: File) => {
-    setError('');
-    setProgress(0);
-    const form = new FormData();
-    form.append('file', file);
-    // fetch cannot say how much has been sent
-    const request = new XMLHttpRequest();
-    running.current = request;
-    request.open('POST', '/api/restore');
-    request.setRequestHeader('x-dresser', '1');
-    request.setRequestHeader('x-dresser-who', whose());
-    request.upload.onprogress = event =>
-      setProgress(event.lengthComputable ? event.loaded / event.total : 0);
-    request.onload = () => {
-      setProgress(null);
-      if (request.status === 200) {
-        onRestored();
-      } else {
-        setError(describeFailure(request));
-      }
-    };
-    request.onerror = () => {
-      setProgress(null);
-      setError('Connection lost. Nothing was changed');
-    };
-    request.send(form);
-  };
-  return { progress, error, send, clearError: () => setError('') };
+  const send = (file: File) =>
+    new Promise<true>((resolve, reject) => {
+      setProgress(0);
+      const form = new FormData();
+      form.append('file', file);
+      // fetch cannot say how much has been sent
+      const request = new XMLHttpRequest();
+      running.current = request;
+      request.open('POST', '/api/restore');
+      request.setRequestHeader('x-dresser', '1');
+      request.setRequestHeader('x-dresser-who', whose());
+      request.upload.onprogress = event =>
+        setProgress(event.lengthComputable ? event.loaded / event.total : 0);
+      request.onload = () => {
+        setProgress(null);
+        if (request.status === 200) {
+          resolve(true);
+        } else {
+          reject(new Error(describeFailure(request)));
+        }
+      };
+      request.onerror = () => {
+        setProgress(null);
+        reject(new Error('Connection lost. Nothing was changed'));
+      };
+      request.send(form);
+    });
+  return { progress, send };
 }
 
 interface RestoreSheetProps {
@@ -70,17 +68,23 @@ interface RestoreSheetProps {
 export function RestoreSheet({ pictureCount, close }: RestoreSheetProps) {
   const { s: state, refresh, say } = useApp();
   const [file, setFile] = useState<File | null>(null);
-  const { progress, error, send, clearError } = useRestore(() => {
+  const { progress, send } = useRestore();
+  const restore = async () => {
+    await send(file!);
     say('Restored');
     refresh();
-    close();
-  });
+    return true;
+  };
   const isBusy = progress !== null;
   /** Everything has arrived and is being replaced: too late to stop. */
   const isBeingReplaced = isBusy && progress >= 1;
   return (
     <Sheet
       title="Restore"
+      onDo={restore}
+      action="Replace"
+      isDestructive
+      isBlocked={!file}
       close={() => {
         if (!isBeingReplaced) {
           close();
@@ -100,28 +104,14 @@ export function RestoreSheet({ pictureCount, close }: RestoreSheetProps) {
             type="file"
             accept=".zip,application/zip"
             className="h-11 cursor-pointer py-1.5 text-sm file:mr-3"
-            onChange={event => {
-              setFile(event.target.files?.[0] ?? null);
-              clearError();
-            }}
+            onChange={event => setFile(event.target.files?.[0] ?? null)}
           />
         </Field>
       </div>
       {isBusy ? (
         <UploadProgress progress={progress} />
       ) : (
-        <>
-          <SheetProblem text={error} />
-          <SheetNote>Connections and tablets stay.</SheetNote>
-          <SheetButtons>
-            <Button variant="outline" onClick={close}>
-              Cancel
-            </Button>
-            <Button variant="destructive" disabled={!file} onClick={() => file && send(file)}>
-              Replace
-            </Button>
-          </SheetButtons>
-        </>
+        <SheetNote>Connections and tablets stay.</SheetNote>
       )}
     </Sheet>
   );

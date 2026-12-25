@@ -1,27 +1,18 @@
 import { type ReactNode, useState } from 'react';
-import { Button } from '../../components/ui/button.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { useApp } from '../../lib/store.tsx';
-import { useBusy } from '../../lib/use-busy.ts';
 import { type PhotoServices, usePhotoServices } from './use-photo-services.ts';
 
 interface PhotoConsentSheetProps {
   pictureUrl?: string;
   /** `null` until it is known. Nobody can agree before that. */
   services: PhotoServices | null;
-  isBusy: boolean;
   onConfirm: () => void;
   close: () => void;
 }
 
-const PhotoConsentSheet = ({
-  pictureUrl,
-  services,
-  isBusy,
-  onConfirm,
-  close,
-}: PhotoConsentSheetProps) => (
-  <Sheet title="Confirm" close={close}>
+const PhotoConsentSheet = ({ pictureUrl, services, onConfirm, close }: PhotoConsentSheetProps) => (
+  <Sheet title="Confirm" close={close} onDo={onConfirm} action="Confirm" isBlocked={!services}>
     <div className="flex items-start gap-4">
       {pictureUrl && (
         <img
@@ -45,14 +36,6 @@ const PhotoConsentSheet = ({
         )}
       </div>
     </div>
-    <div className="flex justify-end gap-2">
-      <Button variant="outline" size="sm" onClick={close}>
-        Cancel
-      </Button>
-      <Button size="sm" disabled={isBusy || !services} onClick={onConfirm}>
-        Confirm
-      </Button>
-    </div>
   </Sheet>
 );
 
@@ -73,7 +56,6 @@ interface Question {
 export function usePhotoConsent() {
   const { s: state, act } = useApp();
   const [question, setQuestion] = useState<Question | null>(null);
-  const [isBusy, run] = useBusy();
   const services = usePhotoServices(!!question);
 
   const close = () => {
@@ -83,7 +65,7 @@ export function usePhotoConsent() {
     setQuestion(null);
   };
   const confirm = async () => {
-    if (await run(() => act('PATCH', '/api/settings', { adultConfirmed: true }))) {
+    if (await act('PATCH', '/api/settings', { adultConfirmed: true })) {
       close();
       question?.goOn();
     }
@@ -101,7 +83,6 @@ export function usePhotoConsent() {
       <PhotoConsentSheet
         pictureUrl={question.pictureUrl}
         services={services}
-        isBusy={isBusy}
         onConfirm={confirm}
         close={close}
       />

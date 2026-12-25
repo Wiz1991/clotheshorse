@@ -1,11 +1,11 @@
-import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { renderSVG } from 'uqr';
 import type { Tablet } from '../../../../../shared/types.ts';
 import { Button } from '../../../components/ui/button.tsx';
-import { Sheet } from '../../../components/ui/Sheet.tsx';
+import { Sheet, SheetFooter } from '../../../components/ui/Sheet.tsx';
 import { api } from '../../../lib/api.ts';
 import { useApp } from '../../../lib/store.tsx';
-import { SheetButtons, SheetProblem } from './SheetParts.tsx';
+import { SheetProblem } from './SheetParts.tsx';
 import { TabletNameField } from './TabletNameField.tsx';
 
 /** A code of six digits that lets another device in. Made straight away, and again with `makeCode` once it has run out. */
@@ -79,9 +79,9 @@ export function ConnectTabletSheet({ url, close }: ConnectTabletSheetProps) {
       )}
       <SheetProblem text={error} />
       {!error && code && !isValid && (
-        <SheetButtons>
+        <SheetFooter>
           <Button onClick={makeCode}>New code</Button>
-        </SheetButtons>
+        </SheetFooter>
       )}
     </Sheet>
   );
@@ -126,25 +126,17 @@ function CodeToType({ address, code }: { address: string | null; code: string })
 function TabletConnectedSheet({ tablet, close }: { tablet: Tablet; close: () => void }) {
   const { act } = useApp();
   const [name, setName] = useState('');
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
+  const save = () => {
     const typed = name.trim();
-    if (!typed || (await act('PATCH', `/api/tablets/${tablet.id}`, { name: typed }, 'Saved'))) {
-      close();
-    }
+    return !typed || act('PATCH', `/api/tablets/${tablet.id}`, { name: typed }, 'Saved');
   };
   return (
-    <Sheet title="Tablet connected" close={close}>
-      <form className="grid gap-5" onSubmit={save}>
-        <TabletNameField
-          value={name}
-          onChange={setName}
-          placeholder={tablet.name === 'Tablet' ? 'Bathroom' : tablet.name}
-        />
-        <SheetButtons>
-          <Button type="submit">Done</Button>
-        </SheetButtons>
-      </form>
+    <Sheet title="Tablet connected" close={close} onDo={save} action="Done">
+      <TabletNameField
+        value={name}
+        onChange={setName}
+        placeholder={tablet.name === 'Tablet' ? 'Bathroom' : tablet.name}
+      />
     </Sheet>
   );
 }

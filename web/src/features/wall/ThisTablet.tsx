@@ -133,26 +133,13 @@ function AddPerson({ close }: { close: () => void }) {
 }
 
 function LeaveSheet({ close }: { close: () => void }) {
-  const { say } = useApp();
   const leave = async () => {
-    try {
-      await api('POST', '/api/logout');
-      dispatchEvent(new Event('dresser:signed-out'));
-    } catch (error) {
-      say((error as Error).message, { bad: true });
-    }
+    await api('POST', '/api/logout');
+    dispatchEvent(new Event('dresser:signed-out'));
   };
   return (
-    <Sheet title="Leave tablet view" close={close}>
+    <Sheet title="Leave tablet view" close={close} onDo={leave} action="Leave" isDestructive>
       <p className="text-base">To come back, this tablet needs a new code.</p>
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" size="lg" onClick={close}>
-          Cancel
-        </Button>
-        <Button variant="destructive" size="lg" onClick={leave}>
-          Leave
-        </Button>
-      </div>
     </Sheet>
   );
 }
