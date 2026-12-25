@@ -1,5 +1,5 @@
-// Emails, web pages, PDFs and calendars come from strangers. They are read in a thread of their own with a limit on time and memory, so a crafted one is refused and Dresser itself keeps running.
-import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+// Emails, web pages, PDFs and calendars come from strangers. They are read in a process of their own with a limit on time and memory, so a crafted one is refused and Dresser itself keeps running. A thread is not enough: stopping one in the middle of a deeply nested page can end the whole server.
+import { type ChildProcess, fork } from 'node:child_process';
 import { Fail } from './store.ts';
 
 type Orders = typeof import('../modules/imports/orders.ts');
@@ -57,10 +57,10 @@ const LIMIT = 20_000;
 /** A manual in ten languages has hundreds of pages. */
 const LIMIT_FOR_MANUALS = 90_000;
 const CLOSE_AFTER_IDLE = 60_000;
-/** How this file knows, when it runs in a thread, that it is the one started here. */
+/** How this file knows that it runs in the process started here. */
 const MARK = 'dresser:apart';
 
-let worker: Worker | null = null;
+let reader: ChildProcess | null = null;
 let idleTimer: NodeJS.Timeout | undefined;
 /** The last question that waits or runs. */
 let line: Promise<unknown> = Promise.resolve();
@@ -77,8 +77,8 @@ export function apart<K extends keyof Readers>(
 
 function ask(question: Question): Promise<unknown> {
   clearTimeout(idleTimer);
-  worker ??= startWorker();
-  const asked = worker;
+  reader ??= startReader();
+  const asked = reader;
   return new Promise((resolve, reject) => {
     const refuse = () => reject(new Fail(422, 'unreadable', 'That could not be read.'));
     const stopListening = () => {
@@ -101,7 +101,7 @@ function ask(question: Question): Promise<unknown> {
     };
     const tooLate = setTimeout(giveUp, limitFor(question.what));
     asked.on('message', onReply).on('error', giveUp).on('exit', giveUp);
-    asked.postMessage(question);
+    asked.send(question);
   });
 }
 
@@ -110,31 +110,36 @@ function limitFor(what: keyof Readers) {
   return +(process.env.DRESSER_READ_LIMIT ?? '') || (isManual ? LIMIT_FOR_MANUALS : LIMIT);
 }
 
-function startWorker() {
-  const started = new Worker(import.meta.filename, {
-    workerData: MARK,
-    resourceLimits: { maxOldGenerationSizeMb: 768 },
+function startReader() {
+  const started = fork(import.meta.filename, [MARK], {
+    serialization: 'advanced',
+    execArgv: [...process.execArgv, '--max-old-space-size=768'],
   });
-  // without a listener an error in there would end the whole process, also when nothing is being read
-  started.on('error', () => {});
+  // without a listener an error would end the server, also when nothing is being read
+  started.on('error', () => {}).on('exit', () => close(started));
+  // it does not keep the server from stopping
   started.unref();
+  started.channel?.unref();
   return started;
 }
-function close(old: Worker) {
-  if (worker === old) {
-    worker = null;
+function close(old: ChildProcess) {
+  if (reader === old) {
+    reader = null;
   }
-  void old.terminate();
+  old.kill('SIGKILL');
 }
 
-if (!isMainThread && workerData === MARK) {
-  const port = parentPort!;
-  port.on('message', async ({ what, args }: Question) => {
-    try {
-      const read = READERS[what] as (...args: unknown[]) => Promise<unknown>;
-      port.postMessage({ value: await read(...args) } satisfies Reply);
-    } catch {
-      port.postMessage({ failed: true } satisfies Reply);
-    }
+if (process.argv[2] === MARK) {
+  process.on('message', async ({ what, args }: Question) => {
+    const read = READERS[what] as (...args: unknown[]) => Promise<unknown>;
+    // the reader of PDFs refuses a Buffer
+    const plain = args.map(arg => (Buffer.isBuffer(arg) ? new Uint8Array(arg) : arg));
+    const reply: Reply = await read(...plain).then(
+      value => ({ value }),
+      () => ({ failed: true }),
+    );
+    process.send!(reply);
   });
+} else {
+  process.on('exit', () => reader?.kill('SIGKILL'));
 }
