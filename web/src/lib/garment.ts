@@ -4,7 +4,7 @@ import type { Item, State } from '../../../shared/types.ts';
 import { drawGarmentArt } from './art/index.ts';
 import { statusText } from './words.ts';
 
-export interface ShownPhoto {
+interface ShownPhoto {
   id: string;
   kind: 'flat' | 'shop' | 'front' | 'back';
 }

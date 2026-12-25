@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export interface SectionHeadingProps {
+interface SectionHeadingProps {
   title: ReactNode;
   /** Muted, right after the title. */
   note?: ReactNode;

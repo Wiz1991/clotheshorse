@@ -15,7 +15,7 @@ import { planKit } from './plan-tools.ts';
 import { type Kit, state, type Turn, wordsOf } from './turn.ts';
 
 const KITS: Kit[] = [planKit, clothesKit, knowledgeKit, cardKit, memoryKit];
-export const tools: Kit = t => Object.assign({}, ...KITS.map(k => k(t)));
+const tools: Kit = t => Object.assign({}, ...KITS.map(k => k(t)));
 /** How it is asked to work and to write. What matters is checked by the app all the same: which garment is meant (modules/assistant/deeds.ts), and what can be worn again (shared/logic.ts). */
 const MANNER = `You look after the wardrobe of the person: what they wear, their laundry, what is known about each garment, and what they pack and wear for trips and events.
 
@@ -58,7 +58,7 @@ How to write
 - Only facts and numbers that a tool returned. When changed_by_the_rules is not empty, your answer has to agree with it. When something is unknown, say so.`;
 const RECENT = 20;
 /** Only the words go back to the model, not the tools of earlier turns: those are looked up again, so they are never out of date. */
-export const history = (m: ChatMessage[], context = ''): ModelMessage[] => {
+const history = (m: ChatMessage[], context = ''): ModelMessage[] => {
   const l = m.slice(-RECENT).flatMap((x): ModelMessage[] => {
     const t = wordsOf(x);
     return t ? [{ role: x.role, content: t.slice(0, 4000) }] : [];

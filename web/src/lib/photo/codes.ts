@@ -1,7 +1,7 @@
 // Barcodes and QR codes on tags.
 import { drawPicture, freeCanvas, openPicture, readPixels } from './files.ts';
 
-export interface Code {
+interface Code {
   text: string;
   format: string;
 }

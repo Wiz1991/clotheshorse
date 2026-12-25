@@ -45,7 +45,7 @@ function useManual(of: Which, { brand }: Machine, onDone?: () => void) {
   return { isBusy, send, sendFiles, chooseModel };
 }
 
-export interface ManualFormProps {
+interface ManualFormProps {
   of: Which;
   machine: Machine;
   onDone?: () => void;

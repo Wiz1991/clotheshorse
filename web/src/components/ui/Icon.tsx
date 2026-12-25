@@ -145,7 +145,7 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-export interface IconProps {
+interface IconProps {
   name: IconName;
   size?: number;
   /** A colour of its own. The default is the colour of the text. */

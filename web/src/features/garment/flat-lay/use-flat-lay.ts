@@ -6,7 +6,7 @@ import { useApp } from '../../../lib/store.tsx';
 import { able as canDo } from '../../../lib/words.ts';
 import { listViews } from '../garment-views.ts';
 
-export type FlatLayStep = 'start' | 'working' | 'failed' | 'choose';
+type FlatLayStep = 'start' | 'working' | 'failed' | 'choose';
 
 /** One that was chosen already is no question any more. */
 function findStep(flatLay: FlatLay | undefined, item: Item): FlatLayStep {

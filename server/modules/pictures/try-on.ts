@@ -35,7 +35,7 @@ export async function tryFind(r: Dresser, key: string): Promise<TryOn> {
     return busy;
   }
   const photo = readyPhoto(r, find);
-  const { items, own, model } = chooseOutfit(r, find, photo);
+  const { own, model } = chooseOutfit(r, find, photo);
 
   const order = store.change(() => {
     for (const old of store.all('tryon')) {

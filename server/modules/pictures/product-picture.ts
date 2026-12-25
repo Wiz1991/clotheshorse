@@ -16,11 +16,11 @@ import { withSoftShadow } from './soft-shadow.ts';
 type Candidate = FlatLay['candidates'][number];
 
 /** Below this it is a different garment and is not offered. */
-export const SAME_ENOUGH = 0.4;
+const SAME_ENOUGH = 0.4;
 /** From here on another try is not worth its price. */
 export const GOOD = 0.8;
 
-export interface ProductPictureOrder {
+interface ProductPictureOrder {
   item: Item;
   /** The garment cut out of its photo. */
   real: Buffer;

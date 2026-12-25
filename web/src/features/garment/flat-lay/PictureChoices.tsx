@@ -9,7 +9,7 @@ type Candidate = FlatLay['candidates'][number];
 
 const isFaithful = (candidate: Candidate) => candidate.checks.every(check => check.ok);
 
-export interface PictureChoicesProps {
+interface PictureChoicesProps {
   /** The real picture. */
   photo: GarmentView;
   candidates: Candidate[];

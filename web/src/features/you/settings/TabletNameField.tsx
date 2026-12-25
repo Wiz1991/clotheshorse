@@ -1,7 +1,7 @@
 import { Field } from '../../../components/ui/Field.tsx';
 import { Input } from '../../../components/ui/input.tsx';
 
-export interface TabletNameFieldProps {
+interface TabletNameFieldProps {
   value: string;
   onChange: (name: string) => void;
   placeholder: string;

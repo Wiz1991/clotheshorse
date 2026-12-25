@@ -4,7 +4,7 @@ import type { Item, Outing } from '../../../../shared/types.ts';
 import { useApp } from '../../lib/store.tsx';
 
 export type Destination = 'worn' | 'basket';
-export type Feeling = 'cold' | 'warm';
+type Feeling = 'cold' | 'warm';
 
 /** What of an outfit still has to be put away, by id. A piece that went straight into the next outfit is handled there. */
 export function listToPutAway(outing: Outing, day: Outing[]): string[] {

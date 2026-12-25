@@ -17,7 +17,7 @@ function describeBackup(itemCount: number, pictures?: ServerInfo['pictures']) {
   return `${items}, ${n(pictures.n, 'picture')}, ${formatBytes(pictures.bytes)}`;
 }
 
-export interface DataSettingsProps {
+interface DataSettingsProps {
   pictures?: ServerInfo['pictures'];
   onOpen: (sheet: SettingsSheetName) => void;
 }

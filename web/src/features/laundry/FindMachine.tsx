@@ -105,7 +105,7 @@ function useFindMachine(of: Which, machine: Machine | undefined, onDone?: () => 
   };
 }
 
-export interface FindMachineProps {
+interface FindMachineProps {
   of: Which;
   /** The one that is there now. */
   machine?: Machine;

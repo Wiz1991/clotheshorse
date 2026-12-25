@@ -11,7 +11,7 @@ import { useLaundryActions } from './use-laundry-actions.ts';
 import { DryerFacts, MachineFacts, OtherFacts } from './WashFacts.tsx';
 import { describeCare, describeDrying } from './wash-text.ts';
 
-export interface RunDetailsProps {
+interface RunDetailsProps {
   run: Run;
   /** With the time as it is now. */
   state: State;

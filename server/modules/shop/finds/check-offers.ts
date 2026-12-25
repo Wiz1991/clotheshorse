@@ -64,7 +64,7 @@ function newAddress(checking: Checking, address: string): string | null {
 }
 
 /** The most a piece of this kind may cost, when anything says so. */
-export function highestPrice(settings: Settings, items: Item[], type: Item['type']) {
+function highestPrice(settings: Settings, items: Item[], type: Item['type']) {
   if (settings.budget) {
     return settings.budget;
   }

@@ -1,5 +1,7 @@
 // The forecast for home and for trips, against the stand-in for Open-Meteo.
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { tripWeather } from '../../../server/modules/planning/trip-temperature.ts';
 import type { Trip } from '../../../shared/types.ts';
 import { startFakeWeather } from '../../fakes/weather.ts';
 import { december, setClock } from '../../fixtures/december.ts';
@@ -9,7 +11,6 @@ import { NOW } from '../../fixtures/wardrobe.ts';
 
 const LONDON = { name: 'London', lat: 51.5085, lon: -0.1257 };
 const OSLO = { name: 'Oslo', lat: 59.91, lon: 10.75 };
-const DAY = 864e5;
 
 let dresser: TestDresser;
 let weather: Awaited<ReturnType<typeof startFakeWeather>>;
@@ -91,9 +92,6 @@ describe('places', () => {
 });
 
 describe('the weather of a trip', () => {
-  const lookUp = async (lat: number, lon: number, from: number, days: number) =>
-    (await dresser.get(`/api/weather/trip?lat=${lat}&lon=${lon}&from=${from}&days=${days}`)).body
-      .data;
   const addTrip = (trip: Partial<Trip>) => dresser.post('/api/trips', trip);
   const tripTo = async (place: string) =>
     (await dresser.state()).trips.find(trip => trip.place === place)!;
@@ -102,22 +100,6 @@ describe('the weather of a trip', () => {
     await dresser.jobsDone();
   };
   const toLisbon = { place: 'Lisbon', lat: 38.72, lon: -9.14, from: december(28, 8), days: 4 };
-
-  it('is the forecast when it reaches that far', async () => {
-    weather.sky.rain = 0.2;
-
-    const found = await lookUp(38.72, -9.14, december(26, 8), 4);
-
-    expect(found).toEqual({ temp: 7, min: 4, max: 10, rain: true, kind: 'forecast' });
-  });
-
-  it('is what those dates usually are like when it is further away', async () => {
-    weather.sky.rain = 0.2;
-
-    const found = await lookUp(38.72, -9.14, december(26, 8) + 90 * DAY, 4);
-
-    expect(found).toEqual({ temp: 15, min: 10, max: 18, rain: false, kind: 'usual' });
-  });
 
   it('is filled in for a trip with a known place, and only there', async () => {
     weather.sky.rain = 0.2;
@@ -176,16 +158,16 @@ describe('the weather of a trip', () => {
     expect((await tripTo('Lisbon')).temp).toBe(20);
   });
 
-  it('keeps following the forecast when the trip form sent back the numbers it was shown', async () => {
-    const shown = await lookUp(52.52, 13.41, december(27, 8), 2);
+  it('keeps following the forecast when a trip is saved with the numbers that were looked up', async () => {
+    const found = await tripWeather(null, 52.52, 13.41, december(27, 8), 2);
     await addTrip({
       place: 'Berlin',
       lat: 52.52,
       lon: 13.41,
       from: december(27, 8),
       days: 2,
-      temp: shown.temp,
-      rain: shown.rain,
+      temp: found.temp,
+      rain: found.rain,
     });
     await refreshTrips();
 

@@ -16,7 +16,7 @@ import { AllShots } from './AllShots.tsx';
 import { OneShot } from './OneShot.tsx';
 import { type Say, type TakeFiles, useArrivals } from './use-arrivals.tsx';
 
-export interface PhotoWayProps {
+interface PhotoWayProps {
   say: Say;
   /** It stands beside the list, so there is a title to write and less room. */
   isInPanel?: boolean;

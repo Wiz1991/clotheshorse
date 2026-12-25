@@ -9,7 +9,7 @@ import { KIND_ORDER } from './kinds.ts';
 import { GarmentFinder, PickBox, PickGrid } from './PickerParts.tsx';
 import { useSave } from './use-save.ts';
 
-export interface PickSheetProps {
+interface PickSheetProps {
   title: string;
   items: Item[];
   /** Under the name of a piece, instead of its colour. */

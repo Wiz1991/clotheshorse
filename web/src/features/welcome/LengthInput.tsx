@@ -7,7 +7,7 @@ import { isLengthOdd, toCentimetres, toExample, toUnit } from './fit-draft.ts';
 
 export const INPUT_WITH_ERROR = `${FIELD_BOX} aria-invalid:border-destructive`;
 
-export interface LengthInputProps {
+interface LengthInputProps {
   part: BodyKey;
   /** In centimetres, whatever unit it is typed in. */
   value?: number;

@@ -31,7 +31,7 @@ function nameOf(names: Intl.DisplayNames, code: string) {
   }
 }
 
-export const countryName = (code: string) => nameOf(REGION_NAMES, code);
+const countryName = (code: string) => nameOf(REGION_NAMES, code);
 const currencyName = (code: string) => nameOf(CURRENCY_NAMES, code);
 
 /** Each code once, by name. `own` is what the person has, which the list may lack. */

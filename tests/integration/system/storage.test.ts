@@ -7,7 +7,6 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import type { Media } from '../../../server/core/media.ts';
 import { as, OWNER } from '../../../server/core/user.ts';
-import { retire } from '../../../server/storage/retire.ts';
 import { bucketFrom } from '../../../server/storage/s3-settings.ts';
 import { serve } from '../../../server/storage/serve.ts';
 import { home } from '../../../server/storage/storage.ts';
@@ -253,20 +252,6 @@ describe.each(['disk', 'bucket'])('files in the %s', kind => {
       expect(() => home('../owner')).toThrow();
       expect(() => home('')).toThrow();
       await expect(files.get(`u/${ANN}/../owner/x`)).rejects.toThrow('Not a storage key');
-    });
-
-    it('are removed one by one: the files are set aside, not erased, and nothing is left', async () => {
-      const { storage, files, media, ofOwner, ofAnn } = await startWithTwo();
-      await as(ANN, () => media.show(ofAnn.id, 160).load());
-      await expect.poll(async () => (await keysOf(storage, home(ANN))).length).toBe(2);
-
-      await retire(files, ANN, new Date(2026, 11, 24, 12));
-
-      expect(await keysOf(storage, home(ANN))).toEqual([]);
-      expect(await keysOf(storage, 'removed/')).toEqual([
-        `removed/${ANN}-2026-12-24/media/${ofAnn.id}.jpg`,
-      ]);
-      expect(await as(OWNER, () => media.exists(ofOwner.id))).toBe(true);
     });
   });
 

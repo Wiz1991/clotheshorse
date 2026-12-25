@@ -4,7 +4,7 @@ import type { DrawingName } from '../../components/Drawing.tsx';
 import { findLoadMates } from '../laundry/loads.ts';
 import type { Suggestion } from './suggestion.ts';
 
-export interface Reason {
+interface Reason {
   title: string;
   drawing: DrawingName;
   /** What to wash, so that there is something to wear. */

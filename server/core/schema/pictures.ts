@@ -1,5 +1,5 @@
 // Pictures: the files that are kept, and what is made from them.
-import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { BodyPhoto, FlatLay, TryOn } from '../../../shared/types.ts';
 import { flag, json, time, word } from './columns.ts';
 import { ownedColumns, ownedKey } from './owned.ts';

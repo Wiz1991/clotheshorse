@@ -6,7 +6,7 @@ import { formatDateSpan, formatWeather, nameInSentence } from './plan-words.ts';
 import { getBasicId, type Suitcase } from './suitcase.ts';
 import { nameTripDay } from './trip-words.ts';
 
-export interface ListGroup {
+interface ListGroup {
   name: string;
   lines: { id: string; text: string }[];
 }

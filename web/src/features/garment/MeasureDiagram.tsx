@@ -31,7 +31,7 @@ function findLetterSpot(measure: Measure, [x1, y1, x2, y2]: TapeLine) {
   return { x: x1 + (x2 - x1) * along, y: y1 + (y2 - y1) * along };
 }
 
-export interface MeasureDiagramProps {
+interface MeasureDiagramProps {
   type: GarmentType;
   measures: Measure[];
   /** The one being filled in: the others step back. */

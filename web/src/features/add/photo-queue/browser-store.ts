@@ -1,8 +1,8 @@
 // Photos are kept in the browser until the server has them.
 // Pictures are stored as plain bytes, each once: Safari refuses Blobs in some modes, and rewriting megabytes for every change of state would be slow.
+import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 import { createId, mapPhotos, type QueuedGarment } from './queue-types.ts';
 
-type StoreName = typeof GARMENTS | typeof PICTURES;
 interface StoredPicture {
   bytes: ArrayBuffer;
   type: string;
@@ -14,6 +14,11 @@ const DATABASE = 'dresser-queue';
 const GARMENTS = 'g';
 const PICTURES = 'p';
 
+interface Stores extends DBSchema {
+  [GARMENTS]: { key: string; value: QueuedGarment };
+  [PICTURES]: { key: string; value: StoredPicture };
+}
+
 /** This tab. Another one leaves its garments alone for as long as it is open. */
 export const TAB_ID = createId();
 
@@ -21,58 +26,28 @@ let isSafe = true;
 /** False once the browser refused to keep something: then closing the page loses it. */
 export const isKeptSafe = () => isSafe;
 
-let database: Promise<IDBDatabase | null> | null = null;
+let database: Promise<IDBPDatabase<Stores> | null> | null = null;
 
 function openDatabase() {
-  database ??= new Promise(resolve => {
-    const giveUp = () => {
-      isSafe = false;
-      resolve(null);
-    };
-    try {
-      const request = indexedDB.open(DATABASE, 1);
-      request.onupgradeneeded = () => {
-        request.result.createObjectStore(GARMENTS, { keyPath: 'id' });
-        request.result.createObjectStore(PICTURES);
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = giveUp;
-      request.onblocked = giveUp;
-    } catch {
-      giveUp();
-    }
+  database ??= openDB<Stores>(DATABASE, 1, {
+    upgrade(opened) {
+      opened.createObjectStore(GARMENTS, { keyPath: 'id' });
+      opened.createObjectStore(PICTURES);
+    },
+  }).catch(() => {
+    isSafe = false;
+    return null;
   });
   return database;
 }
 
-function runRequest<Result>(
-  opened: IDBDatabase,
-  name: StoreName,
-  mode: IDBTransactionMode,
-  ask: (store: IDBObjectStore) => IDBRequest<Result>,
-) {
-  return new Promise<Result>((resolve, reject) => {
-    const transaction = opened.transaction(name, mode);
-    const request = ask(transaction.objectStore(name));
-    const fail = () => reject(transaction.error);
-    transaction.oncomplete = () => resolve(request.result);
-    transaction.onerror = fail;
-    transaction.onabort = fail;
-  });
-}
-
 /** Undefined when the browser keeps nothing. */
 async function askStore<Result>(
-  name: StoreName,
-  mode: IDBTransactionMode,
-  ask: (store: IDBObjectStore) => IDBRequest<Result>,
+  ask: (opened: IDBPDatabase<Stores>) => Promise<Result>,
 ): Promise<Result | undefined> {
   const opened = await openDatabase();
-  if (!opened) {
-    return undefined;
-  }
   try {
-    return await runRequest(opened, name, mode, ask);
+    return opened ? await ask(opened) : undefined;
   } catch {
     isSafe = false;
     return undefined;
@@ -87,14 +62,13 @@ export function saveGarment(garment: QueuedGarment) {
     file: undefined,
     small: undefined,
   }));
-  return askStore(GARMENTS, 'readwrite', store => store.put({ ...garment, tab: TAB_ID, shots }));
+  return askStore(opened => opened.put(GARMENTS, { ...garment, tab: TAB_ID, shots }));
 }
 
-export const deleteGarment = (id: string) =>
-  askStore(GARMENTS, 'readwrite', store => store.delete(id));
+export const deleteGarment = (id: string) => askStore(opened => opened.delete(GARMENTS, id));
 
 export const loadGarments = async (): Promise<QueuedGarment[]> =>
-  (await askStore(GARMENTS, 'readonly', store => store.getAll())) ?? [];
+  (await askStore(opened => opened.getAll(GARMENTS))) ?? [];
 
 /** Pictures are written one after the other, so forty of them do not sit in memory together. */
 let writing = Promise.resolve();
@@ -111,8 +85,8 @@ export function savePicture(
     }
     try {
       const bytes = await picture.arrayBuffer();
-      await askStore(PICTURES, 'readwrite', store =>
-        store.put({ bytes, type: picture.type }, `${photoId}.${copy}`),
+      await askStore(opened =>
+        opened.put(PICTURES, { bytes, type: picture.type }, `${photoId}.${copy}`),
       );
     } catch {
       isSafe = false;
@@ -124,9 +98,7 @@ export function savePicture(
 export function deletePictures(photoIds: string[]) {
   writing = writing.then(async () => {
     for (const id of photoIds) {
-      await askStore(PICTURES, 'readwrite', store =>
-        store.delete(IDBKeyRange.bound(`${id}.`, `${id}.~`)),
-      );
+      await askStore(opened => opened.delete(PICTURES, IDBKeyRange.bound(`${id}.`, `${id}.~`)));
     }
   });
 }
@@ -134,19 +106,17 @@ export function deletePictures(photoIds: string[]) {
 /** Only the large one. The small copy stays, to show while the garment is on its way. */
 export function deleteOriginal(photoId: string) {
   writing = writing.then(async () => {
-    await askStore(PICTURES, 'readwrite', store => store.delete(`${photoId}.f`));
+    await askStore(opened => opened.delete(PICTURES, `${photoId}.f`));
   });
 }
 
 export async function loadPicture(photoId: string, copy: PictureCopy): Promise<Blob | undefined> {
-  const stored = await askStore<StoredPicture | undefined>(PICTURES, 'readonly', store =>
-    store.get(`${photoId}.${copy}`),
-  );
+  const stored = await askStore(opened => opened.get(PICTURES, `${photoId}.${copy}`));
   return stored?.bytes ? new Blob([stored.bytes], { type: stored.type }) : undefined;
 }
 
 /** The ids of the photos of which there is a picture. */
 export async function listPictureIds(): Promise<string[]> {
-  const keys = (await askStore(PICTURES, 'readonly', store => store.getAllKeys())) ?? [];
+  const keys = (await askStore(opened => opened.getAllKeys(PICTURES))) ?? [];
   return [...new Set(keys.map(key => String(key).split('.')[0]))];
 }

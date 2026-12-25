@@ -10,7 +10,7 @@ import type { LabelClues } from './product-finder.agent.ts';
 
 const MOST_NUMBERS = 4;
 
-export interface ByNumber {
+interface ByNumber {
   product: Product;
   /** as it is on the label */
   number: string;

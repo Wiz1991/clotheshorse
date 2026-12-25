@@ -47,7 +47,7 @@ const Suggestions = ({ id, words }: { id: string; words: string[] }) => (
   </datalist>
 );
 
-export interface MainFieldsProps {
+interface MainFieldsProps {
   form: GarmentFormState;
   sizes?: string[];
   extra?: ReactNode;

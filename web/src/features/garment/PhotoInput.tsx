@@ -1,4 +1,4 @@
-export interface PhotoInputProps {
+interface PhotoInputProps {
   label: string;
   onPick: (files: File[]) => void;
   isMultiple?: boolean;

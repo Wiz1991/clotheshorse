@@ -67,7 +67,7 @@ const WideSummary = ({ item, hasPicture }: { item: Item; hasPicture: boolean }) 
   </>
 );
 
-export interface PiecePanelProps {
+interface PiecePanelProps {
   item: Item;
   close: () => void;
   /** Beside the whole page of the piece, which has the pictures already. */

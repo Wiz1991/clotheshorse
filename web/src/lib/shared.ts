@@ -1,7 +1,7 @@
 // What the share menu of an Android phone sent. The service worker (web/public/sw.js) takes it in before there is a page, and keeps it in this cache until it is read here.
 const CACHE = 'dresser-shared';
 
-export interface Shared {
+interface Shared {
   text: string;
   photos: File[];
 }

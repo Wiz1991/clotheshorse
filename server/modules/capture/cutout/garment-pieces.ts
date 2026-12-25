@@ -6,7 +6,7 @@ import { type Blob, blobs, countOn, fillOf, hollow, isEnclosed, solid } from './
 /** Below this much cloth in a pixel the background really shows. */
 const CLEARLY_OPEN = 0.3;
 
-export interface Pieces {
+interface Pieces {
   /** the largest piece, when there is any */
   main?: Blob;
   paper?: Lab;

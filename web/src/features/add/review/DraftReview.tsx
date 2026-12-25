@@ -5,7 +5,7 @@ import { ProductChoice } from './ProductChoice.tsx';
 import { ReviewForm } from './ReviewForm.tsx';
 import type { GoOnAfter } from './use-review.ts';
 
-export interface DraftReviewProps {
+interface DraftReviewProps {
   draft: Draft;
   drafts: Drafts;
   goOnAfter: GoOnAfter;

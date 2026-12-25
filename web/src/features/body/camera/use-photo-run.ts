@@ -13,7 +13,7 @@ export type FaultAnswer = 'use' | 'again';
 const DONE_TIME = 1100;
 const ANSWER_TIME = 3500;
 
-export interface PhotoRunOptions {
+interface PhotoRunOptions {
   video: RefObject<HTMLVideoElement | null>;
   kinds: Kind[];
   /** To count down. */

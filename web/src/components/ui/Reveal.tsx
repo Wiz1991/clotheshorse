@@ -53,7 +53,7 @@ function describeReveal(box: HTMLElement, isText?: boolean): Changing {
   };
 }
 
-export interface RevealProps {
+interface RevealProps {
   /** Nothing while it is closed. */
   children: ReactNode;
   className?: string;

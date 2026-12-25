@@ -22,7 +22,7 @@ function chooseBitmapWidth(width: number) {
 const IN_TILE =
   'absolute inset-0 size-full object-contain p-[7%] [&.photo]:object-cover [&.photo]:p-0 [&.photo]:mix-blend-multiply';
 
-export interface GarmentPictureProps {
+interface GarmentPictureProps {
   item: Item;
   /** How wide the photo is asked from the server, in pixels. */
   width?: number;

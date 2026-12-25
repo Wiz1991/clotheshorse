@@ -12,7 +12,7 @@ import type { GarmentPictures } from '../product/garment-pictures.ts';
 import type { Product } from '../product/product-types.ts';
 import { changeDraft, READY } from './drafts.ts';
 
-export interface LiftJob {
+interface LiftJob {
   shop: string;
   views?: string[];
   tint?: [number, number, number];

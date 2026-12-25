@@ -1,6 +1,6 @@
 // Today: one or more outfits, and what happens to each piece afterwards. How a day works is in shared/day/.
 import { z } from 'zod';
-import { comeHome, withLikes } from '../../../shared/day/come-home.ts';
+import { comeHome } from '../../../shared/day/come-home.ts';
 import { DID, dayOf } from '../../../shared/day/day.ts';
 import { wearAtHome, wearOutfit } from '../../../shared/day/wearing.ts';
 import type { Did } from '../../../shared/types.ts';
@@ -64,10 +64,4 @@ export function addWearingRoutes({ app, store, jobs }: Dresser) {
     return store.change(() => wearAtHome(store, day, outfit), outfit.on ? 'At home' : 'Put away');
   });
   jobs.every(5 * MINUTE, () => day.turn(), 3000);
-  app.post('/api/feedback', ALSO_TABLETS, async request => {
-    const { ids, like } = z.object({ ids: itemIds(12), like: thumb }).parse(request.body);
-    return store.change(() => {
-      store.setSettings({ likes: withLikes(store.settings().likes, ids, like) });
-    }, 'Noted');
-  });
 }

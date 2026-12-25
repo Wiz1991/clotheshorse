@@ -54,17 +54,17 @@ export async function startAssistantServices() {
   };
 }
 export type AssistantServices = Awaited<ReturnType<typeof startAssistantServices>>;
-export interface ToolUse {
+interface ToolUse {
   name: string;
   input: unknown;
 }
 
 /** One piece of an answer, as it travels. */
-export interface Chunk {
+interface Chunk {
   type: string;
   [detail: string]: any;
 }
-export interface FullReply {
+interface FullReply {
   status: number;
   /** The code of a refusal. */
   code?: string;

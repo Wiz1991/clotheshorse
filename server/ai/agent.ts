@@ -6,11 +6,11 @@ import { type Ask, ask } from './ask.ts';
 import type { Job } from './jobs.ts';
 
 type Effort = Ask<unknown>['effort'];
-export interface AgentContext<Input> {
+interface AgentContext<Input> {
   dresser: Dresser;
   input: Input;
 }
-export interface AgentDefinition<Input, Answer> {
+interface AgentDefinition<Input, Answer> {
   /** Tag for the log. */
   name: string;
   /** What kind of work it is. It decides which model does it, see jobs.ts. */

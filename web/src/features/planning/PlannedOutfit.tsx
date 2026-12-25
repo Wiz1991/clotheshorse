@@ -52,7 +52,7 @@ function usePlanActions(outfit: DayOutfit, { plan }: Planned) {
   };
 }
 
-export interface PlannedOutfitProps {
+interface PlannedOutfitProps {
   outfit: DayOutfit;
   planned: Planned;
   /** Changes one piece, or without one all of them. */

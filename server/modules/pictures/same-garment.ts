@@ -20,7 +20,7 @@ const QUESTION = `Picture 1 is a real garment, cut out of a photo taken at home.
 Compare part by part: pattern, print, logo, every visible word, number of buttons, pockets, collar, closure, cuffs, hem, trims, cloth, cut and proportions, colour. How it is laid out, creases and light may differ, and so may what picture 1 does not show.
 Name only real differences of the garment, one each, in at most 12 plain words, with their weight. overall: "same" if its owner would notice nothing, "close" for one or two small differences, "different" otherwise.`;
 
-export interface Judgement extends Verdict {
+interface Judgement extends Verdict {
   /** What a next version should do better. Empty when nobody could look. */
   mistakes: string[];
 }

@@ -129,12 +129,11 @@ describe('what is refused', () => {
     expect((await dresser.post('/api/drafts', { photos })).status).toBe(status);
   });
 
-  it.each(['/api/capture/check', '/api/capture/code'])(
-    'a file that is not a picture, by %s',
-    async url => {
-      expect((await sendPhoto(url, Buffer.from('not a picture'))).status).toBe(415);
-    },
-  );
+  it('a file that is not a picture', async () => {
+    const read = await sendPhoto('/api/capture/code', Buffer.from('not a picture'));
+
+    expect(read.status).toBe(415);
+  });
 
   it('accepting a draft that is not there', async () => {
     expect((await dresser.post('/api/drafts/nope/accept', {})).status).toBe(404);
@@ -147,28 +146,6 @@ describe('what is refused', () => {
 
     expect(accepted.status).toBe(404);
     expect(storedDraft('d1')).toBeTruthy();
-  });
-});
-
-describe('checking a photo', () => {
-  it('passes a good one', async () => {
-    const checked = await sendPhoto('/api/capture/check', await shirtPhoto());
-
-    expect(checked.body.data.ok).toBe(true);
-  });
-
-  it('says that a dark one is dark', async () => {
-    const dark = await sharp(await shirtPhoto())
-      .linear(0.12)
-      .jpeg()
-      .toBuffer();
-
-    const checked = await sendPhoto('/api/capture/check', dark);
-
-    expect(checked.body.data.ok).toBe(false);
-    expect(checked.body.data.results).toContainEqual(
-      expect.objectContaining({ id: 'light', state: 'bad' }),
-    );
   });
 });
 

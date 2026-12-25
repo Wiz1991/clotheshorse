@@ -5,7 +5,7 @@ import { canCheckFit, findReference, type Judged, judgeFit } from '../../lib/fit
 
 type Wardrobe = Pick<State, 'items' | 'settings'>;
 
-export interface FitNote {
+interface FitNote {
   k: Judged['k'];
   text: string;
 }

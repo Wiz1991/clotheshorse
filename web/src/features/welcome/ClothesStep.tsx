@@ -30,7 +30,7 @@ const WAYS: Way[] = [
   },
 ];
 
-export interface ClothesStepProps {
+interface ClothesStepProps {
   isBusy: boolean;
   onStart: (start: Start) => void;
 }

@@ -28,7 +28,7 @@ import { KINDS } from './records.ts';
 
 const PICTURES_AT_A_TIME = 4;
 
-export interface Restored {
+interface Restored {
   items: number;
   pictures: number;
   logs: number;

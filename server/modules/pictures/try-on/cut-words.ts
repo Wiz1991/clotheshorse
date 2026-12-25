@@ -2,7 +2,7 @@
 import { slot } from '../../../../shared/logic.ts';
 import type { Item, Settings } from '../../../../shared/types.ts';
 
-export type GarmentCut = 'oversized' | 'relaxed' | 'slim' | 'regular';
+type GarmentCut = 'oversized' | 'relaxed' | 'slim' | 'regular';
 
 /** The most telling word first: "relaxed oversized tee" is oversized. */
 const CUT_WORDS: [GarmentCut, RegExp][] = [

@@ -8,7 +8,7 @@ import { modelsDir } from '../../../core/paths.ts';
 export const MODEL_SIDE = 1024;
 const PIXELS = MODEL_SIDE * MODEL_SIDE;
 
-export const modelFile = () => join(modelsDir(), 'birefnet-lite.onnx');
+const modelFile = () => join(modelsDir(), 'birefnet-lite.onnx');
 export const hasModel = () => existsSync(modelFile());
 
 /** RGB bytes in; for each pixel how likely it is garment out, 0 to 1. */

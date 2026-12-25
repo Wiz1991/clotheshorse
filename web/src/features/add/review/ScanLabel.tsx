@@ -7,7 +7,7 @@ import { StateIcon } from '../../../components/ui/StateIcon.tsx';
 import { isMaterialKnown } from '../drafts/known-facts.ts';
 import { useLabelPhoto } from './use-label-photo.ts';
 
-export interface ScanLabelProps {
+interface ScanLabelProps {
   draft: Draft;
   item: Partial<Item>;
 }

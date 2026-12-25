@@ -115,7 +115,7 @@ function PackingListHeader({ view, onPackAll }: { view: TripView; onPackAll: () 
   );
 }
 
-export interface PackingListProps {
+interface PackingListProps {
   view: TripView;
   actions: TripActions;
   className: string;

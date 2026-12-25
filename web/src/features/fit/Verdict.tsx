@@ -10,7 +10,7 @@ export const VerdictIcon = ({ verdict }: { verdict: Judged['k'] }) =>
     <StateIcon state={verdict} />
   );
 
-export interface VerdictProps {
+interface VerdictProps {
   verdict: Judged['k'];
   text: string;
 }

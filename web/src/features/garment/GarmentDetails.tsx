@@ -20,7 +20,7 @@ import type { GarmentPictures } from './use-garment-views.ts';
 import { ViewStrip } from './ViewStrip.tsx';
 import { WearHistory } from './WearHistory.tsx';
 
-export interface GarmentDetailsProps {
+interface GarmentDetailsProps {
   item: Item;
   pictures: GarmentPictures;
   /** The address asks for the fit, so it shows before there are measurements. */
@@ -75,7 +75,7 @@ export const WideDetails = ({ pictures, ...facts }: GarmentDetailsProps) => (
   </div>
 );
 
-export interface PhoneDetailsProps extends GarmentDetailsProps {
+interface PhoneDetailsProps extends GarmentDetailsProps {
   onOpenLook: (look: Look) => void;
 }
 

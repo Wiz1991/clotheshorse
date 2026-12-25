@@ -2,7 +2,7 @@ import { useApp } from '../../lib/store.tsx';
 import { TriedOn } from './TriedOn.tsx';
 import { listOwnTryOns } from './try-ons.ts';
 
-export interface EarlierTryOnsProps {
+interface EarlierTryOnsProps {
   chosenId: string;
   onChoose: (id: string) => void;
 }

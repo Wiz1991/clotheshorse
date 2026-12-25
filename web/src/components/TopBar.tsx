@@ -7,7 +7,7 @@ const SPOT_ID = 'bar-spot';
 const WIDE = 1024;
 const isLow = () => innerWidth < WIDE;
 
-export interface TopBarProps {
+interface TopBarProps {
   children: ReactNode;
   /** The page has a way back of its own, so the button to You goes too. */
   isAlone?: boolean;

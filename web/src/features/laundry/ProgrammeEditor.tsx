@@ -20,7 +20,7 @@ import {
 } from './ProgrammeFields.tsx';
 import { canDry, canSave, canWash, createProgramme, finishProgramme } from './programme-draft.ts';
 
-export interface ProgrammeEditorProps {
+interface ProgrammeEditorProps {
   of: Which;
   machine: Machine;
   /** Without one: a new programme. */

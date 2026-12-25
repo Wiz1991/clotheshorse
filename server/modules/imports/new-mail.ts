@@ -16,7 +16,7 @@ export interface FoundMessage {
   read: () => Promise<Buffer | null>;
 }
 /** `months` looks at everything of that time again. Without it only at what is new. */
-export interface Search {
+interface Search {
   months?: number;
   shops: string[];
 }

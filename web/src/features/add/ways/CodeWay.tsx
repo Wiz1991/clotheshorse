@@ -1,5 +1,5 @@
 // A barcode, a number on a tag, a shop link or a few words. All of them go to the same place, which works out what it was given.
-import { type ClipboardEvent, useState } from 'react';
+import { type ClipboardEvent } from 'react';
 import type { Draft } from '../../../../../shared/types.ts';
 import { FileButton } from '../../../components/FileButton.tsx';
 import { Button } from '../../../components/ui/button.tsx';
@@ -9,7 +9,7 @@ import { Spinner } from '../../../components/ui/Spinner.tsx';
 import { getHost } from '../get-host.ts';
 import { type CodeKind, useProductSearch } from './use-product-search.ts';
 
-export interface CodeWayProps {
+interface CodeWayProps {
   kind: CodeKind;
   drafts: Draft[];
 }

@@ -16,7 +16,7 @@ const roundToTenth = (length: number) => Math.round(length * 10) / 10;
 /** Some widths are measured flat, but saved all the way round. */
 const countSides = (part: FlatPart) => (part.twice ? 2 : 1);
 
-export interface MeasurementTableProps {
+interface MeasurementTableProps {
   type: GarmentType;
   sizes: string[];
   fits: FitsBySize;

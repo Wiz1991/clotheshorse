@@ -20,7 +20,7 @@ export const findPictureId = (item: Partial<Item>) =>
 export const isFloatingPicture = ({ photos }: Partial<Item>, pictureId: string) =>
   pictureId === photos?.flat;
 
-export interface DraftPictureProps {
+interface DraftPictureProps {
   item: Partial<Item>;
   /** How wide the photo is asked from the server, in pixels. */
   width?: number;

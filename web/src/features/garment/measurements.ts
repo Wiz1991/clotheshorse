@@ -2,7 +2,7 @@
 import type { GarmentFit, Item } from '../../../../shared/types.ts';
 import { findOutline, type Measure } from './garment-outlines.ts';
 
-export interface MeasureGuide {
+interface MeasureGuide {
   name: string;
   /** Where the tape goes. */
   how: string;

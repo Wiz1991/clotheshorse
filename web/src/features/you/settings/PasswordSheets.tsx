@@ -30,7 +30,7 @@ export function useSend(onDone: () => void) {
   return { error, isBusy, send };
 }
 
-export interface PasswordFieldProps {
+interface PasswordFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -88,7 +88,7 @@ function OwnPasswordSheet({ close }: { close: () => void }) {
   );
 }
 
-export interface PersonPasswordSheetProps {
+interface PersonPasswordSheetProps {
   person: { id: string; name: string };
   close: () => void;
 }

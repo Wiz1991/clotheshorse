@@ -53,7 +53,7 @@ function useFollowing(ownCount: number) {
   return { box, content, stopFollowing };
 }
 
-export interface ConversationProps {
+interface ConversationProps {
   children: ReactNode;
   isBusy: boolean;
   /** How many messages of the person there are: sending one starts the following again. */

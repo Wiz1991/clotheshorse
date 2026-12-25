@@ -59,7 +59,7 @@ function useLoad(load: Wash) {
   };
 }
 
-export interface LoadDetailsProps {
+interface LoadDetailsProps {
   load: Wash;
   /** Only where nothing above it says so already. */
   due?: Due;

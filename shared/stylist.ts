@@ -11,10 +11,9 @@
 export { registerOf } from './stylist/age-notes.ts';
 export { contrastOf, depthOf, EYES, eyesOf, HAIRS, SKINS } from './stylist/colouring.ts';
 export { guide } from './stylist/guide.ts';
-export { judge, type Note, type Verdict, whyNotes } from './stylist/judge.ts';
-export { dressAge, missing, type Person, person } from './stylist/person.ts';
-export { cutOf, matches, ruleName } from './stylist/rules.ts';
-export { type Shape, shapeOf } from './stylist/shape.ts';
-export { suit, together } from './stylist/suit.ts';
+export { judge, whyNotes } from './stylist/judge.ts';
+export { dressAge, type Person, person } from './stylist/person.ts';
+export { cutOf, ruleName } from './stylist/rules.ts';
+export { shapeOf } from './stylist/shape.ts';
 export { tailored } from './stylist/tailored.ts';
 export { colourDistance, nearest, sameColour, TONES, toneOf } from './stylist/tones.ts';

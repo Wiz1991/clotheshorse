@@ -1,4 +1,3 @@
-import type { Item } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { cn } from '../../lib/cn.ts';

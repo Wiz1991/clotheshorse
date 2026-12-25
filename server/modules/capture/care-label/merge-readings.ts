@@ -237,7 +237,7 @@ const styleCode = (code?: string | null) =>
   /^\s*(?:RN|CA)[\s#:]*\d+/i.test(code ?? '') ? null : code;
 
 /** Labels print in capitals. The app writes "Mixed sherpa overshirt". */
-export const printedName = (text: string) => {
+const printedName = (text: string) => {
   const words = text.replace(/\s+/g, ' ').trim();
   return words === words.toUpperCase() ? cap(words.toLowerCase()) : words;
 };

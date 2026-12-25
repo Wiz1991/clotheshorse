@@ -13,14 +13,11 @@ import {
 } from './colour-space.ts';
 import { type Cloth, findPattern } from './pattern.ts';
 
-export { colourName } from './colour-names.ts';
 export {
   clothDist,
   deltaE,
   hexLab,
   type Lab,
-  LIGHT,
-  labHex,
   palette,
   type Swatch,
   toLab,

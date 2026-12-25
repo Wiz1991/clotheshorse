@@ -13,7 +13,7 @@ import {
   subscribeToEdits,
 } from './draft-edits.ts';
 
-export interface AcceptOptions {
+interface AcceptOptions {
   /** The id of an owned piece that this one is added to. */
   into?: string;
   isQuiet?: boolean;

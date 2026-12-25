@@ -10,7 +10,7 @@ const MINUTE = 60_000;
 const MOST_EMPTIED = 20;
 const NOT_IN_A_WASH = { washAt: undefined, load: undefined };
 
-export interface WashStart {
+interface WashStart {
   load?: LoadKey;
   ids?: string[];
   minutesAgo?: number;

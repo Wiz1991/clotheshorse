@@ -5,7 +5,7 @@ import { Button } from './ui/button.tsx';
 
 const PICTURES = 'image/jpeg,image/png,image/webp';
 
-export interface FileInputProps {
+interface FileInputProps {
   onFiles: (files: File[]) => void;
   /** Opens the camera straight away on a phone. */
   isCamera?: boolean;

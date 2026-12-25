@@ -6,7 +6,7 @@ import { StateIcon } from '../../../components/ui/StateIcon.tsx';
 import { Textarea } from '../../../components/ui/textarea.tsx';
 import { useApp } from '../../../lib/store.tsx';
 
-export interface FailedNoteProps {
+interface FailedNoteProps {
   draft: Draft;
   item: Partial<Item>;
   onAgain: () => void;

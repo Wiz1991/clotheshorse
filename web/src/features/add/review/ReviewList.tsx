@@ -16,7 +16,7 @@ import type { Drafts } from '../drafts/use-drafts.ts';
 import { HeldPhotoRow, REVIEW_PICTURE, REVIEW_ROW, UnfinishedRow } from '../ProgressRows.tsx';
 import { allowAll, listAllowable, type Progress } from '../use-progress.ts';
 
-export interface ReviewListProps {
+interface ReviewListProps {
   drafts: Drafts;
   /** The drafts to show, in this order. */
   waiting: Draft[];

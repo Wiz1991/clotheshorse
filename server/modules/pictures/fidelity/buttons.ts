@@ -73,7 +73,7 @@ function markStrip(
 
 /** The middles of all marks that are round and of a button's size. Clears the marks. */
 function findSpots(strip: Strip): Spot[] {
-  const { marks, width, height } = strip;
+  const { marks, height } = strip;
   const spots: Spot[] = [];
   for (let i = 0; i < marks.length; i++) {
     if (!marks[i]) {

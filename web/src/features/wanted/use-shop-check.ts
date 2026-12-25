@@ -16,7 +16,7 @@ import {
 } from './check-draft.ts';
 import { readDraft } from './read-shop-sizes.ts';
 
-export interface CheckError {
+interface CheckError {
   text: string;
   code?: string;
 }

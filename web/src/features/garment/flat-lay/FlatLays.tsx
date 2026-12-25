@@ -9,7 +9,7 @@ import { ElapsedTime } from './ElapsedTime.tsx';
 import { PictureChoices } from './PictureChoices.tsx';
 import { useFlatLay } from './use-flat-lay.ts';
 
-export interface FlatLaysProps {
+interface FlatLaysProps {
   item: Item;
   /** On a phone what is waiting stands right under the picture (top) and the rest at the end, so the buttons stay in sight. */
   phonePlace?: 'top' | 'end';

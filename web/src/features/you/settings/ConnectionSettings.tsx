@@ -18,7 +18,7 @@ import {
 import { useFetched } from './use-fetched.ts';
 import { useSaveSettings } from './use-save-settings.ts';
 
-export interface ConnectionSettingsProps {
+interface ConnectionSettingsProps {
   /** Null until they are read. */
   connections: Connections | null;
   onOpen: (sheet: SettingsSheetName) => void;

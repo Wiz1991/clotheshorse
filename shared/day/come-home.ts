@@ -11,7 +11,7 @@ const WARMTH_STEP = 0.08;
 const MOST_WARMTH = 0.6;
 const MOST_LIKES = 4;
 
-export interface ComingHome {
+interface ComingHome {
   /** The one that is on now, when it is left out. */
   outing?: string;
   to?: Record<string, Did | 'wash'>;
@@ -90,7 +90,7 @@ function learnFrom(
   }
 }
 
-export function withLikes(likes: Settings['likes'], ids: string[], like: 1 | -1) {
+function withLikes(likes: Settings['likes'], ids: string[], like: 1 | -1) {
   const next = { ...likes };
   for (const itemId of ids) {
     next[itemId] = within(MOST_LIKES, (next[itemId] ?? 0) + like);

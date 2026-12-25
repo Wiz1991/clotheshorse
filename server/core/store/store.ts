@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, lt, sql } from 'drizzle-orm';
+import { and, eq, gt, lt, sql } from 'drizzle-orm';
 import { changeId } from '../../../shared/day/change-id.ts';
 import { Fail } from '../../../shared/fail.ts';
 import type { Changed, Machine, Settings, State } from '../../../shared/types.ts';

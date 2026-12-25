@@ -9,7 +9,7 @@ import { QUIET_BUTTON } from './machine-styles.ts';
 import { describeProgramme, getMachineUrl, type Which } from './machine-text.ts';
 import { linkToManual } from './manual-link.ts';
 
-export interface ProgrammeListProps {
+interface ProgrammeListProps {
   of: Which;
   machine: Machine;
   /** Without one: a new programme. */

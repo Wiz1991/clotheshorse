@@ -80,7 +80,7 @@ function tasteOf(items: Item[], style?: SeenStyle | null): string {
   return styleOf(items)?.words.join(', ').toLowerCase() ?? '';
 }
 
-export interface SearchContext {
+interface SearchContext {
   settings: Settings;
   items: Item[];
   style?: SeenStyle | null;

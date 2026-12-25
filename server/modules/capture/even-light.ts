@@ -159,7 +159,7 @@ export function findLight(
 }
 
 /** What to multiply linear light by at a place in the photo, x and y from 0 to 1. */
-export function gainAt({ surface, strength, mean }: Light, x: number, y: number): number {
+function gainAt({ surface, strength, mean }: Light, x: number, y: number): number {
   const slope = strength * (slopeAt(surface, termsAt(x * 2 - 1, y * 2 - 1)) - mean);
   return Math.exp(-Math.max(-LIMIT, Math.min(LIMIT, slope)));
 }

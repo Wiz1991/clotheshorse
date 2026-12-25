@@ -112,14 +112,6 @@ export const plainly = (text: string) =>
 /** The same as one text with a space around every word. */
 export const padded = (text: string) => ` ${plainly(text).join(' ')} `;
 
-/** The kinds somebody names when that is all they say: "boots". Null when there is more to it, or none. */
-export function kindOnly(text: string): GarmentType[] | null {
-  const said = plainly(text)
-    .filter(word => !isWeak(word))
-    .join(' ');
-  const kinds = KIND_WORDS.find(([words]) => new RegExp(`^(?:${words.source})$`).test(said))?.[1];
-  return Array.isArray(kinds) ? kinds : null;
-}
 export const namesKind = (text: string) => {
   const said = padded(text);
   return KIND_WORDS.some(([words]) => new RegExp(` (?:${words.source}) `).test(said));

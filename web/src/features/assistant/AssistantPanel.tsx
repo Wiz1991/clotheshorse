@@ -25,7 +25,7 @@ function useMessageField(field: RefObject<HTMLTextAreaElement | null>) {
   }, []);
 }
 
-export interface AssistantPanelProps {
+interface AssistantPanelProps {
   close: () => void;
   /** Opened on Plan or on a trip. */
   isPlanning: boolean;

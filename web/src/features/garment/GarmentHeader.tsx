@@ -5,7 +5,7 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { linkToGarment } from '../../lib/garment.ts';
 import { GarmentMenu } from './GarmentMenu.tsx';
 
-export interface GarmentHeaderProps {
+interface GarmentHeaderProps {
   item: Item;
   isWide: boolean;
   isEditing: boolean;

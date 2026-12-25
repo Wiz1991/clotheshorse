@@ -3,7 +3,7 @@ import type { Occasion } from '../types.ts';
 import type { Day } from './day.ts';
 import type { DayStore } from './day-store.ts';
 
-export interface OutfitWorn {
+interface OutfitWorn {
   ids: string[];
   occ: Occasion;
   planId?: string;
@@ -18,7 +18,7 @@ export function wearOutfit(day: Day, { ids, occ, planId, change }: OutfitWorn) {
   }
 }
 
-export interface HomeOutfit {
+interface HomeOutfit {
   /** False: the clothes for at home come off. */
   on?: boolean;
   /** What is worn at home from now on. */

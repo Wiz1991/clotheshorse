@@ -5,7 +5,7 @@ import { CodeWay } from './ways/CodeWay.tsx';
 import { MailWay } from './ways/MailWay.tsx';
 import { ReceiptWay } from './ways/ReceiptWay.tsx';
 
-export interface WayContentProps {
+interface WayContentProps {
   way: Way;
   drafts: Drafts;
   /** It stands beside the list. */

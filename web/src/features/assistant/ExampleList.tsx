@@ -1,6 +1,6 @@
 import type { Example } from './examples.ts';
 
-export interface ExampleListProps {
+interface ExampleListProps {
   examples: Example[];
   onChoose: (example: Example) => void;
 }

@@ -237,7 +237,7 @@ const PAST = [
   'apparent_temperature_mean',
   'precipitation_sum',
 ] as const;
-export type PastWeather = Record<(typeof PAST)[number], number[]>;
+type PastWeather = Record<(typeof PAST)[number], number[]>;
 /** What was measured in several spans of dates (YYYY-MM-DD), put together. A span that cannot be had is left out. */
 export async function fetchPast(
   lat: number,

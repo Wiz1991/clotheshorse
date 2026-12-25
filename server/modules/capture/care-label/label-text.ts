@@ -6,7 +6,7 @@ import { withoutNoMachine } from '../../wardrobe/care-words.ts';
 
 /* ---------- words ---------- */
 /** Lower case, no accents, one kind of space. Portuguese "lã" (wool) would otherwise become the word "la". */
-export const plain = (s: string) =>
+const plain = (s: string) =>
   s
     .replace(/\bl[ãâ]\b/giu, 'lana')
     .replace(/ß/g, 'ss')
@@ -395,7 +395,7 @@ const CARE: [string, string][] = [
     'delicate|gentle cycle|gentle|mild|mild process|cycle modere|schonend|delicat|schonwaschgang|feinwasche|ciclo delicado|delicado|ciclo delicato|delicato|fijnwas|proces lagodny|lagodny proces|program delikatny|cykl delikatny|pranie delikatne|delikatne pranie',
   ],
 ];
-export interface CareRead {
+interface CareRead {
   care?: Care /** what the words did not say, filled with the careful choice */;
   missing: ('drying' | 'ironing' | 'bleaching')[];
 }

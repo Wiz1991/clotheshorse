@@ -4,11 +4,11 @@ import { apart } from '../../core/isolate.ts';
 import { Each } from '../../core/user.ts';
 import { machine, manualFile, type Which } from './machine.ts';
 
-export interface ManualPage {
+interface ManualPage {
   page: number;
   text: string;
 }
-export type ManualAnswer =
+type ManualAnswer =
   | { pages: ManualPage[] }
   /** none: no manual on file. pictures: a scan without words. nothing: no page speaks about it. */
   | { missing: 'none' | 'pictures' | 'nothing' };

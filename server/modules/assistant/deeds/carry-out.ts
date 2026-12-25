@@ -9,7 +9,7 @@ import { id, type Store } from '../../../core/store.ts';
 import { nameDeed } from './name-deed.ts';
 
 type DeedOf<Kind extends Deed['do']> = Extract<Deed, { do: Kind }>;
-export type Change = Exclude<Deed, { do: 'with' }>;
+type Change = Exclude<Deed, { do: 'with' }>;
 
 const NOT_WASHING = { washAt: undefined, washMin: undefined, load: undefined };
 

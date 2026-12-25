@@ -40,7 +40,7 @@ const CSP = [
 const PERMISSIONS = 'camera=(self), screen-wake-lock=(self), geolocation=(self), microphone=(self)';
 const MEGABYTE = 1024 * 1024;
 
-export interface BuildOptions {
+interface BuildOptions {
   /** The database file. The default is dresser.db in the folder. */
   db?: string;
   dir?: string;

@@ -10,7 +10,7 @@ import { PlanCard } from './PlanCard.tsx';
 import { TripCard } from './TripCard.tsx';
 import { WashCard } from './WashCard.tsx';
 
-export interface AnswerCardProps {
+interface AnswerCardProps {
   part: Message['parts'][number];
   /** It belongs to the last message, so its buttons still answer something. */
   isLast: boolean;

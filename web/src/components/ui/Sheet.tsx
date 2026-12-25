@@ -4,7 +4,7 @@ import { Button } from './button.tsx';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './dialog.tsx';
 import { Icon } from './Icon.tsx';
 
-export interface SheetProps {
+interface SheetProps {
   title: string;
   close: () => void;
   children: ReactNode;

@@ -2,7 +2,6 @@ import { useId, useMemo } from 'react';
 import { ctxOf, type FitRow, type Outfit, outfits, slot, TYPES } from '../../../../shared/logic.ts';
 import type { Item, Slot, State } from '../../../../shared/types.ts';
 import { drawFigure } from '../../lib/figure/index.ts';
-import type { Judged } from '../../lib/fitcheck/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useUnit } from './use-unit.ts';
 
@@ -39,7 +38,7 @@ function dressAround(state: State, item: Item): Item[] {
   );
 }
 
-export interface DressedFigureProps {
+interface DressedFigureProps {
   item: Item;
   rows: FitRow[];
 }

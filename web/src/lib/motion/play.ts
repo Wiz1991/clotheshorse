@@ -13,7 +13,7 @@ function toTiming(spring: Spring, speed: number) {
   return { duration, easing: knowsSprings ? easing : PLAIN_EASING };
 }
 
-export interface PlayOptions {
+interface PlayOptions {
   /** How fast it moves already, in whole ways per second. */
   speed?: number;
   /** On top of a movement that still runs, so that the two become one. */

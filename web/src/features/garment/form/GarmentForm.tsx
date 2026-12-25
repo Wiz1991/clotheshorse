@@ -44,7 +44,7 @@ function useFold({ needsCheck }: GarmentFormState) {
   return [isOpen, setIsOpen] as const;
 }
 
-export interface GarmentFormProps extends GarmentFormOptions {
+interface GarmentFormProps extends GarmentFormOptions {
   /** Sizes the shop sells. */
   sizes?: string[];
   /** Goes under Material. */

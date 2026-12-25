@@ -1,5 +1,5 @@
 // What the app itself needs to run.
-import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { Integration, Notice } from '../../../shared/types.ts';
 import { json, time, word } from './columns.ts';
 import { ownedColumns, ownedKey, ownerColumn } from './owned.ts';

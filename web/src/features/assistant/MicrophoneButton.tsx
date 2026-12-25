@@ -7,7 +7,7 @@ import { onLevel, toggleListening } from './voice.ts';
 /** How much the ring grows with the loudest voice. */
 const RING_GROWTH = 0.45;
 
-export interface MicrophoneButtonProps {
+interface MicrophoneButtonProps {
   isListening: boolean;
   /** Finding out what was said. */
   isReading: boolean;

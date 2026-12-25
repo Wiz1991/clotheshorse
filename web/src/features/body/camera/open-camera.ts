@@ -33,7 +33,7 @@ async function listCameraIds() {
   return devices.filter(device => device.kind === 'videoinput').map(device => device.deviceId);
 }
 
-export interface CameraEvents {
+interface CameraEvents {
   /** The live picture came, or went. */
   onChange: (camera: Camera | null) => void;
   onFail: (problem: CameraProblem) => void;

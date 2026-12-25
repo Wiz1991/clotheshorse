@@ -35,7 +35,7 @@ export function ShopRowTitle({ title, url }: { title: string; url: string }) {
   );
 }
 
-export interface ShopRowPriceProps {
+interface ShopRowPriceProps {
   price: number;
   /** Only shown when it was more. */
   before?: number;

@@ -56,7 +56,7 @@ function placePieces(outfit: Outfit) {
   });
 }
 
-export interface OutfitCollageProps {
+interface OutfitCollageProps {
   outfit: Outfit;
   /** Makes the pieces buttons. */
   onPick?: (slot: Slot, item: Item) => void;

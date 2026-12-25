@@ -15,7 +15,7 @@ import { usePhotoRun } from './use-photo-run.ts';
 import { usePoseHint } from './use-pose-hint.ts';
 import { Viewfinder } from './Viewfinder.tsx';
 
-export interface LiveCameraProps {
+interface LiveCameraProps {
   kinds: Kind[];
   onShot: (kind: Kind, shot: BodyShot) => void;
   onEnd: () => void;

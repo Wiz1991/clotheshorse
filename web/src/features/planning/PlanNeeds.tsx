@@ -27,7 +27,7 @@ const NeedLink = ({ href, children }: { href: string; children: ReactNode }) => 
   </Button>
 );
 
-export interface PlanNeedsProps {
+interface PlanNeedsProps {
   planState: PlanState;
   /** Wears these pieces instead. */
   onChange: (ids: string[]) => void;

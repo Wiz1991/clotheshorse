@@ -11,7 +11,7 @@ import { type Ctx, styleWanted } from './context.ts';
 import { type Scored, upper } from './outfit.ts';
 import { score } from './score.ts';
 
-export const SCENES: ({ id: string; label: string; occ: Occasion } & Weather)[] = [
+const SCENES: ({ id: string; label: string; occ: Occasion } & Weather)[] = [
   { id: 'cold-work', label: 'Cold office day', occ: 'smartcasual', temp: 5, rain: false },
   { id: 'wet-smart', label: 'Wet evening out', occ: 'smartcasual', temp: 7, rain: true },
   { id: 'street', label: 'Street, winter', occ: 'street', temp: 7, rain: false },

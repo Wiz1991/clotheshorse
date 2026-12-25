@@ -8,7 +8,7 @@ import { useMinute } from './use-minute.ts';
 import { describeWall } from './wall-view.ts';
 
 /** What stands in the place of the outfit. `home` is a dialog over it. */
-export type OpenPanel =
+type OpenPanel =
   | { kind: 'swap'; slot: Slot }
   | { kind: 'home-piece'; item?: Item }
   | { kind: 'coming-home'; outingId: string }

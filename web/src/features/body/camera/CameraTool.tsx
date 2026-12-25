@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../../../components/ui/Icon.tsx';
 
-export interface CameraToolProps {
+interface CameraToolProps {
   name: string;
   /** Without an icon the children are shown. */
   icon?: IconName;

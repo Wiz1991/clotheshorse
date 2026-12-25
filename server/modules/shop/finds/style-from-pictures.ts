@@ -12,7 +12,7 @@ import { StyleReply } from './finds.schema.ts';
 export const STYLE = 'finds:style';
 const MOST_PIECES = 40;
 /** With fewer pictures than this there is no style to see. */
-export const FEWEST_PIECES = 5;
+const FEWEST_PIECES = 5;
 /** So many other pieces among the most worn, and it is time to look again. */
 const CHANGES = 5;
 
@@ -49,7 +49,7 @@ export async function readPicture(dresser: Dresser, id: string): Promise<Buffer 
   }
 }
 
-export interface NumberedSheet {
+interface NumberedSheet {
   sheet: Buffer;
   /** The pieces on the sheet: number 1 is the first. Those without a readable picture are missing. */
   shown: Item[];
@@ -74,7 +74,7 @@ export const wardrobeSheet = async (dresser: Dresser, pieces: Item[]) =>
 
 export const savedStyle = (dresser: Dresser) => dresser.store.kv<SeenStyle>(STYLE);
 
-export function needsAnotherLook(style: SeenStyle, pieces: Item[]): boolean {
+function needsAnotherLook(style: SeenStyle, pieces: Item[]): boolean {
   const known = new Set(style.pieces);
   return pieces.filter(piece => !known.has(piece.id)).length >= CHANGES;
 }

@@ -7,7 +7,6 @@ import {
   forOcc,
   OCC,
   OCCASIONS,
-  parseAsk,
   pieces,
   styleIn,
   stylesOf,
@@ -120,15 +119,6 @@ describe('words that ask for a style', () => {
 
   it('also say what kind of event it is', () => {
     expect(eventIn('Dinner at Kiln')).toBe('evening');
-  });
-
-  it('set a usual time when none was said', () => {
-    const dinner = parseAsk('dinner on friday', NOW);
-    const office = parseAsk('office tomorrow', NOW);
-
-    expect(dinner.occ).toBe('smartcasual');
-    expect(new Date(dinner.at!).getHours()).toBe(19);
-    expect(new Date(office.at!).getHours()).toBe(9);
   });
 });
 

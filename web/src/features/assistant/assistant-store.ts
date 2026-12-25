@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { fadePage } from '../../lib/motion/fade-page.ts';
 
 /** What the next message is about, what is typed for the person, and whether it is sent or listened to at once. */
-export interface Context {
+interface Context {
   /** The id of a trip, an event or a garment. */
   about?: string;
   text?: string;

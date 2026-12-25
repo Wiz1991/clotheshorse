@@ -7,7 +7,7 @@ import { state, type Turn } from '../turn.ts';
 
 type LoadSaid = NonNullable<Order['load']>;
 /** `how`: what to select on the machine. `which`: the names of the loads when it is not plain which one is meant. */
-export type StartedWash = { wash: Wash; how: string } | { which: string[] };
+type StartedWash = { wash: Wash; how: string } | { which: string[] };
 
 /** Starts one load out of the basket, sorted the way the laundry page does it. */
 export function startWash(turn: Turn, said: LoadSaid): StartedWash {

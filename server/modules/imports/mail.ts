@@ -14,13 +14,12 @@ import { type FoundMessage, readNewGmail, readNewImap } from './new-mail.ts';
 import type { Order } from './orders.ts';
 import { sentBack, whatWentBack } from './sent-back.ts';
 
-export { hostFor, type MailLogin, mailFail, testMail } from './mailbox.ts';
-export { sentBack } from './sent-back.ts';
+export { hostFor, type MailLogin, testMail } from './mailbox.ts';
 
 const HOUR = 36e5;
 const DAY = 24 * HOUR;
 
-export interface Scan {
+interface Scan {
   read: number;
   added: number;
   back: number;
@@ -31,10 +30,7 @@ export interface Scan {
 export const hasMail = (dresser: Dresser) => hasGmail(dresser) || dresser.secrets.has('mail');
 
 /** Reads new order emails, or everything of the last `months` when given. */
-export async function scanMail(
-  dresser: Dresser,
-  { months }: { months?: number } = {},
-): Promise<Scan> {
+async function scanMail(dresser: Dresser, { months }: { months?: number } = {}): Promise<Scan> {
   const login = dresser.secrets.json<MailLogin>('mail');
   const usesGmail = hasGmail(dresser);
   if (!login && !usesGmail) {

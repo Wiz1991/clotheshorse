@@ -74,7 +74,6 @@ describe('every route, called with everything that belongs to somebody else', ()
       'PATCH /api/watches/:id',
       'DELETE /api/body/photos/:id',
       'DELETE /api/tablets/:id',
-      'POST /api/notices/:id/dismiss',
       'GET /api/secrets',
     ]) {
       expect(accepted, route).toContain(route);
@@ -504,7 +503,6 @@ function inBody(route: string, things: Things): unknown {
     'POST /api/home': { on: true },
     'POST /api/outfits': { name: 'Mine', ids: [item, things.shoes] },
     'PATCH /api/outfits/:id': { name: 'taken' },
-    'POST /api/feedback': { ids: [item], like: 1 },
     'POST /api/laundry/basket': { ids: [item], on: true },
     'POST /api/laundry/start': { ids: [item] },
     'POST /api/laundry/dry': { ids: [item] },
@@ -524,7 +522,6 @@ function inBody(route: string, things: Things): unknown {
     'POST /api/style/advice': { photos: true },
     'PATCH /api/watches/:id': { target: 1 },
     'PATCH /api/machine': { brand: 'taken' },
-    'POST /api/ask': { text: 'dinner on friday' },
     'POST /api/chat': { text: 'delete it', about: things.trip },
     'POST /api/chat/pick': { ask: 'q1', group: 0, item },
     'POST /api/chat/undo': { done: 'e1' },

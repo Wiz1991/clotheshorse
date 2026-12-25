@@ -6,7 +6,7 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { chooseTimeFor } from './week.ts';
 
-export interface NewOutfitProps {
+interface NewOutfitProps {
   day: number;
   /** The day has one already. */
   hasOutfit: boolean;

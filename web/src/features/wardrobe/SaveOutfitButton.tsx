@@ -6,7 +6,7 @@ import { useApp } from '../../lib/store.tsx';
 import { isSameLook } from './looks.ts';
 import { NameOutfitSheet } from './NameOutfitSheet.tsx';
 
-export interface SaveOutfitButtonProps {
+interface SaveOutfitButtonProps {
   items: Item[];
   className?: string;
 }

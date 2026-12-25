@@ -62,7 +62,7 @@ function kinship(one: GarmentType, other: GarmentType): number {
 }
 
 /** 1: could be the one in the picture. 0: something else. */
-export function likeness(wanted: LookPiece, item: Item): number {
+function likeness(wanted: LookPiece, item: Item): number {
   const kind = slot(wanted) === slot(item) ? kinship(wanted.type, item.type) : 0;
   if (!kind) {
     return 0;

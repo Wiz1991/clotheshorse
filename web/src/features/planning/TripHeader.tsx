@@ -53,7 +53,7 @@ const BackToPlan = ({ className }: { className: string }) => (
   </Button>
 );
 
-export interface TripHeaderProps {
+interface TripHeaderProps {
   view: TripView;
   actions: TripActions;
   isWide: boolean;

@@ -4,7 +4,7 @@ import { Sheet } from '../../components/ui/Sheet.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { getHost } from './get-host.ts';
 
-export interface SharedLinkSheetProps {
+interface SharedLinkSheetProps {
   link: string;
   /** `next`: the page to go on to. */
   close: (next?: string) => void;

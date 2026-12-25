@@ -52,11 +52,11 @@ const gone = () => new Fail(404, 'not_found', 'That picture is gone.');
 const ignore = () => {};
 /** The pictures shown last, by their whole key. 0 megabytes, or anything that is not a number, keeps nothing in memory. */
 function pictureCache() {
-  const maxSize = (Number(process.env.DRESSER_PICTURE_CACHE_MB || 64) || 0) * MB;
+  const maxSize = Math.floor((Number(process.env.DRESSER_PICTURE_CACHE_MB || 64) || 0) * MB);
   return new LRUCache<string, Buffer>({
     maxSize: Math.max(1, maxSize),
     // one large picture must not push out all the others
-    maxEntrySize: Math.max(1, maxSize / 8),
+    maxEntrySize: Math.max(1, Math.floor(maxSize / 8)),
     sizeCalculation: picture => picture.length,
   });
 }

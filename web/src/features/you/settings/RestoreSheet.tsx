@@ -9,7 +9,7 @@ import { n } from '../../../lib/words.ts';
 import { SheetButtons, SheetNote, SheetProblem } from './SheetParts.tsx';
 import { useRestore } from './use-restore.ts';
 
-export interface RestoreSheetProps {
+interface RestoreSheetProps {
   /** How many would be replaced. */
   pictureCount: number;
   close: () => void;

@@ -6,7 +6,7 @@ import { home, type StoredFile } from './storage.ts';
 
 /** `key` is where it belongs, `path` where it lies. */
 export type Misplaced = StoredFile & { path: string };
-export interface Found {
+interface Found {
   files: Misplaced[];
   /** Paths of small sizes. They are not moved, but made again when somebody looks. */
   waste: string[];

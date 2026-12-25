@@ -84,7 +84,7 @@ async function stopAlerts() {
 }
 
 /** Remove everything of the person who was here. The page still holds some of it in memory, so reload afterwards. */
-export async function wipe() {
+async function wipe() {
   tryStorage(clearStorage);
   await emptyDatabases();
   await stopAlerts().catch(() => {});

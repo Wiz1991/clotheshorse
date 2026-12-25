@@ -9,7 +9,7 @@ import { lab } from '../capture/colour-space.ts';
 import { type Lab, type Look, look, medianColour } from './gallery-look.ts';
 
 export { inColour, siblings } from './gallery-addresses.ts';
-export { type Look, look } from './gallery-look.ts';
+export { look } from './gallery-look.ts';
 
 export interface About {
   name?: string;

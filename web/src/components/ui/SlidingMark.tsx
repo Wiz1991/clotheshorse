@@ -3,7 +3,7 @@ import { cn } from '../../lib/cn.ts';
 import { isCalm, play } from '../../lib/motion/play.ts';
 import { SPRINGS } from '../../lib/motion/spring.ts';
 
-export interface SlidingMarkProps {
+interface SlidingMarkProps {
   /** Finds what is chosen in the row. */
   chosen: string;
   className?: string;

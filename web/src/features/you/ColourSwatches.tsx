@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export interface ColourSwatchesProps {
+interface ColourSwatchesProps {
   label: string;
   /** The colour that is chosen, as #rrggbb. */
   value?: string;

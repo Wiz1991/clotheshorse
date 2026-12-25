@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { dryHours, loadOf } from '../../shared/logic.ts';
 import type { Item, ItemStatus, State } from '../../shared/types.ts';
-import { button, exactButton, mainView, toast, undo } from './support/controls.ts';
+import { button, mainView, toast, undo } from './support/controls.ts';
 import { itemIn } from './support/dresser.ts';
 import { findFaults } from './support/faults.ts';
 import { goBackToLaundry, loadList, loadWith, openLoad } from './support/laundry.ts';

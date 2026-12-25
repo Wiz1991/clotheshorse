@@ -27,7 +27,7 @@ const STOPPED = 'finds:stopped';
 const LINK = '#wardrobe-wanted';
 const MOST_SEARCHES = 6;
 
-export interface LastRun {
+interface LastRun {
   at: number;
   /** Missing when it was stopped or failed. */
   found?: number;
@@ -237,7 +237,7 @@ async function lookThroughShops(
   });
 }
 
-export interface FindOptions {
+interface FindOptions {
   /** The key of one idea, again-<item id>, or look-<look id>-<type>. */
   only?: string;
   /** When the person pressed Find. A second try keeps this moment, so a Stop after it still counts. */

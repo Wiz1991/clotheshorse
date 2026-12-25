@@ -34,7 +34,7 @@ function countDepth({ name, id, part }: Route) {
 const isSameAddress = (one: Route, other: Route) =>
   one.name === other.name && one.id === other.id && one.part === other.part;
 
-export interface PageChange {
+interface PageChange {
   from: string;
   to: string;
   /** The page before the one on the screen. */

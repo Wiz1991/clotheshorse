@@ -97,12 +97,3 @@ describe('the consent to send photos of a person to a service', () => {
     expect((await ann.state()).settings.adultConfirmed).toBe(false);
   });
 });
-
-function messageOf(action: () => unknown): string {
-  try {
-    action();
-  } catch (error) {
-    return (error as Error).message;
-  }
-  return '';
-}

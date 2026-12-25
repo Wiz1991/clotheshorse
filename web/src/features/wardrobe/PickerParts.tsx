@@ -9,7 +9,7 @@ import { KIND_NAMES } from './kinds.ts';
 import { SearchField } from './SearchField.tsx';
 import { TickMark } from './TickMark.tsx';
 
-export interface PickBoxProps {
+interface PickBoxProps {
   item: Item;
   isOn: boolean;
   /** Under the name. The default is the colour. */
@@ -48,7 +48,7 @@ export const PickGrid = ({ isEmpty, children }: { isEmpty: boolean; children: Re
   </div>
 );
 
-export interface GarmentFinderProps<Kind extends Slot | ''> {
+interface GarmentFinderProps<Kind extends Slot | ''> {
   query: string;
   onQuery: (query: string) => void;
   /** An empty one stands for all kinds. */

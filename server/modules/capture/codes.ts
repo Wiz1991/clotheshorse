@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import sharp, { type Sharp } from 'sharp';
 import { prepareZXingModule, type ReaderOptions, readBarcodes } from 'zxing-wasm/reader';
 
-export interface Code {
+interface Code {
   text: string;
   format: string;
 }

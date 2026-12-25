@@ -18,9 +18,9 @@ interface Size {
 }
 
 /** Below this, edges are smeared over so many pixels that the wardrobe picture would look soft. */
-export const SHARP = 0.44;
-export const WEAVE = 1.3;
-export const THREAD = 0.7;
+const SHARP = 0.44;
+const WEAVE = 1.3;
+const THREAD = 0.7;
 
 /** `picture` is about 2000 px on its long side, `close` the middle of it at full size (for cloth), `full` the size it was taken at. */
 export function checkPhoto(picture: Px, kind: ShotKind, full: Size, close?: Px): Look {

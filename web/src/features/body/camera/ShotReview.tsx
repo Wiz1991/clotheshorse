@@ -7,7 +7,7 @@ import type { BodyShots } from './body-shot.ts';
 import { type CameraProblem, hasCameraAccess, isFinal, PROBLEM_TEXTS } from './camera-problem.ts';
 import { ShotCard } from './ShotCard.tsx';
 
-export interface ShotReviewProps {
+interface ShotReviewProps {
   kinds: Kind[];
   shots: BodyShots;
   /** What is being checked or saved. */

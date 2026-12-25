@@ -7,7 +7,6 @@ import { defineAgent } from '../../../server/ai/language.ts';
 import type { Service } from '../../fakes/ai.ts';
 import { type AgentService, answers, startAgentService, uses } from '../../fixtures/agents.ts';
 import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';
-import { withEnv } from '../../fixtures/environment.ts';
 
 const SERVICES = ['anthropic', 'openai', 'gemini', 'openrouter'] as const;
 const A_COAT = { name: 'Wool coat', price: 120 };

@@ -69,7 +69,6 @@ function recordUntilPause(sound: AudioContext, microphone: MediaStream, events: 
   const parts: Blob[] = [];
   const detector = new SpeechDetector();
   const measure = createMeter(sound, microphone);
-  const startedAt = performance.now();
   let isCancelled = false;
 
   const finish = () => {
@@ -115,7 +114,6 @@ function recordUntilPause(sound: AudioContext, microphone: MediaStream, events: 
     updateAssistant({ voice: 'reading' });
     events.onLevel(0);
     const type = recorder.mimeType || mimeType || 'audio/webm';
-    const seconds = Math.round((performance.now() - startedAt) / 1000);
     try {
       events.onHeard(await readSpeech(parts, type));
     } catch (error) {

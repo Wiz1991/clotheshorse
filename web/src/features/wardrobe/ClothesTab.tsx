@@ -73,7 +73,7 @@ const NoClothes = () => (
   </EmptyState>
 );
 
-export interface ClothesTabProps {
+interface ClothesTabProps {
   view: ClothesView;
   change: (changes: Partial<ClothesView>) => void;
   /** Opened to search: the field gets the focus. */

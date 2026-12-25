@@ -78,7 +78,7 @@ const SignFrame = ({ className, children }: { className: string; children: React
   </svg>
 );
 
-export interface CareSignProps {
+interface CareSignProps {
   name: CareSignName;
   className?: string;
 }

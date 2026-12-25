@@ -28,7 +28,7 @@ function readList(text: string, most: number, longest: number) {
   return [...new Set(words.filter(Boolean))].slice(0, most);
 }
 
-export interface OtherFieldsProps {
+interface OtherFieldsProps {
   form: GarmentFormState;
   /** The tags and the notes are on that page already. */
   hasOwnPage?: boolean;

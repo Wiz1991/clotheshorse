@@ -22,7 +22,7 @@ import { ShotOutline } from './ShotOutline.tsx';
 import { describePhoto, nameShot, SHOT_WORDS } from './shot-words.ts';
 import type { TakeFiles } from './use-arrivals.tsx';
 
-export interface AllShotsProps {
+interface AllShotsProps {
   garment?: QueuedGarment;
   take: TakeFiles;
   isInPanel?: boolean;

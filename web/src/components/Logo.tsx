@@ -16,7 +16,7 @@ export function getLogoUrl(ink: string, size: number) {
   return `data:image/svg+xml,${encodeURIComponent(sized.replaceAll('currentColor', ink))}`;
 }
 
-export interface LogoProps {
+interface LogoProps {
   size?: number;
   /** Only where no word next to it says the name. */
   title?: string;

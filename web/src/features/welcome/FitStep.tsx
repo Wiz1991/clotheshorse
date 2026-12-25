@@ -35,7 +35,7 @@ const USUAL_SIZES = [
   { kind: 'shoes', label: 'Shoes', example: '43' },
 ];
 
-export interface FitStepProps {
+interface FitStepProps {
   draft?: FitDraft;
   onChange: (draft: FitDraft) => void;
   onSaved: () => void;

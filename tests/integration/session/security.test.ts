@@ -79,7 +79,6 @@ const FOR_TABLETS = [
   'POST /api/return',
   'POST /api/home',
   'POST /api/piece',
-  'POST /api/feedback',
   'POST /api/skip',
   'POST /api/laundry/basket',
   'POST /api/laundry/start',
@@ -87,7 +86,6 @@ const FOR_TABLETS = [
   'POST /api/laundry/empty',
   'POST /api/wall',
   'POST /api/weather/refresh',
-  'POST /api/notices/:id/dismiss',
   'PATCH /api/plans/:id',
 ];
 

@@ -91,11 +91,3 @@ export const dressAge = ({ age, look }: Person) => {
   }
   return look.seems === 'older' ? age + 4 : age;
 };
-
-/** How much is known, for saying what would help most. */
-export const missing = ({ look, shape }: Person) =>
-  [
-    !look.eyes || !look.skin ? ('colouring' as const) : null,
-    !shape.build ? ('build' as const) : null,
-    !look.born ? ('age' as const) : null,
-  ].filter(part => !!part);

@@ -28,7 +28,7 @@ function getPictureLayout(outfitCount: number) {
     : { columns: 'grid-cols-3', height: 'h-12' };
 }
 
-export interface ColumnOutfitProps {
+interface ColumnOutfitProps {
   outfit: DayOutfit;
   /** how many the day has */
   outfitCount: number;
@@ -71,7 +71,7 @@ export function ColumnOutfit({ outfit, outfitCount, state, isOpen, onOpen }: Col
   );
 }
 
-export type RowOutfitProps = Pick<ColumnOutfitProps, 'outfit' | 'state' | 'onOpen'>;
+type RowOutfitProps = Pick<ColumnOutfitProps, 'outfit' | 'state' | 'onOpen'>;
 export function RowOutfit({ outfit, state, onOpen }: RowOutfitProps) {
   const note = getOutfitNote(outfit, state);
   return (

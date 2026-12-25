@@ -45,7 +45,7 @@ function MatchRow({ match, onOpen }: { match: Match; onOpen: (look: Look) => voi
   );
 }
 
-export interface GoesWithProps {
+interface GoesWithProps {
   item: Item;
   onOpen: (look: Look) => void;
 }

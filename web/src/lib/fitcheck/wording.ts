@@ -1,38 +1,7 @@
-import { type FitRow, kindOf, slot } from '../../../../shared/logic.ts';
+import { kindOf, slot } from '../../../../shared/logic.ts';
 import type { GarmentType } from '../../../../shared/types.ts';
 import { formatDifference, type Unit } from '../figure/units.ts';
 import { list } from '../words.ts';
-
-type Level = FitRow['k'];
-
-const GIRTH_WORDS: Record<Level, string> = {
-  tight: 'Too tight',
-  snug: 'Close',
-  good: 'Right',
-  roomy: 'Roomy',
-  loose: 'Too big',
-};
-const LENGTH_WORDS: Record<Level, string> = {
-  tight: 'Too short',
-  snug: 'A bit short',
-  good: 'Right',
-  roomy: 'A bit long',
-  loose: 'Too long',
-};
-const WIDTH_WORDS: Record<Level, string> = {
-  tight: 'Too narrow',
-  snug: 'Narrow',
-  good: 'Right',
-  roomy: 'Wide',
-  loose: 'Too wide',
-};
-
-export function describeLevel(row: Pick<FitRow, 'part' | 'k'>): string {
-  if (row.part === 'Sleeves' || row.part === 'Leg') {
-    return LENGTH_WORDS[row.k];
-  }
-  return (row.part === 'Shoulders' ? WIDTH_WORDS : GIRTH_WORDS)[row.k];
-}
 
 /** The same against the best-fitting piece. */
 export function describeDifference(row: { part: string; d: number }, unit: Unit): string {

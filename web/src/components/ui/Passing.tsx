@@ -31,7 +31,7 @@ function describePassing(box: HTMLElement): Changing {
   };
 }
 
-export interface PassingProps {
+interface PassingProps {
   position: number;
   children: ReactNode;
 }

@@ -18,7 +18,7 @@ export interface FieldTie {
   'aria-invalid'?: boolean;
 }
 
-export interface FormFieldProps {
+interface FormFieldProps {
   label: string;
   needsCheck?: boolean;
   isMissing?: boolean;

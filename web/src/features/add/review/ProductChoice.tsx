@@ -9,7 +9,7 @@ import { useApp } from '../../../lib/store.tsx';
 import { money } from '../../../lib/words.ts';
 import { getHost } from '../get-host.ts';
 
-export interface ProductChoiceProps {
+interface ProductChoiceProps {
   draftId: string;
   matches: ShopMatch[];
   heading: 'h1' | 'h2';

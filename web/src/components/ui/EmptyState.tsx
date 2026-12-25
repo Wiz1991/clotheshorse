@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Drawing, type DrawingName } from '../Drawing.tsx';
 
-export interface EmptyStateProps {
+interface EmptyStateProps {
   title: string;
   /** Says the same as the title. */
   drawing: DrawingName;

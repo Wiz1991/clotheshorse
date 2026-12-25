@@ -5,7 +5,7 @@ import { useApp } from '../../lib/store.tsx';
 import { date, soon } from '../../lib/words.ts';
 import { isDueSoon } from './plan-words.ts';
 
-export interface LoadDeadlineProps {
+interface LoadDeadlineProps {
   load: Pick<Wash, 'k'>;
   by?: number;
   /** The plan or trip that needs it. */

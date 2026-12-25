@@ -11,7 +11,7 @@ const segment = cva(
   },
 );
 
-export interface SegmentedControlProps<Value extends string> {
+interface SegmentedControlProps<Value extends string> {
   /** Empty when nothing is chosen yet. */
   value: Value | '';
   onChange: (value: Value) => void;

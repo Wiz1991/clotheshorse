@@ -1,5 +1,5 @@
 // The way to an answer when the model may use tools of the app first: the agent loop of the AI SDK.
-import { type ModelMessage, ToolChoiceViolationError, ToolLoopAgent } from 'ai';
+import { ToolChoiceViolationError, ToolLoopAgent } from 'ai';
 import type { Request, Turn } from './ask-request.ts';
 import { type LastStep, type Step, settingsFor } from './ask-service.ts';
 

@@ -7,7 +7,7 @@ import { date, statusText } from '../../lib/words.ts';
 import { CurrentPieceActions, DetailsButton, GarmentChoices } from './GarmentChoices.tsx';
 import { OPTIONAL_SLOTS, useSlotChoices } from './use-slot-choices.ts';
 
-export interface SwapSheetProps {
+interface SwapSheetProps {
   place: Slot;
   outfit: Outfit;
   context: Ctx;

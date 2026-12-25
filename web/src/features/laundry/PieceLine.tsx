@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button.tsx';
 import { Icon, type IconName } from '../../components/ui/Icon.tsx';
 import { cn } from '../../lib/cn.ts';
 
-export interface PieceLineProps {
+interface PieceLineProps {
   item: Item;
   note?: string;
   /** How it is dried. */

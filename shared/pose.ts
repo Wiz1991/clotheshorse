@@ -31,7 +31,7 @@ export function boundsOf(m: Uint8Array, w: number, h: number): Bounds | null {
     : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, area };
 }
 /** `nobody`: a calm picture with nothing of a person's size in it. `busy`: the background is too lively to say anything, which is no fault. */
-export type Seen = { k: 'person'; m: Uint8Array; b: Bounds } | { k: 'nobody' | 'busy' };
+type Seen = { k: 'person'; m: Uint8Array; b: Bounds } | { k: 'nobody' | 'busy' };
 /** The person against a calm background: each row is compared with its own two ends, so a floor or a shaded wall does not count, and with those of the rows next to it, so the edge of a skirting board does not either when the phone is a little crooked. Takes RGBA, about 320 high. */
 export function standing(d: ArrayLike<number>, w: number, h: number): Seen {
   const m = new Uint8Array(w * h);

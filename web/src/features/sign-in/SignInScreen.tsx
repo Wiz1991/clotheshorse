@@ -56,7 +56,7 @@ function useGoogleSignIn(setError: (message: string) => void) {
   return { isBusy, signIn };
 }
 
-export interface SignInScreenProps {
+interface SignInScreenProps {
   session: Session;
   onSignedIn: () => void;
 }

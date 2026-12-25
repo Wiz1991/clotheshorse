@@ -4,7 +4,7 @@ import { cn } from '../../lib/cn.ts';
 
 const CELL = 'py-2.5 pr-2.5 text-left font-normal whitespace-nowrap';
 
-export interface ResultTableProps {
+interface ResultTableProps {
   caption?: ReactNode;
   columns: string[];
   children: ReactNode;

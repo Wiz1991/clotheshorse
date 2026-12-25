@@ -9,7 +9,7 @@ const LANG: Record<string, RegExp> = {
   it: /\b(gli|con|per|della|bucato|sono|una)\b/gi,
   nl: /\b(het|een|met|voor|wasgoed|niet|van)\b/gi,
 };
-export const langOf = (t: string) => {
+const langOf = (t: string) => {
   const n = Object.entries(LANG)
     .map(([k, re]) => [k, (t.match(re) ?? []).length] as const)
     .sort((a, b) => b[1] - a[1])[0];

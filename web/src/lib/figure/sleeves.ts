@@ -4,7 +4,7 @@ import { clamp, drawPath, mirror, mix, type Point } from './paths.ts';
 import type { FullFit } from './typical-fit.ts';
 
 /** The part of an upper garment that its sleeves are joined to. */
-export interface Armhole {
+interface Armhole {
   marks: Landmarks;
   seam: Point;
   chestHalf: number;

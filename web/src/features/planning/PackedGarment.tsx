@@ -5,7 +5,7 @@ import { cn } from '../../lib/cn.ts';
 import { TICK_BOX } from './control-classes.ts';
 import type { Note } from './outfit-note.ts';
 
-export interface PackedGarmentProps {
+interface PackedGarmentProps {
   item: Item;
   note: Note;
   isPacked: boolean;

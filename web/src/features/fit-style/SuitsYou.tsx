@@ -13,7 +13,7 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
   </div>
 );
 
-export interface ColoursSectionProps {
+interface ColoursSectionProps {
   best: Tone[];
   worst: Tone[];
   /** Missing without a photo of the face. */
@@ -57,7 +57,7 @@ const ToneGroup = ({ title, tones }: { title: string; tones: Tone[] }) =>
     </Group>
   );
 
-export interface ShapesSectionProps {
+interface ShapesSectionProps {
   suits: string[];
   avoid: string[];
 }

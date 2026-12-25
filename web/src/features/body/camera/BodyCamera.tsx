@@ -14,7 +14,7 @@ import { useBodyShots } from './use-body-shots.ts';
 const FULL_SCREEN =
   'inset-0 top-0 left-0 block h-dvh w-full max-w-none translate-x-0 translate-y-0 overflow-hidden rounded-none border-0 p-0 sm:max-w-none';
 
-export interface BodyCameraProps {
+interface BodyCameraProps {
   kinds?: Kind[];
   /** Start with choosing files. */
   startsWithFiles?: boolean;

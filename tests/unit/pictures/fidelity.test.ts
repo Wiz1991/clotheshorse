@@ -1,7 +1,7 @@
 // The comparison of a made picture with the real garment or person, on drawn clothes and people.
 import sharp, { type Sharp } from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { clothDeltaE, deltaE, type Lab } from '../../../server/modules/capture/colour-space.ts';
+import { deltaE, type Lab } from '../../../server/modules/capture/colour-space.ts';
 import { matchColour } from '../../../server/modules/pictures/cloth-colour.ts';
 import { plainCut } from '../../../server/modules/pictures/fidelity/plain-ground.ts';
 import { alike } from '../../../server/modules/pictures/fidelity/words.ts';
