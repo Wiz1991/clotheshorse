@@ -2,9 +2,8 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { kindOf } from '../../../shared/logic.ts';
 import type { Item } from '../../../shared/types.ts';
 import { GarmentPicture } from './GarmentPicture.tsx';
+import { SearchField } from './SearchField.tsx';
 import { EmptyState } from './ui/EmptyState.tsx';
-import { Icon } from './ui/Icon.tsx';
-import { Input } from './ui/input.tsx';
 import { Sheet } from './ui/Sheet.tsx';
 import { StateIcon } from './ui/StateIcon.tsx';
 
@@ -34,7 +33,12 @@ export function PickGarmentSheet(props: PickGarmentSheetProps) {
   return (
     <Sheet title={title} close={close} isWide>
       {children}
-      <SearchInput value={query} onChange={setQuery} />
+      <SearchField
+        className="block"
+        inputClassName="h-11 pl-10 font-normal pointer-fine:h-9"
+        value={query}
+        onChange={setQuery}
+      />
       <div className="-m-1 grid max-h-[calc(92dvh-13rem)] grid-cols-3 content-start gap-x-2 gap-y-5 overflow-y-auto p-1 sm:grid-cols-5 lg:grid-cols-6">
         {found.slice(0, MOST_SHOWN).map(item => (
           <GarmentButton
@@ -61,23 +65,6 @@ function findItems(items: Item[], query: string) {
     `${item.name} ${item.colour} ${item.brand} ${kindOf(item)}`.toLowerCase().includes(words),
   );
 }
-
-const SearchInput = ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
-  <label className="relative block">
-    <span className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-muted-foreground">
-      <Icon name="search" size={18} />
-    </span>
-    <Input
-      type="search"
-      aria-label="Search"
-      placeholder="Search"
-      autoComplete="off"
-      className="h-11 pl-10 font-normal pointer-fine:h-9"
-      value={value}
-      onChange={event => onChange(event.target.value)}
-    />
-  </label>
-);
 
 interface GarmentButtonProps {
   item: Item;

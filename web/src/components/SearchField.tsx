@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react';
-import { Icon } from '../../components/ui/Icon.tsx';
-import { Input } from '../../components/ui/input.tsx';
-import { cn } from '../../lib/cn.ts';
+import { cn } from '../lib/cn.ts';
+import { Icon } from './ui/Icon.tsx';
+import { Input } from './ui/input.tsx';
 
 interface SearchFieldProps {
   value: string;
