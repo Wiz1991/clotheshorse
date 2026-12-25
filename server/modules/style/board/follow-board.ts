@@ -103,6 +103,13 @@ function update({ store }: Dresser, since: number, change: (board: KeptBoard) =>
 }
 
 const newestFirst = (one: Pin, other: Pin) => (isNewer(one.id, other.id) ? -1 : 1);
+/** The looks that are kept: all that Pinterest shows now, in the order of the board, and then the newest others. Who arranges a board by hand can have old pins on top. If one of those made no room for itself, it would be read and paid for again every day. */
+function mostRecent(pins: KeptPin[], page: BoardPage): KeptPin[] {
+  const shown = page.pins.flatMap(({ id }) => pins.find(pin => pin.id === id) ?? []);
+  const others = pins.filter(pin => !shown.includes(pin)).sort(newestFirst);
+  return [...shown, ...others].slice(0, MOST_LOOKS);
+}
+
 const NO_CLOTHES = { style: 'casual', about: '', pieces: [] } satisfies Partial<SavedLook>;
 
 /** Null when it is gone or not a picture. Trying again would not help then. */
@@ -182,7 +189,7 @@ async function readNewPins(dresser: Dresser, before: KeptBoard) {
     // kept at once, so that nothing is paid for twice when the rest fails
     update(dresser, since, board => ({
       ...board,
-      pins: [...board.pins, ...read].sort(newestFirst).slice(0, MOST_LOOKS),
+      pins: mostRecent([...board.pins, ...read], page),
       learned: false,
     }));
   }

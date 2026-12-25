@@ -166,6 +166,24 @@ describe('reading it again', () => {
     expect((await board())?.looks).toHaveLength(4);
   });
 
+  it('reads old pins once when somebody moves them to the top of a full board', async () => {
+    const { board: shown } = pinterest;
+    const old = [...shown.pins];
+    for (const _ of ['50 new ones', 'and 50 more']) {
+      shown.pins.push(...Array.from({ length: 50 }, () => aPin('A scarf', [ORANGE_SCARF])));
+      await readAgain();
+    }
+    expect((await board())?.looks.map(({ about }) => about)).toEqual(Array(100).fill('A scarf'));
+    shown.pins = [...shown.pins.filter(pin => !old.includes(pin)), ...old];
+    await readAgain();
+    expect((await board())?.looks[0].about).toBe('Brown jacket, striped T-shirt and dark jeans');
+    ai.calls.length = 0;
+
+    await readAgain();
+
+    expect(ai.calls).toEqual([]);
+  });
+
   it.each([
     [404, 'gone'],
     [503, 'away'],

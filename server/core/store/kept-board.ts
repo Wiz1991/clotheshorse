@@ -12,7 +12,7 @@ export interface KeptPin extends SavedLook {
 export interface KeptBoard extends Omit<LookBoard, 'looks'> {
   /** When it was followed. It tells two times of following apart. */
   since: number;
-  /** Newest first. */
+  /** Newest first, or in the order the person gave the board. */
   pins: KeptPin[];
   /** Names of the likes that were read from it. */
   loves: string[];
