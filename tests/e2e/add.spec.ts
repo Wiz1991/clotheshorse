@@ -1,73 +1,361 @@
-import { type Page } from '@playwright/test';
-import { file, garment, label, receipt, texture } from './pictures.ts';
-import { fakes, inside } from './dresser.ts';
-import { button, choose, expect, open, secret, test, W } from './test.ts';
+// Clothes coming in: from photos, a shop, the mailbox and a receipt.
+import type { Page } from '@playwright/test';
+import {
+  button,
+  chooseFromList,
+  exactButton,
+  mainView,
+  widthOfPicture,
+} from './support/controls.ts';
+import { fakes, fakeUrl } from './support/fakes.ts';
+import { asFile, garment, label, receipt, texture } from './support/pictures.ts';
+import { openScreen } from './support/screens.ts';
+import { expect, test } from './support/test.ts';
+import { WORDS } from './support/words.ts';
 
-const L = W.take, view = (p: Page) => p.locator('main#view'), NAMES = { front: garment, texture, label };
+const ADDING = WORDS.adding;
+const ANGLES = { front: garment, texture, label };
+type Angle = keyof typeof ANGLES;
+
+const toReview = (page: Page) => page.getByRole('region', { name: ADDING.toReview });
+const chooseSeveral = (page: Page) => mainView(page).locator('input[type=file][multiple]').first();
+const saveFirst = (page: Page) => button(toReview(page), new RegExp(`^${WORDS.save}`)).first();
+
 /** One picture for the garment on screen: the next angle on a phone, its own tile elsewhere. A drawn picture may be doubted, and then it is used anyway. */
-async function shoot(page: Page, k: keyof typeof NAMES) {
-  const f = await file(k, NAMES[k]()), tile = page.getByLabel(new RegExp(`^add ${L[k]} photo`, 'i'));
-  if (await tile.count()) await tile.first().setInputFiles(f); else { await page.getByRole('group', { name: L.angles }).getByRole('button', { name: new RegExp('^' + L[k], 'i') }).click(); await view(page).locator('input[type=file]').first().setInputFiles(f); }
-  await expect(page.getByText(L.checking)).toHaveCount(0, { timeout: 30_000 }); const anyway = page.getByRole('button', { name: L.anyway, exact: true }); if (await anyway.isVisible()) await anyway.click();
+async function addPhoto(page: Page, angle: Angle) {
+  const photo = await asFile(angle, ANGLES[angle]());
+  const tile = page.getByLabel(new RegExp(`^add ${ADDING[angle]} photo`, 'i'));
+  if (await tile.count()) {
+    await tile.first().setInputFiles(photo);
+  } else {
+    const angles = page.getByRole('group', { name: ADDING.angles });
+    await button(angles, new RegExp(`^${ADDING[angle]}`, 'i')).click();
+    await mainView(page).locator('input[type=file]').first().setInputFiles(photo);
+  }
+
+  await expect(page.getByText(ADDING.checking)).toHaveCount(0, { timeout: 30_000 });
+  const useAnyway = exactButton(page, ADDING.useAnyway);
+  if (await useAnyway.isVisible()) {
+    await useAnyway.click();
+  }
 }
+
+const openFirstReview = (page: Page) =>
+  mainView(page).locator('a[href^="#add-review-"]').first().click();
+
+/** On some screens the review opens by itself, on others it is opened from the list. */
+async function openReviewUnlessOpen(page: Page) {
+  if (!page.url().includes('add-review')) {
+    await openScreen(page, 'add');
+    await openFirstReview(page);
+  }
+}
+
 /** Check what was found and take it into the wardrobe. */
 async function accept(page: Page, type?: string) {
-  const save = page.getByRole('button', { name: W.save, exact: true }); await expect(save).toBeEnabled({ timeout: 90_000 }); if (type) await choose(page, L.type, type); const here = page.url(); await save.click(); await expect(page, 'it goes on by itself').not.toHaveURL(here);
+  const save = exactButton(page, WORDS.save);
+  await expect(save).toBeEnabled({ timeout: 90_000 });
+  if (type) {
+    await chooseFromList(page, ADDING.type, type);
+  }
+  const review = page.url();
+  await save.click();
+  await expect(page, 'it goes on by itself').not.toHaveURL(review);
+}
+
+async function lookUpLink(page: Page, url: string) {
+  await openScreen(page, 'add-link');
+  await page.getByRole('textbox', { name: ADDING.productPage }).fill(url);
+  await exactButton(page, ADDING.find).click();
 }
 
 test.describe('starting from nothing', () => {
   test.use({ begin: 'empty', heavy: true });
-  test('photograph a garment and find it in the wardrobe, without any key', async ({ page, dresser }) => {
-    test.setTimeout(150_000); await open(page, 'add-photos'); for (const k of ['front', 'texture', 'label'] as const) await shoot(page, k);
-    await page.getByRole('button', { name: L.done, exact: true }).click(); const d = await dresser.until(s => s.drafts.find(d => d.state === 'ready'), 90_000); expect(d.item.photos!.cut, 'the background is gone').toBeTruthy();
-    await open(page, 'add'); await expect(page.getByRole('heading', { name: new RegExp(L.review) })).toBeVisible(); await view(page).locator('a[href^="#add-review-"]').first().click(); await accept(page, 'Shirt');
-    const i = await dresser.until(s => s.items[0], 20_000); expect(i.type).toBe('shirt'); expect(i.photos.front).toBeTruthy(); expect(i.photos.label).toBeTruthy(); expect(i.comp).toEqual([{ fibre: expect.stringMatching(/cotton/i), pct: 80 }, { fibre: expect.stringMatching(/polyamide/i), pct: 20 }]); expect(i.src.comp).toBe('label'); expect(i.size).toBe('M');
-    await open(page, 'wardrobe'); const pic = page.locator(`main#view img[src*="${i.photos.shown === 'front' ? i.photos.front : i.photos.cut}"]`).first(); // a doubtful cut-out is kept, but the photo is shown
-    await expect(pic).toBeVisible(); expect(await pic.evaluate((e: HTMLImageElement) => e.decode().then(() => e.naturalWidth))).toBeGreaterThan(50); await page.goto('/#item-' + i.id); await expect(page.getByRole('heading', { name: i.name, exact: true }).first()).toBeVisible(); // on a phone it stands in the bar at the top
+
+  test('photograph a garment and find it in the wardrobe, without any key', async ({
+    page,
+    dresser,
+  }) => {
+    test.setTimeout(150_000);
+
+    await test.step('take three photos', async () => {
+      await openScreen(page, 'add-photos');
+      await addPhoto(page, 'front');
+      await addPhoto(page, 'texture');
+      await addPhoto(page, 'label');
+      await exactButton(page, ADDING.done).click();
+
+      const draft = await dresser.until(
+        state => state.drafts.find(draft => draft.state === 'ready'),
+        90_000,
+      );
+      expect(draft.item.photos!.cut, 'the background is gone').toBeTruthy();
+    });
+
+    await test.step('review it', async () => {
+      await openScreen(page, 'add');
+      const heading = page.getByRole('heading', { name: new RegExp(ADDING.toReview) });
+      await expect(heading).toBeVisible();
+      await openFirstReview(page);
+      await accept(page, 'Shirt');
+    });
+
+    const item = await dresser.until(state => state.items[0], 20_000);
+    await test.step('what the photos and the label say is kept', async () => {
+      expect(item.type).toBe('shirt');
+      expect(item.photos.front).toBeTruthy();
+      expect(item.photos.label).toBeTruthy();
+      expect(item.comp).toEqual([
+        { fibre: expect.stringMatching(/cotton/i), pct: 80 },
+        { fibre: expect.stringMatching(/polyamide/i), pct: 20 },
+      ]);
+      expect(item.src.comp).toBe('label');
+      expect(item.size).toBe('M');
+    });
+
+    await test.step('it is in the wardrobe with its picture', async () => {
+      await openScreen(page, 'wardrobe');
+      // a doubtful cut-out is kept, but the photo is shown
+      const { shown, front, cut } = item.photos;
+      const shownId = shown === 'front' ? front : cut;
+      const picture = mainView(page).locator(`img[src*="${shownId}"]`).first();
+      await expect(picture).toBeVisible();
+      expect(await widthOfPicture(picture)).toBeGreaterThan(50);
+    });
+
+    await test.step('it has a page of its own', async () => {
+      await page.goto(`/#item-${item.id}`);
+      // on a phone it stands in the bar at the top
+      const heading = page.getByRole('heading', { name: item.name, exact: true }).first();
+      await expect(heading).toBeVisible();
+    });
   });
-  test('photos added right after opening are sent once, also when the look for unfinished ones is slow', async ({ page, dresser }) => {
-    test.setTimeout(120_000); // the second look, four seconds after opening, gets its answer from the disk six seconds late; meanwhile everything is sent
-    await page.addInitScript(() => { let n = 0; const real = IDBObjectStore.prototype.getAllKeys; IDBObjectStore.prototype.getAllKeys = function (...a) { const q = real.apply(this, a), t = this.transaction; if (++n === 2) Object.defineProperty(t, 'oncomplete', { set(f) { t.addEventListener('complete', e => { (window as any).looked = true; setTimeout(() => { f.call(t, e); (window as any).answered = true; }, 6000); }); } }); return q; }; });
-    await page.route('**/api/drafts', async r => { await page.waitForFunction(() => (window as any).looked); await r.continue(); });
-    await open(page, 'add-photos'); await view(page).locator('input[type=file][multiple]').first().setInputFiles([await file('a', garment('#2f5a86')), await file('b', garment('#7a2f3a'))]); await button(page, L.each).click();
-    await dresser.until(s => s.drafts.length === 2, 30_000); expect(await page.evaluate(() => (window as any).answered), 'all sent before the late answer').toBeFalsy(); await page.waitForFunction(() => (window as any).answered); await page.waitForTimeout(4000); expect((await dresser.state()).drafts).toHaveLength(2);
+
+  test('photos added right after opening are sent once, also when the look for unfinished ones is slow', async ({
+    page,
+    dresser,
+  }) => {
+    test.setTimeout(120_000);
+    // the second look, four seconds after opening, gets its answer from the disk six seconds late; meanwhile everything is sent
+    await page.addInitScript(() => {
+      const SLOW_LOOK = 2;
+      const DELAY = 6000;
+      const getAllKeys = IDBObjectStore.prototype.getAllKeys;
+      let looks = 0;
+      IDBObjectStore.prototype.getAllKeys = function (...args) {
+        const request = getAllKeys.apply(this, args);
+        const transaction = this.transaction;
+        looks++;
+        if (looks === SLOW_LOOK) {
+          Object.defineProperty(transaction, 'oncomplete', {
+            set(onComplete) {
+              transaction.addEventListener('complete', event => {
+                (window as any).hasLooked = true;
+                setTimeout(() => {
+                  onComplete.call(transaction, event);
+                  (window as any).hasAnswered = true;
+                }, DELAY);
+              });
+            },
+          });
+        }
+        return request;
+      };
+    });
+    await page.route('**/api/drafts', async route => {
+      await page.waitForFunction(() => (window as any).hasLooked);
+      await route.continue();
+    });
+
+    await openScreen(page, 'add-photos');
+    await chooseSeveral(page).setInputFiles([
+      await asFile('a', garment('#2f5a86')),
+      await asFile('b', garment('#7a2f3a')),
+    ]);
+    await button(page, ADDING.oneItemEach).click();
+
+    await dresser.until(state => state.drafts.length === 2, 30_000);
+    const hasAnswered = await page.evaluate(() => (window as any).hasAnswered);
+    expect(hasAnswered, 'all sent before the late answer').toBeFalsy();
+    await page.waitForFunction(() => (window as any).hasAnswered);
+    await page.waitForTimeout(4000);
+    expect((await dresser.state()).drafts).toHaveLength(2);
   });
+
   test('three garments at once from one pile of pictures', async ({ page, dresser }) => {
-    test.setTimeout(180_000); await open(page, 'add-photos'); const three = await Promise.all(['#2f5a86', '#7a2f3a', '#c9b28a'].map((c, n) => file('g' + n, garment(c))));
-    await view(page).locator('input[type=file][multiple]').first().setInputFiles(three); await button(page, L.each).click(); await dresser.until(s => s.drafts.filter(d => d.state === 'ready').length === 3, 150_000);
-    await open(page, 'add'); await expect(page.getByRole('region', { name: L.review }).getByRole('listitem')).toHaveCount(3); await view(page).locator('a[href^="#add-review-"]').first().click(); await accept(page, 'T-shirt'); await dresser.until(s => s.items.length === 1 && s.drafts.length === 2); await expect(page, 'goes on with the next one').toHaveURL(/#add-review-/); await button(page, L.discard).click(); await dresser.until(s => s.drafts.length === 1);
+    test.setTimeout(180_000);
+
+    await test.step('each picture becomes a garment to review', async () => {
+      await openScreen(page, 'add-photos');
+      const pile = await Promise.all([
+        asFile('blue', garment('#2f5a86')),
+        asFile('red', garment('#7a2f3a')),
+        asFile('sand', garment('#c9b28a')),
+      ]);
+      await chooseSeveral(page).setInputFiles(pile);
+      await button(page, ADDING.oneItemEach).click();
+      await dresser.until(
+        state => state.drafts.filter(draft => draft.state === 'ready').length === 3,
+        150_000,
+      );
+
+      await openScreen(page, 'add');
+      await expect(toReview(page).getByRole('listitem')).toHaveCount(3);
+    });
+
+    await test.step('one is accepted, and the next one opens', async () => {
+      await openFirstReview(page);
+      await accept(page, 'T-shirt');
+      await dresser.until(state => state.items.length === 1 && state.drafts.length === 2);
+      await expect(page, 'goes on with the next one').toHaveURL(/#add-review-/);
+    });
+
+    await test.step('one is deleted', async () => {
+      await button(page, ADDING.discard).click();
+      await dresser.until(state => state.drafts.length === 1);
+    });
   });
 });
 
 test.describe('from a shop', () => {
   test.use({ heavy: true });
+
   test('a shop link fills in name, price, colour and cloth', async ({ page, dresser }) => {
     test.slow();
-    await open(page, 'add-link'); await page.getByRole('textbox', { name: L.link }).fill(inside(fakes().urls.shop) + '/en_gb/productpage.1023456002.html'); await page.getByRole('button', { name: L.find, exact: true }).click(); await dresser.until(s => s.drafts.find(d => d.state === 'ready'), 60_000);
-    if (!/add-review/.test(page.url())) { await open(page, 'add'); await view(page).locator('a[href^="#add-review-"]').first().click(); } await expect(page.getByRole('heading', { name: 'Regular Fit Oxford shirt' })).toBeVisible(); await accept(page);
-    const i = await dresser.until(s => s.items.find(i => i.name === 'Regular Fit Oxford shirt')); expect(i).toMatchObject({ type: 'shirt', brand: 'H&M', colour: 'Light blue', price: 19.99, currency: 'GBP', comp: [{ fibre: expect.stringMatching(/^cotton$/i), pct: 100 }] }); expect(i.photos.shop).toBeTruthy(); expect(i.src.comp).toBe('shop');
+    const NAME = 'Regular Fit Oxford shirt';
+
+    await lookUpLink(page, `${fakeUrl('shop')}/en_gb/productpage.1023456002.html`);
+    await dresser.until(state => state.drafts.find(draft => draft.state === 'ready'), 60_000);
+    await openReviewUnlessOpen(page);
+    await expect(page.getByRole('heading', { name: NAME })).toBeVisible();
+    await accept(page);
+
+    const item = await dresser.until(state => state.items.find(item => item.name === NAME));
+    expect(item).toMatchObject({
+      type: 'shirt',
+      brand: 'H&M',
+      colour: 'Light blue',
+      price: 19.99,
+      currency: 'GBP',
+      comp: [{ fibre: expect.stringMatching(/^cotton$/i), pct: 100 }],
+    });
+    expect(item.photos.shop).toBeTruthy();
+    expect(item.src.comp).toBe('shop');
   });
 });
 
 test('a link that leads nowhere says so in words', async ({ page, dresser }) => {
-  await open(page, 'add-link'); await page.getByRole('textbox', { name: L.link }).fill(inside(fakes().urls.shop) + '/walled'); await page.getByRole('button', { name: L.find, exact: true }).click(); await dresser.until(s => s.drafts.find(d => d.state === 'failed'), 20_000);
-  if (!/add-review/.test(page.url())) { await open(page, 'add'); await view(page).locator('a[href^="#add-review-"]').first().click(); } await expect(view(page).getByRole('alert').first()).toBeVisible(); await button(page, L.discard).click(); await dresser.until(s => !s.drafts.length);
+  await lookUpLink(page, `${fakeUrl('shop')}/walled`);
+  await dresser.until(state => state.drafts.find(draft => draft.state === 'failed'), 20_000);
+
+  await openReviewUnlessOpen(page);
+  await expect(mainView(page).getByRole('alert').first()).toBeVisible();
+
+  await button(page, ADDING.discard).click();
+  await dresser.until(state => !state.drafts.length);
 });
 
 test.describe('from the mailbox', () => {
   test.use({ heavy: true });
-  test('order emails: connect the mailbox, tick, add, and never act on what a letter says', async ({ page, dresser }) => {
-    test.slow(); const box = new URL(fakes().urls.imap); await dresser.near(box.port); await dresser.call('PUT', '/api/mail', { host: '127.0.0.1', port: +box.port, user: 'me@example.com', pass: 'app-password', tls: false }); await dresser.until(s => s.integrations.find(i => i.id === 'mail' && i.state === 'on'), 20_000);
-    await open(page, 'add-email'); const found = page.getByRole('region', { name: L.review }); if (!(await dresser.state()).drafts.length) await button(page, L.scan).click(); await dresser.until(s => s.drafts.some(d => d.from === 'mail' && d.state === 'ready') && !s.drafts.some(d => d.state === 'working'), 60_000); await expect(found).toContainText(/oxford shirt/i);
-    // nothing is in the wardrobe before it is approved, and the letter that gave found has added nothing
-    let s = await dresser.state(); expect(s.items.filter(i => !i.sample)).toHaveLength(0); expect(JSON.stringify([s.drafts, s.items])).not.toMatch(/gold watch|scented candle|paper bag/i);
-    await found.getByRole('button', { name: new RegExp(`^${W.save}`) }).first().click(); s = await dresser.until(s => s.items.some(i => !i.sample && /merino/i.test(i.name)) ? s : null, 30_000); await expect.poll(async () => (await dresser.state()).items.find(i => !i.sample && /oxford/i.test(i.name))?.price).toBe(29.99); expect((await dresser.state()).items.find(i => !i.sample && /oxford/i.test(i.name))!.size).toBe('M');
-    expect(JSON.stringify(await dresser.call('GET', '/api/state'))).not.toContain('app-password');
+
+  test('order emails: connect the mailbox, tick, add, and never act on what a letter says', async ({
+    page,
+    dresser,
+  }) => {
+    test.slow();
+    const ownItems = async () => (await dresser.state()).items.filter(item => !item.sample);
+    const ownItem = async (name: RegExp) => (await ownItems()).find(item => name.test(item.name));
+
+    await test.step('connect the mailbox', async () => {
+      const { port } = new URL(fakes().urls.imap);
+      await dresser.openPassageTo(port);
+      await dresser.call('PUT', '/api/mail', {
+        host: '127.0.0.1',
+        port: Number(port),
+        user: 'me@example.com',
+        pass: 'app-password',
+        tls: false,
+      });
+      await dresser.until(
+        state => state.integrations.find(({ id, state }) => id === 'mail' && state === 'on'),
+        20_000,
+      );
+    });
+
+    await test.step('the orders are found', async () => {
+      await openScreen(page, 'add-email');
+      if (!(await dresser.state()).drafts.length) {
+        await button(page, ADDING.findOrders).click();
+      }
+      await dresser.until(
+        ({ drafts }) =>
+          drafts.some(draft => draft.from === 'mail' && draft.state === 'ready') &&
+          !drafts.some(draft => draft.state === 'working'),
+        60_000,
+      );
+      await expect(toReview(page)).toContainText(/oxford shirt/i);
+    });
+
+    await test.step('nothing is in the wardrobe before it is approved, and the letter that gave orders has added nothing', async () => {
+      expect(await ownItems()).toHaveLength(0);
+      const { drafts, items } = await dresser.state();
+      expect(JSON.stringify([drafts, items])).not.toMatch(/gold watch|scented candle|paper bag/i);
+    });
+
+    await test.step('one tap adds the whole order', async () => {
+      await saveFirst(page).click();
+      await dresser.until(
+        state => state.items.some(item => !item.sample && /merino/i.test(item.name)),
+        30_000,
+      );
+      await expect.poll(async () => (await ownItem(/oxford/i))?.price).toBe(29.99);
+      expect((await ownItem(/oxford/i))!.size).toBe('M');
+    });
+
+    expect(JSON.stringify(await dresser.state())).not.toContain('app-password');
   });
 });
 
-test('a receipt as text and as a photo, read without any key', async ({ page, dresser }) => {
-  test.slow(); await open(page, 'add-receipt'); const found = page.getByRole('region', { name: L.review }), read = page.getByRole('button', { name: L.read, exact: true }); await page.getByRole('textbox', { name: L.text }).fill('UNIQLO\n12/12/2026\nMerino crew neck jumper, navy, M   39.90\nCarrier bag   0.20\nTOTAL   40.10'); await read.click();
-  await dresser.until(s => s.drafts.some(d => d.from === 'receipt' && d.state === 'ready'), 30_000); await found.getByRole('button', { name: new RegExp(`^${W.save}`) }).first().click(); const i = await dresser.until(s => s.items.find(i => !i.sample)); expect(i.name).toMatch(/merino/i); expect(i.price).toBe(39.9);
-  await view(page).locator('input[type=file]').first().setInputFiles(await file('receipt', receipt())); await read.click(); const got = await dresser.until(s => s.drafts.find(d => d.from === 'receipt' && d.state === 'ready' && /oxford/i.test(d.item.name ?? '')), 60_000); expect(got.item.price).toBe(34.9); await expect(found).toContainText(/oxford/i);
+test('a receipt as text is read without any key', async ({ page, dresser }) => {
+  test.slow();
+  const RECEIPT = [
+    'UNIQLO',
+    '12/12/2026',
+    'Merino crew neck jumper, navy, M   39.90',
+    'Carrier bag   0.20',
+    'TOTAL   40.10',
+  ].join('\n');
+
+  await openScreen(page, 'add-receipt');
+  await page.getByRole('textbox', { name: ADDING.receiptText }).fill(RECEIPT);
+  await exactButton(page, ADDING.read).click();
+  await dresser.until(
+    state => state.drafts.some(draft => draft.from === 'receipt' && draft.state === 'ready'),
+    30_000,
+  );
+  await saveFirst(page).click();
+
+  const item = await dresser.until(state => state.items.find(item => !item.sample));
+  expect(item.name).toMatch(/merino/i);
+  expect(item.price).toBe(39.9);
+});
+
+test('a photo of a receipt is read without any key', async ({ page, dresser }) => {
+  test.slow();
+  await openScreen(page, 'add-receipt');
+
+  const photo = await asFile('receipt', receipt());
+  await mainView(page).locator('input[type=file]').first().setInputFiles(photo);
+  await exactButton(page, ADDING.read).click();
+
+  const draft = await dresser.until(
+    state =>
+      state.drafts.find(
+        ({ from, state, item }) =>
+          from === 'receipt' && state === 'ready' && /oxford/i.test(item.name ?? ''),
+      ),
+    60_000,
+  );
+  expect(draft.item.price).toBe(34.9);
+  await expect(toReview(page)).toContainText(/oxford/i);
 });

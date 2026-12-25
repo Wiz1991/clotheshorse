@@ -1,46 +1,234 @@
-import { HOUR, dryHours, loadOf, upcoming } from '../../shared/logic.ts';
-import { findDeadlines, sortIntoLoads } from '../../web/src/features/laundry/loads.ts';
-import type { State } from '../../shared/types.ts';
-import { toLaundry, button, expect, open, openLoad, soil, sound, test, toast, undo, W } from './test.ts';
-const L = W.laundry, loads = (s: State) => sortIntoLoads(s, findDeadlines(s, upcoming(s, 10))).map(l => l.w), /** The load one piece goes in: s2 is a black tee and washed with other dark things, s4 a white shirt. */
-  withPiece = (s: State, id: string) => loads(s).find(w => w.items.some(i => i.id === id))!;
+import type { Page } from '@playwright/test';
+import { dryHours, loadOf } from '../../shared/logic.ts';
+import type { Item, ItemStatus, State } from '../../shared/types.ts';
+import { button, exactButton, mainView, toast, undo } from './support/controls.ts';
+import { itemIn } from './support/dresser.ts';
+import { findFaults } from './support/faults.ts';
+import { goBackToLaundry, loadList, loadWith, openLoad } from './support/laundry.ts';
+import { laundryButton } from './support/outfits.ts';
+import { CLOTHES, OLD_TEE } from './support/sample.ts';
+import { openItem, openScreen } from './support/screens.ts';
+import { expect, test } from './support/test.ts';
+import { DAY, HOUR, MINUTE, pause } from './support/time.ts';
+import { WORDS } from './support/words.ts';
+
+const LAUNDRY = WORDS.laundry;
+/** The server takes no wash that began earlier than this. */
+const MOST_MINUTES_AGO = DAY / MINUTE;
+
+/** A black tee, washed with other dark things. */
+const DARK_PIECE = CLOTHES.blackTee;
+const LIGHT_PIECE = CLOTHES.whiteShirt;
+
+const allHaveStatus = (state: State, ids: string[], status: ItemStatus) =>
+  ids.every(id => itemIn(state, id).status === status);
+
+/** The buttons of the days, on the page of the machine. */
+const washDays = (page: Page) => page.getByRole('group', { name: LAUNDRY.washDays });
 
 test('start a wash, and it moves on by the clock', async ({ page, dresser }) => {
-  const { items: darks, name } = withPiece(await dresser.state(), 's2'), ids = darks.map(d => d.id); expect(darks.length).toBeGreaterThan(1); const main = page.locator('main#view');
-  await open(page, 'laundry'); await expect(main.getByRole('list', { name: L.loads })).toContainText(name); await openLoad(page, name); await button(page, `${W.startWash}, ${name}`).click(); await expect(toast(page)).toBeVisible();
-  await dresser.until(s => darks.every(d => s.items.find(i => i.id === d.id)!.status === 'washing')); await expect(button(main, `${L.emptied}, ${name}`)).toBeVisible(); await expect(main).toContainText(/ready \d\d:\d\d/i);
-  await undo(page); await dresser.until(s => darks.every(d => s.items.find(i => i.id === d.id)!.status === 'basket')); await expect(button(page, `${W.startWash}, ${name}`)).toBeVisible();
-  // started three hours ago: washed, now drying
-  await dresser.call('POST', '/api/laundry/start', { ids, minutesAgo: 180 }); await expect(main).toContainText(L.finished); await button(page, `${L.emptied}, ${name}`).click(); await expect(button(page, `${L.putAway}, ${name}`)).toBeVisible(); await expect(main).toContainText(/dry /i); const wet = darks.find(d => d.type === 'jeans')!; // never in the dryer
-  await open(page, 'item-' + wet.id); await expect(main).toContainText(/drying|dry /i);
-  // and long enough ago that everything is dry: clean without anyone ticking it off
-  const tee = darks.find(d => d.type === 'tee')!; await dresser.call('POST', '/api/laundry/basket', { ids, on: true }); await dresser.call('POST', '/api/laundry/start', { ids, minutesAgo: Math.min(1440, (dryHours(tee) + 3) * HOUR / 6e4) });
-  await open(page, 'item-' + tee.id); await expect(button(page, W.wearToday)).toBeVisible(); await expect(main).not.toContainText(/drying/i);
+  const { items: darks, name } = loadWith(await dresser.state(), DARK_PIECE);
+  const ids = darks.map(item => item.id);
+  expect(darks.length).toBeGreaterThan(1);
+  const main = mainView(page);
+  const startButton = button(page, `${LAUNDRY.startWash}, ${name}`);
+
+  await test.step('start it', async () => {
+    await openScreen(page, 'laundry');
+    await expect(main.getByRole('list', { name: LAUNDRY.loads })).toContainText(name);
+    await openLoad(page, name);
+    await startButton.click();
+    await expect(toast(page)).toBeVisible();
+    await dresser.until(state => allHaveStatus(state, ids, 'washing'));
+    await expect(button(main, `${LAUNDRY.emptied}, ${name}`)).toBeVisible();
+    await expect(main).toContainText(/ready \d\d:\d\d/i);
+  });
+
+  await test.step('take that back', async () => {
+    await undo(page);
+    await dresser.until(state => allHaveStatus(state, ids, 'basket'));
+    await expect(startButton).toBeVisible();
+  });
+
+  await test.step('started three hours ago: washed, now drying', async () => {
+    await dresser.call('POST', '/api/laundry/start', { ids, minutesAgo: 180 });
+    await expect(main).toContainText(LAUNDRY.finished);
+    await button(page, `${LAUNDRY.emptied}, ${name}`).click();
+    await expect(button(page, `${LAUNDRY.putAway}, ${name}`)).toBeVisible();
+    await expect(main).toContainText(/dry /i);
+
+    const jeans = darks.find(item => item.type === 'jeans')!; // never in the dryer
+    await openItem(page, jeans.id);
+    await expect(main).toContainText(/drying|dry /i);
+  });
+
+  await test.step('long enough ago that everything is dry: clean without anyone ticking it off', async () => {
+    const tee = darks.find(item => item.type === 'tee')!;
+    const minutesUntilDry = ((dryHours(tee) + 3) * HOUR) / MINUTE;
+    await dresser.call('POST', '/api/laundry/basket', { ids, on: true });
+    await dresser.call('POST', '/api/laundry/start', {
+      ids,
+      minutesAgo: Math.min(MOST_MINUTES_AGO, minutesUntilDry),
+    });
+
+    await openItem(page, tee.id);
+    await expect(button(page, WORDS.item.wearToday)).toBeVisible();
+    await expect(main).not.toContainText(/drying/i);
+  });
 });
 
-test('a wash that is taken out early dries, and is clean once it is put away', async ({ page, dresser }) => {
-  const { items, name } = withPiece(await dresser.state(), 's2'), ids = items.map(i => i.id); await dresser.call('POST', '/api/laundry/start', { ids }); await open(page, 'laundry'); await openLoad(page, name); await button(page, `${L.emptied}, ${name}`).click(); await button(page, `${L.putAway}, ${name}`).click();
-  const s = await dresser.until(s => ids.every(id => s.items.find(i => i.id === id)!.status === 'ready') ? s : null); expect(s.items.filter(i => ids.includes(i.id)).every(i => i.wears === 0)).toBe(true);
+test('a wash that is taken out early dries, and is clean once it is put away', async ({
+  page,
+  dresser,
+}) => {
+  const { items, name } = loadWith(await dresser.state(), DARK_PIECE);
+  const ids = items.map(item => item.id);
+  await dresser.call('POST', '/api/laundry/start', { ids });
+  await openScreen(page, 'laundry');
+  await openLoad(page, name);
+
+  await button(page, `${LAUNDRY.emptied}, ${name}`).click();
+  await button(page, `${LAUNDRY.putAway}, ${name}`).click();
+
+  const state = await dresser.untilState(state => allHaveStatus(state, ids, 'ready'));
+  expect(ids.every(id => itemIn(state, id).wears === 0)).toBe(true);
 });
 
-test('put pieces in the laundry: one from the list of worn ones, two by picking, one out again', async ({ page, dresser }) => {
-  const s0 = await dresser.state(), worn = s0.items.find(i => i.name === 'Zip-free hoodie')!; await open(page, 'laundry');
-  await expect(soil(page, worn.name)).toBeVisible(); const all = button(page, 'Show all'); if (await all.isVisible()) await all.click(); await expect(soil(page, 'Old washed tee'), 'what is on at home is not in the pile').toHaveCount(0); await soil(page, worn.name).click(); await dresser.until(s => s.items.find(i => i.id === worn.id)!.status === 'basket');
-  await button(page, L.clothes).click(); const d = page.getByRole('dialog', { name: L.add }); await expect(d).toBeVisible(); await d.getByRole('button', { name: /^Merino crew/ }).click(); await d.getByRole('button', { name: /^Oxford shirt/ }).click(); await expect(d).toContainText('2 selected'); await d.getByRole('button', { name: new RegExp(`^${W.add}`) }).last().click(); await expect(d).toBeHidden();
-  const two = s0.items.filter(i => ['Merino crew', 'Oxford shirt'].includes(i.name) && i.status === 'ready').map(i => i.id); const s1 = await dresser.until(s => two.filter(id => s.items.find(i => i.id === id)!.status === 'basket').length === 2 ? s : null), kind = withPiece(s1, worn.id).name;
+test('put pieces in the laundry: one from the list of worn ones, two by picking, one out again', async ({
+  page,
+  dresser,
+}) => {
+  const { items } = await dresser.state();
+  const hoodie = items.find(item => item.name === 'Zip-free hoodie')!;
+  await openScreen(page, 'laundry');
+
+  await test.step('one from the list of worn ones', async () => {
+    await expect(laundryButton(page, hoodie.name)).toBeVisible();
+    const showAll = button(page, 'Show all');
+    if (await showAll.isVisible()) {
+      await showAll.click();
+    }
+    const onAtHome = laundryButton(page, OLD_TEE);
+    await expect(onAtHome, 'what is on at home is not in the pile').toHaveCount(0);
+
+    await laundryButton(page, hoodie.name).click();
+    await dresser.until(state => itemIn(state, hoodie.id).status === 'basket');
+  });
+
+  await test.step('two by picking', async () => {
+    await button(page, LAUNDRY.addClothes).click();
+    const sheet = page.getByRole('dialog', { name: LAUNDRY.addToLaundry });
+    await expect(sheet).toBeVisible();
+    await button(sheet, /^Merino crew/).click();
+    await button(sheet, /^Oxford shirt/).click();
+    await expect(sheet).toContainText('2 selected');
+    await button(sheet, new RegExp(`^${WORDS.add}`))
+      .last()
+      .click();
+    await expect(sheet).toBeHidden();
+  });
+
+  const canBePicked = ({ name, status }: Item) =>
+    ['Merino crew', 'Oxford shirt'].includes(name) && status === 'ready';
+  const pickable = items.filter(canBePicked).map(item => item.id);
+  const state = await dresser.untilState(
+    state => pickable.filter(id => itemIn(state, id).status === 'basket').length === 2,
+  );
+
   // a load opens on its pieces. One that is left out stays in the laundry, and can be taken out of it
-  await openLoad(page, kind); await button(page, `${L.leaveOut} ${worn.name}`).click(); await expect(button(page, `${L.putBack} ${worn.name}`)).toBeVisible(); await button(page, `${W.remove} ${worn.name}`).click(); await dresser.until(s => s.items.find(i => i.id === worn.id)!.status === 'ready');
+  await test.step('one out again', async () => {
+    await openLoad(page, loadWith(state, hoodie.id).name);
+    await button(page, `${LAUNDRY.leaveOut} ${hoodie.name}`).click();
+    await expect(button(page, `${LAUNDRY.putBack} ${hoodie.name}`)).toBeVisible();
+    await button(page, `${WORDS.remove} ${hoodie.name}`).click();
+    await dresser.until(state => itemIn(state, hoodie.id).status === 'ready');
+  });
 });
 
-test('two wash days tapped one right after the other are both kept, also on a slow connection', async ({ page, dresser }) => {
-  await page.route('**/api/settings', async r => { await new Promise(f => setTimeout(f, 700)); await r.continue(); }); await open(page, 'laundry-settings'); const days = page.getByRole('group', { name: L.days }), pressed = days.getByRole('button', { pressed: true });
-  await days.getByRole('button', { name: 'Monday' }).click(); await days.getByRole('button', { name: 'Thursday' }).click(); await page.waitForTimeout(2500); expect((await dresser.state()).settings.washDays).toEqual([1, 4]); await expect(pressed).toHaveCount(2);
+test('two wash days tapped one right after the other are both kept, also on a slow connection', async ({
+  page,
+  dresser,
+}) => {
+  await page.route('**/api/settings', async route => {
+    await pause(700);
+    await route.continue();
+  });
+  await openScreen(page, 'laundry-settings');
+  const days = washDays(page);
+
+  await button(days, 'Monday').click();
+  await button(days, 'Thursday').click();
+
+  await page.waitForTimeout(2500);
+  expect((await dresser.state()).settings.washDays).toEqual([1, 4]);
+  await expect(days.getByRole('button', { pressed: true })).toHaveCount(2);
 });
 
-test('wash days: several, one tap each, and a load says on which one', async ({ page, dresser }) => {
-  expect(loadOf((await dresser.state()).items.find(i => i.id === 's4')!)).toBe('light'); await page.emulateMedia({ reducedMotion: 'reduce' }); await open(page, 'laundry'); await page.locator('main, header').getByRole('link', { name: L.settings, exact: true }).click(); const d = page.locator('main#view'), days = d.getByRole('group', { name: L.days }); await expect(d).toContainText(L.anyDay); await expect(days.getByRole('button')).toHaveText(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
-  const soon = (n: number) => { const t = new Date(); t.setDate(t.getDate() + n); return t; }, on = [2, 5].map(soon), long = (t: Date) => t.toLocaleDateString('en-GB', { weekday: 'long' });
-  for (const t of on) { await days.getByRole('button', { name: long(t) }).click(); await expect(days.getByRole('button', { name: long(t) })).toHaveAttribute('aria-pressed', 'true'); } await dresser.until(s => s.settings.washDays.join() === on.map(t => t.getDay()).sort().join()); await expect(days.getByRole('button', { pressed: true })).toHaveCount(2); await expect(d).not.toContainText(L.anyDay); expect(await sound(page, 'laundry settings')).toEqual([]);
-  await toLaundry(page); const at = soon(4).setHours(19, 0, 0, 0); await dresser.call('POST', '/api/plans', { title: 'Concert', occ: 'smartcasual', at, ids: ['s4', 's17', 's19'] }); await expect(page.getByRole('list', { name: L.loads }).getByRole('listitem').filter({ hasText: withPiece(await dresser.state(), 's4').name })).toContainText(new RegExp(`wash ${on[0].toLocaleDateString('en-GB', { weekday: 'short' })}`, 'i'));
-  await open(page, 'laundry-settings'); await days.getByRole('button', { name: long(on[0]) }).click(); await dresser.until(s => s.settings.washDays.length === 1);
+test('wash days: several, one tap each, and a load says on which one', async ({
+  page,
+  dresser,
+}) => {
+  const inDays = (count: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() + count);
+    return date;
+  };
+  const weekday = (date: Date, length: 'long' | 'short') =>
+    date.toLocaleDateString('en-GB', { weekday: length });
+  const chosen = [inDays(2), inDays(5)];
+  const main = mainView(page);
+  const days = washDays(page);
+  expect(loadOf(await dresser.item(LIGHT_PIECE))).toBe('light');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+
+  await test.step('no day is chosen at the start', async () => {
+    await openScreen(page, 'laundry');
+    const machine = page
+      .locator('main, header')
+      .getByRole('link', { name: LAUNDRY.machine, exact: true });
+    await machine.click();
+    await expect(main).toContainText(LAUNDRY.anyDay);
+    await expect(days.getByRole('button')).toHaveText([
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+      'Fri',
+      'Sat',
+      'Sun',
+    ]);
+  });
+
+  await test.step('two are chosen', async () => {
+    for (const date of chosen) {
+      const day = button(days, weekday(date, 'long'));
+      await day.click();
+      await expect(day).toHaveAttribute('aria-pressed', 'true');
+    }
+    const numbers = chosen.map(date => date.getDay()).sort();
+    await dresser.until(state => state.settings.washDays.join() === numbers.join());
+    await expect(days.getByRole('button', { pressed: true })).toHaveCount(2);
+    await expect(main).not.toContainText(LAUNDRY.anyDay);
+    expect(await findFaults(page, 'laundry settings')).toEqual([]);
+  });
+
+  await test.step('a load that a plan needs says on which one', async () => {
+    await goBackToLaundry(page);
+    await dresser.call('POST', '/api/plans', {
+      title: 'Concert',
+      occ: 'smartcasual',
+      at: inDays(4).setHours(19, 0, 0, 0),
+      ids: [LIGHT_PIECE, CLOTHES.woolTrousers, CLOTHES.chelseaBoots],
+    });
+    const { name } = loadWith(await dresser.state(), LIGHT_PIECE);
+    const load = loadList(page).getByRole('listitem').filter({ hasText: name });
+    const washOnFirstDay = new RegExp(`wash ${weekday(chosen[0], 'short')}`, 'i');
+    await expect(load).toContainText(washOnFirstDay);
+  });
+
+  await test.step('a second tap takes a day off', async () => {
+    await openScreen(page, 'laundry-settings');
+    await button(days, weekday(chosen[0], 'long')).click();
+    await dresser.until(state => state.settings.washDays.length === 1);
+  });
 });

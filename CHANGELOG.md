@@ -11,6 +11,7 @@ Most of this version cannot be seen: the code of the screens and of the server w
 - **Weather:** with two long spells of rain on one day, Today said that it rains from the first to the last hour.
 - **Town:** when a search failed, Save could take a town of the search before.
 - A link, a picture address or an ntfy address with a stray "%" is read instead of failing.
+- A page that was opened just before the server restarted could end on the browser's error page.
 - "White shirt" from a shop without a brand kept the name of the shop behind it.
 - **Assistant:** a first message that got lost on the way can be sent again. "at 9 next to Monica" is no longer taken for a Monday, and a trip is never left without a time.
 - A backup with a trip that has no real place on the map is refused, instead of stopping the server later.

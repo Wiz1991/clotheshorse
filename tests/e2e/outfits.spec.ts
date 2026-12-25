@@ -1,25 +1,75 @@
+// Saved outfits, the second tab of the wardrobe.
 import type { Page } from '@playwright/test';
-import { button, dress, expect, open, test, undo, W } from './test.ts';
+import { button, giveName, mainView, undo } from './support/controls.ts';
+import { getDressed } from './support/outfits.ts';
+import { CLOTHES } from './support/sample.ts';
+import { openScreen } from './support/screens.ts';
+import { expect, test } from './support/test.ts';
+import { WORDS } from './support/words.ts';
+
+const outfitButton = (page: Page, name: string) => button(mainView(page), new RegExp(`^${name}`));
 
 /** Beside the list on a laptop, in a sheet on a phone. */
-const show = async (page: Page, name: string) => { await open(page, 'wardrobe-outfits'); await page.locator('main#view').getByRole('button', { name: new RegExp('^' + name) }).click(); await expect(page.getByRole('heading', { name, exact: true })).toBeVisible(); };
+async function openOutfit(page: Page, name: string) {
+  await openScreen(page, 'wardrobe-outfits');
+  await outfitButton(page, name).click();
+  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+}
 
 test('wear a saved outfit', async ({ page, dresser }) => {
-  const saved = (await dresser.state()).outfits.find(o => o.name === 'Office')!; await show(page, 'Office'); await button(page, W.wearToday).click();
-  const on = await dresser.until(s => s.wearing); expect(on.ids.toSorted()).toEqual(saved.ids.toSorted());
+  const { outfits } = await dresser.state();
+  const office = outfits.find(outfit => outfit.name === 'Office')!;
+
+  await openOutfit(page, 'Office');
+  await button(page, WORDS.item.wearToday).click();
+
+  const wearing = await dresser.until(state => state.wearing);
+  expect(wearing.ids.toSorted()).toEqual(office.ids.toSorted());
 });
 
-test('an outfit with a piece in the laundry says which, and is not offered to wear', async ({ page, dresser }) => {
-  await dresser.call('POST', '/api/laundry/basket', { ids: ['s7', 's8', 's10', 's5'], on: true }); const s = await dresser.state(), dirty = s.items.filter(i => i.status !== 'ready').map(i => i.id), o = s.outfits.find(o => o.ids.some(id => dirty.includes(id)))!;
-  await open(page, 'wardrobe-outfits'); await expect(page.locator('main#view').getByRole('button', { name: new RegExp('^' + o.name) })).toContainText(/in laundry/i); await show(page, o.name); await expect(button(page, W.wearToday)).toHaveCount(0);
+test('an outfit with a piece in the laundry says which, and is not offered to wear', async ({
+  page,
+  dresser,
+}) => {
+  const { navyJumper, cableJumper, hoodie, blueShirt } = CLOTHES;
+  await dresser.call('POST', '/api/laundry/basket', {
+    ids: [navyJumper, cableJumper, hoodie, blueShirt],
+    on: true,
+  });
+  const { items, outfits } = await dresser.state();
+  const dirty = items.filter(item => item.status !== 'ready').map(item => item.id);
+  const outfit = outfits.find(({ ids }) => ids.some(id => dirty.includes(id)))!;
+
+  await openScreen(page, 'wardrobe-outfits');
+  await expect(outfitButton(page, outfit.name)).toContainText(/in laundry/i);
+
+  await openOutfit(page, outfit.name);
+  await expect(button(page, WORDS.item.wearToday)).toHaveCount(0);
 });
 
 test('rename one, delete it, and take that back', async ({ page, dresser }) => {
-  await show(page, 'Dinner'); await button(page, W.rename).click(); const box = page.getByRole('dialog').getByRole('textbox', { name: 'Name' }); await box.fill('Late dinner'); await box.press('Enter'); await dresser.until(s => s.outfits.find(o => o.name === 'Late dinner'));
-  await button(page, W.delete).click(); await dresser.until(s => !s.outfits.some(o => o.name === 'Late dinner')); await undo(page); await dresser.until(s => s.outfits.some(o => o.name === 'Late dinner'));
+  await openOutfit(page, 'Dinner');
+  await button(page, WORDS.rename).click();
+  await giveName(page, 'Late dinner');
+  await dresser.until(({ outfits }) => outfits.some(({ name }) => name === 'Late dinner'));
+
+  await button(page, WORDS.delete).click();
+  await dresser.until(({ outfits }) => !outfits.some(({ name }) => name === 'Late dinner'));
+
+  await undo(page);
+  await dresser.until(({ outfits }) => outfits.some(({ name }) => name === 'Late dinner'));
 });
 
 test('save what is worn today', async ({ page, dresser }) => {
-  await open(page, 'today'); await dress(page); const on = await dresser.until(s => s.wearing); await button(page, W.saveOutfit).click(); const box = page.getByRole('dialog').getByRole('textbox', { name: 'Name' }); await box.fill('Thursday'); await box.press('Enter');
-  const o = await dresser.until(s => s.outfits.find(o => o.name === 'Thursday')); expect(o.ids.toSorted()).toEqual(on.ids.toSorted());
+  await openScreen(page, 'today');
+  await getDressed(page);
+  const wearing = await dresser.until(state => state.wearing);
+
+  await button(page, WORDS.saveOutfit).click();
+  await giveName(page, 'Thursday');
+
+  const saved = await dresser.until(({ outfits }) =>
+    outfits.find(({ name }) => name === 'Thursday'),
+  );
+  expect(saved.ids.toSorted()).toEqual(wearing.ids.toSorted());
 });

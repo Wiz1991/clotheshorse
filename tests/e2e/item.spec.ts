@@ -1,71 +1,317 @@
-import type { Page } from '@playwright/test';
-import { button, dress, expect, menu, open, soil, test, toast, undo, W } from './test.ts';
-import { file, form, garment, label } from './pictures.ts';
+// The page of one garment.
+import type { Locator, Page } from '@playwright/test';
+import type { ItemStatus, State } from '../../shared/types.ts';
+import {
+  button,
+  chooseFromMenu,
+  exactButton,
+  giveName,
+  mainView,
+  toast,
+  undo,
+  widthOfPicture,
+} from './support/controls.ts';
+import { type Dresser, homeOutfitIn, itemIn } from './support/dresser.ts';
+import { getDressed, laundryButton } from './support/outfits.ts';
+import { asFile, asForm, garment, label } from './support/pictures.ts';
+import { CLOTHES } from './support/sample.ts';
+import { openItem, openScreen } from './support/screens.ts';
+import { expect, test } from './support/test.ts';
+import { pause } from './support/time.ts';
+import { type StyleName, WORDS } from './support/words.ts';
 
-const section = (p: Page, name: string) => p.getByRole('region', { name, exact: true });
-const editing = async (p: Page, id: string) => { await open(p, 'item-' + id); await p.getByRole('link', { name: W.edit, exact: true }).click(); const form = p.getByRole('form', { name: W.edit }); await expect(form).toBeVisible(); return form; };
-const tell = (p: Page, name: string) => p.getByRole('group', { name: W.actions }).getByRole('button', { name, exact: true });
+const ITEM = WORDS.item;
+const { navyJumper, cableJumper, whiteTee } = CLOTHES;
+
+const section = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
+/** One of the large buttons under the picture. */
+const action = (page: Page, name: string) =>
+  exactButton(page.getByRole('group', { name: ITEM.actions }), name);
+
+async function openEditForm(page: Page, id: string) {
+  await openItem(page, id);
+  await page.getByRole('link', { name: ITEM.edit, exact: true }).click();
+  const form = page.getByRole('form', { name: ITEM.edit });
+  await expect(form).toBeVisible();
+  return form;
+}
+async function saveForm(form: Locator) {
+  await button(form, WORDS.save).click();
+  await expect(form).toBeHidden();
+}
+
+async function addTag(page: Page, tag: string) {
+  const box = mainView(page).getByLabel(ITEM.addTag);
+  await box.fill(tag);
+  await box.press('Enter');
+}
 
 test('wear it, put it in the laundry, wash it, have it back clean', async ({ page, dresser }) => {
-  const st = (want: string) => dresser.until(s => s.items.find(i => i.id === 's7')!.status === want), was = (await dresser.state()).items.find(i => i.id === 's7')!;
-  // at home it joins what is on there, and stays on
-  await open(page, 'item-s7'); await tell(page, W.wearToday).click(); const at = await dresser.until(s => s.day.find(o => o.home && !o.end && o.ids.includes('s7'))); expect(at.ids.toSorted()).toEqual(['s23', 's24', 's7']); expect((await dresser.state()).wearing).toBeNull(); await expect(soil(page, was.name)).toBeVisible(); await expect(page.locator('main#view')).toContainText(W.wearing);
-  await soil(page, was.name).click(); await st('basket'); expect((await dresser.state()).items.find(i => i.id === 's7')!.total).toBe(was.total + 1);
-  await tell(page, W.startWash).click(); await st('washing'); await tell(page, W.clean).click(); await st('ready'); expect((await dresser.state()).items.find(i => i.id === 's7')!.wears).toBe(0);
-  await tell(page, W.toBasket).click(); await st('basket'); await undo(page); await st('ready');
+  const before = await dresser.item(navyJumper);
+  const untilStatus = (status: ItemStatus) =>
+    dresser.until(state => itemIn(state, navyJumper).status === status);
+
+  await test.step('at home it joins what is on there, and stays on', async () => {
+    await openItem(page, navyJumper);
+    await action(page, ITEM.wearToday).click();
+
+    const outfit = await dresser.until(state => {
+      const atHome = homeOutfitIn(state);
+      return atHome?.ids.includes(navyJumper) ? atHome : null;
+    });
+    const { sweatpants, oldTee } = CLOTHES;
+    expect(outfit.ids.toSorted()).toEqual([sweatpants, oldTee, navyJumper]);
+    expect((await dresser.state()).wearing).toBeNull();
+    await expect(laundryButton(page, before.name)).toBeVisible();
+    await expect(mainView(page)).toContainText(WORDS.wearing);
+  });
+
+  await test.step('in the laundry it counts as worn once more', async () => {
+    await laundryButton(page, before.name).click();
+    await untilStatus('basket');
+    expect((await dresser.item(navyJumper)).total).toBe(before.total + 1);
+  });
+
+  await test.step('washed and clean, it starts at nought', async () => {
+    await action(page, ITEM.startWash).click();
+    await untilStatus('washing');
+    await action(page, ITEM.clean).click();
+    await untilStatus('ready');
+    expect((await dresser.item(navyJumper)).wears).toBe(0);
+  });
+
+  await test.step('into the laundry again, and undo', async () => {
+    await action(page, WORDS.toLaundry).click();
+    await untilStatus('basket');
+    await undo(page);
+    await untilStatus('ready');
+  });
 });
 
 test('outside it goes on over what is worn, and into its place', async ({ page, dresser }) => {
-  await open(page, 'today'); await dress(page, 'smart'); const was = await dresser.until(s => s.wearing), shoes = ['s18', 's19', 's20'], other = shoes.find(x => !was.ids.includes(x))!; expect(was.ids.filter(x => shoes.includes(x))).toHaveLength(1);
-  await open(page, 'item-' + other); await tell(page, W.wearToday).click(); const now = await dresser.until(s => s.wearing?.ids.includes(other) ? s.wearing : null); expect(now.ids.filter(x => shoes.includes(x)), 'one pair of shoes').toEqual([other]); expect(now.ids).toHaveLength(was.ids.length); expect(now.occ).toBe('smart');
+  const SHOES: string[] = [CLOTHES.trainers, CLOTHES.chelseaBoots, CLOTHES.loafers];
+  const shoesIn = (ids: string[]) => ids.filter(id => SHOES.includes(id));
+  await openScreen(page, 'today');
+  await getDressed(page, 'smart');
+  const before = await dresser.until(state => state.wearing);
+  expect(shoesIn(before.ids)).toHaveLength(1);
+  const otherPair = SHOES.find(id => !before.ids.includes(id))!;
+
+  await openItem(page, otherPair);
+  await action(page, ITEM.wearToday).click();
+
+  const after = await dresser.until(({ wearing }) =>
+    wearing?.ids.includes(otherPair) ? wearing : null,
+  );
+  expect(shoesIn(after.ids), 'one pair of shoes').toEqual([otherPair]);
+  expect(after.ids).toHaveLength(before.ids.length);
+  expect(after.occ).toBe('smart');
 });
 
 test('what it goes with opens as an outfit, which can be saved', async ({ page, dresser }) => {
-  await open(page, 'item-s7'); const before = await dresser.state(), rows = section(page, W.goesWith).getByRole('button'); await expect(rows.first()).toBeVisible(); expect(await rows.count()).toBeLessThanOrEqual(4);
-  await rows.first().click(); await expect(page.getByRole('link', { name: 'Merino crew' })).toBeVisible(); const now = await dresser.state(); expect([now.wearing, now.plans.length], 'looking changes nothing').toEqual([null, before.plans.length]);
-  await button(page, W.saveOutfit).click(); const box = page.getByRole('dialog').getByRole('textbox', { name: 'Name' }); await box.fill('Navy day'); await box.press('Enter'); const kept = await dresser.until(s => s.outfits.find(o => o.name === 'Navy day')); expect(kept.ids).toContain('s7'); await expect(button(page, W.saved)).toBeDisabled();
+  await openItem(page, navyJumper);
+  const before = await dresser.state();
+  const suggestions = section(page, ITEM.goesWith).getByRole('button');
+
+  await test.step('a few outfits are offered', async () => {
+    await expect(suggestions.first()).toBeVisible();
+    expect(await suggestions.count()).toBeLessThanOrEqual(4);
+  });
+
+  await test.step('looking at one changes nothing', async () => {
+    await suggestions.first().click();
+    await expect(page.getByRole('link', { name: 'Merino crew' })).toBeVisible();
+    const { wearing, plans } = await dresser.state();
+    expect([wearing, plans.length], 'looking changes nothing').toEqual([null, before.plans.length]);
+  });
+
+  await test.step('it can be saved', async () => {
+    await button(page, WORDS.saveOutfit).click();
+    await giveName(page, 'Navy day');
+    const saved = await dresser.until(state =>
+      state.outfits.find(outfit => outfit.name === 'Navy day'),
+    );
+    expect(saved.ids).toContain(navyJumper);
+    await expect(button(page, WORDS.saved)).toBeDisabled();
+  });
 });
 
-test('its styles and its description are written in the form, and the page follows', async ({ page, dresser }) => {
-  const sheet = await editing(page, 's7'); await sheet.getByRole('button', { name: W.more, exact: true }).click(); const styles = sheet.getByRole('group', { name: W.itemStyles }), one = (k: keyof typeof W.style) => styles.getByRole('button', { name: W.style[k], exact: true });
-  await expect(styles.getByRole('button')).toHaveText(Object.values(W.style)); await expect(one('smart')).toHaveAttribute('aria-pressed', 'true'); await expect(one('street')).toHaveAttribute('aria-pressed', 'false'); for (const k of ['smart', 'casual', 'street'] as const) await one(k).click(); await expect(sheet.getByText(/formality|dressiness/i)).toHaveCount(0);
-  await sheet.getByLabel(W.description).fill('Fine knit, close at the neck'); await sheet.getByRole('button', { name: W.save }).click(); await expect(sheet).toBeHidden(); const i = await dresser.until(s => s.items.find(i => i.id === 's7' && i.look)); expect(i.styles).toEqual(['street', 'smartcasual']); await expect(page.locator('main#view')).toContainText('Fine knit, close at the neck');
+test('its styles and its description are written in the form, and the page follows', async ({
+  page,
+  dresser,
+}) => {
+  const form = await openEditForm(page, navyJumper);
+  await exactButton(form, WORDS.more).click();
+  const styles = form.getByRole('group', { name: ITEM.styles });
+  const styleButton = (style: StyleName) => exactButton(styles, WORDS.styles[style]);
+  await expect(styles.getByRole('button')).toHaveText(Object.values(WORDS.styles));
+  await expect(styleButton('smart')).toHaveAttribute('aria-pressed', 'true');
+  await expect(styleButton('street')).toHaveAttribute('aria-pressed', 'false');
+
+  await styleButton('smart').click();
+  await styleButton('casual').click();
+  await styleButton('street').click();
+  await expect(form.getByText(/formality|dressiness/i)).toHaveCount(0);
+  await form.getByLabel(ITEM.description).fill('Fine knit, close at the neck');
+  await saveForm(form);
+
+  const item = await dresser.until(({ items }) =>
+    items.find(({ id, look }) => id === navyJumper && look),
+  );
+  expect(item.styles).toEqual(['street', 'smartcasual']);
+  await expect(mainView(page)).toContainText('Fine knit, close at the neck');
 });
 
 test('correct the details of an item, and undo', async ({ page, dresser }) => {
-  const sheet = await editing(page, 's7');
-  await sheet.getByLabel(/^name/i).first().fill('Favourite navy jumper'); await sheet.getByLabel(/^size/i).first().fill('L'); await sheet.getByRole('button', { name: W.save }).click(); await expect(sheet).toBeHidden();
-  await dresser.until(s => s.items.some(i => i.name === 'Favourite navy jumper' && i.size === 'L')); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Favourite navy jumper');
-  await undo(page); await dresser.until(s => s.items.some(i => i.id === 's7' && i.name === 'Merino crew' && i.size === 'M'));
+  const form = await openEditForm(page, navyJumper);
+
+  await form.getByLabel(/^name/i).first().fill('Favourite navy jumper');
+  await form.getByLabel(/^size/i).first().fill('L');
+  await saveForm(form);
+  await dresser.until(({ items }) =>
+    items.some(({ name, size }) => name === 'Favourite navy jumper' && size === 'L'),
+  );
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Favourite navy jumper');
+
+  await undo(page);
+  await dresser.until(state => {
+    const { name, size } = itemIn(state, navyJumper);
+    return name === 'Merino crew' && size === 'M';
+  });
 });
 
 test('tag it, write a note, and find it by the tag', async ({ page, dresser }) => {
-  await open(page, 'item-s8'); const part = page.locator('main#view'), box = part.getByLabel(W.addTag); await box.fill('ski trip'); await box.press('Enter');
-  await dresser.until(s => s.items.find(i => i.id === 's8')!.tags.includes('ski trip')); await part.getByLabel(W.notesBox, { exact: true }).fill('Left cuff mended'); await part.getByLabel(W.notesBox, { exact: true }).blur(); await dresser.until(s => s.items.find(i => i.id === 's8')!.notes === 'Left cuff mended');
-  await open(page, 'wardrobe'); await page.getByRole('searchbox', { name: W.search }).fill('ski trip'); await expect(page.locator('main#view [data-id]')).toHaveCount(1);
-  await open(page, 'item-s8'); await page.getByRole('button', { name: `${W.remove} ski trip` }).click(); await dresser.until(s => !s.items.find(i => i.id === 's8')!.tags.length);
+  await test.step('add a tag', async () => {
+    await openItem(page, cableJumper);
+    await addTag(page, 'ski trip');
+    await dresser.until(state => itemIn(state, cableJumper).tags.includes('ski trip'));
+  });
+
+  await test.step('write a note', async () => {
+    const notes = mainView(page).getByLabel(ITEM.notes, { exact: true });
+    await notes.fill('Left cuff mended');
+    await notes.blur();
+    await dresser.until(state => itemIn(state, cableJumper).notes === 'Left cuff mended');
+  });
+
+  await test.step('find it by the tag', async () => {
+    await openScreen(page, 'wardrobe');
+    await page.getByRole('searchbox', { name: WORDS.wardrobe.search }).fill('ski trip');
+    await expect(mainView(page).locator('[data-id]')).toHaveCount(1);
+  });
+
+  await test.step('take the tag off', async () => {
+    await openItem(page, cableJumper);
+    await button(page, `${WORDS.remove} ski trip`).click();
+    await dresser.until(state => !itemIn(state, cableJumper).tags.length);
+  });
 });
 
-test('two tags typed one right after the other are both kept, also on a slow connection', async ({ page, dresser }) => {
-  await page.route('**/api/items/s8', async r => { await new Promise(f => setTimeout(f, 700)); await r.continue(); }); await open(page, 'item-s8'); const part = page.locator('main#view'), box = part.getByLabel(W.addTag); for (const t of ['ski trip', 'mended']) { await box.fill(t); await box.press('Enter'); }
-  await dresser.until(s => s.items.find(i => i.id === 's8')!.tags.includes('mended')); await page.waitForTimeout(1500); /* nothing older arrives after it */ expect((await dresser.state()).items.find(i => i.id === 's8')!.tags).toEqual(['ski trip', 'mended']); for (const t of ['ski trip', 'mended']) await expect(part.getByRole('button', { name: `${W.remove} ${t}` })).toBeVisible();
+test('two tags typed one right after the other are both kept, also on a slow connection', async ({
+  page,
+  dresser,
+}) => {
+  await page.route(`**/api/items/${cableJumper}`, async route => {
+    await pause(700);
+    await route.continue();
+  });
+  await openItem(page, cableJumper);
+
+  await addTag(page, 'ski trip');
+  await addTag(page, 'mended');
+
+  await dresser.until(state => itemIn(state, cableJumper).tags.includes('mended'));
+  await page.waitForTimeout(1500); // nothing older arrives after it
+  expect((await dresser.item(cableJumper)).tags).toEqual(['ski trip', 'mended']);
+  for (const tag of ['ski trip', 'mended']) {
+    await expect(button(mainView(page), `${WORDS.remove} ${tag}`)).toBeVisible();
+  }
 });
 
-test('change where it goes after wearing', async ({ page, dresser }) => { await open(page, 'item-s7'); await button(section(page, W.care), W.toLaundry).click(); await dresser.until(s => s.items.find(i => i.id === 's7')!.after === 'laundry'); });
+test('change where it goes after wearing', async ({ page, dresser }) => {
+  await openItem(page, navyJumper);
+
+  await button(section(page, ITEM.care), ITEM.afterWearing).click();
+
+  await dresser.until(state => itemIn(state, navyJumper).after === 'laundry');
+});
 
 test('duplicate it, lend it out, look for another one, delete it', async ({ page, dresser }) => {
-  const it = (s: any) => s.items.find((i: any) => i.id === 's7'), all = (await dresser.state()).items.length; await open(page, 'item-s7'); await menu(page, W.more, W.away); await dresser.until(s => it(s).status === 'away'); await tell(page, W.back).click(); await dresser.until(s => it(s).status === 'ready');
-  await menu(page, W.more, W.replace); await dresser.until(s => it(s).tags.includes('replace')); await menu(page, W.more, W.duplicate); await dresser.until(s => s.items.length === all + 1); await expect(page).not.toHaveURL(/#item-s7$/);
-  await open(page, 'item-s7'); await menu(page, W.more, W.delete); await dresser.until(s => !it(s)); await expect(page).toHaveURL(/#wardrobe/); await toast(page).getByRole('button', { name: W.undo }).click(); await dresser.until(s => it(s));
+  const itemCount = (await dresser.state()).items.length;
+  const isThere = (state: State) => state.items.some(item => item.id === navyJumper);
+  await openItem(page, navyJumper);
+
+  await test.step('lend it out, and have it back', async () => {
+    await chooseFromMenu(page, WORDS.more, ITEM.lendOrStore);
+    await dresser.until(state => itemIn(state, navyJumper).status === 'away');
+    await action(page, WORDS.back).click();
+    await dresser.until(state => itemIn(state, navyJumper).status === 'ready');
+  });
+
+  await test.step('look for another one', async () => {
+    await chooseFromMenu(page, WORDS.more, WORDS.replace);
+    await dresser.until(state => itemIn(state, navyJumper).tags.includes('replace'));
+  });
+
+  await test.step('duplicate it, which opens the copy', async () => {
+    await chooseFromMenu(page, WORDS.more, ITEM.duplicate);
+    await dresser.until(state => state.items.length === itemCount + 1);
+    await expect(page).not.toHaveURL(/#item-s7$/);
+  });
+
+  await test.step('delete it, and take that back', async () => {
+    await openItem(page, navyJumper);
+    await chooseFromMenu(page, WORDS.more, WORDS.delete);
+    await dresser.until(state => !isThere(state));
+    await expect(page).toHaveURL(/#wardrobe/);
+    await button(toast(page), WORDS.undo).click();
+    await dresser.until(isThere);
+  });
 });
 
-test('the original photo stays available beside the picture that is shown', async ({ page, dresser }) => {
-  const m = await dresser.call('POST', '/api/media', await form(garment(), { kind: 'front' })); await dresser.call('PATCH', '/api/items/s1', { photos: { front: m.data.id } });
-  await open(page, 'item-s1'); const img = page.locator(`main#view img[src*="${m.data.id}"]`).first(); await expect(img).toBeVisible(); expect(await img.evaluate((e: HTMLImageElement) => e.decode().then(() => e.naturalWidth))).toBeGreaterThan(100);
+/** Gives the white tee a real photo. */
+async function photographWhiteTee(dresser: Dresser): Promise<string> {
+  const photo = await asForm(garment(), { kind: 'front' });
+  const { data } = await dresser.call('POST', '/api/media', photo);
+  await dresser.call('PATCH', `/api/items/${whiteTee}`, { photos: { front: data.id } });
+  return data.id;
+}
+
+test('the original photo stays available beside the picture that is shown', async ({
+  page,
+  dresser,
+}) => {
+  const photoId = await photographWhiteTee(dresser);
+
+  await openItem(page, whiteTee);
+
+  const photo = mainView(page).locator(`img[src*="${photoId}"]`).first();
+  await expect(photo).toBeVisible();
+  expect(await widthOfPicture(photo)).toBeGreaterThan(100);
 });
 
-test('the care label is read on the server for an item that is already there', async ({ page, dresser }) => {
-  test.slow(); await dresser.call('PATCH', '/api/items/s1', { comp: [], care: null }); await open(page, 'item-s1'); await section(page, W.care).locator('input[type=file]').first().setInputFiles(await file('label', label()));
-  const i = await dresser.until(s => s.items.find(i => i.id === 's1' && i.photos.label && i.comp.length), 60_000); expect(i.comp).toEqual([{ fibre: 'cotton', pct: 80 }, { fibre: 'polyamide', pct: 20 }]); expect(i.src.comp).toBe('label'); expect(i.care).toMatchObject({ wash: 'machine', tumble: false, bleach: false });
-  await expect(section(page, W.care)).toContainText(/cotton\s*80\s*%/i);
+test('the care label is read on the server for an item that is already there', async ({
+  page,
+  dresser,
+}) => {
+  test.slow();
+  await dresser.call('PATCH', `/api/items/${whiteTee}`, { comp: [], care: null });
+  await openItem(page, whiteTee);
+  const care = section(page, ITEM.care);
+
+  const photo = await asFile('label', label());
+  await care.locator('input[type=file]').first().setInputFiles(photo);
+
+  const item = await dresser.until(
+    ({ items }) =>
+      items.find(({ id, photos, comp }) => id === whiteTee && photos.label && comp.length),
+    60_000,
+  );
+  expect(item.comp).toEqual([
+    { fibre: 'cotton', pct: 80 },
+    { fibre: 'polyamide', pct: 20 },
+  ]);
+  expect(item.src.comp).toBe('label');
+  expect(item.care).toMatchObject({ wash: 'machine', tumble: false, bleach: false });
+  await expect(care).toContainText(/cotton\s*80\s*%/i);
 });
