@@ -77,7 +77,7 @@ export function GarmentChoices({
   const isInPlace = useContext(SheetInPlace);
   const grid = isInPlace ? 'grid grid-cols-3 gap-x-2 gap-y-4' : DIALOG_GRID;
   if (!ready.length && !unavailable.length) {
-    return <EmptyState title="Nothing here" />;
+    return <EmptyState title="Nothing here" drawing="empty" />;
   }
   return (
     <>

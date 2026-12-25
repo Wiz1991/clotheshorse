@@ -49,7 +49,7 @@ export function SwapPanel({ wall, place, isFit }: { wall: Wall; place: Slot; isF
           onPick={item => pickPiece(place, item.id)}
         />
       ) : (
-        <CenteredMessage title="Nothing here" />
+        <CenteredMessage title="Nothing here" drawing="empty" />
       )}
     </WallPanel>
   );
@@ -81,7 +81,7 @@ export function HomePiecePanel({ current, isFit, close }: HomePiecePanelProps) {
           onPick={pick}
         />
       ) : (
-        <CenteredMessage title="Nothing here" />
+        <CenteredMessage title="Nothing here" drawing="empty" />
       )}
     </WallPanel>
   );

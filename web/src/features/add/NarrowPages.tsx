@@ -61,7 +61,7 @@ export function ReviewPage({ id, drafts }: { id: string; drafts: Drafts }) {
       {draft ? (
         <DraftReview draft={draft} drafts={drafts} goOnAfter={goOnAfter} />
       ) : (
-        <EmptyState title="Item not found">
+        <EmptyState title="Item not found" drawing="missing">
           <Button asChild variant="outline">
             <a href="#add">Add</a>
           </Button>

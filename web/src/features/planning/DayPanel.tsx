@@ -4,6 +4,7 @@ import { availFor, ctxOf, outfitOf, slot, weatherAt } from '../../../../shared/l
 import type { Item, Plan } from '../../../../shared/types.ts';
 import { SidePanel } from '../../components/SidePanel.tsx';
 import { Button } from '../../components/ui/button.tsx';
+import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
@@ -43,7 +44,7 @@ interface OpenOutfitProps {
 }
 function OpenOutfit({ outfit, close, onSwap, onLeave }: OpenOutfitProps) {
   if (!outfit) {
-    return <p className="text-sm text-muted-foreground">Nothing worn outside</p>;
+    return <EmptyState title="Nothing worn outside" drawing="folded" />;
   }
   if (outfit.kind === 'plan') {
     return (

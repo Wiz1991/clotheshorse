@@ -65,7 +65,7 @@ function ClothesGrid({ items, view, isWide, isPicking, isOn, onTap }: ClothesGri
 }
 
 const NoClothes = () => (
-  <EmptyState title="No clothes yet">
+  <EmptyState title="No clothes yet" drawing="empty">
     <Button asChild>
       <a href="#add">
         <Icon name="plus" />
@@ -104,7 +104,7 @@ export function ClothesTab({ view, change, isSearching }: ClothesTabProps) {
   const isOn = (item: Item) => (isPicking ? selected.has(item.id) : isWide && item === openItem);
   return (
     <>
-      <div className="min-w-0">
+      <div className="col-start-1 min-w-0">
         <ClothesToolbar
           view={view}
           change={change}
@@ -132,7 +132,7 @@ export function ClothesTab({ view, change, isSearching }: ClothesTabProps) {
             onTap={tap}
           />
         ) : (
-          <EmptyState title="No results">
+          <EmptyState title="No results" drawing="searched">
             <Button variant="outline" onClick={() => change({ ...FRESH_VIEW, sort: view.sort })}>
               Clear filters
             </Button>

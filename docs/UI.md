@@ -14,7 +14,7 @@ Sources: Uniqlo, Everlane and Arket product pages; Apple HIG (Writing, Buttons);
 7. Numbers are digits. Dates: "Today", "Tomorrow", "Thu 24 Dec". Times: "14:00". Units after a space: "12 °C" is written "12°".
 8. Sentence case. No full stop on labels, statuses and single-line notes. No exclamation marks.
 9. Help text only under a field whose format is not obvious, and only one line. Prefer an example as the placeholder.
-10. Empty: a title of up to four words and one button.
+10. Empty: a drawing of the komoda, a title of up to four words and one button. Never a blank page.
 11. Errors say what to do: "Add a sharper photo".
 12. Detail that some people want (why this outfit, where a fact came from) goes in a closed accordion or an info popover, never in the way.
 
@@ -59,7 +59,7 @@ Finished examples to copy from: `features/wardrobe/WardrobeScreen.tsx`, `feature
 - Choices: more than three options → `Select`. Two or three → `SegmentedControl` from `components/ui`. What to wear → `<StyleTabs>`, one row of icons, with one place below it that shows what belongs to the icon (`components/stage`), on Today and on the tablet. Filters → an outline button that shows a row of `Chip`s in place. Rare actions → `…` menu. Details → open sections with a heading; an `Accordion` only for what few people want.
 - Dialogs: `Sheet` from `components/ui/Sheet.tsx` (centred, bottom sheet on phones). Inside `<SheetInPlace value={true}>` the same sheet is drawn in the page instead: the right column of Today on a laptop. Forms inside: `Field` + shadcn `Input`/`Select`/`Textarea`, buttons right aligned at the bottom.
 - A load that waits is `<LoadDetails>`, one that runs or dries `<RunDetails>` (`features/laundry`): one button, what to set as a list, then the pieces. On Today it is a row of `<NextWash>`, a link to `#laundry-<load>`. The tablet has them in large, `<WallLoadSheet>` (`features/wall`). What to set on the machine is the largest text: programme, temperature, spin, time.
-- Empty: `<EmptyState title="No plans"><Button>…</Button></EmptyState>`. Waiting: `<Spinner label="Reading label" />`.
+- Empty: `<EmptyState title="No results" drawing="searched"><Button>…</Button></EmptyState>`. The drawings are listed in `web/src/components/Drawing.tsx`. They all show the same oak chest of drawers, in the state the page is in, and work on both themes. `node scripts/draw.ts` makes them again from `scripts/drawings/`, and a new one is a new scene in `scripts/drawings/index.ts`. They stand still. Waiting: `<Spinner label="Reading label" />`.
 - Dates and states come from `lib/words.ts`: `date`, `time`, `soon`, `statusText`, `n`. No full weekday sentences. Prices of things people own or could buy go through `usePrice()` from `lib/price.ts`, which shows them in the chosen currency.
 - The wall is read from across the room and tapped in passing: main buttons 80 px, at the bottom, nothing to tap at the top but Close. What opens there stands in the place of the outfit, not in a dialog.
 - Weather: `<WeatherNow>`, one line, on Today, `summariseWeather()` for the words, there and on the wall, `<SkyIcon>` next to a temperature anywhere else (`features/weather`).

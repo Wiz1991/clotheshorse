@@ -105,7 +105,10 @@ function LoadsPage({ first }: { first: string }) {
 function NothingToWash({ state }: { state: State }) {
   const hasClothes = state.items.length > 0;
   return (
-    <EmptyState title={hasClothes ? 'All clean' : 'No clothes yet'}>
+    <EmptyState
+      title={hasClothes ? 'All clean' : 'No clothes yet'}
+      drawing={hasClothes ? 'folded' : 'empty'}
+    >
       {!hasClothes && (
         <Button asChild>
           <a href="#add">

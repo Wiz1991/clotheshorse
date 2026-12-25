@@ -1,5 +1,6 @@
 // Signing in with Google, and pairing a tablet with a code.
 import { useEffect, useRef, useState } from 'react';
+import { Drawing } from '../../components/Drawing.tsx';
 import { Logo } from '../../components/Logo.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { api } from '../../lib/api.ts';
@@ -97,7 +98,8 @@ export function SignInScreen({ hasGoogle, hasOwner, onSignedIn }: SignInScreenPr
     );
   }
   return (
-    <main className="mx-auto w-full max-w-[372px] px-4 pt-[18vh] pb-10">
+    <main className="mx-auto w-full max-w-[372px] px-4 pt-[8vh] pb-10">
+      <Drawing name="full" className="mx-auto mb-8 w-64" />
       <h1 className="mb-7 flex items-center gap-3 text-xl font-medium">
         <Logo size={32} />
         Komoda

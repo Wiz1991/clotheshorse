@@ -17,7 +17,7 @@ const shell = (): Plugin => ({
       .filter(b =>
         b.type === 'chunk'
           ? b.code.length < 1.5e6
-          : /\.(css|html)$|latin.*\.woff2$/.test(b.fileName),
+          : /\.(css|html|webp)$|latin.*\.woff2$/.test(b.fileName),
       )
       .map(b => '/' + b.fileName);
     const own = readdirSync(join(import.meta.dirname, 'web/public'))

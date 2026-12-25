@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Drawing, type DrawingName } from '../../components/Drawing.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 
@@ -32,9 +33,16 @@ export const WallPanel = ({ title, tools, close, children }: WallPanelProps) => 
   </div>
 );
 
-/** One line where the clothes would be, and what can be done about it. */
-export const CenteredMessage = ({ title, children }: { title: string; children?: ReactNode }) => (
-  <div className="grid flex-1 content-center justify-items-center gap-4 py-16 text-center">
+export interface CenteredMessageProps {
+  title: string;
+  drawing: DrawingName;
+  children?: ReactNode;
+}
+
+/** A drawing and one line where the clothes would be, and what can be done about it. */
+export const CenteredMessage = ({ title, drawing, children }: CenteredMessageProps) => (
+  <div className="grid flex-1 content-center justify-items-center gap-4 py-6 text-center">
+    <Drawing name={drawing} className="max-h-[38vh] w-auto" />
     <h2 className="text-2xl font-medium">{title}</h2>
     {children}
   </div>

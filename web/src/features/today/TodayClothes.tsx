@@ -61,7 +61,7 @@ function HomeClothes({ today }: ClothesProps) {
   const { items, on } = today.atHome;
   if (!items.length) {
     return (
-      <StageMessage text="What do you wear at home?">
+      <StageMessage text="What do you wear at home?" drawing="hangers">
         <Button size="sm" onClick={today.openHomeClothes}>
           <Icon name="wardrobe" />
           Choose

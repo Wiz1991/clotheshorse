@@ -34,7 +34,7 @@ export function GarmentScreen({ id, part }: GarmentScreenProps) {
   }
   return (
     <Page>
-      <EmptyState title="Item not found">
+      <EmptyState title="Item not found" drawing="missing">
         <Button asChild variant="outline">
           <a href="#wardrobe">Wardrobe</a>
         </Button>
