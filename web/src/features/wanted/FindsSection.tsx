@@ -15,6 +15,7 @@ import { Sheet } from '../../components/ui/Sheet.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { useFindsInfo } from '../../lib/finds.ts';
 import { useApp } from '../../lib/store.tsx';
+import { useBusy } from '../../lib/use-busy.ts';
 import { able, when } from '../../lib/words.ts';
 import { NumberInput } from '../garment/form/NumberInput.tsx';
 import { FindCard } from './FindCard.tsx';
@@ -61,15 +62,13 @@ interface SearchPreferencesProps {
 function SearchPreferences({ settings, close }: SearchPreferencesProps) {
   const { act } = useApp();
   const [budget, setBudget] = useState(settings.budget);
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSaving, run] = useBusy();
   const list = useShopList(settings.shops);
   const save = async () => {
     const shops = list.add();
-    setIsSaving(true);
     // null clears the budget on the server
-    const answer = await act('PATCH', '/api/settings', { budget: budget || null, shops }, 'Saved');
-    setIsSaving(false);
-    if (answer) {
+    const changes = { budget: budget || null, shops };
+    if (await run(() => act('PATCH', '/api/settings', changes, 'Saved'))) {
       close();
     }
   };

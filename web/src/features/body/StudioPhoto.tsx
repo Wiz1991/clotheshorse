@@ -16,6 +16,7 @@ import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { getMediaUrl } from '../../lib/garment.ts';
 import { useApp } from '../../lib/store.tsx';
+import { useBusy } from '../../lib/use-busy.ts';
 import { usePhotoConsent } from '../you/use-photo-consent.tsx';
 import { usePhotoServices } from '../you/use-photo-services.ts';
 import { findLatestPhoto } from './body-photos.ts';
@@ -34,18 +35,13 @@ function findMissing({ bodyPhotos }: State): string {
 function useStudioPhoto() {
   const { s: state, act } = useApp();
   const [pose, setPose] = useState<StudioPose>('relaxed');
-  const [isBusy, setIsBusy] = useState(false);
+  const [isBusy, run] = useBusy();
   const chosen = chosenStudioPhoto(state.bodyPhotos);
   const orders = state.tryons
     .filter(isStudioPhoto)
     .sort((one, other) => other.created - one.created);
   const latest = orders[0];
 
-  const run = async (deed: () => Promise<unknown>) => {
-    setIsBusy(true);
-    await deed();
-    setIsBusy(false);
-  };
   return {
     chosen,
     /** Not the one in use: that one is shown by itself. */

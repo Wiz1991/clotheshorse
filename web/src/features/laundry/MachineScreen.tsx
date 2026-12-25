@@ -14,6 +14,7 @@ import { Switch } from '../../components/ui/switch.tsx';
 import { cn } from '../../lib/cn.ts';
 import { useList } from '../../lib/list.ts';
 import { useApp } from '../../lib/store.tsx';
+import { useBusy } from '../../lib/use-busy.ts';
 import { useWide } from '../../lib/wide.ts';
 import { FindMachine } from './FindMachine.tsx';
 import { FormButtons } from './FormButtons.tsx';
@@ -105,12 +106,9 @@ function ProgrammeEditor({ of, machine, programme, close }: ProgrammeEditorProps
 /** The programmes of a machine are saved as a whole. */
 function useSaveProgramme({ of, machine, programme, close }: ProgrammeEditorProps) {
   const { act } = useApp();
-  const [isBusy, setIsBusy] = useState(false);
+  const [isBusy, run] = useBusy();
   const send = async (programmes: Programme[], word: string) => {
-    setIsBusy(true);
-    const isSaved = await act('PATCH', getMachineUrl(of), { programmes }, word);
-    setIsBusy(false);
-    if (isSaved) {
+    if (await run(() => act('PATCH', getMachineUrl(of), { programmes }, word))) {
       close();
     }
   };

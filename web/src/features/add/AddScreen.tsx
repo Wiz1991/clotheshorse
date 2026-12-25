@@ -1,4 +1,5 @@
 // Everything that comes into the wardrobe comes through here: the ways in, what is on its way, and what waits to be checked. With room for two columns, a way or a piece opens beside the list. Without it, each is a page.
+
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { FileInput } from '../../components/FileButton.tsx';
 import { Page } from '../../components/Page.tsx';
@@ -8,6 +9,7 @@ import { Sheet } from '../../components/ui/Sheet.tsx';
 import { go } from '../../lib/route.ts';
 import { findLink, takeShared } from '../../lib/shared.ts';
 import { useApp } from '../../lib/store.tsx';
+import { useBusy } from '../../lib/use-busy.ts';
 import { useWide } from '../../lib/wide.ts';
 import { Arriving } from './Arriving.tsx';
 import { findWay, WAYS, type Way } from './add-ways.ts';
@@ -135,12 +137,9 @@ interface SharedLinkSheetProps {
 /** A link came from the share menu: is that something they have, or something they want? */
 function SharedLinkSheet({ link, close }: SharedLinkSheetProps) {
   const { act } = useApp();
-  const [isBusy, setIsBusy] = useState(false);
+  const [isBusy, run] = useBusy();
   const send = async (url: string, body: object, next: string, message?: string) => {
-    setIsBusy(true);
-    const isSent = await act('POST', url, body, message);
-    setIsBusy(false);
-    if (isSent) {
+    if (await run(() => act('POST', url, body, message))) {
       close(next);
     }
   };

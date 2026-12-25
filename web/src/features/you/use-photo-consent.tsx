@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Button } from '../../components/ui/button.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { useApp } from '../../lib/store.tsx';
+import { useBusy } from '../../lib/use-busy.ts';
 import { type PhotoServices, usePhotoServices } from './use-photo-services.ts';
 
 interface PhotoConsentSheetProps {
@@ -72,7 +73,7 @@ interface Question {
 export function usePhotoConsent() {
   const { s: state, act } = useApp();
   const [question, setQuestion] = useState<Question | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
+  const [isBusy, run] = useBusy();
   const services = usePhotoServices(!!question);
 
   const close = () => {
@@ -82,10 +83,7 @@ export function usePhotoConsent() {
     setQuestion(null);
   };
   const confirm = async () => {
-    setIsBusy(true);
-    const isSaved = await act('PATCH', '/api/settings', { adultConfirmed: true });
-    setIsBusy(false);
-    if (isSaved) {
+    if (await run(() => act('PATCH', '/api/settings', { adultConfirmed: true }))) {
       close();
       question?.goOn();
     }

@@ -13,6 +13,7 @@ import { Spinner } from '../../components/ui/Spinner.tsx';
 import { usePrice } from '../../lib/price.ts';
 import { completeLink, looksLikeLink } from '../../lib/shop-link.ts';
 import { useApp } from '../../lib/store.tsx';
+import { useBusy } from '../../lib/use-busy.ts';
 import { cap, date } from '../../lib/words.ts';
 import { NumberInput } from '../garment/form/NumberInput.tsx';
 import { ShopRowMenu, ShopRowPicture, ShopRowPrice, ShopRowTitle } from './ShopRow.tsx';
@@ -30,7 +31,7 @@ function usePriceAlertForm({ watch, close }: PriceAlertSheetProps) {
   const [url, setUrl] = useState('');
   const [size, setSize] = useState(watch?.size ?? '');
   const [target, setTarget] = useState(watch?.target);
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSaving, run] = useBusy();
   const [error, setError] = useState('');
 
   const sendNew = () =>
@@ -56,10 +57,7 @@ function usePriceAlertForm({ watch, close }: PriceAlertSheetProps) {
       setError('Paste a product link');
       return;
     }
-    setIsSaving(true);
-    const answer = await (watch ? sendChange(watch.id) : sendNew());
-    setIsSaving(false);
-    if (answer) {
+    if (await run(() => (watch ? sendChange(watch.id) : sendNew()))) {
       close();
     }
   };

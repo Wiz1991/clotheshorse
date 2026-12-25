@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { type Draft } from '../../../../shared/types.ts';
 import { FileButton } from '../../components/FileButton.tsx';
 import { Button } from '../../components/ui/button.tsx';
@@ -9,6 +8,7 @@ import { Textarea } from '../../components/ui/textarea.tsx';
 import { cn } from '../../lib/cn.ts';
 import { go } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
+import { useBusy } from '../../lib/use-busy.ts';
 import { useIsPhone } from '../../lib/use-is-phone.ts';
 import type { Way } from './add-ways.ts';
 import { isBought } from './drafts/save-rules.ts';
@@ -46,13 +46,10 @@ function ReceiptForm() {
   const { act } = useApp();
   const isPhone = useIsPhone();
   const { files, text } = usePapers();
-  const [isSending, setIsSending] = useState(false);
+  const [isSending, run] = useBusy();
   const isEmpty = !files.length && !text.trim();
   const send = async () => {
-    setIsSending(true);
-    const answer = await act('POST', '/api/receipts', createForm(files, text.trim()));
-    setIsSending(false);
-    if (answer) {
+    if (await run(() => act('POST', '/api/receipts', createForm(files, text.trim())))) {
       changePapers({ files: [], text: '' });
     }
   };

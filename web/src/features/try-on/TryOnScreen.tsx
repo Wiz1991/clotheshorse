@@ -15,6 +15,7 @@ import { cn } from '../../lib/cn.ts';
 import { getMediaUrl } from '../../lib/garment.ts';
 import { go } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
+import { useBusy } from '../../lib/use-busy.ts';
 import { useWide } from '../../lib/wide.ts';
 import { sortCoatDown } from '../wardrobe/looks.ts';
 import { PiecePicker } from '../wardrobe/PiecePicker.tsx';
@@ -133,11 +134,9 @@ const TryOnTitle = ({ items, onBack }: { items: Item[]; onBack: () => void }) =>
 function useTryOn(startId: string) {
   const { s: state, act } = useApp();
   const [chosenId, setChosenId] = useState(startId);
-  const [isSending, setIsSending] = useState(false);
+  const [isSending, run] = useBusy();
   const send = async (ids: string[], photo?: string) => {
-    setIsSending(true);
-    const answer = await act('POST', '/api/tryon', { ids, ...(photo && { photo }) });
-    setIsSending(false);
+    const answer = await run(() => act('POST', '/api/tryon', { ids, ...(photo && { photo }) }));
     if (answer) {
       setChosenId((answer.data as TryOn).id);
     }

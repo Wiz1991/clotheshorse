@@ -1,4 +1,5 @@
 // One wash that waits, as one does it at the machine: what to set, then each piece with how to prepare and dry it.
+
 import { type ReactNode, useState } from 'react';
 import { dryText, isWorn, loadOf } from '../../../../shared/logic.ts';
 import type { Item, State } from '../../../../shared/types.ts';
@@ -8,6 +9,7 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { MovingList } from '../../components/ui/MovingList.tsx';
 import { Reveal } from '../../components/ui/Reveal.tsx';
 import { useApp } from '../../lib/store.tsx';
+import { useBusy } from '../../lib/use-busy.ts';
 import { time } from '../../lib/words.ts';
 import { LoadDeadline } from '../planning/LoadDeadline.tsx';
 import { getStartIcon, getStartWord } from '../planning/load-words.ts';
@@ -206,15 +208,11 @@ function StartButton({
   isEmpty: boolean;
   onStart: () => Promise<void>;
 }) {
-  const [isBusy, setIsBusy] = useState(false);
+  const [isBusy, run] = useBusy();
   const isForMachine = !!load.cls && !load.none && load.k !== 'hand';
   const isWaiting = isForMachine && machineFreeAt !== undefined;
   const word = getStartWord(load.k);
-  const start = async () => {
-    setIsBusy(true);
-    await onStart();
-    setIsBusy(false);
-  };
+  const start = () => run(onStart);
   return (
     <div className="grid gap-2">
       {isWaiting && <p className="text-lg font-medium">Machine free {time(machineFreeAt)}</p>}

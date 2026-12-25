@@ -1,4 +1,5 @@
 // A product picture made from the person's own photo. A faithful one is shown at once. One that is not sure waits until they have compared the two.
+
 import { type ReactNode, useEffect, useState } from 'react';
 import { hasShopPicture } from '../../../../shared/logic.ts';
 import type { FlatLay, Item } from '../../../../shared/types.ts';
@@ -10,6 +11,7 @@ import { StateIcon } from '../../components/ui/StateIcon.tsx';
 import { getMediaUrl } from '../../lib/garment.ts';
 import { isCalm } from '../../lib/motion/play.ts';
 import { useApp } from '../../lib/store.tsx';
+import { useBusy } from '../../lib/use-busy.ts';
 import { able as canDo } from '../../lib/words.ts';
 import { type GarmentView, listViews } from './garment-views.ts';
 
@@ -125,26 +127,22 @@ function scrollToPicture() {
 /** The newest flat lay of a garment, and what can be done with it. */
 function useFlatLay(item: Item) {
   const { s: state, act } = useApp();
-  const [isBusy, setIsBusy] = useState(false);
+  const [isBusy, run] = useBusy();
   const photo = listViews(item).find(({ kind }) => kind === 'front' || kind === 'back');
   const flatLay = state.flatlays
     .filter(({ itemId }) => itemId === item.id)
     .sort((one, other) => other.created - one.created)[0] as FlatLay | undefined;
 
   const make = async ({ thenShow }: { thenShow: boolean }) => {
-    setIsBusy(true);
-    const isStarted = await act('POST', `/api/items/${item.id}/flatlay`, {});
-    setIsBusy(false);
+    const isStarted = await run(() => act('POST', `/api/items/${item.id}/flatlay`, {}));
     if (isStarted && thenShow) {
       scrollToPicture();
     }
   };
   /** Without a picture the photo stays the main one. */
   const choose = async (media: string | null) => {
-    setIsBusy(true);
     const text = media ? 'Main picture changed' : `${photo?.name} kept`;
-    await act('POST', `/api/flatlays/${flatLay?.id}/choose`, { media }, text);
-    setIsBusy(false);
+    await run(() => act('POST', `/api/flatlays/${flatLay?.id}/choose`, { media }, text));
   };
   return {
     /** The real picture. Without one there is nothing to make a flat lay from. */

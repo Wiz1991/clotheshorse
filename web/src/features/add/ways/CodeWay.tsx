@@ -1,4 +1,5 @@
 // A barcode, a number on a tag, a shop link or a few words. All of them go to the same place, which works out what it was given.
+
 import { type ClipboardEvent, useState } from 'react';
 import type { Draft } from '../../../../../shared/types.ts';
 import { FileButton } from '../../../components/FileButton.tsx';
@@ -9,6 +10,7 @@ import { Spinner } from '../../../components/ui/Spinner.tsx';
 import { api } from '../../../lib/api.ts';
 import { prepareUpload, readCode } from '../../../lib/photo/index.ts';
 import { useApp } from '../../../lib/store.tsx';
+import { useBusy } from '../../../lib/use-busy.ts';
 import { getHost } from '../get-host.ts';
 
 type CodeKind = 'barcode' | 'link';
@@ -45,7 +47,7 @@ function useProductSearch(kind: CodeKind) {
   const [text, setText] = useState(typedText[kind]);
   /** What is happening to the photo of a barcode. */
   const [scanning, setScanning] = useState('');
-  const [isBusy, setIsBusy] = useState(false);
+  const [isBusy, run] = useBusy();
 
   const keepText = (typed: string) => {
     typedText[kind] = typed;
@@ -56,11 +58,9 @@ function useProductSearch(kind: CodeKind) {
     if (!asked) {
       return;
     }
-    setIsBusy(true);
-    if (await act('POST', '/api/lookup', { text: asked })) {
+    if (await run(() => act('POST', '/api/lookup', { text: asked }))) {
       keepText('');
     }
-    setIsBusy(false);
   };
   const scan = async ([file]: File[]) => {
     setScanning('Reading barcode');
