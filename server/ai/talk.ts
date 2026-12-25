@@ -4,7 +4,7 @@ import type { Dresser } from '../core/context.ts';
 import { Fail } from '../core/store.ts';
 import { costOf, isFree, needBudget } from './budget.ts';
 import { type Connection, connect, optionsWithCache, tagForTests } from './connect.ts';
-import { failure, NOT_HERE, rootOf } from './failures.ts';
+import { failure, NOT_HERE, refusal, rootOf } from './failures.ts';
 import { type Chosen, chosen, learnTextModels } from './models.ts';
 import { openAccount } from './step-account.ts';
 import { needTools, toolsRefused } from './tool-use.ts';
@@ -68,6 +68,10 @@ export async function* talk(
         hasSpoken = true;
         yield { id: `${steps.count}-${part.id}`, text: part.text };
       } else if (part.type === 'error') {
+        if (refusal(part.error)) {
+          // nothing is charged for a question that was turned down
+          steps.settle();
+        }
         throw streamFailure(r, part.error, model, steps.count);
       } else if (
         part.type === 'finish-step' &&

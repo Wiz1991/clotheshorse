@@ -5,6 +5,7 @@ import type { Draft, GarmentType, Item, Pattern, Texture } from '../../../shared
 import { ask, hasAI, quoted } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
+import { KIND_NOTES } from '../wardrobe/kind-notes.ts';
 import { shade } from './shade.ts';
 
 const PATTERNS = ['plain', 'stripe', 'check', 'print', 'colourblock'] as [Pattern, ...Pattern[]];
@@ -52,9 +53,7 @@ const seen = z.object({
 const HOW = `Identify one garment from its pictures.
 - type: ${Object.entries(TYPES)
   .map(([k, t]) => `${k} (${t.label})`)
-  .join(
-    ', ',
-  )}. "roll" is a thin roll neck worn as a top, "knit" any other jumper, "overshirt" a heavy shirt worn open as a layer, "shell" a waterproof jacket, "loafer" any smart low shoe, "hoodie" also sweatshirts. ${UNDER}: socks, tights, bras, briefs and other underwear.
+  .join(', ')}. ${KIND_NOTES} ${UNDER}: socks, tights, bras, briefs and other underwear.
 - name: two to five plain words as a good shop would write it, sentence case, without brand, colour or fibre. "Cable jumper", "Slim jeans", "Chelsea boots".
 - colour: the main colour in one or two plain words ("Navy", "Grey marl", "Ecru and navy" for two equal colours). hex: that main colour as #rrggbb, corrected for the light in the room.
 - pattern and texture: judge from the close-up when there is one. Texture is the look of the surface, not the fibre.

@@ -266,6 +266,15 @@ describe('When the service does not do its part', () => {
     expect(await trips()).toHaveLength(1);
   });
 
+  it('books nothing for a question that was refused', async () => {
+    useModel();
+    services.ai.odd.push({ status: 402 });
+
+    await say('Lisbon');
+
+    expect(dresser.server.store.spent(0)).toBe(0);
+  });
+
   it('gives way to the rules for a model without tools, and remembers that', async () => {
     withEnv({ AI_BASE_URL: services.ai.home, AI_MODEL: 'no-tools' });
     const message = 'registry.ollama.ai/no-tools does not support tools';

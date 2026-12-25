@@ -84,7 +84,7 @@ function isUsedAsLabel(text: string, label: string, value: string) {
 
 function readLabelled(reading: Reading, text: string, label: string, value: string) {
   const { line, prices } = reading;
-  if (/^(?:colou?r|farbe|couleur)\s*[/&]\s*(?:size|größe|taille)/i.test(text)) {
+  if (/^(?:colou?r|farbe|couleur|kolor)\s*[/&]\s*(?:size|größe|taille|rozmiar)/i.test(text)) {
     readColourAndSize(line, text);
     return;
   }
@@ -133,7 +133,7 @@ function readColourAndSize(line: Line, text: string) {
 
 /** "Navy", or "Navy, size M" */
 function readColour(line: Line, value: string) {
-  const [colour, ...rest] = value.split(/\s*,\s*|\s+(?=(?:size|größe|taille)\b)/i);
+  const [colour, ...rest] = value.split(/\s*,\s*|\s+(?=(?:size|größe|taille|rozmiar)\b)/i);
   line.colour ??= tidyColour(colour);
   const size = rest
     .map(part => sizeIn(part) ?? (isSize(part) ? tidySize(part) : null))
@@ -198,7 +198,7 @@ function readCountBehindName(reading: Reading, text: string) {
 function readUnlabelled(reading: Reading, text: string) {
   const { line, names } = reading;
   const countFirst =
-    /^(\d{1,2})\s*(?:x|×|stk\.?|pcs?\.?)\s*(.*)$/i.exec(text) ??
+    /^(\d{1,2})\s*(?:x|×|stk\.?|pcs?\.?|szt\.?)\s*(.*)$/i.exec(text) ??
     /^(?:x|×)\s*(\d{1,2})()$/i.exec(text);
   if (countFirst) {
     line.qty = countOf(countFirst[1]);
@@ -265,7 +265,7 @@ function readPrices(reading: Reading, text: string) {
 /** "BLACK / M / Qty 1": two or three details in one line. False when it is something else. */
 function readList(line: Line, text: string) {
   const parts = text.split(/\s*[,/]\s*/).filter(part => {
-    const quantity = /^(?:qty|quantity|menge|anzahl|qté)\s*:?\s*(\d{1,2})$/i.exec(part);
+    const quantity = /^(?:qty|quantity|menge|anzahl|qté|ilość)\s*:?\s*(\d{1,2})$/i.exec(part);
     if (quantity) {
       line.qty = countOf(quantity[1]);
     }
@@ -293,7 +293,7 @@ function readList(line: Line, text: string) {
 }
 
 const cannotBeName = (text: string) =>
-  /^(?:in stock|free|gratis|view|track|return|details|item|items|article|artikel|product|description|new|sale|men|women|unisex|https?:.*|.*@.*\..*)$/i.test(
+  /^(?:in stock|free|gratis|view|track|return|details|item|items|article|artikel|product|description|new|sale|men|women|unisex|dostępny|zwrot|szczegóły|produkt|nowość|https?:.*|.*@.*\..*)$/i.test(
     text,
   ) ||
   !/\p{L}{3}/u.test(text) ||

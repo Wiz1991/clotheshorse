@@ -227,6 +227,14 @@ function group(ev: Ev[], first: boolean): Part[] {
   close();
   return out;
 }
+/** Above zero when most lines begin with the number ("95% cotton 5% elastane"), below when they begin with the fibre. */
+function leadingNumbers(text: string): number {
+  return text.split('\n').reduce((lead, line) => {
+    const found = events(line).filter(event => !('part' in event));
+    const isPair = found.some(event => 'pct' in event) && found.some(event => 'fibre' in event);
+    return isPair ? lead + ('pct' in found[0] ? 1 : -1) : lead;
+  }, 0);
+}
 /** Every part of the garment with its fibres, the main fabric first. */
 export function composition(text: string): Part[] {
   const ev = events(text);
@@ -234,7 +242,8 @@ export function composition(text: string): Part[] {
     p.reduce((s, x) => s + (x.whole ? 10 * (x.comp.length > 1 ? 1.5 : 1) : -2), 0);
   const a = group(ev, true);
   const b = group(ev, false);
-  const all = score(b) > score(a) ? b : a;
+  // one language that was misread can make the wrong order add up as often as the right one
+  const all = score(b) > score(a) + 10 * Math.sign(leadingNumbers(text)) ? b : a;
   const out: Part[] = [];
   for (const p of all) {
     const key = (x: Part) =>
