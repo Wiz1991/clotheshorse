@@ -1,9 +1,12 @@
 // Pictures going out and coming in.
+import type { FastifyReply } from 'fastify';
 import type { Dresser, Req } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
-import { serve } from '../../storage/serve.ts';
+import { type Served, serve } from '../../storage/serve.ts';
+import { makeTile } from '../pictures/tile-picture.ts';
 import { ALSO_TABLETS } from './input.ts';
 
+const TILE_WIDTH = 480;
 const NEVER_ON_A_TABLET = ['body', 'tryon', 'receipt'];
 
 export function addPictureRoutes({ app, store, media }: Dresser) {
@@ -11,22 +14,33 @@ export function addPictureRoutes({ app, store, media }: Dresser) {
     request.role === 'owner' ||
     (store.onWall(picture) && !NEVER_ON_A_TABLET.includes(media.row(picture)?.kind ?? ''));
 
-  app.get<{ Params: { id: string }; Querystring: { w?: string } }>(
-    '/media/:id',
-    ALSO_TABLETS,
-    async (request, reply) => {
-      const { id } = request.params;
-      if (!maySee(request, id)) {
-        throw new Fail(403, 'owner_only', 'Only you can see this picture.');
-      }
-      const width = request.query.w ? +request.query.w : undefined;
-      return serve(request, reply, media.show(id, width), {
-        'cache-control': 'private, max-age=31536000, immutable',
-        // what the browser kept for one person is not used for the next
-        vary: 'cookie',
-      });
-    },
-  );
+  interface Asked {
+    Params: { id: string };
+    Querystring: { w?: string };
+  }
+  const send = (request: Req, reply: FastifyReply, id: string, picture: () => Served) => {
+    if (!maySee(request, id)) {
+      throw new Fail(403, 'owner_only', 'Only you can see this picture.');
+    }
+    return serve(request, reply, picture(), {
+      'cache-control': 'private, max-age=31536000, immutable',
+      // what the browser kept for one person is not used for the next
+      vary: 'cookie',
+    });
+  };
+
+  app.get<Asked>('/media/:id', ALSO_TABLETS, async (request, reply) => {
+    const { id } = request.params;
+    const width = request.query.w ? +request.query.w : undefined;
+    return send(request, reply, id, () => media.show(id, width));
+  });
+  // an address of its own, not a parameter: the service worker takes one size of a picture for another
+  app.get<Asked>('/media/:id/tile', ALSO_TABLETS, async (request, reply) => {
+    const { id } = request.params;
+    return send(request, reply, id, () =>
+      media.showTile(id, Number(request.query.w) || TILE_WIDTH, makeTile),
+    );
+  });
   app.post('/api/media', async request => {
     const file = await request.file();
     if (!file) {

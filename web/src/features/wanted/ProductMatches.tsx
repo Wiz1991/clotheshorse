@@ -41,14 +41,9 @@ function OwnedRow({ title, items }: { title: string; items: Item[] }) {
               href={linkToGarment(item)}
               title={item.name}
               aria-label={item.name}
-              className="block aspect-[4/5] bg-tile"
+              className="relative block aspect-[4/5] bg-tile"
             >
-              <GarmentPicture
-                item={item}
-                width={240}
-                alt=""
-                className="size-full object-contain p-[7%] [&.photo]:object-cover [&.photo]:p-0"
-              />
+              <GarmentPicture item={item} width={240} alt="" isTile />
             </a>
           </li>
         ))}

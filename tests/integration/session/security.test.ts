@@ -72,6 +72,7 @@ const FOR_TABLETS = [
   'GET /api/state',
   'GET /api/events',
   'GET /media/:id',
+  'GET /media/:id/tile',
   'POST /api/undo/:token',
   'POST /api/undo/change/:key',
   'POST /api/wear',
@@ -133,7 +134,7 @@ describe('every route', () => {
 
     expect(reached.filter(route => !FOR_TABLETS.includes(route))).toEqual([]);
     // a picture is on the list, but one that is not on the wall is refused with the same words
-    const notTried = ['GET /api/events', 'GET /media/:id'];
+    const notTried = ['GET /api/events', 'GET /media/:id', 'GET /media/:id/tile'];
     const missing = FOR_TABLETS.filter(
       route => !reached.includes(route) && !notTried.includes(route),
     );
@@ -436,6 +437,7 @@ describe('a tablet', () => {
       expect((await tablet.get(url)).status).toBe(403);
       expect((await owner.get(url)).status).toBe(200);
       expect((await stranger.get(url)).status).toBe(401);
+      expect((await tablet.get(`${url}/tile`)).status).toBe(403);
     },
   );
 

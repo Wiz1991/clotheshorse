@@ -109,11 +109,7 @@ interface LabelJob extends ById {
   searched?: string;
 }
 /** A label that was added after the photos were read. */
-async function readNewLabel(
-  r: Dresser,
-  { id, media, searched }: LabelJob,
-  sayMissing: SayMissing,
-) {
+async function readNewLabel(r: Dresser, { id, media, searched }: LabelJob, sayMissing: SayMissing) {
   const photos = r.store.get('draft', id)?.item.photos;
   if (photos?.label !== media) {
     return;

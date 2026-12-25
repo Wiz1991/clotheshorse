@@ -29,9 +29,15 @@ export const FILE_ENDINGS: Record<string, string> = {
   'image/webp': 'webp',
 };
 const WIDTHS = [160, 320, 480, 640, 960, 1280, 1920];
+const TILE = 'tile-';
 const MAX_SIDE = 4000;
 const TRY_AGAIN_AFTER = 10_000;
 const MB = 2 ** 20;
+
+/** Makes a picture this wide from the original. */
+type Resize = (original: Buffer, width: number) => Promise<Buffer>;
+const makeSmaller: Resize = (original, width) =>
+  sharp(original).resize({ width }).webp({ quality: 84 }).toBuffer();
 
 const COLUMNS = {
   id: media.id,
@@ -103,8 +109,9 @@ export class Media {
   key(row: Pick<MediaRow, 'id' | 'mime'>) {
     return `${home(me())}media/${row.id}.${FILE_ENDINGS[row.mime]}`;
   }
-  #sizeKey(id: string, width: number) {
-    return `${home(me())}sized/${id}-${width}.webp`;
+  /** `look`: what is different about it besides the size. */
+  #sizeKey(id: string, width: number, look = '') {
+    return `${home(me())}sized/${id}-${look}${width}.webp`;
   }
   /** Anything that is not a picture: the manual of the washing machine, uploads that wait for a job. */
   file(name: string) {
@@ -169,6 +176,15 @@ export class Media {
     const enough = width && WIDTHS.find(each => each >= width);
     return enough && enough < row.w ? this.#showSmaller(row, enough) : this.#showOriginal(row);
   }
+  /** A picture framed for a product box by `frame`, at least this wide. */
+  showTile(id: string, width: number, frame: Resize): Served {
+    const row = this.row(id);
+    if (!row) {
+      throw gone();
+    }
+    const enough = WIDTHS.find(each => each >= width) ?? WIDTHS.at(-1)!;
+    return this.#showSmaller(row, enough, TILE, frame);
+  }
   #showOriginal(row: MediaRow): Served {
     // worked out now: later nobody may be signed in any more
     const key = this.key(row);
@@ -187,14 +203,14 @@ export class Media {
       }),
     };
   }
-  #showSmaller(row: MediaRow, width: number): Served {
+  #showSmaller(row: MediaRow, width: number, look = '', resize = makeSmaller): Served {
     const key = this.key(row);
-    const sizeKey = this.#sizeKey(row.id, width);
+    const sizeKey = this.#sizeKey(row.id, width, look);
     return {
       type: 'image/webp',
-      etag: `${row.id}-${width}`,
+      etag: `${row.id}-${look}${width}`,
       load: async () => {
-        const picture = await this.#sized(key, sizeKey, width);
+        const picture = await this.#sized(key, sizeKey, width, resize);
         return {
           bytes: picture.length,
           open: async span => (span ? picture.subarray(span.from, span.to + 1) : picture),
@@ -204,7 +220,7 @@ export class Media {
   }
 
   /** Made once, however many ask at the same time, and a few at a time: each needs its original in memory. */
-  #sized(key: string, sizeKey: string, width: number): Promise<Buffer> {
+  #sized(key: string, sizeKey: string, width: number, resize: Resize): Promise<Buffer> {
     const cached = this.#cache.get(sizeKey);
     if (cached) {
       return Promise.resolve(cached);
@@ -215,7 +231,8 @@ export class Media {
     }
     const making = this.#aFewAtOnce(async () => {
       const picture =
-        (await this.#storedSize(key, sizeKey)) ?? (await this.#makeSize(key, sizeKey, width));
+        (await this.#storedSize(key, sizeKey)) ??
+        (await this.#makeSize(key, sizeKey, width, resize));
       this.#cache.set(sizeKey, picture);
       return picture;
     }).finally(() => this.#making.delete(sizeKey));
@@ -226,12 +243,12 @@ export class Media {
     // not moved yet: shown without asking a bucket that may be away
     return this.files.isWaiting(key) ? null : this.files.get(sizeKey);
   }
-  async #makeSize(key: string, sizeKey: string, width: number) {
+  async #makeSize(key: string, sizeKey: string, width: number, resize: Resize) {
     const original = await this.files.get(key);
     if (!original) {
       throw gone();
     }
-    const picture = await sharp(original).resize({ width }).webp({ quality: 84 }).toBuffer();
+    const picture = await resize(original, width);
     // nobody waits for this, and when it fails the size is made again next time
     const storing = this.files
       .put(sizeKey, picture, 'image/webp')
@@ -247,7 +264,10 @@ export class Media {
     if (!row) {
       return;
     }
-    const sizeKeys = WIDTHS.filter(width => width < row.w).map(width => this.#sizeKey(id, width));
+    const sizeKeys = [
+      ...WIDTHS.filter(width => width < row.w).map(width => this.#sizeKey(id, width)),
+      ...WIDTHS.map(width => this.#sizeKey(id, width, TILE)),
+    ];
     // a size that is being made now would otherwise stay behind
     await Promise.allSettled(sizeKeys.map(key => this.#making.get(key)));
     await Promise.all(sizeKeys.map(key => this.#storing.get(key)));

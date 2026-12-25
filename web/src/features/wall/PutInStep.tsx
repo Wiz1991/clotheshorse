@@ -102,10 +102,8 @@ const TickedGarment = ({ item, isIn, onChange, note, isUrgent }: TickedGarmentPr
           item={item}
           width={240}
           alt=""
-          className={clsx(
-            'size-full object-contain p-[7%] [&.photo]:object-cover [&.photo]:p-0',
-            !isIn && 'opacity-40',
-          )}
+          isTile
+          className={isIn ? undefined : 'opacity-40'}
         />
         <Checkbox
           className={`${TICK_BOX} ${TICK_ON_PHOTO}`}
