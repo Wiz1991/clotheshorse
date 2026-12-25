@@ -30,12 +30,7 @@ export const PickBox = ({ item, isOn, line, isRed, isDisabled, onTap }: PickBoxP
     className="block w-full self-start text-left no-underline disabled:opacity-40"
   >
     <span className="relative mb-2 grid aspect-[4/5] place-items-center overflow-hidden bg-tile">
-      <GarmentPicture
-        item={item}
-        width={480}
-        alt=""
-        className="size-full object-contain p-[7%] [&.photo]:object-cover [&.photo]:p-0"
-      />
+      <GarmentPicture item={item} width={480} alt="" isTile />
       <TickMark isOn={isOn} />
     </span>
     <span className="block truncate text-sm">{item.name}</span>

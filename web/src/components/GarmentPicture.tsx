@@ -1,7 +1,13 @@
 import { clsx } from 'clsx';
 import type { Item } from '../../../shared/types.ts';
 import { useDrawingBitmap } from '../lib/drawing-bitmaps.ts';
-import { drawGarment, findShownPhoto, getMediaUrl } from '../lib/garment.ts';
+import {
+  drawGarment,
+  findShownPhoto,
+  getMediaUrl,
+  getTileUrl,
+  hasBackground,
+} from '../lib/garment.ts';
 import { useSoftArrival } from '../lib/motion/use-soft-arrival.ts';
 
 /** Wide enough for a sharp picture on a phone, in few enough sizes that pictures can share them. */
@@ -12,12 +18,18 @@ function chooseBitmapWidth(width: number) {
   return width <= 480 ? 560 : 1100;
 }
 
+/** Out of the flow, or a tall picture would stretch its box. A white ground takes the colour of the box. */
+const IN_TILE =
+  'absolute inset-0 size-full object-contain p-[7%] [&.photo]:object-cover [&.photo]:p-0 [&.photo]:mix-blend-multiply';
+
 export interface GarmentPictureProps {
   item: Item;
   /** How wide the photo is asked from the server, in pixels. */
   width?: number;
   /** The default is the name of the garment. */
   alt?: string;
+  /** Fills a product box, which has to be `relative`. Every garment is about as large in it. */
+  isTile?: boolean;
   className?: string;
   isEager?: boolean;
 }
@@ -27,20 +39,22 @@ export function GarmentPicture({
   item,
   width = 480,
   alt,
+  isTile,
   className,
   isEager,
 }: GarmentPictureProps) {
   const photo = findShownPhoto(item);
   const drawing = photo ? '' : drawGarment(item);
   const bitmapUrl = useDrawingBitmap(drawing, chooseBitmapWidth(width));
-  const hasBackground = photo?.kind === 'front' || photo?.kind === 'shop';
+  const isPhoto = !!photo && hasBackground(photo);
+  const getUrl = isTile && isPhoto ? getTileUrl : getMediaUrl;
   const showLoaded = useSoftArrival();
   return (
     <img
       onLoad={showLoaded}
       // not `cn`: what the caller asks for stays as it is
-      className={clsx(className, hasBackground && 'photo')}
-      src={photo ? getMediaUrl(photo.id, width) : (bitmapUrl ?? drawing)}
+      className={clsx(isTile && IN_TILE, className, isPhoto && 'photo')}
+      src={photo ? getUrl(photo.id, width) : (bitmapUrl ?? drawing)}
       alt={alt ?? item.name}
       loading={isEager ? 'eager' : 'lazy'}
       decoding="async"

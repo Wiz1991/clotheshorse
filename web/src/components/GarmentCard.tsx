@@ -47,12 +47,7 @@ export function GarmentCard({
             isFaded && 'opacity-40',
           )}
         >
-          <GarmentPicture
-            item={item}
-            width={pictureWidth}
-            alt=""
-            className="size-full object-contain p-[7%] [&.photo]:object-cover [&.photo]:p-0"
-          />
+          <GarmentPicture item={item} width={pictureWidth} alt="" isTile />
         </a>
         {!isRow && <GarmentFlag item={item} />}
         {corner}

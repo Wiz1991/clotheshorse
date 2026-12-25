@@ -95,13 +95,8 @@ const GarmentButton = ({ item, line, mark, isSelected, onPick }: GarmentButtonPr
     className="grid content-start text-left aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-foreground"
     onClick={() => onPick(item)}
   >
-    <span className="mb-1.5 block aspect-[4/5] overflow-hidden bg-tile">
-      <GarmentPicture
-        item={item}
-        width={240}
-        alt=""
-        className="size-full object-contain p-[7%] [&.photo]:object-cover [&.photo]:p-0"
-      />
+    <span className="relative mb-1.5 block aspect-[4/5] overflow-hidden bg-tile">
+      <GarmentPicture item={item} width={240} alt="" isTile />
     </span>
     <span className="truncate text-[13px]">{item.name}</span>
     {line && (

@@ -4,7 +4,7 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
-Tried with GPT Image 2.5 on an invented person: eight pictures of a T-shirt, a ribbed polo and the four poses. Not yet on anybody real.
+Studio photos and the new try-ons were tried with GPT Image 2.5 on an invented person: eight pictures of a T-shirt, a ribbed polo and the four poses. Not yet on anybody real.
 
 ### Added
 
@@ -15,6 +15,11 @@ Tried with GPT Image 2.5 on an invented person: eight pictures of a T-shirt, a r
 - **Try-ons are larger** with GPT Image 2.5, 1360 by 2048 pixels, so faces and cloth are sharper. With the close-ups a try-on costs about 9 cents, up from 6.
 - **Try-ons know the cut.** Oversized, relaxed, slim or regular, from the name, your tags and notes or the description, and whether the size is the one you usually wear. An oversized shirt no longer has to follow the outline of what you wear in your photo.
 - **Try-ons get the cloth from close up.** Your close-up photo of the fabric goes along. Without one, a piece of the garment's picture does when the cloth has ribs or a weave to show.
+- **Garments are about as large in every product box**, also when the shop's picture has a wide white edge or is very tall. The box itself no longer turns white under a shop picture.
+
+### Fixed
+
+- In Wardrobe a tall picture made its box taller than the others. All boxes have one size now.
 
 ## [0.6.0] - 2026-12-25
 
