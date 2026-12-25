@@ -52,13 +52,16 @@ test('an event in words, with an outfit and when to wash for it', async ({ page,
     on: true,
   });
   await openScreen(page, 'plan');
-  await say(page, 'Dinner with Anna on Saturday at 8pm');
+  // two days ahead: time for a wash, and tomorrow has a plan already
+  const day = new Date(Date.now() + 2 * DAY);
+  const dayName = day.toLocaleDateString('en-GB', { timeZone: testZone(), weekday: 'long' });
+  await say(page, `Dinner with Anna on ${dayName} at 8pm`);
   const plan = await dresser.until(({ plans }) => plans.find(({ title }) => /anna/i.test(title)));
 
   await test.step('the words are understood', async () => {
     expect(plan.occ).toBe('smartcasual');
     const date = new Date(plan.at);
-    expect(date.getDay()).toBe(6);
+    expect(date.getDay()).toBe(day.getDay());
     const hour = date.toLocaleString('en-GB', { timeZone: testZone(), hour: '2-digit' });
     expect(hour).toBe('20');
   });
