@@ -18,7 +18,7 @@ import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
-import { MovingList } from '../../components/ui/MovingList.tsx';
+import { MovingList } from '../../lib/motion/moving.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
 import { time, wornNote } from '../../lib/words.ts';

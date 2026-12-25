@@ -1,7 +1,7 @@
 // The movement from one page to the next. The browser makes a picture of the old page and moves it away over the new one, which can be used at once.
 import { flushSync } from 'react-dom';
 import { isMovedByBrowser } from '../lib/motion/browser-swipe.ts';
-import { withoutLeaving } from '../lib/motion/keep-for-exit.ts';
+import { withoutMotion } from '../lib/motion/keep-for-exit.ts';
 import { isCalm } from '../lib/motion/play.ts';
 import { findPicture, namePicture } from '../lib/motion/shared-picture.ts';
 import { readRoute } from '../lib/route.ts';
@@ -48,7 +48,7 @@ function move(kind: TurnKind, garment: string | undefined, show: () => void) {
   root.dataset.turn = isCalm() || hasSheet || picture ? 'fade' : kind;
 
   const transition = document.startViewTransition(() => {
-    withoutLeaving(() => flushSync(show));
+    withoutMotion(() => flushSync(show));
     forgetOld?.();
     const target = picture && garment && findPicture(garment);
     forgetNew = target ? namePicture(target) : undefined;
@@ -80,7 +80,7 @@ function turnNow(from: string, to: string, show: () => void) {
   if (kind && canMove) {
     move(kind, getGarment(from, to), show);
   } else if (wasMoved) {
-    withoutLeaving(() => flushSync(show));
+    withoutMotion(() => flushSync(show));
   } else {
     show();
   }

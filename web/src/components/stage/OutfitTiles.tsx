@@ -2,10 +2,10 @@
 import type { ReactNode } from 'react';
 import type { Item } from '../../../../shared/types.ts';
 import { cn } from '../../lib/cn.ts';
+import { MovingGrid } from '../../lib/motion/moving.tsx';
 import { pictureOf } from '../../lib/motion/shared-picture.ts';
 import { GarmentPicture } from '../GarmentPicture.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { MovingGrid } from '../ui/MovingList.tsx';
 
 /** For the tiles, and an `AddTile` after them. */
 export const OutfitGrid = ({ children }: { children: ReactNode }) => (
