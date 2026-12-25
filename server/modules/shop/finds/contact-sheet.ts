@@ -3,7 +3,7 @@ import sharp, { type OverlayOptions } from 'sharp';
 
 /** Models make anything larger smaller again. */
 const WIDEST = 1560;
-const LARGEST_CELL = 300;
+const USUAL_CELL = 300;
 const LABEL = 34;
 const GAP = 10;
 
@@ -40,11 +40,11 @@ function drawNumber(value: number, left: number, top: number): string {
     .join('');
 }
 
-/** Numbered from 1, left to right and then down. */
-export async function contactSheet(pictures: Buffer[]): Promise<Buffer> {
+/** Numbered from 1, left to right and then down. `largest`: how wide one picture gets at most. */
+export async function contactSheet(pictures: Buffer[], largest = USUAL_CELL): Promise<Buffer> {
   const columns = Math.min(8, Math.ceil(Math.sqrt(pictures.length * 1.3)));
   const rows = Math.ceil(pictures.length / columns);
-  const cell = Math.min(LARGEST_CELL, Math.floor(WIDEST / columns));
+  const cell = Math.min(largest, Math.floor(WIDEST / columns));
   const corner = (index: number) => ({
     left: (index % columns) * cell,
     top: Math.floor(index / columns) * cell,

@@ -201,4 +201,40 @@ test.describe('with a photo and a key', () => {
     await expect(removeOvershirts).toHaveCount(0);
     expect((await dresser.state()).settings.look.liked).toBeUndefined();
   });
+
+  test('follow a Pinterest board, wear one of its looks, and unfollow it', async ({
+    page,
+    dresser,
+  }) => {
+    const looks = page.getByRole('region', { name: 'Looks you like' });
+
+    await test.step('a link is enough', async () => {
+      await openScreen(page, 'you-style');
+      await looks.getByLabel(LOOK.pinterestBoard).fill('https://www.pinterest.com/someone/looks/');
+      await button(looks, LOOK.follow).click();
+      await expect(looks.getByText('4 looks, checked today')).toBeVisible();
+      await expect(looks.getByText(/Loose jeans and one heavy layer/)).toBeVisible();
+      await expect(button(page, 'Remove wide jeans')).toBeVisible();
+    });
+
+    await test.step('a look from own clean clothes', async () => {
+      await looks.getByRole('link', { name: 'Saved looks' }).click();
+      const saved = page.getByRole('region', { name: 'Looks from Pinterest' });
+      await button(saved, /^Olive overshirt over a white T-shirt/).click();
+      await expect(page.getByRole('heading', { name: 'Wear this look' })).toBeVisible();
+      await button(page, WORDS.item.wearToday).click();
+      const wearing = await dresser.until(state => state.wearing);
+      const { items } = await dresser.state();
+      const types = items.filter(({ id }) => wearing.ids.includes(id)).map(({ type }) => type);
+      expect(types).toEqual(expect.arrayContaining(['overshirt', 'tee', 'jeans', 'sneaker']));
+    });
+
+    await test.step('unfollow', async () => {
+      await openScreen(page, 'you-style');
+      await button(looks, 'More').click();
+      await page.getByRole('menuitem', { name: LOOK.unfollow }).click();
+      await expect(looks.getByLabel(LOOK.pinterestBoard)).toBeVisible();
+      expect((await dresser.state()).settings.look.rules).toEqual([]);
+    });
+  });
 });

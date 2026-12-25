@@ -48,6 +48,7 @@ export async function startAll(): Promise<{
   const fakes: Fake[] = [];
   let answers: Record<string, unknown> | undefined;
   let ai: { pictures: string } | undefined;
+  let pinterest: { see: (call: { text: string }) => unknown } | undefined;
   for (const f of readdirSync(import.meta.dirname)
     .filter(
       f =>
@@ -88,6 +89,9 @@ export async function startAll(): Promise<{
         delete x.env[k + '_BASE_URL'];
       }
     } // both speak for these, so all of it goes through the first
+    if (name === 'pinterest') {
+      pinterest = x;
+    }
     if (!x.url && !x.port) {
       fakes.push({ name, url: '', env: {}, close: () => x.close?.() });
       continue;
@@ -137,6 +141,10 @@ export async function startAll(): Promise<{
           : [];
       }),
     });
+  }
+  // the outfits on the board
+  if (answers && pinterest) {
+    answers['style:board'] = pinterest.see;
   }
   // the manual of a washing machine, on its maker's site
   const maker = fakes

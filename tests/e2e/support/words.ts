@@ -214,6 +214,9 @@ export const WORDS = {
     getAdvice: 'Get advice',
     updateAdvice: 'Update',
     deleteLikedLooks: 'Delete',
+    pinterestBoard: 'Pinterest board',
+    follow: 'Follow',
+    unfollow: 'Unfollow',
   },
   settings: {
     name: 'Name',

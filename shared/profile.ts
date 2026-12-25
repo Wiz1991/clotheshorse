@@ -56,6 +56,7 @@ export function profileInWords({
     ['Likes', rulesOf(look, 'love')],
     ['In their own words', look.note && JSON.stringify(oneLine(look.note, LONGEST_NOTE))],
     ['Looks they like', look.liked && oneLine(look.liked.words, 500)],
+    ['Looks they save', look.board && oneLine(look.board.words, 500)],
     ['Department', DEPARTMENT[dept]],
     ['Build', [tall === 'average' ? 'average height' : tall, build].filter(Boolean).join(', ')],
     ['Colouring', colouringOf(look)],

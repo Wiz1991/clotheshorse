@@ -84,6 +84,14 @@ export {
 } from './outfits/outfit.ts';
 export { score } from './outfits/score.ts';
 export { forOcc, stylesOf } from './outfits/style-match.ts';
+export {
+  countReady,
+  type LookMatch,
+  likeness,
+  lookPieceName,
+  type WornLook,
+  wearLook,
+} from './outfits/wear-look.ts';
 export { basicText } from './planning/basics.ts';
 export type { Packing, TripDay } from './planning/packing.ts';
 export { availFor, upcoming, usedBy } from './planning/timeline.ts';

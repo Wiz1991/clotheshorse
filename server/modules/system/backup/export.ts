@@ -7,6 +7,7 @@ import type { Settings } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { FILE_ENDINGS, type MediaRow } from '../../../core/media.ts';
 import { seen, spend } from '../../../core/schema.ts';
+import { keptBoard } from '../../../core/store/kept-board.ts';
 import type { Store } from '../../../core/store.ts';
 import { me } from '../../../core/user.ts';
 import { home } from '../../../storage/storage.ts';
@@ -72,6 +73,7 @@ function factsOf(dresser: Dresser, media: MediaRow[]) {
     dryer: store.kv('dryer'),
     findsStyle: store.kv(STYLE),
     forgotten: store.kv(FORGOTTEN),
+    board: keptBoard(store),
     memories: listMemories(dresser),
     docs: finishedRecords(store),
     log: store.log(0),

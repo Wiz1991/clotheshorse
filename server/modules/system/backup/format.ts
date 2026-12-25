@@ -1,5 +1,6 @@
 // What dresser.json in a backup looks like.
 import { z } from 'zod';
+import { TYPES } from '../../../../shared/logic.ts';
 import { LONGEST_MEMORY, MOST_MEMORIES } from '../../assistant/memory.ts';
 import { LIMITS } from './common.ts';
 import {
@@ -39,6 +40,39 @@ const machineOnFile = z.looseObject({
   notes: z.array(z.looseObject({ text })).max(20),
   manual: z.looseObject({ title: text, url: webAddress.optional() }).optional(),
   at: time,
+});
+
+/** The followed Pinterest board, see kept-board.ts. */
+const followedBoard = z.object({
+  url: z.string().regex(/^https:\/\/www\.pinterest\.com\/[^/?#\s]{1,100}\/[^/?#\s]{1,200}\/$/),
+  name: z.string().max(100),
+  since: time,
+  checked: time.optional(),
+  problem: z.enum(['gone', 'away']).optional(),
+  pins: z
+    .array(
+      z.object({
+        id: z.string().regex(/^\d{1,30}$/),
+        image: webAddress,
+        style: occasion,
+        about: text,
+        pieces: z
+          .array(
+            z.object({
+              type: z.enum(Object.keys(TYPES) as [keyof typeof TYPES]),
+              colour: text,
+              hex: z.string().regex(/^#[0-9a-f]{6}$/i),
+              pattern: z.enum(['plain', 'stripe', 'check', 'print', 'colourblock']),
+              cut: z.enum(['slim', 'straight', 'wide']).optional(),
+            }),
+          )
+          .max(20),
+      }),
+    )
+    .max(200),
+  loves: z.array(text).max(100),
+  refused: z.array(text).max(100),
+  learned: z.boolean(),
 });
 
 export const backupFormat = z.object({
@@ -103,6 +137,7 @@ export const backupFormat = z.object({
     })
     .nullish(),
   forgotten: z.record(z.string().max(80), time).nullish(),
+  board: followedBoard.nullish(),
   memories: z
     .array(z.object({ id: recordId, text: z.string().max(LONGEST_MEMORY), at: time }))
     .max(MOST_MEMORIES)

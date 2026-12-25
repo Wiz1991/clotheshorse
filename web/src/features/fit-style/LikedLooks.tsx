@@ -1,15 +1,18 @@
-// Pictures of looks the person likes. A model says what they have in common and how to wear that; the pictures are not kept.
+// Looks the person likes: single pictures, or a whole Pinterest board that is followed. A model says what they have in common and how to wear that; the pictures are not kept.
 import { useState } from 'react';
 import type { Look } from '../../../../shared/types.ts';
 import { FileButton } from '../../components/FileButton.tsx';
 import { SectionHeading } from '../../components/SectionHeading.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { Reveal } from '../../components/ui/Reveal.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { makeSmallCopy } from '../../lib/photo/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able as canDo, n as count } from '../../lib/words.ts';
 import { usePhotoServices } from '../you/use-photo-services.ts';
+import { FollowedBoard } from './FollowedBoard.tsx';
+import { TasteWords } from './TasteWords.tsx';
 
 const MOST_PICTURES = 9;
 
@@ -38,7 +41,8 @@ export function LikedLooks() {
   const canRead = canDo(state, 'read');
   const service = usePhotoServices(canRead)?.read;
   const { liked } = state.settings.look;
-  if (!canRead && !liked) {
+  const { board } = state;
+  if (!canRead && !liked && !board) {
     return null;
   }
   return (
@@ -64,6 +68,11 @@ export function LikedLooks() {
           Up to {MOST_PICTURES} at a time. {service} reads them once, Dresser doesn’t keep them.
         </p>
       )}
+      {(board || canRead) && (
+        <Reveal className="mt-5">
+          <FollowedBoard />
+        </Reveal>
+      )}
     </section>
   );
 }
@@ -73,17 +82,7 @@ function LikedStyle({ liked }: { liked: NonNullable<Look['liked']> }) {
   const { act } = useApp();
   return (
     <>
-      <p className="max-w-prose text-sm">{liked.words}</p>
-      {liked.onYou.length > 0 && (
-        <ul className="mt-3 grid gap-2 text-sm">
-          {liked.onYou.map(tip => (
-            <li key={tip} className="flex items-start gap-2">
-              <Icon name="ok" size={16} />
-              {tip}
-            </li>
-          ))}
-        </ul>
-      )}
+      <TasteWords {...liked} />
       <div className="mt-2 flex items-center justify-between gap-3">
         <span className="text-[13px] text-muted-foreground">
           From {count(liked.pictures, 'picture')}
