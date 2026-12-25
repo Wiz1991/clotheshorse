@@ -4,6 +4,16 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- **Orders and receipts in Polish** are read without an AI service too: colour, size, count, price, date and order number, and which mails are about an order, a return or a cancellation.
+
+### Fixed
+
+- Care labels: a line under the tub and the dots in the iron are no longer missed now and then, percentages are not turned round when one language on the label is misread, and a label with both "M" and "UK 38" no longer asks which one it is.
+- A sweatshirt on a Pinterest board was taken for sweatpants, and clothes shown beside a person for part of the outfit.
+- A question to the assistant that the AI service refused no longer counts towards the monthly limit.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

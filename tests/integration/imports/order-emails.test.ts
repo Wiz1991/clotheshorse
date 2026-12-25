@@ -8,6 +8,7 @@ import {
   kindOf,
   type Line,
   type OrderKind,
+  orderId,
   readOrder,
   type Said,
 } from '../../../server/modules/imports/orders.ts';
@@ -105,6 +106,10 @@ describe('what a message is about', () => {
     ['Votre commande est confirmée', 'order'],
     ['Fwd: Order confirmation 12345', 'order'],
     ['Your e-receipt', 'order'],
+    ['Potwierdzenie zamówienia 40218833', 'order'],
+    ['Twoje zamówienie zostało anulowane', 'cancel'],
+    ['Otrzymaliśmy Twój zwrot', 'return'],
+    ['Wyprzedaż do -50%', 'other'],
     ['You left something in your bag', 'other'],
     ['20% off everything', 'other'],
     ['How was your order?', 'other'],
@@ -169,6 +174,7 @@ describe('dates on receipts', () => {
 
   it('are read with the month as a word', () => {
     expect(new Date(dateIn('le 5 février 2026', NOW)!).getDate()).toBe(5);
+    expect(new Date(dateIn('12 października 2026', NOW)!).getMonth()).toBe(9);
   });
 
   it('are not believed when they lie in the future', () => {
@@ -285,6 +291,31 @@ describe('till receipts', () => {
     expect(lines).toEqual([
       { name: 'Hemd', code: undefined, size: undefined, qty: 1, price: 24.99 },
       { name: 'T-Shirt', code: undefined, size: undefined, qty: 2, price: 9.99 },
+    ]);
+  });
+
+  it('are read in Polish: labels, count and sums', () => {
+    const text = [
+      'Zamówienie nr 40218833 z dnia 12.12.2026',
+      'REGULAR-FIT MERINO JUMPER',
+      'Kolor: Navy  Rozmiar: M',
+      '1 szt. x 350,00 zł',
+      'Spodnie jeansowe',
+      'Kolor: czarny',
+      'Rozmiar: 32/32',
+      'Ilość: 2',
+      'Cena: 390,00 zł',
+      'Dostawa 0,00 zł',
+      'Razem 1130,00 zł',
+      'Zapłacono kartą',
+    ].join('\n');
+
+    const lines = receiptLines(text, 'PLN');
+
+    expect(orderId(text)).toBe('40218833');
+    expect(only(lines, 'name', 'colour', 'size', 'qty', 'price')).toEqual([
+      { name: 'Regular-fit merino jumper', colour: 'Navy', size: 'M', qty: 1, price: 350 },
+      { name: 'Spodnie jeansowe', colour: 'Czarny', size: '32/32', qty: 2, price: 390 },
     ]);
   });
 

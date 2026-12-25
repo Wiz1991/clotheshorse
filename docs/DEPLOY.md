@@ -206,7 +206,7 @@ docker compose up -d
 docker compose logs dresser        # the line "AI services" names the model for each part
 ```
 
-Like the other services, this has only been tested against stand-ins, not with a real key. Try one photo, one flat lay and one spoken sentence first, and compare what OpenRouter shows as spent.
+Reading, finds, advice and try-on were tried with a real key on 25 December 2026. Flat lays and speech have only been tested against stand-ins. Try one photo, one flat lay and one spoken sentence first, and compare what OpenRouter shows as spent.
 
 - **Reading** uses `anthropic/claude-sonnet-5.6`. Care labels go to the smaller `anthropic/claude-haiku-5.5`, and searching for a product, describing a garment and looking for finds to `google/gemini-3.5-flash-lite`. `AI_MODEL` names one model for all of it. On 24 December 2026, adding one garment by a photo and its label cost about 2 cents this way.
 - **Pictures.** Leave `IMAGE_MODEL` empty: each job then takes the model that did it best, Seedream 5.0 Flash (about 2 cents a picture) for flat lays, GPT Image 2.5 for trying on your clothes (about 6 cents), Gemini Nano Banana 3 after a try-on with a wrong colour, and Muse Image 2 (about 1 cent) for a shop find. Setting it uses one model for all of them, for example `google/gemini-nano-banana-3` or `bytedance-seed/seedream-5-5`. Komoda asks OpenRouter at the start what the model costs and how many pictures it takes along. For the models of OpenAI it uses an estimate of its own, and a model without a listed price is counted at 20 cents a picture. A model that takes no pictures along is not used; the usual one stands in for it.
