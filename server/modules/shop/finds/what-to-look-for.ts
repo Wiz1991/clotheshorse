@@ -1,5 +1,6 @@
 // Which clothes to look for: what is to be replaced, what is missing, and more of what is worn most. Rules only, no AI.
 
+import { itemFrom } from '../../../../shared/clothes/item-from.ts';
 import {
   gaps,
   type Idea,
@@ -164,23 +165,11 @@ function wantFromLook(key: string, looks: SavedLook[], items: Item[], settings: 
     return [];
   }
   const { cut, ...seen } = piece;
-  const item: Item = {
+  const item = itemFrom({
     ...seen,
     id: key,
     name: lookPieceName({ ...piece, colour: cut ?? '' }),
-    brand: '',
-    texture: 'jersey',
-    size: '',
-    comp: [],
-    tags: [],
-    status: 'ready',
-    wears: 0,
-    total: 0,
-    photos: {},
-    src: {},
-    created: 0,
-    updated: 0,
-  };
+  });
   return [
     {
       item,

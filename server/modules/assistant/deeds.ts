@@ -1,6 +1,7 @@
 // Doing things to garments because somebody said so: which ones are meant, asking when that is not certain, and the change itself in one step that can be undone. Everything the model wants done comes through here, so it cannot guess.
 
 import { namesUnkept } from '../../../shared/clothes/garment-words.ts';
+import { itemFrom } from '../../../shared/clothes/item-from.ts';
 import { dayOf } from '../../../shared/day/day.ts';
 import { find } from '../../../shared/find.ts';
 import { dressy, OCC, OCCASIONS, slot, styleIn } from '../../../shared/logic.ts';
@@ -132,27 +133,12 @@ function remove(store: Store, ids: string[]) {
   dayOf(store).forget(new Set(ids));
 }
 /** Enough of a garment to draw it after it is gone. */
-const drawable = (item: Item): Item => ({
-  id: item.id,
-  type: item.type,
-  name: item.name,
-  brand: item.brand,
-  colour: item.colour,
-  hex: item.hex,
-  pattern: item.pattern,
-  texture: item.texture,
-  size: item.size,
-  photos: item.photos,
-  ...(item.art && { art: item.art }),
-  comp: [],
-  tags: [],
-  src: {},
-  status: 'ready',
-  wears: 0,
-  total: 0,
-  created: item.created,
-  updated: item.updated,
-});
+const drawable = (item: Item): Item => {
+  const { id, type, name, brand, colour, hex, pattern, texture, size, photos, art } = item;
+  const { created, updated } = item;
+  const look = { id, type, name, brand, colour, hex, pattern, texture, size, photos };
+  return itemFrom({ ...look, ...(art && { art }), created, updated });
+};
 
 /* ---------- what is known about it ---------- */
 function changeFacts(store: Store, deed: DeedOf<'set'>, items: Item[]) {

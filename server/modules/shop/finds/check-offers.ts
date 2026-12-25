@@ -1,4 +1,5 @@
 // Turns what a search claims into finds that can be shown: the address leads to one product, the shop's page says what it costs, and the rules say it suits this person.
+import { itemFrom } from '../../../../shared/clothes/item-from.ts';
 import { dressy, gaps, similar, slot, TYPES } from '../../../../shared/logic.ts';
 import {
   colourDistance,
@@ -37,29 +38,23 @@ function asItem(wanted: Item, known: Known, size?: string, measuredHex?: string)
   const type = words.type ?? wanted.type;
   const hex = words.hex ?? measuredHex ?? wanted.hex;
   const isColourKnown = !!(words.hex || measuredHex);
-  const now = Date.now();
-  const item: Item = {
-    id: 'find',
-    type,
-    name: known.name.slice(0, 120),
-    brand: known.brand ?? '',
-    colour: words.colour ?? (isColourKnown ? '' : wanted.colour),
-    hex,
-    pattern: words.pattern ?? 'plain',
-    texture: words.texture ?? wanted.texture,
-    size: size ?? '',
-    comp: known.comp ?? [],
-    f: type === wanted.type ? dressy(wanted) : TYPES[type].f,
-    ...(words.rain && { rain: true }),
-    tags: [],
-    status: 'ready',
-    wears: 0,
-    total: 0,
-    photos: {},
-    src: {},
-    created: now,
-    updated: now,
-  };
+  const item = itemFrom(
+    {
+      id: 'find',
+      type,
+      name: known.name.slice(0, 120),
+      brand: known.brand ?? '',
+      colour: words.colour ?? (isColourKnown ? '' : wanted.colour),
+      hex,
+      pattern: words.pattern ?? 'plain',
+      texture: words.texture ?? wanted.texture,
+      size: size ?? '',
+      comp: known.comp ?? [],
+      f: type === wanted.type ? dressy(wanted) : TYPES[type].f,
+      ...(words.rain && { rain: true }),
+    },
+    Date.now(),
+  );
   const cut = cutOf(item);
   return { ...item, art: { type, color: hex, ...(cut && { cut }) } };
 }

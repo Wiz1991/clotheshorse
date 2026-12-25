@@ -1,6 +1,7 @@
 // Advice from a model: what suits the person, how their own clothes work on them, and what is worth buying.
 
 import { z } from 'zod';
+import { itemFrom } from '../../../../shared/clothes/item-from.ts';
 import { TYPES } from '../../../../shared/logic.ts';
 import { judge, person } from '../../../../shared/stylist.ts';
 import type { Advice, Item } from '../../../../shared/types.ts';
@@ -172,27 +173,20 @@ const isColour = (text: string) => /^#[0-9a-f]{6}$/i.test(text);
 /** An idea as a garment that nobody owns yet, so that it can be drawn and judged like one. */
 function ideaItem(idea: SaidIdea, index: number, now: number): Item {
   const hex = idea.hex.toLowerCase();
-  return {
-    id: `advice-${now.toString(36)}-${index}`,
-    type: idea.type,
-    name: idea.name.trim().slice(0, 80),
-    brand: '',
-    colour: idea.colour.trim().slice(0, 40),
-    hex,
-    pattern: idea.pattern,
-    texture: idea.texture,
-    size: '',
-    comp: idea.fibre ? [{ fibre: idea.fibre.trim().slice(0, 40), pct: 100 }] : [],
-    f: Math.min(5, Math.max(1, idea.dressiness)),
-    rain: idea.rain || undefined,
-    tags: [],
-    status: 'ready',
-    wears: 0,
-    total: 0,
-    photos: {},
-    src: {},
-    created: now,
-    updated: now,
-    art: { type: idea.type, color: hex, ...(idea.cut && { cut: idea.cut }) },
-  };
+  return itemFrom(
+    {
+      id: `advice-${now.toString(36)}-${index}`,
+      type: idea.type,
+      name: idea.name.trim().slice(0, 80),
+      colour: idea.colour.trim().slice(0, 40),
+      hex,
+      pattern: idea.pattern,
+      texture: idea.texture,
+      comp: idea.fibre ? [{ fibre: idea.fibre.trim().slice(0, 40), pct: 100 }] : [],
+      f: Math.min(5, Math.max(1, idea.dressiness)),
+      rain: idea.rain || undefined,
+      art: { type: idea.type, color: hex, ...(idea.cut && { cut: idea.cut }) },
+    },
+    now,
+  );
 }

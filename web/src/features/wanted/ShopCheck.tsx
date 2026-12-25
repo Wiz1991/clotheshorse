@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { itemFrom } from '../../../../shared/clothes/item-from.ts';
 import { ctxOf, kindOf, outfits, pieces, slot, TYPES } from '../../../../shared/logic.ts';
 import { sameColour } from '../../../../shared/stylist.ts';
 import {
@@ -48,28 +49,17 @@ interface Product {
 }
 
 /** A product, before anything is known of it, as a garment that rules and drawings can work with. */
-const createProductItem = ({ type, name, size, fit, about }: Product): Item => ({
-  brand: '',
-  colour: '',
-  hex: USUAL_COLOURS[type] ?? PLAIN_COLOUR,
-  pattern: 'plain',
-  texture: TYPES[type].slot === 'bottom' ? 'twill' : 'jersey',
-  comp: [],
-  tags: [],
-  status: 'ready',
-  wears: 0,
-  total: 0,
-  photos: {},
-  src: {},
-  created: 0,
-  updated: 0,
-  ...about,
-  type,
-  name: name || `The ${kindOf({ type })}`,
-  size,
-  fit,
-  id: 'check',
-});
+const createProductItem = ({ type, name, size, fit, about }: Product): Item =>
+  itemFrom({
+    hex: USUAL_COLOURS[type] ?? PLAIN_COLOUR,
+    texture: TYPES[type].slot === 'bottom' ? 'twill' : 'jersey',
+    ...about,
+    type,
+    name: name || `The ${kindOf({ type })}`,
+    size,
+    fit,
+    id: 'check',
+  });
 
 /** Own pieces from the best outfits with it, the closest first. */
 function listGoesWith(state: State, item: Item): Item[] {
