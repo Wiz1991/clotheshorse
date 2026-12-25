@@ -15,8 +15,6 @@ export const CSV_FILE = 'items.csv';
 export const README_FILE = 'README.txt';
 export const PICTURES_FOLDER = 'pictures/';
 
-/** Like 2026-12-24, by the clock of the server. */
-
 export const noSpace = () =>
   new Fail(
     507,

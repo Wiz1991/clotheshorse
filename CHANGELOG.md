@@ -4,6 +4,12 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-25
+
+### Changed
+
+- The code is much smaller, and everything it did it still does. Three small things look different: with a mouse all menu rows have the same height, a list to choose from always opens below its field, and the title of a trip changes its size at the same width as other titles.
+
 ### Fixed
 
 - A web page, email or PDF made to crash its reader can no longer bring the whole server down. Only the reader stops, and Komoda says that it could not be read.
@@ -300,6 +306,7 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.9.1]: https://github.com/Wiz1991/dresser/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/Wiz1991/dresser/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/Wiz1991/dresser/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/Wiz1991/dresser/compare/v0.8.0...v0.8.1

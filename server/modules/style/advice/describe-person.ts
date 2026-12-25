@@ -49,8 +49,6 @@ export function describePerson({ store }: Dresser): string {
     .join('\n');
 }
 
-/** Words that somebody typed or a shop wrote, without anything that is not a word. */
-
 /* ---------- the person ---------- */
 const DEPARTMENTS: Record<Settings['dept'], string> = {
   any: 'no preference',
