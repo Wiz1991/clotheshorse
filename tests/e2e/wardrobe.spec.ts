@@ -61,14 +61,13 @@ test('every picture has a box of the same size, whatever its shape', async ({ pa
   await openScreen(page, 'wardrobe');
   await expect(garments(page)).toHaveCount(items.length);
   await expect(garments(page).locator('img.photo')).toHaveCount(shapes.length);
-  // the pictures have arrived
-  await expect
-    .poll(() =>
-      garments(page)
-        .locator('img.photo')
-        .evaluateAll(all => all.every(img => (img as HTMLImageElement).naturalWidth > 0)),
-    )
-    .toBe(true);
+  // where the screen is short some are below it, and Safari only loads those when they are scrolled to
+  for (const picture of await garments(page).locator('img.photo').all()) {
+    await picture.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => picture.evaluate(img => (img as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
+  }
 
   const sizes = await garments(page)
     .locator('.bg-tile')
