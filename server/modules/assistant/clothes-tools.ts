@@ -1,8 +1,8 @@
 // Garments in the conversation, for a model: what is worn, where it goes, what changed about it, new ones and old ones.
 import { z } from 'zod';
+import { namesUnkept } from '../../../shared/clothes/garment-words.ts';
 import { dayOf } from '../../../shared/day/day.ts';
 import { find } from '../../../shared/find.ts';
-import { namesUnkept } from '../../../shared/language/garment-words.ts';
 import { loadOf, OCC, shortName } from '../../../shared/logic.ts';
 import { settingText, type Wash, washes } from '../../../shared/washing.ts';
 import { webUrl } from '../../core/safe-fetch.ts';

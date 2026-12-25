@@ -1,6 +1,6 @@
 // A link, a code or a few words that somebody typed or shared, turned into a draft.
 import { z } from 'zod';
-import { namesUnkept } from '../../../shared/language/garment-words.ts';
+import { namesUnkept } from '../../../shared/clothes/garment-words.ts';
 import { NOT_KEPT } from '../../../shared/logic.ts';
 import type { Draft } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';

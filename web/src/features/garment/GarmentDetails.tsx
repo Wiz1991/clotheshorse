@@ -21,7 +21,7 @@ import { PieceActions } from '../wardrobe/PieceActions.tsx';
 import { PieceFacts } from '../wardrobe/PieceFacts.tsx';
 import { AfterWearing } from './AfterWearing.tsx';
 import { CareLabel } from './CareLabel.tsx';
-import { FlatLays } from './flat-lay/FlatLays.tsx';
+import { FlatLays } from './FlatLays.tsx';
 import { GarmentSection } from './GarmentSection.tsx';
 import { GarmentTags } from './GarmentTags.tsx';
 import { GarmentViews } from './GarmentViews.tsx';

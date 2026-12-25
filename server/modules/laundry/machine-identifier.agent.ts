@@ -1,9 +1,9 @@
 // Which machine it is, from a photo of its type plate or its front.
 import { z } from 'zod';
-import { defineAgent } from '../../../ai/language.ts';
-import type { Dresser } from '../../../core/context.ts';
-import { Fail } from '../../../core/store.ts';
-import { CALLED, type Which } from '../machine.ts';
+import { defineAgent } from '../../ai/language.ts';
+import type { Dresser } from '../../core/context.ts';
+import { Fail } from '../../core/store.ts';
+import { CALLED, type Which } from './machine.ts';
 
 const Plate = z.object({
   brand: z.string().max(60).nullable(),

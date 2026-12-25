@@ -1,6 +1,5 @@
 // Which garment somebody means: "the green shirt", "that old Uniqlo tee with the band on it". It says how sure it is, and is only sure when one piece clearly fits all the words.
 import { hsl } from './clothes/colour.ts';
-import { lookOf } from './clothes/names.ts';
 import {
   isOneOf,
   isWeak,
@@ -11,7 +10,8 @@ import {
   padded,
   plainly,
   TONE_WORDS,
-} from './language/garment-words.ts';
+} from './clothes/garment-words.ts';
+import { lookOf } from './clothes/names.ts';
 import { toneOf } from './stylist/tones.ts';
 import type { GarmentType, Item } from './types.ts';
 

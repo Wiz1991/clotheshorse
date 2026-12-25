@@ -1,8 +1,8 @@
 // Doing things to garments because somebody said so: which ones are meant, asking when that is not certain, and the change itself in one step that can be undone. Everything the model wants done comes through here, so it cannot guess.
 
+import { namesUnkept } from '../../../shared/clothes/garment-words.ts';
 import { dayOf } from '../../../shared/day/day.ts';
 import { find } from '../../../shared/find.ts';
-import { namesUnkept } from '../../../shared/language/garment-words.ts';
 import { dressy, OCC, OCCASIONS, slot, styleIn } from '../../../shared/logic.ts';
 import type { ChatPart, Item, State } from '../../../shared/types.ts';
 import { type ChatDone, type Occasion } from '../../../shared/types.ts';

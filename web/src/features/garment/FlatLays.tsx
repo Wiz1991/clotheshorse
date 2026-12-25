@@ -1,17 +1,17 @@
 // A product picture made from the person's own photo. A faithful one is shown at once. One that is not sure waits until they have compared the two.
 import { type ReactNode, useEffect, useState } from 'react';
-import { hasShopPicture } from '../../../../../shared/logic.ts';
-import type { FlatLay, Item } from '../../../../../shared/types.ts';
-import { Button } from '../../../components/ui/button.tsx';
-import { Icon } from '../../../components/ui/Icon.tsx';
-import { Sheet } from '../../../components/ui/Sheet.tsx';
-import { Spinner } from '../../../components/ui/Spinner.tsx';
-import { StateIcon } from '../../../components/ui/StateIcon.tsx';
-import { getMediaUrl } from '../../../lib/garment.ts';
-import { isCalm } from '../../../lib/motion/play.ts';
-import { useApp } from '../../../lib/store.tsx';
-import { able as canDo } from '../../../lib/words.ts';
-import { type GarmentView, listViews } from '../garment-views.ts';
+import { hasShopPicture } from '../../../../shared/logic.ts';
+import type { FlatLay, Item } from '../../../../shared/types.ts';
+import { Button } from '../../components/ui/button.tsx';
+import { Icon } from '../../components/ui/Icon.tsx';
+import { Sheet } from '../../components/ui/Sheet.tsx';
+import { Spinner } from '../../components/ui/Spinner.tsx';
+import { StateIcon } from '../../components/ui/StateIcon.tsx';
+import { getMediaUrl } from '../../lib/garment.ts';
+import { isCalm } from '../../lib/motion/play.ts';
+import { useApp } from '../../lib/store.tsx';
+import { able as canDo } from '../../lib/words.ts';
+import { type GarmentView, listViews } from './garment-views.ts';
 
 type Candidate = FlatLay['candidates'][number];
 

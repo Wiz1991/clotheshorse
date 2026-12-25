@@ -1,6 +1,7 @@
 // The words people use for kinds of clothes, for colours and for how a piece looks.
-import { slot } from '../clothes/kinds.ts';
+
 import type { GarmentType, Item, Slot, Tone } from '../types.ts';
+import { slot } from './kinds.ts';
 
 const inSlots =
   (...places: Slot[]) =>
