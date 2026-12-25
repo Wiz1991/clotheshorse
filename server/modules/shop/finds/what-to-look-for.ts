@@ -12,6 +12,7 @@ import {
   similar,
   slot,
 } from '../../../../shared/logic.ts';
+import { mostCommon } from '../../../../shared/most-common.ts';
 import { ideasFor } from '../../../../shared/sample.ts';
 import { judge, person, toneOf } from '../../../../shared/stylist.ts';
 import type { Advice, Item, SavedLook, Settings } from '../../../../shared/types.ts';
@@ -42,16 +43,10 @@ export interface Want {
 }
 
 /* ---------- sizes ---------- */
-function mostCommonSize(items: Item[]): string | undefined {
-  const count = new Map<string, number>();
-  for (const item of items) {
-    if (item.size && item.src.size !== 'guess') {
-      const size = tidySize(item.size);
-      count.set(size, (count.get(size) ?? 0) + 1);
-    }
-  }
-  return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
-}
+const mostCommonSize = (items: Item[]) =>
+  mostCommon(
+    items.filter(item => item.size && item.src.size !== 'guess').map(item => tidySize(item.size)),
+  );
 
 /** The size to ask for: what the person set, or what they own most of. */
 export function sizeFor(

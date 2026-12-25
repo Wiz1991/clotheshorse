@@ -11,6 +11,7 @@ import {
   pack,
   upcoming,
 } from '../../../shared/logic.ts';
+import { mostCommon } from '../../../shared/most-common.ts';
 import { clock, dayKey } from '../../../shared/time.ts';
 import type { Occasion, State, Trip } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
@@ -108,13 +109,9 @@ function morningOutfit(state: State): Reminder | null {
 /** What this weekday usually asks for. */
 function usualOccasion({ log, now }: State): Occasion | undefined {
   const weekday = new Date(now).getDay();
-  const counts = new Map<Occasion, number>();
-  for (const { at, occ } of log) {
-    if (new Date(at).getDay() === weekday) {
-      counts.set(occ, (counts.get(occ) ?? 0) + 1);
-    }
-  }
-  return [...counts].sort(([, one], [, other]) => other - one)[0]?.[0];
+  return mostCommon(
+    log.filter(({ at }) => new Date(at).getDay() === weekday).map(({ occ }) => occ),
+  );
 }
 
 /* ---------- running it ---------- */
