@@ -2,7 +2,7 @@
 import sharp from 'sharp';
 import type { BodyPhoto } from '../../../../shared/types.ts';
 import { clothDeltaE } from '../../capture/colour-space.ts';
-import type { Check } from '../fidelity.ts';
+import type { Check } from '../check.ts';
 import { checkFace } from './face-check.ts';
 import {
   colourAt,

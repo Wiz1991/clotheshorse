@@ -1,6 +1,6 @@
 // Is it still the same face, in the same skin?
 import { clothDeltaE, type Lab } from '../../capture/colour-space.ts';
-import type { Check } from '../fidelity.ts';
+import type { Check } from '../check.ts';
 import { colourAt, type Person, type SmallPicture } from './small-picture.ts';
 
 interface Head {

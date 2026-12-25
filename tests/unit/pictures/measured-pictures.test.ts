@@ -1,16 +1,16 @@
-// The comparison of a made picture with the real garment or person, on drawn clothes and people.
+// Measuring pictures of clothes and people, on drawn ones.
 import sharp, { type Sharp } from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { deltaE, type Lab } from '../../../server/modules/capture/colour-space.ts';
+import { deltaE, type Lab, lab } from '../../../server/modules/capture/colour-space.ts';
+import type { Check } from '../../../server/modules/pictures/check.ts';
 import { matchColour } from '../../../server/modules/pictures/cloth-colour.ts';
-import { plainCut } from '../../../server/modules/pictures/fidelity/plain-ground.ts';
-import { type Check, compare, type Known } from '../../../server/modules/pictures/fidelity.ts';
+import { plainCut } from '../../../server/modules/pictures/plain-ground.ts';
 import { photoProblems } from '../../../server/modules/pictures/try-on/body-photo.ts';
 import { drift } from '../../../server/modules/pictures/try-on/drift.ts';
 import { hemAt } from '../../../server/modules/pictures/try-on/fit-words.ts';
 import { framePhoto } from '../../../server/modules/pictures/try-on/person-photo.ts';
 import type { GarmentType } from '../../../shared/types.ts';
-import { figure, type Look, shirt } from '../../fakes/drawn.ts';
+import { figure, shirt } from '../../fakes/drawn.ts';
 import { anItem } from '../../fixtures/wardrobe.ts';
 
 const failedOf = (checks: Check[]) => checks.filter(check => !check.ok).map(check => check.name);
@@ -25,60 +25,15 @@ describe('the distance of two colours', () => {
   });
 });
 
-describe('a made picture and the garment on a home photo', () => {
-  /** A home photo has shade, creases, grain and a slight tilt. A made picture is smooth and straight. */
-  const compareLooks = async (real: Look, made: Look, pattern: Known['pattern'] = 'plain') =>
-    compare(
-      await shirt({ noise: 9, shade: 0.12, turn: 5, creases: 0.3, ...real }),
-      await shirt({ noise: 4, shade: 0.03, ...made }),
-      { type: 'tee', pattern },
-    );
-
-  it.each<[string, Look, Look, Known['pattern']?]>([
-    ['plain', {}, {}],
-    ['nearly white', { fill: '#e9e7e0' }, { fill: '#efeee9' }],
-    ['nearly black', { fill: '#1b1b1e' }, { fill: '#1c1c20' }],
-    ['striped', { stripes: 14 }, { stripes: 14 }, 'stripe'],
-    ['with a pocket', { pocket: true }, { pocket: true }],
-    ['with buttons', { buttons: 7 }, { buttons: 7 }],
-    ['tilted', { turn: 14 }, {}],
-    ['on grey', { fill: '#e4e2da' }, { fill: '#e4e2da', ground: '#c9c9c6' }],
-  ])('pass when it is the same garment: %s', async (_, real, made, pattern) => {
-    const verdict = await compareLooks(real, made, pattern);
-
-    expect(failedOf(verdict.checks)).toEqual([]);
-    expect(verdict.score).toBeGreaterThan(0.95);
-  });
-
-  it.each<[string, Look, Look, string, RegExp, Known['pattern']?]>([
-    ['another colour', {}, { fill: '#5a2f6e' }, 'Colour', /colour/],
-    ['too dark', {}, { fill: '#17181b' }, 'Colour', /darker/],
-    ['too narrow', {}, { w: 0.82 }, 'Shape', /narrower/],
-    ['an invented pocket', {}, { pocket: true }, 'Details', /does not have/],
-    ['a lost pocket', { pocket: true }, {}, 'Details', /missing/],
-    ['a lost print', { print: 'NORTH' }, {}, 'Details', /missing/],
-    ['fewer stripes', { stripes: 14 }, { stripes: 11 }, 'Stripes', /14 .*became 11/, 'stripe'],
-    ['no stripes', { stripes: 14 }, {}, 'Stripes', /gone/, 'stripe'],
-    [
-      'fewer vertical stripes',
-      { stripes: 22, vertical: true },
-      { stripes: 18, vertical: true },
-      'Stripes',
-      /22 vertical/,
-      'stripe',
-    ],
-    ['fewer buttons', { buttons: 7 }, { buttons: 5 }, 'Buttons', /7 buttons became 5/],
-    ['smoother cloth', { noise: 28 }, { noise: 0 }, 'Cloth', /smoother/],
-  ])('fail and say what differs: %s', async (_, real, made, name, note, pattern) => {
-    const verdict = await compareLooks(real, made, pattern);
-
-    expect(failedOf(verdict.checks)).toContain(name);
-    expect(verdict.checks.find(check => check.name === name)!.note).toMatch(note);
-    expect(verdict.score).toBeLessThan(0.75);
-  });
-});
-
 describe('correcting the colour of a made picture', () => {
+  /** The average in the middle of the shirt. */
+  const clothColour = async (picture: Buffer): Promise<Lab> => {
+    const chest = { left: 400, top: 500, width: 200, height: 200 };
+    const { channels } = await sharp(await sharp(picture).extract(chest).toBuffer()).stats();
+    const [red, green, blue] = channels.map(({ mean }) => Math.round(mean));
+    return lab(red, green, blue);
+  };
+
   it('brings a mild cast back to the real colour', async () => {
     const real = await shirt({ noise: 5 });
     const warm = await shirt({ fill: '#47587a' });
@@ -86,10 +41,11 @@ describe('correcting the colour of a made picture', () => {
     const corrected = await matchColour(real, warm);
 
     expect(corrected).not.toBeNull();
-    const before = await compare(real, warm, { type: 'tee' });
-    const after = await compare(real, corrected!.image, { type: 'tee' });
-    expect(failedOf(after.checks)).toEqual([]);
-    expect(after.score).toBeGreaterThanOrEqual(before.score);
+    const cloth = await clothColour(real);
+    const before = deltaE(cloth, await clothColour(warm));
+    const after = deltaE(cloth, await clothColour(corrected!.image));
+    expect(before).toBeGreaterThan(4);
+    expect(after).toBeLessThan(1.5);
   });
 
   it('leaves a different colour alone', async () => {

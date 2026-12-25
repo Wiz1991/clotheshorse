@@ -1,7 +1,7 @@
 // A picture as a product box shows it: the garment is as large, and as far from the edges, as in every other box, however the shop or the camera framed it.
 import sharp from 'sharp';
 import { boundsOf } from '../../../shared/pose.ts';
-import { maskOf } from './fidelity/plain-ground.ts';
+import { maskOf } from './plain-ground.ts';
 
 /** The shape of the cut-outs and the drawings. */
 const SHAPE = 5 / 6;

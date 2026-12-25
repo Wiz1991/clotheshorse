@@ -1,9 +1,8 @@
-// Is the made picture still the same garment? A model that sees both decides. Without one, the measurements in fidelity.ts have to do,
-// and they expect a photo as neat as the made picture: a heap on a desk fails them however good the picture is.
+// Is the made picture still the same garment? A model that sees both decides. When none can look, the picture is only offered.
 import { z } from 'zod';
 import { ask, hasAI } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
-import { type Check, compare, type Known, type Verdict } from './fidelity.ts';
+import type { Check, Verdict } from './check.ts';
 
 const Comparison = z.object({
   differences: z
@@ -15,6 +14,7 @@ type Comparison = z.infer<typeof Comparison>;
 
 const SCORE = { same: 1, close: 0.8, different: 0.3 };
 const WITH_A_BIG_DIFFERENCE = 0.5;
+const NOT_COMPARED = 0.5;
 
 const QUESTION = `Picture 1 is a real garment, cut out of a photo taken at home. Hard shadows, the colour of a lamp, creases, a hanger and leftover pieces of the background belong to the photo, not to the garment. Picture 2 is computer-made and should show the very same garment, laid out neatly.
 Compare part by part: pattern, print, logo, every visible word, number of buttons, pockets, collar, closure, cuffs, hem, trims, cloth, cut and proportions, colour. How it is laid out, creases and light may differ, and so may what picture 1 does not show.
@@ -25,6 +25,13 @@ interface Judgement extends Verdict {
   mistakes: string[];
 }
 
+function noteFor(overall: Comparison['overall'], mistakes: string[]) {
+  if (mistakes.length) {
+    return `${mistakes.slice(0, 3).join('. ')}.`;
+  }
+  return overall === 'same' ? 'Every part matches.' : 'It does not look like the same garment.';
+}
+
 function judgementFrom({ differences, overall }: Comparison): Judgement {
   const hasBigDifference = differences.some(difference => difference.weight === 'big');
   const score = hasBigDifference ? Math.min(SCORE[overall], WITH_A_BIG_DIFFERENCE) : SCORE[overall];
@@ -32,7 +39,7 @@ function judgementFrom({ differences, overall }: Comparison): Judgement {
   const check: Check = {
     name: 'Same garment',
     ok: overall === 'same' && !mistakes.length,
-    note: mistakes.length ? `${mistakes.slice(0, 3).join('. ')}.` : 'Every part matches.',
+    note: noteFor(overall, mistakes),
   };
   return { score, checks: [check], mistakes };
 }
@@ -41,7 +48,6 @@ export async function judgeSameGarment(
   dresser: Dresser,
   real: Buffer,
   made: Buffer,
-  known: Known,
 ): Promise<Judgement> {
   if (hasAI()) {
     try {
@@ -56,5 +62,10 @@ export async function judgeSameGarment(
       dresser.log.warn({ err: String((error as Error)?.message) }, 'no second look at a picture');
     }
   }
-  return { ...(await compare(real, made, known)), mistakes: [] };
+  const note = 'Could not be compared with your photo. Look closely.';
+  return {
+    score: NOT_COMPARED,
+    checks: [{ name: 'Same garment', ok: false, note }],
+    mistakes: [],
+  };
 }

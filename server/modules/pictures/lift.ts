@@ -8,7 +8,7 @@ import { ask, hasAI } from '../../ai/language.ts';
 import { type Book, hasPictures, make, productModel } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { clothDeltaE, type Lab } from '../capture/colour-space.ts';
-import type { Check, Verdict } from './fidelity.ts';
+import type { Check, Verdict } from './check.ts';
 import { ground } from './ground.ts';
 import { clothOf, shiftColour } from './lift/cloth-shift.ts';
 import {

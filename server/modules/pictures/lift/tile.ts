@@ -1,6 +1,6 @@
 // A garment without its background, on the same canvas as every other tile.
 import sharp from 'sharp';
-import { plainCut } from '../fidelity/plain-ground.ts';
+import { plainCut } from '../plain-ground.ts';
 
 /** The proper cut-out first, the simple one when that is not sure. */
 export async function tile(picture: Buffer): Promise<Buffer> {

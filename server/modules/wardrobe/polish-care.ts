@@ -1,4 +1,4 @@
-// Polish words for washing, put into English for the rules in care-words.ts. Polish says "nie prać chemicznie" for "do not dry clean" and "nie prać" for "do not wash", so the order counts: what forbids something comes first, and the longer phrase before the shorter one.
+// Polish words for washing, put into English for the rules in care-words.ts. The order counts: "nie prać chemicznie" (do not dry clean) has to come before "nie prać" (do not wash).
 
 const LETTERS: Record<string, string> = {
   ą: 'a',

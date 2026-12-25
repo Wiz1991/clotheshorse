@@ -146,7 +146,26 @@ const wear = async (ids: string[]) => {
 const queued = () =>
   r.store.db.$client.prepare("update jobs set run_at=1 where state='queued'").run();
 
+/** Claude looks at both pictures and answers with these, one after the other; the last one stays. */
+const judgedAs = async (...answers: { differences: object[]; overall: string }[]) => {
+  claude = await startFakeAI({
+    judge: () => (answers.length > 1 ? answers.shift() : answers[0]),
+  });
+  process.env.ANTHROPIC_BASE_URL = claude.url;
+  process.env.ANTHROPIC_API_KEY = 'fake';
+};
+const SAME = { differences: [], overall: 'same' };
+const NO_POCKET = {
+  differences: [{ what: 'The chest pocket is missing.', weight: 'big' }],
+  overall: 'different',
+};
+const LOST_BUTTON = {
+  differences: [{ what: 'One button is missing', weight: 'big' }],
+  overall: 'close',
+};
+
 test('a faithful product picture is shown at once, and the photo stays and can come back', async () => {
+  await judgedAs(SAME);
   const tee = await add('tee');
 
   const flatLay = await flat(tee);
@@ -173,24 +192,6 @@ test('one picture is ordered, and the photo goes along in the request itself', a
   expect(order.body).toMatchObject({ n: 1, aspect_ratio: '4:5', resolution: '1.5K' });
   expect(JSON.stringify(order.body)).not.toMatch(/https?:/);
 });
-/** Claude looks at both pictures and answers with these, one after the other; the last one stays. */
-const judgedAs = async (...answers: { differences: object[]; overall: string }[]) => {
-  claude = await startFakeAI({
-    judge: () => (answers.length > 1 ? answers.shift() : answers[0]),
-  });
-  process.env.ANTHROPIC_BASE_URL = claude.url;
-  process.env.ANTHROPIC_API_KEY = 'fake';
-};
-const SAME = { differences: [], overall: 'same' };
-const NO_POCKET = {
-  differences: [{ what: 'The chest pocket is missing.', weight: 'big' }],
-  overall: 'different',
-};
-const LOST_BUTTON = {
-  differences: [{ what: 'One button is missing', weight: 'big' }],
-  overall: 'close',
-};
-
 test('a doubtful picture is only offered, and choosing it can be undone', async () => {
   await judgedAs(LOST_BUTTON);
   const tee = await add('tee');
@@ -207,6 +208,7 @@ test('a doubtful picture is only offered, and choosing it can be undone', async 
   expect(r.store.get('item', tee.id)!.photos).toEqual(tee.photos);
 });
 test('a new picture does not push out the one that is shown', async () => {
+  await judgedAs(SAME);
   const tee = await add('tee');
   const shown = (await flat(tee)).candidates[0].media;
 
@@ -311,6 +313,7 @@ test('no product picture is ordered by itself until that is switched on', async 
   expect(r.store.all('flatlay')).toHaveLength(0);
 });
 test('once switched on, a new garment gets its product picture by itself', async () => {
+  await judgedAs(SAME);
   const tee = await add('tee');
   r.store.change(() => r.store.setSettings({ flatAuto: true }));
 
@@ -319,6 +322,24 @@ test('once switched on, a new garment gets its product picture by itself', async
 
   expect(f.orders).toHaveLength(1);
   expect(r.store.get('item', tee.id)!.photos.shown).toBe('flat');
+});
+test('a picture nobody could compare is only offered, and not drawn again', async () => {
+  const tee = await add('tee');
+
+  const flatLay = await flat(tee);
+
+  expect(f.orders).toHaveLength(1);
+  expect(flatLay.candidates).toMatchObject([
+    {
+      checks: expect.arrayContaining([
+        expect.objectContaining({
+          ok: false,
+          note: expect.stringMatching(/^Could not be compared/),
+        }),
+      ]),
+    },
+  ]);
+  expect(r.store.get('item', tee.id)!.photos).toEqual(tee.photos);
 });
 test('good pictures are not drawn again', async () => {
   await judgedAs(SAME);
@@ -351,12 +372,12 @@ test('a refused second try does not lose the first pictures', async () => {
   expect(flatLay.state).toBe('ready');
   expect(flatLay.candidates.length).toBeGreaterThanOrEqual(1);
 });
-test('pictures of a different garment are never offered', async () => {
-  f.draw = async () => shirt({ fill: '#b01c2e', ground: '#f3f3f1', w: 0.7 });
+test('pictures of a different garment are never offered or kept', async () => {
+  await judgedAs({ ...NO_POCKET, differences: [] });
+
   const l = await flat(await add('tee'));
-  expect(l.state).toBe('failed');
-  expect(l.candidates).toHaveLength(0);
-  expect(l.error).toMatch(/close enough.*(colour|narrower)/);
+
+  expect(l).toMatchObject({ state: 'failed', candidates: [] });
   expect(
     r.store.db.$client.prepare("select count(*) n from media where kind='flat'").get(),
   ).toEqual({ n: 0 });

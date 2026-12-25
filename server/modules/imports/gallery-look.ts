@@ -4,7 +4,7 @@ import { slot } from '../../../shared/logic.ts';
 import { type Bounds, boundsOf } from '../../../shared/pose.ts';
 import type { GarmentType } from '../../../shared/types.ts';
 import { clothDeltaE, lab } from '../capture/colour-space.ts';
-import { maskOf } from '../pictures/fidelity/plain-ground.ts';
+import { maskOf } from '../pictures/plain-ground.ts';
 
 export type Lab = [number, number, number];
 export interface Look {

@@ -1,4 +1,4 @@
-// The words that turn a photo taken at home into a product picture. Tried on 15 real garments with Seedream 5.0 Flash and Nano Banana 3 on 24 December 2026, and on 5 with Seedream in this wording a day later.
+// The words that turn a photo taken at home into a product picture.
 // The shadow is added afterwards (soft-shadow.ts): a drawn one gets cut along with the garment.
 // Colour is not described: a named colour pulls the picture towards that name. It is measured and put right afterwards (cloth-colour.ts).
 import { kindOf, slot } from '../../../shared/logic.ts';
