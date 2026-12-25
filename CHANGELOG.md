@@ -4,6 +4,11 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+### Fixed
+
+- The assistant puts the cursor in its field right with the tap, also the first time and on an iPad held sideways. Before, that came a moment later, when a phone or tablet may keep its keyboard closed.
+- On a phone the message with Undo slides to its place when a sheet closes, instead of jumping there.
+
 ## [0.8.1] - 2026-12-25
 
 ### Fixed

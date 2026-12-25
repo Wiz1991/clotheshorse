@@ -15,7 +15,7 @@ export const SIDE_COLUMN =
 
 /** The assistant took the second column: what stood there closes instead of jumping over the page. */
 function usePushedOut(isWide: boolean, close: () => void) {
-  const { isOpen: isTalking } = useAssistant();
+  const { takesRoom: isTalking } = useAssistant();
   const wasTalking = useRef(isTalking);
   const isPushedOut = !isWide && isTalking && !wasTalking.current;
   useEffect(() => {

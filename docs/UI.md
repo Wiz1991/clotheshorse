@@ -43,7 +43,7 @@ Something moves to show where it comes from, where it goes and what a finger has
 - **Choices:** the mark slides from one to the next, `<SlidingMark>`.
 - **Under the finger:** `press` for buttons, `press-picture` for a card, `press-row` for a row of a list. `Button` has it already.
 - **Less motion:** whoever asks their device for it gets short fades. CSS does that by itself; code asks `isCalm()`.
-- Move only `transform`, `translate`, `scale` and `opacity`. The accordion and `details` are the exceptions.
+- Move only `transform`, `translate`, `scale` and `opacity`. The accordion and `details` are the exceptions, and the `top` of the message, which stands by itself.
 
 ## Talking
 - Answers are one to three short sentences of plain text; everything that can be seen is on the card under them, and a card stands only once, under the last answer about it. While it works it says with what ("Checking the weather in Lisbon"). No name, no face, no greeting.

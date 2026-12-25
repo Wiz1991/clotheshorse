@@ -1,7 +1,8 @@
 // The ways into the assistant, on every screen. It is always the same sidebar. The conversation behind it is loaded once the page stands.
 import { MessageCircle, Mic } from 'lucide-react';
-import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
+import { Suspense, useEffect, useLayoutEffect } from 'react';
 import { Button } from '../../components/ui/button.tsx';
+import { loadLater } from '../../lib/load-later.ts';
 import { useRoute } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
 import { closeAssistant, followHistory, openAssistant, useAssistant } from './assistant-store.ts';
@@ -10,14 +11,13 @@ import { canHear } from './voice.ts';
 /** The first page has loaded by then. */
 const LOAD_AFTER = 1500;
 
-const loadSidebar = () => import('./AssistantSidebar.tsx');
-const AssistantSidebar = lazy(async () => ({ default: (await loadSidebar()).AssistantSidebar }));
+const AssistantSidebar = loadLater(() => import('./AssistantSidebar.tsx'), 'AssistantSidebar');
 
 /** Once in the app, next to the screens. */
 export function AssistantHost() {
-  const { isOpen } = useAssistant();
+  const { isOpen, takesRoom } = useAssistant();
   useEffect(() => {
-    const timer = setTimeout(loadSidebar, LOAD_AFTER);
+    const timer = setTimeout(AssistantSidebar.load, LOAD_AFTER);
     const stopFollowing = followHistory();
     return () => {
       clearTimeout(timer);
@@ -26,9 +26,9 @@ export function AssistantHost() {
   }, []);
   // on a large screen the page makes room, so that what changes can be seen: in the same moment as its columns change
   useLayoutEffect(() => {
-    document.documentElement.classList.toggle('beside', isOpen);
+    document.documentElement.classList.toggle('beside', takesRoom);
     return () => document.documentElement.classList.remove('beside');
-  }, [isOpen]);
+  }, [takesRoom]);
   return isOpen ? (
     <Suspense>
       <AssistantSidebar />
