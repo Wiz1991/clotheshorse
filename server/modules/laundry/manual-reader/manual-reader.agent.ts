@@ -146,25 +146,21 @@ export async function readManual(r: Dresser, src: Source, step: (t: string) => v
   let pdf = src.pdf;
   if (pdf) {
     texts = await apart('pages', new Uint8Array(pdf));
-    const pick = pagesFor(texts);
-    const n = texts.length;
-    if (pick.length) {
-      pages = pick;
-      pdf = Buffer.from(await apart('cut', new Uint8Array(pdf), pick));
+    const found = pagesFor(texts);
+    const isTooLong = texts.length > 90 || pdf.length > 20 * MB;
+    if (found.length) {
+      pages = found;
+    } else if (isTooLong) {
+      pages = Array.from({ length: Math.min(texts.length, 60) }, (_, index) => index + 1);
+    }
+    if (pages) {
+      pdf = Buffer.from(await apart('cut', new Uint8Array(pdf), pages));
       if (pdf.length > 20 * MB) {
         throw new Fail(413, 'too_big', 'This manual is too big to read');
       }
-    } else {
-      if (n > 90 || pdf.length > 20 * MB) {
-        pages = Array.from({ length: Math.min(n, 60) }, (_, i) => i + 1);
-        pdf = Buffer.from(await apart('cut', new Uint8Array(pdf), pages));
-        if (pdf.length > 20 * MB) {
-          throw new Fail(413, 'too_big', 'This manual is too big to read');
-        }
-      }
-      if (texts.join('').length < n * 80) {
-        texts = undefined;
-      }
+    }
+    if (!found.length && texts.join('').length < texts.length * 80) {
+      texts = undefined; // photographed pages
     }
     step(pages ? `Reading ${pages.length} pages` : 'Reading');
   }
