@@ -66,7 +66,7 @@ const photos = z
     back: pictureId,
     texture: pictureId,
     label: pictureId,
-    labelMore: z.array(pictureId).max(3),
+    labelMore: z.array(pictureId).max(5),
     more: z.array(pictureId).max(12),
     cut: pictureId,
     flat: pictureId.nullable(),

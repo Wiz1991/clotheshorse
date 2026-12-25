@@ -1,13 +1,15 @@
 // What is still on its way: pictures being sent, garments being read, and pictures that need a decision first.
 import type { Draft } from '../../../../shared/types.ts';
-import { allowShot, type QueuedGarment, SHOTS, useQueue } from './photo-queue/index.ts';
+import { allowShot, listSlots, type QueuedGarment, useQueue } from './photo-queue/index.ts';
 import { needsDecision } from './photos/shot-words.ts';
 
 export const findProblemShot = (garment: QueuedGarment) =>
-  SHOTS.find(kind => needsDecision(garment.shots[kind]));
+  listSlots(garment).find(slot => needsDecision(garment.shots[slot]));
 
 export const getFirstPicture = (garment: QueuedGarment) =>
-  SHOTS.map(kind => garment.shots[kind]?.url).find(Boolean);
+  listSlots(garment)
+    .map(slot => garment.shots[slot]?.url)
+    .find(Boolean);
 
 export type Progress = ReturnType<typeof useProgress>;
 

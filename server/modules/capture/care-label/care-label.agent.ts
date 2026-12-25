@@ -4,6 +4,7 @@ import type { Dresser } from '../../../core/context.ts';
 import { Fail } from '../../../core/store.ts';
 import { LABEL_PROMPT } from './care-label.prompt.ts';
 import { type LabelAnswer, labelAnswer } from './care-label.schema.ts';
+import { joinPages } from './join-pages.ts';
 import { ocrLabel } from './label-ocr.ts';
 import type { LabelFacts } from './label-text.ts';
 import { type LabelRead, merge } from './merge-readings.ts';
@@ -39,7 +40,6 @@ async function enoughWaiting(asking: ReturnType<typeof askModel>): Promise<null>
     : new Promise(() => {});
 }
 
-/** The page with the fibres is the one to compare with. */
 async function readWithoutModel(dresser: Dresser, pages: Buffer[]): Promise<LabelFacts | null> {
   const readings = await Promise.all(
     pages.map(page =>
@@ -49,8 +49,7 @@ async function readWithoutModel(dresser: Dresser, pages: Buffer[]): Promise<Labe
       }),
     ),
   );
-  const found = readings.filter(reading => !!reading);
-  return found.find(reading => reading.parts[0]?.whole) ?? found[0] ?? null;
+  return joinPages(readings.filter(reading => !!reading));
 }
 
 async function askModel(

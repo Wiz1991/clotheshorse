@@ -25,8 +25,10 @@ export const suggestName = (item: Partial<Item>) => (item.type ? cap(shortName(i
 /** Where it comes from: "2 photos", "Order email, Zara, 12 Dec". */
 export function describeSource(draft: Draft, item: Partial<Item>) {
   if (draft.from === 'photos') {
-    const { front, back, texture, label } = item.photos ?? {};
-    const count = [front, back, texture, label].filter(Boolean).length;
+    const { front, back, texture, label, labelMore = [], more = [], worn } = item.photos ?? {};
+    // the shop's pictures are not the person's
+    const others = worn ? labelMore : [...labelMore, ...more];
+    const count = [front, back, texture, label, ...others].filter(Boolean).length;
     return count > 1 ? `${count} photos` : 'Photo';
   }
   const shop = item.store ?? item.brand;

@@ -16,6 +16,8 @@ export interface LabelRead {
   text: string;
   /** long numbers on the label, any of which may be the product's */
   numbers: string[];
+  /** the company printed on it: "Hennes & Mauritz GBC AB, Stockholm" */
+  maker?: string;
   by: 'reader' | 'ai' | 'both' | 'none';
 }
 type LabelItem = LabelRead['item'];
@@ -45,6 +47,7 @@ export function merge(printed: LabelFacts | null, answer: LabelAnswer | null): L
   mergeWord(result, 'brand', printed?.brand, answer?.brand);
   addPrintedWords(result.item, printed, answer);
 
+  const maker = answer?.maker?.trim();
   return {
     item: result.item,
     unsure: [...result.unsure],
@@ -52,6 +55,7 @@ export function merge(printed: LabelFacts | null, answer: LabelAnswer | null): L
     either: result.either,
     text: answer?.text ?? printed?.text ?? '',
     numbers: answer?.numbers ?? [],
+    ...(maker && { maker }),
     by: Object.keys(result.item).length ? readBy(printed, answer) : 'none',
   };
 }

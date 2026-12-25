@@ -1,4 +1,4 @@
-import { Icon } from '../../../components/ui/Icon.tsx';
+import { Icon } from './ui/Icon.tsx';
 
 /** In the corner of a picture: 44 px to hit, a small round button to look at. */
 export const DeletePhotoButton = ({ label, onClick }: { label: string; onClick: () => void }) => (

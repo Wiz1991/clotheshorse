@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import type { Draft, Item } from '../../../../../shared/types.ts';
 import { Button } from '../../../components/ui/button.tsx';
+import { Icon } from '../../../components/ui/Icon.tsx';
 import { Sheet } from '../../../components/ui/Sheet.tsx';
 import { Spinner } from '../../../components/ui/Spinner.tsx';
 import { cn } from '../../../lib/cn.ts';
@@ -26,6 +27,7 @@ function listPictures({ photos = {} }: Partial<Item>): NamedPicture[] {
     [photos.front ?? photos.back, 'Photo'],
     [photos.texture, 'Fabric'],
     [photos.label, 'Label'],
+    ...(photos.labelMore ?? []).map((id, index): [string, string] => [id, `Label ${index + 2}`]),
     [photos.back, 'Back'],
   ];
   const pictures = new Map<string, NamedPicture>();
@@ -37,6 +39,9 @@ function listPictures({ photos = {} }: Partial<Item>): NamedPicture[] {
   return [...pictures.values()];
 }
 
+const isLabelPhoto = ({ photos }: Partial<Item>, id: string) =>
+  photos?.label === id || !!photos?.labelMore?.includes(id);
+
 export interface DraftPicturesProps {
   draft: Draft;
   item: Partial<Item>;
@@ -47,7 +52,13 @@ export interface DraftPicturesProps {
 /** The picture it will get, and small beside it what that was made from, so a bad cut shows at a glance. All of them open larger. */
 export function DraftPictures({ draft, item, children }: DraftPicturesProps) {
   const [enlarged, setEnlarged] = useState<NamedPicture | null>(null);
+  const { act } = useApp();
   const [main, ...others] = listPictures(item);
+  /** The rest of the label is read again without it. */
+  const deleteLabel = (id: string) => {
+    setEnlarged(null);
+    act('DELETE', `/api/drafts/${draft.id}/label/${id}`, undefined, 'Photo deleted');
+  };
   return (
     <div className="flex gap-4">
       {main ? (
@@ -81,6 +92,12 @@ export function DraftPictures({ draft, item, children }: DraftPicturesProps) {
             src={getMediaUrl(enlarged.id, 1600)}
             alt={enlarged.name}
           />
+          {draft.state !== 'working' && isLabelPhoto(item, enlarged.id) && (
+            <Button type="button" variant="outline" onClick={() => deleteLabel(enlarged.id)}>
+              <Icon name="trash" size={18} />
+              Delete
+            </Button>
+          )}
         </Sheet>
       )}
     </div>

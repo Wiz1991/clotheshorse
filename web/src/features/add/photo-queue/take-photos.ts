@@ -6,6 +6,7 @@ import {
   announceChange,
   findGarment,
   findOpenGarment,
+  findPhoto,
   keepPicture,
   listGarments,
   removeGarment,
@@ -15,12 +16,17 @@ import {
 } from './garment-list.ts';
 import {
   createId,
+  findFreeSlot,
+  kindOf,
   listPhotos,
+  listSlots,
   MOST_AT_ONCE,
   mapPhotos,
   type QueuedGarment,
   type QueuedPhoto,
   type ShotKind,
+  type ShotSlot,
+  withoutShot,
 } from './queue-types.ts';
 import { forgetFailures, sendWaiting } from './send-photos.ts';
 
@@ -44,20 +50,34 @@ function startGarment(): QueuedGarment {
 }
 
 /** Add or replace one shot. It is checked at once and starts uploading as soon as it is good, or the person says so. */
-export function addShot(kind: ShotKind, file: Blob, garmentId = findOpenGarment()?.id): string {
+export function addShot(slot: ShotSlot, file: Blob, garmentId = findOpenGarment()?.id): string {
+  const kind = kindOf(slot);
   const garment = (garmentId && findGarment(garmentId)) || startGarment();
   const photo = createPhoto(file);
-  const replaced = garment.shots[kind];
+  const replaced = garment.shots[slot];
   keepPicture(photo.id, 'f', file);
   deletePictures(replaced ? [replaced.id] : []);
   updateGarment(garment.id, {
-    shots: { ...garment.shots, [kind]: photo },
+    shots: { ...garment.shots, [slot]: photo },
     error: undefined,
     stuck: undefined,
     ...(kind === 'label' && { noLabel: undefined }),
   });
   checkLater(garment.id, kind, photo.id);
   return garment.id;
+}
+
+/** More photos of the same kind, such as the next part of a label. Returns how many were left out. */
+export function addMore(kind: ShotKind, files: Blob[], garmentId = findOpenGarment()?.id): number {
+  let id = garmentId;
+  const taken = files.filter(file => {
+    const slot = findFreeSlot(id ? findGarment(id) : undefined, kind);
+    if (slot) {
+      id = addShot(slot, file, id);
+    }
+    return slot;
+  });
+  return files.length - taken.length;
 }
 
 /** Many photos at once, one garment each. Doubtful ones wait for the person, the rest go straight on. Returns how many were left out. */
@@ -87,8 +107,8 @@ let checking = Promise.resolve();
 /** One at a time, with a breath in between, so forty photos do not freeze the screen. */
 export function checkLater(garmentId: string, kind: ShotKind, photoId: string) {
   checking = checking.then(async () => {
-    const photo = findGarment(garmentId)?.shots[kind];
-    if (photo?.id !== photoId || !photo.file) {
+    const photo = findPhoto(garmentId, photoId);
+    if (!photo?.file) {
       return;
     }
     const isStillThere = await checkShot(garmentId, kind, photoId, photo.file);
@@ -104,12 +124,12 @@ export function checkLater(garmentId: string, kind: ShotKind, photoId: string) {
 async function checkShot(garmentId: string, kind: ShotKind, photoId: string, file: Blob) {
   try {
     const { check, thumb } = await checkFile(file, kind);
-    const photo = findGarment(garmentId)?.shots[kind];
-    if (photo?.id !== photoId) {
+    const photo = findPhoto(garmentId, photoId);
+    if (!photo) {
       return false;
     }
     keepPicture(photoId, 's', thumb);
-    updatePhoto(garmentId, kind, photoId, {
+    updatePhoto(garmentId, photoId, {
       check,
       small: thumb,
       url: URL.createObjectURL(thumb),
@@ -120,16 +140,16 @@ async function checkShot(garmentId: string, kind: ShotKind, photoId: string, fil
       setTimeout(() => URL.revokeObjectURL(largeUrl), URL_LIFETIME);
     }
   } catch (error) {
-    updatePhoto(garmentId, kind, photoId, { state: 'failed', error: describeUnreadable(error) });
+    updatePhoto(garmentId, photoId, { state: 'failed', error: describeUnreadable(error) });
   }
   return true;
 }
 
 /** "Use anyway", also when it is still being checked. */
-export function allowShot(garmentId: string, kind: ShotKind) {
-  const photo = findGarment(garmentId)?.shots[kind];
+export function allowShot(garmentId: string, slot: ShotSlot) {
+  const photo = findGarment(garmentId)?.shots[slot];
   if (photo) {
-    updatePhoto(garmentId, kind, photo.id, {
+    updatePhoto(garmentId, photo.id, {
       use: true,
       ...(photo.state === 'ask' && { state: 'ready' }),
     });
@@ -137,12 +157,13 @@ export function allowShot(garmentId: string, kind: ShotKind) {
   }
 }
 
-export function removeShot(garmentId: string, kind: ShotKind) {
+export function removeShot(garmentId: string, slot: ShotSlot) {
   const garment = findGarment(garmentId);
   if (!garment) {
     return;
   }
-  const { [kind]: removed, ...rest } = garment.shots;
+  const removed = garment.shots[slot];
+  const rest = withoutShot(garment, slot);
   deletePictures(removed ? [removed.id] : []);
   if (Object.keys(rest).length) {
     updateGarment(garmentId, { shots: rest });
@@ -165,10 +186,15 @@ export function finishGarment(id: string) {
     return;
   }
   finishedCount++;
-  const usable = Object.entries(garment.shots).filter(
-    ([, photo]) => photo.state !== 'failed' || photo.media,
-  );
-  const shots = mapPhotos({ ...garment, shots: Object.fromEntries(usable) }, photo => ({
+  const unusable = listSlots(garment).filter(slot => {
+    const photo = garment.shots[slot]!;
+    return photo.state === 'failed' && !photo.media;
+  });
+  // from the last to the first, because the ones after it move up
+  const usable = unusable
+    .reverse()
+    .reduce((left, slot) => ({ ...left, shots: withoutShot(left, slot) }), garment);
+  const shots = mapPhotos(usable, photo => ({
     ...photo,
     use: true,
     state: photo.state === 'ask' ? 'ready' : photo.state,
