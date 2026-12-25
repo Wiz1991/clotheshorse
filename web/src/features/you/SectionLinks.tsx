@@ -40,7 +40,10 @@ export function SectionList() {
           <ul className="divide-y">
             {sections.map(name => (
               <li key={name}>
-                <a href={`#you-${name}`} className="flex min-h-14 items-center gap-2 no-underline">
+                <a
+                  href={`#you-${name}`}
+                  className="flex min-h-14 press-row items-center gap-2 no-underline"
+                >
                   <span className="flex-1">{SECTION_TITLES[name]}</span>
                   <span className="truncate text-[15px] text-muted-foreground">
                     {summariseSection(name, state)}

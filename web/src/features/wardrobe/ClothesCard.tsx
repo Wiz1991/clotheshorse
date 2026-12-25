@@ -2,6 +2,7 @@ import { memo } from 'react';
 import type { Item } from '../../../../shared/types.ts';
 import { GarmentPicture } from '../../components/GarmentPicture.tsx';
 import { cn } from '../../lib/cn.ts';
+import { pictureOf } from '../../lib/motion/shared-picture.ts';
 import { TickMark } from './TickMark.tsx';
 
 export interface ClothesCardProps {
@@ -32,9 +33,10 @@ export const ClothesCard = memo(function ClothesCard({
       data-id={item.id}
       aria-pressed={isOn}
       onClick={event => onTap(item, event.shiftKey)}
-      className="group -m-1 block self-start p-1 text-left [content-visibility:auto] [contain-intrinsic-size:auto_220px]"
+      className="group press-picture -m-1 block self-start p-1 text-left [content-visibility:auto] [contain-intrinsic-size:auto_220px]"
     >
       <span
+        {...pictureOf(item.id)}
         className={cn(
           'relative mb-2 grid aspect-[8/9] place-items-center bg-tile',
           isOn && !isPicking && 'outline-2 outline-offset-1 outline-foreground',
@@ -46,7 +48,7 @@ export const ClothesCard = memo(function ClothesCard({
           alt=""
           isEager={isEager}
           className={cn(
-            'size-full object-contain p-[7%] [&.photo]:object-cover [&.photo]:p-0',
+            'size-full object-contain p-[7%] transition-opacity duration-300 [&.photo]:object-cover [&.photo]:p-0',
             isFaded && 'opacity-40',
           )}
         />

@@ -2,6 +2,12 @@
 
 What changed in each version, for people who use Dresser or run it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a new minor version may change how something is set up. That is then said here.
 
+## [Unreleased]
+
+### Added
+
+- **Motion:** pages, sheets, lists and pictures move the way they do in the apps of a phone. A sheet is pulled down to close it and a message is pushed up. The picture of a garment grows into its page, and a photo in full screen follows the finger. Whoever asks their device for less motion gets short fades.
+
 ## [0.2.1] - 2026-12-25
 
 Most of this version cannot be seen: the code of the screens and of the server was put in order. Nothing has to be set up again, and the data stays as it is.

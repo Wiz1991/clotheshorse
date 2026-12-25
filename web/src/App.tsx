@@ -1,6 +1,7 @@
-import { type ComponentType, lazy, Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useLayoutEffect } from 'react';
 import type { State } from '../../shared/types.ts';
 import { AppHeader, BottomTabs } from './app/AppBars.tsx';
+import { SCREENS } from './app/screens.ts';
 import { Toast } from './app/Toast.tsx';
 import { TABS } from './app/tabs.ts';
 import { useSession } from './app/use-session.ts';
@@ -15,33 +16,6 @@ import { UpdateBar } from './lib/pwa.tsx';
 import { moved, useRoute } from './lib/route.ts';
 import { AppProvider, useApp } from './lib/store.tsx';
 import { useWide } from './lib/wide.ts';
-
-type Screen = ComponentType<{ id: string; part: string }>;
-
-function lazyScreen<Name extends string>(load: () => Promise<Record<Name, Screen>>, name: Name) {
-  return lazy(async () => {
-    const file: Record<Name, Screen> | undefined = await load();
-    if (!file) {
-      // files gone: pwa.tsx reloads the page
-      return new Promise<never>(() => {});
-    }
-    return { default: file[name] };
-  });
-}
-
-const SCREENS: Record<string, Screen> = {
-  today: lazyScreen(() => import('./features/today/TodayScreen.tsx'), 'TodayScreen'),
-  wall: lazyScreen(() => import('./features/wall/WallScreen.tsx'), 'WallScreen'),
-  wardrobe: lazyScreen(() => import('./features/wardrobe/WardrobeScreen.tsx'), 'WardrobeScreen'),
-  item: lazyScreen(() => import('./features/garment/GarmentScreen.tsx'), 'GarmentScreen'),
-  add: lazyScreen(() => import('./features/add/AddScreen.tsx'), 'AddScreen'),
-  laundry: lazyScreen(() => import('./features/laundry/LaundryScreen.tsx'), 'LaundryScreen'),
-  plan: lazyScreen(() => import('./features/planning/PlanScreen.tsx'), 'PlanScreen'),
-  trip: lazyScreen(() => import('./features/planning/TripScreen.tsx'), 'TripScreen'),
-  tryon: lazyScreen(() => import('./features/try-on/TryOnScreen.tsx'), 'TryOnScreen'),
-  you: lazyScreen(() => import('./features/you/YouScreen.tsx'), 'YouScreen'),
-  welcome: lazyScreen(() => import('./features/welcome/WelcomeScreen.tsx'), 'WelcomeScreen'),
-};
 
 function chooseScreen(wanted: string, state: State) {
   if (state.role === 'tablet') {
@@ -69,7 +43,8 @@ function usePlaceStart(screen: string, id: string) {
   // the list stays where it is while pieces open beside it
   const keepsScroll = screen === 'plan' || (screen === 'add' && isWide);
   const place = keepsScroll ? screen : screen + id;
-  useEffect(() => {
+  // before the page puts back how far it was scrolled
+  useLayoutEffect(() => {
     scrollTo(0, 0);
     document.title = getTitle(screen);
   }, [place]);

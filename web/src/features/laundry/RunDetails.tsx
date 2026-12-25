@@ -1,7 +1,9 @@
 // A wash that runs, or dries: when it is ready, and what to do then.
+
 import type { State } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { MovingList } from '../../components/ui/MovingList.tsx';
 import { isInMachine } from './laundry-entries.ts';
 import type { Run } from './loads.ts';
 import { PieceButton, PieceLine } from './PieceLine.tsx';
@@ -87,7 +89,7 @@ function RunPieces({ run }: { run: Run }) {
   const prepared = { ...wash, tips: run.k === 'washing' ? wash.tips : [], because: undefined };
   const canPutAwayOne = !isInMachine(run) && wash.k !== 'clean' && items.length > 1;
   return (
-    <ul aria-label="Pieces">
+    <MovingList aria-label="Pieces">
       {items.map(item => (
         <PieceLine
           key={item.id}
@@ -104,6 +106,6 @@ function RunPieces({ run }: { run: Run }) {
           )}
         </PieceLine>
       ))}
-    </ul>
+    </MovingList>
   );
 }

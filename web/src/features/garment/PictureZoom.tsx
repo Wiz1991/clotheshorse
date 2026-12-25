@@ -2,8 +2,10 @@ import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 
 import { Icon, type IconName } from '../../components/ui/Icon.tsx';
 import { cn } from '../../lib/cn.ts';
 import { getMediaUrl } from '../../lib/garment.ts';
+import { useLeaving } from '../../lib/motion/use-leaving.ts';
 import type { GarmentView } from './garment-views.ts';
 import { usePictureZoom } from './use-picture-zoom.ts';
+import { darken, growFrom, shrinkInto, slideAside, slideIn } from './zoom-motion.ts';
 
 const KEY_ZOOM = 1.4;
 
@@ -11,6 +13,8 @@ export interface PictureZoomProps {
   views: GarmentView[];
   startIndex: number;
   garmentName: string;
+  /** The picture in the page with this place in the list: it grows out of that one and goes back into it. */
+  findSource: (index: number) => HTMLImageElement | null | undefined;
   /** Gets the picture that was open last. */
   onClose: (index: number) => void;
 }
@@ -20,8 +24,10 @@ function useModal(dialog: RefObject<HTMLDialogElement | null>) {
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     dialog.current!.showModal();
+    darken(dialog.current!);
     document.documentElement.classList.add('locked');
     return () => {
+      dialog.current?.close();
       document.documentElement.classList.remove('locked');
       opener?.focus?.({ preventScroll: true });
     };
@@ -29,23 +35,47 @@ function useModal(dialog: RefObject<HTMLDialogElement | null>) {
 }
 
 /** Full screen: pinch, wheel, double tap or click to zoom, drag to move, swipe for the next picture. */
-export function PictureZoom({ views, startIndex, garmentName, onClose }: PictureZoomProps) {
+export function PictureZoom({
+  views,
+  startIndex,
+  garmentName,
+  findSource,
+  onClose,
+}: PictureZoomProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(startIndex);
   const view = views[index];
   const close = () => onClose(index);
+  const arrival = useRef<{ step: 1 | -1; from: number } | null>(null);
+  const isGrown = useRef(false);
   const go = (step: 1 | -1) => {
-    if (views.length > 1) {
+    const picture = zoom.picture.current;
+    if (views.length > 1 && picture) {
+      arrival.current = { step, from: zoom.readX() };
+      slideAside(picture, step);
       zoom.reset();
       setIndex(current => (current + step + views.length) % views.length);
     }
   };
+  const shownIndex = useRef(index);
+  shownIndex.current = index;
+  useLeaving(dialog, element => shrinkInto(element, findSource(shownIndex.current)));
   useModal(dialog);
   const zoom = usePictureZoom(dialog, { onSwipeAside: go, onSwipeDown: close });
   useEffect(() => {
     zoom.reset();
     zoom.paint();
+    if (zoom.picture.current && arrival.current) {
+      slideIn(zoom.picture.current, arrival.current.step, arrival.current.from);
+    }
   }, [index]);
+  const showLoaded = (picture: HTMLImageElement) => {
+    zoom.paint();
+    if (!isGrown.current) {
+      isGrown.current = true;
+      growFrom(picture, findSource(index));
+    }
+  };
 
   const enlarge = () => zoom.zoomInMiddle(scale => scale * KEY_ZOOM);
   const actionsByKey: Record<string, () => void> = {
@@ -65,7 +95,7 @@ export function PictureZoom({ views, startIndex, garmentName, onClose }: Picture
   return (
     <dialog
       ref={dialog}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-neutral-950 p-0 text-white backdrop:bg-neutral-950"
+      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-neutral-950 p-0 text-white backdrop:bg-transparent"
       aria-label={`${garmentName}, ${view.name}`}
       onCancel={event => {
         event.preventDefault();
@@ -87,7 +117,7 @@ export function PictureZoom({ views, startIndex, garmentName, onClose }: Picture
           src={getMediaUrl(view.id, 1920)}
           alt={`${garmentName}, ${view.name.toLowerCase()}`}
           draggable={false}
-          onLoad={() => zoom.paint()}
+          onLoad={event => showLoaded(event.currentTarget)}
         />
       </div>
       <RoundButton
@@ -111,7 +141,7 @@ function ZoomFooter({ views, index, onStep }: ZoomFooterProps) {
   const view = views[index];
   const hasMore = views.length > 1;
   return (
-    <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-4 px-4 pb-[calc(10px+env(safe-area-inset-bottom,0px))] text-sm">
+    <div className="absolute inset-x-0 bottom-0 flex animate-fade items-center justify-center gap-4 px-4 pb-[calc(10px+env(safe-area-inset-bottom,0px))] text-sm">
       {hasMore && <RoundButton icon="back" label="Previous picture" onClick={() => onStep(-1)} />}
       <p aria-live="polite">
         {view.name}
@@ -138,7 +168,10 @@ interface RoundButtonProps {
 const RoundButton = ({ icon, label, className, onClick }: RoundButtonProps) => (
   <button
     type="button"
-    className={cn('grid size-11 place-items-center rounded-full bg-black/60 text-white', className)}
+    className={cn(
+      'grid size-11 press animate-fade place-items-center rounded-full bg-black/60 text-white',
+      className,
+    )}
     aria-label={label}
     onClick={onClick}
   >

@@ -48,7 +48,7 @@ function holdInPlace({ id, top }: KeptPlace) {
       stop();
     }
   };
-  frame = requestAnimationFrame(correct);
+  correct();
   for (const name of TAKE_OVER_EVENTS) {
     addEventListener(name, stop, { passive: true });
   }

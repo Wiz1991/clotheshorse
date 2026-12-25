@@ -1,8 +1,10 @@
 // A week, and what is worn on each day of it. A day can hold several outfits. What was tapped opens beside the week, or in a sheet on a phone.
+
 import { DAY } from '../../../../shared/logic.ts';
 import type { State, Trip } from '../../../../shared/types.ts';
 import { Page } from '../../components/Page.tsx';
 import { SIDE_COLUMN, TWO_COLUMNS } from '../../components/SidePanel.tsx';
+import { useArrival } from '../../lib/motion/use-arrival.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
 import { DayPanel } from './DayPanel.tsx';
@@ -44,6 +46,7 @@ export function PlanScreen({ id }: { id: string }) {
   const isWide = useWide();
   const week = useWeek(id);
   const { state, days, open, setOpen } = week;
+  const row = useArrival<HTMLDivElement>(week.offset);
   const shown = findShownDay(days, state, open?.day, isWide);
   const chosen = shown && findChosenOutfit(shown.outfits, open?.key);
   const trips = listTrips(saved.trips, week);
@@ -53,14 +56,18 @@ export function PlanScreen({ id }: { id: string }) {
         <WeekHeader week={week} isWide={isWide} />
         <div className="min-w-0">
           <h2 className="sr-only">Week</h2>
-          <WeekDays
-            days={days}
-            state={state}
-            isWide={isWide}
-            shownDay={shown?.day}
-            chosen={chosen}
-            onOpen={(day, key) => setOpen({ day, key })}
-          />
+          <div className="overflow-x-clip">
+            <div ref={row}>
+              <WeekDays
+                days={days}
+                state={state}
+                isWide={isWide}
+                shownDay={shown?.day}
+                chosen={chosen}
+                onOpen={(day, key) => setOpen({ day, key })}
+              />
+            </div>
+          </div>
           {trips.length > 0 && <TripLinks trips={trips} state={state} />}
         </div>
         {shown && (

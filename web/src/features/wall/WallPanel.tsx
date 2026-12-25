@@ -12,7 +12,7 @@ interface WallPanelProps {
 
 /** What stands in the place of the outfit until it is closed. */
 export const WallPanel = ({ title, tools, close, children }: WallPanelProps) => (
-  <div role="dialog" aria-label={title} className="flex min-h-0 flex-1 flex-col gap-4">
+  <div role="dialog" aria-label={title} className="flex min-h-0 flex-1 animate-fade flex-col gap-4">
     <div className="flex min-h-14 shrink-0 items-center justify-between gap-3 max-sm:flex-wrap">
       <h1 className="text-xl font-medium sm:text-[28px]">{title}</h1>
       <div className="flex gap-2">

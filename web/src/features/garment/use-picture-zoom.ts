@@ -1,4 +1,5 @@
 import { type PointerEvent, type RefObject, useEffect, useRef, useState } from 'react';
+import { isCalm } from '../../lib/motion/play.ts';
 
 const LARGEST = 6;
 const TAP_ZOOM = 2.6;
@@ -9,6 +10,8 @@ const DOUBLE_TAP_TIME = 320;
 const TAP_SLACK = 7;
 const SWIPE_ASIDE = 60;
 const SWIPE_DOWN = 110;
+/** Pulled this far down, the page behind shows most. */
+const SEE_THROUGH = 600;
 
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
@@ -28,7 +31,8 @@ function useTransform(picture: RefObject<HTMLImageElement | null>) {
       now.x = clamp(now.x, Math.max(0, (image.offsetWidth * now.scale - innerWidth) / 2));
       now.y = clamp(now.y, Math.max(0, (image.offsetHeight * now.scale - innerHeight) / 2));
     }
-    image.style.transition = isSmooth ? 'transform .2s' : 'none';
+    image.style.transition =
+      isSmooth && !isCalm() ? 'transform var(--move-time) var(--move)' : 'none';
     image.style.transform = `translate(${now.x}px,${now.y}px) scale(${now.scale})`;
     setIsLarge(now.scale > ZOOMED_FROM);
   };
@@ -52,7 +56,8 @@ function useTransform(picture: RefObject<HTMLImageElement | null>) {
   const reset = () => {
     transform.current = { x: 0, y: 0, scale: 1 };
   };
-  return { transform, isLarge, paint, zoomAt, zoomInMiddle, reset };
+  const readX = () => transform.current.x;
+  return { transform, isLarge, paint, zoomAt, zoomInMiddle, reset, readX };
 }
 
 type Transform = ReturnType<typeof useTransform>;
@@ -67,17 +72,40 @@ const measureDistance = ([a, b]: [number, number][]) => Math.hypot(a[0] - b[0], 
 
 /** Pinch, double tap or click to zoom, drag to move, swipe to leave the picture. */
 function useGestures(
+  box: RefObject<HTMLElement | null>,
   { transform, paint, zoomAt }: Transform,
   { onSwipeAside, onSwipeDown }: Swipes,
 ) {
   const fingers = useRef(new Map<number, [number, number]>());
-  const gesture = useRef({ x: 0, y: 0, hasMoved: false, isPinch: false, distance: 0, lastTap: 0 });
+  const gesture = useRef({
+    x: 0,
+    y: 0,
+    hasMoved: false,
+    isDown: false,
+    isPinch: false,
+    distance: 0,
+    lastTap: 0,
+  });
+  /** The page shows through while the picture is pulled down. */
+  const showBehind = (pulled: number) => {
+    const share = Math.max(0, 1 - pulled / SEE_THROUGH);
+    box.current?.style.setProperty(
+      'background-color',
+      pulled > 0 ? `color-mix(in srgb, var(--color-neutral-950) ${share * 100}%, transparent)` : '',
+    );
+  };
 
   const start = (event: PointerEvent) => {
     event.currentTarget.setPointerCapture(event.pointerId);
     fingers.current.set(event.pointerId, [event.clientX, event.clientY]);
     if (fingers.current.size === 1) {
-      const begin = { x: event.clientX, y: event.clientY, hasMoved: false, isPinch: false };
+      const begin = {
+        x: event.clientX,
+        y: event.clientY,
+        hasMoved: false,
+        isDown: false,
+        isPinch: false,
+      };
       Object.assign(gesture.current, begin);
       return;
     }
@@ -97,9 +125,15 @@ function useGestures(
   };
   const drag = (movedX: number, movedY: number) => {
     const now = transform.current;
-    now.x += movedX;
-    if (now.scale > 1) {
+    if (now.scale > ZOOMED_FROM) {
+      now.x += movedX;
       now.y += movedY;
+    } else if (gesture.current.isDown) {
+      now.x += movedX;
+      now.y = Math.max(0, now.y + movedY);
+      showBehind(now.y);
+    } else {
+      now.x += movedX;
     }
     paint();
   };
@@ -110,8 +144,10 @@ function useGestures(
     }
     fingers.current.set(event.pointerId, [event.clientX, event.clientY]);
     const { x, y } = gesture.current;
-    if (Math.hypot(event.clientX - x, event.clientY - y) > TAP_SLACK) {
+    const [awayX, awayY] = [event.clientX - x, event.clientY - y];
+    if (!gesture.current.hasMoved && Math.hypot(awayX, awayY) > TAP_SLACK) {
       gesture.current.hasMoved = true;
+      gesture.current.isDown = awayY > Math.abs(awayX);
     }
     const movedX = event.clientX - before[0];
     const movedY = event.clientY - before[1];
@@ -140,6 +176,7 @@ function useGestures(
       onSwipeDown();
       return;
     }
+    showBehind(0);
     transform.current.x = 0;
     transform.current.y = 0;
     paint(true);
@@ -177,8 +214,8 @@ function useWheelZoom(box: RefObject<HTMLElement | null>, { transform, zoomAt }:
 export function usePictureZoom(box: RefObject<HTMLElement | null>, swipes: Swipes) {
   const picture = useRef<HTMLImageElement>(null);
   const transform = useTransform(picture);
-  const pointerHandlers = useGestures(transform, swipes);
+  const pointerHandlers = useGestures(box, transform, swipes);
   useWheelZoom(box, transform);
-  const { isLarge, paint, zoomInMiddle, reset } = transform;
-  return { picture, pointerHandlers, isLarge, paint, zoomInMiddle, reset };
+  const { isLarge, paint, zoomInMiddle, reset, readX } = transform;
+  return { picture, pointerHandlers, isLarge, paint, zoomInMiddle, reset, readX };
 }

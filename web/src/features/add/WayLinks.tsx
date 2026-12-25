@@ -9,7 +9,7 @@ export const WayLinks = ({ open }: { open?: Way }) => (
           <a
             href={`#add-${way.id}`}
             aria-current={way === open ? 'true' : undefined}
-            className="grid h-22 place-content-center justify-items-center gap-2.5 rounded-md border text-center text-[15px] no-underline hover:bg-accent aria-[current]:border-foreground"
+            className="grid h-22 press place-content-center justify-items-center gap-2.5 rounded-md border text-center text-[15px] no-underline hover:bg-accent aria-[current]:border-foreground"
           >
             <Icon name={way.icon} size={24} />
             {way.name}

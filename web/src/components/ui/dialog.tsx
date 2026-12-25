@@ -2,7 +2,11 @@ import { XIcon } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import * as React from 'react';
 import { cn } from '../../lib/cn.ts';
-
+import { fadeAway, slideDown } from '../../lib/motion/leave.ts';
+import { isCalm, play } from '../../lib/motion/play.ts';
+import { SPRINGS } from '../../lib/motion/spring.ts';
+import { type Leaving, useLeaving } from '../../lib/motion/use-leaving.ts';
+import { useSwipeAway } from '../../lib/motion/use-swipe-away.ts';
 import { Button } from './button.tsx';
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -21,53 +25,108 @@ function DialogClose({ ...props }: React.ComponentProps<typeof DialogPrimitive.C
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
+/** From here on a dialog stands in the middle; below, it is a sheet at the bottom. `sm` of Tailwind. */
+const IN_THE_MIDDLE = '(min-width: 640px)';
+const isSheet = () => !matchMedia(IN_THE_MIDDLE).matches;
+
+/** Down again on a phone, as fast as it was pulled. In the middle it steps back. */
+function leaveScreen(element: HTMLElement, leaving: Leaving) {
+  if (isSheet() || isCalm()) {
+    return slideDown(element, leaving);
+  }
+  const { opacity, transform } = leaving;
+  const end = { opacity: 0, transform: 'scale(.96)' };
+  return play(element, [{ opacity, transform }, end], SPRINGS.move, { stays: true });
+}
+
 function DialogOverlay({
   className,
+  ref,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+}: React.ComponentProps<typeof DialogPrimitive.Overlay> & {
+  ref: React.RefObject<HTMLDivElement | null>;
+}) {
+  useLeaving(ref, fadeAway);
   return (
     <DialogPrimitive.Overlay
+      ref={ref}
       data-slot="dialog-overlay"
-      className={cn(
-        'fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
-        className,
-      )}
+      className={cn('fixed inset-0 z-50 animate-fade bg-black/50', className)}
       {...props}
     />
   );
 }
 
-function DialogContent({
+const useSharedRef = <Element,>(given?: React.Ref<Element>) => {
+  const own = React.useRef<Element>(null);
+  React.useImperativeHandle(given, () => own.current as Element);
+  return own;
+};
+
+interface DialogContentProps extends React.ComponentProps<typeof DialogPrimitive.Content> {
+  showCloseButton?: boolean;
+  /** On a phone it can be pulled down, and this is called when it is. */
+  onPullDown?: () => void;
+}
+
+function DialogContent({ children, ...props }: DialogContentProps) {
+  return (
+    <DialogPortal data-slot="dialog-portal">
+      <DialogBox {...props}>{children}</DialogBox>
+    </DialogPortal>
+  );
+}
+
+/** Inside the portal, so that both elements are there when its effects run. */
+function DialogBox({
   className,
   children,
   showCloseButton = true,
+  onPullDown,
+  ref,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & {
-  showCloseButton?: boolean;
-}) {
+}: DialogContentProps) {
+  const box = useSharedRef(ref);
+  const overlay = React.useRef<HTMLDivElement>(null);
+  useLeaving(box, leaveScreen);
+  useSwipeAway(box, {
+    toward: 'down',
+    isOn: () => !!onPullDown && isSheet(),
+    onMove: left => {
+      overlay.current?.style.setProperty('opacity', String(left));
+    },
+    onAway: () => onPullDown?.(),
+  });
   return (
-    <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+    <>
+      <DialogOverlay ref={overlay} />
       <DialogPrimitive.Content
+        ref={box}
         data-slot="dialog-content"
         className={cn(
-          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg',
+          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 outline-none max-sm:animate-sheet sm:max-w-lg sm:animate-pop',
           className,
         )}
         {...props}
       >
+        {onPullDown && (
+          <span
+            aria-hidden="true"
+            className="absolute top-1.5 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-input sm:hidden"
+          />
+        )}
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="absolute top-2 right-2 grid size-11 place-items-center rounded-md text-muted-foreground hover:text-foreground [&_svg]:size-5"
+            className="absolute top-2 right-2 grid size-11 press place-items-center rounded-md text-muted-foreground hover:text-foreground [&_svg]:size-5"
           >
             <XIcon />
             <span className="sr-only">Close</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
-    </DialogPortal>
+    </>
   );
 }
 

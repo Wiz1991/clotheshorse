@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { FindsInfo } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { MovingList } from '../../components/ui/MovingList.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { useFindsInfo } from '../../lib/finds.ts';
 import { useApp } from '../../lib/store.tsx';
@@ -44,11 +45,11 @@ export function FindsSection() {
         </div>
       )}
       {finds.length > 0 && (
-        <ul className="grid gap-x-4 max-sm:divide-y max-sm:border-t sm:grid-cols-3 sm:gap-y-8 lg:grid-cols-5">
+        <MovingList className="grid gap-x-4 max-sm:divide-y max-sm:border-t sm:grid-cols-3 sm:gap-y-8 lg:grid-cols-5">
           {finds.map(deal => (
             <FindCard key={deal.id} deal={deal} />
           ))}
-        </ul>
+        </MovingList>
       )}
       {!finds.length && !search.isSearching && (
         <p className="text-sm text-muted-foreground">{describeEmpty(info)}</p>

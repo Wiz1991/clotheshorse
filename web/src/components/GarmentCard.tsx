@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Item } from '../../../shared/types.ts';
 import { cn } from '../lib/cn.ts';
 import { describeGarment, linkToGarment } from '../lib/garment.ts';
+import { pictureOf } from '../lib/motion/shared-picture.ts';
 import { useApp } from '../lib/store.tsx';
 import { GarmentFlag } from './GarmentFlag.tsx';
 import { GarmentPicture } from './GarmentPicture.tsx';
@@ -33,7 +34,10 @@ export function GarmentCard({
   const text = line ?? describeGarment(item, state);
   return (
     <article className={cn(isRow && 'grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 sm:block')}>
-      <div className={cn('relative bg-tile aspect-[4/5]', isRow ? 'sm:mb-2.5' : 'mb-2.5')}>
+      <div
+        {...pictureOf(item.id)}
+        className={cn('relative press bg-tile aspect-[4/5]', isRow ? 'sm:mb-2.5' : 'mb-2.5')}
+      >
         <a
           href={linkToGarment(item)}
           tabIndex={-1}

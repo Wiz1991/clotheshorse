@@ -7,6 +7,7 @@ import { SIDE_COLUMN } from '../../components/SidePanel.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { MovingList } from '../../components/ui/MovingList.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
 import { LookPanel } from './LookPanel.tsx';
@@ -25,7 +26,12 @@ interface OutfitProps {
 function OutfitCard({ outfit, items, isOpen, onOpen }: OutfitProps & { isOpen: boolean }) {
   const { s: state } = useApp();
   return (
-    <button type="button" aria-pressed={isOpen} onClick={onOpen} className="group w-full text-left">
+    <button
+      type="button"
+      aria-pressed={isOpen}
+      onClick={onOpen}
+      className="group w-full press-picture text-left"
+    >
       <span
         aria-hidden="true"
         className="relative mb-2.5 block aspect-square bg-tile outline-offset-2 outline-foreground group-aria-pressed:outline-2"
@@ -46,7 +52,7 @@ function OutfitRow({ outfit, items, onOpen }: OutfitProps) {
   const worn = pieces(outfitOf(items));
   const missing = findNotReady(worn, state);
   return (
-    <button type="button" onClick={onOpen} className="w-full py-4 text-left">
+    <button type="button" onClick={onOpen} className="w-full press-row py-4 text-left">
       <span className="mb-2 flex items-baseline justify-between gap-3">
         <span className="truncate text-[15px] font-medium">{outfit.name}</span>
         <span className="shrink-0 text-[13px] text-muted-foreground">
@@ -89,7 +95,9 @@ export function OutfitsTab() {
   const close = () => setOpenId('');
   return (
     <>
-      <ul className={isWide ? 'mt-4 grid grid-cols-2 gap-x-2 gap-y-6 xl:grid-cols-3' : 'divide-y'}>
+      <MovingList
+        className={isWide ? 'mt-4 grid grid-cols-2 gap-x-2 gap-y-6 xl:grid-cols-3' : 'divide-y'}
+      >
         {outfits.map(outfit => {
           const props = { outfit, items: itemsOf(outfit), onOpen: () => setOpenId(outfit.id) };
           return (
@@ -102,7 +110,7 @@ export function OutfitsTab() {
             </li>
           );
         })}
-      </ul>
+      </MovingList>
       {shown && items && (
         <div className={isWide ? SIDE_COLUMN : ''}>
           <LookPanel
