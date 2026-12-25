@@ -149,6 +149,7 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.3.0]: https://github.com/Wiz1991/dresser/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/Wiz1991/dresser/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Wiz1991/dresser/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Wiz1991/dresser/compare/v0.1.0...v0.1.1
