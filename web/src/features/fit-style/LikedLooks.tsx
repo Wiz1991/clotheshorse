@@ -4,7 +4,8 @@ import { useState } from 'react';
 import type { Look } from '../../../../shared/types.ts';
 import { type LookBoard } from '../../../../shared/types.ts';
 import { FileButton } from '../../components/FileButton.tsx';
-import { PinPicture } from '../../components/PinPicture.tsx';
+import { PinPicture } from '../../components/RemotePicture.tsx';
+
 import { SectionHeading } from '../../components/SectionHeading.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';

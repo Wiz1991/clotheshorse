@@ -13,7 +13,8 @@ import {
 import type { Item, SavedOutfit } from '../../../../shared/types.ts';
 import { type LookBoard, type LookPiece, type SavedLook } from '../../../../shared/types.ts';
 import { OutfitCollage } from '../../components/OutfitCollage.tsx';
-import { PinPicture } from '../../components/PinPicture.tsx';
+import { PinPicture } from '../../components/RemotePicture.tsx';
+
 import { SectionHeading } from '../../components/SectionHeading.tsx';
 import { SIDE_COLUMN, SidePanel } from '../../components/SidePanel.tsx';
 import { Button } from '../../components/ui/button.tsx';

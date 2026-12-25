@@ -1,7 +1,8 @@
 // The parts of a row for something in a shop: a price alert, or a find that was saved.
 
 import type { ReactNode } from 'react';
-import { ShopPicture } from '../../components/ShopPicture.tsx';
+import { ShopPicture } from '../../components/RemotePicture.tsx';
+
 import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { usePrice } from '../../lib/price.ts';
 import { getShopLink } from '../../lib/shop-link.ts';

@@ -10,8 +10,9 @@ import {
   type State,
 } from '../../../../shared/types.ts';
 import { GarmentPicture } from '../../components/GarmentPicture.tsx';
+import { ShopPicture } from '../../components/RemotePicture.tsx';
 import { SectionHeading } from '../../components/SectionHeading.tsx';
-import { ShopPicture } from '../../components/ShopPicture.tsx';
+
 import { Button } from '../../components/ui/button.tsx';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
@@ -103,7 +104,7 @@ function ProductCard({ page, name, url, size }: ProductCardProps) {
     <div className="flex gap-4">
       {about && (
         <span className="block h-32 w-24 shrink-0 overflow-hidden bg-tile">
-          <ShopPicture id={about.image} alt="" width={480} />
+          <ShopPicture id={about.image} />
         </span>
       )}
       <div className="grid min-w-0 flex-1 content-start gap-3">
