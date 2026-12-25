@@ -3,6 +3,7 @@ import { pack } from '../../../../shared/logic.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { Fail } from '../../../core/store.ts';
 import { modelTurn, ruleTurn } from '../assistant.ts';
+import { clothesRules } from '../clothes-rules.ts';
 import type { Pending } from '../plan-rules.ts';
 import { remarks } from '../plans/remarks.ts';
 import type { Turn } from '../turn.ts';
@@ -59,6 +60,15 @@ async function answerQuestion(making: Making): Promise<Pending | undefined> {
     }
     return undefined;
   } catch (error) {
+    if (error instanceof Fail && error.code === 'day_limit') {
+      // what is worn and washed can still be noted
+      const known = clothesRules(turn, question.text);
+      if (!known) {
+        throw error;
+      }
+      writer.write('rules', known.text);
+      return undefined;
+    }
     if (!isWithoutModel(error) || writer.hasText || writer.hasCards) {
       throw error;
     }

@@ -139,6 +139,7 @@ Everything is set on the server, in `.env`. Only the first one is needed. [.env.
 | `OPENROUTER_API_KEY` | One key for everything AI: reading, pictures and voice. OpenAI, Gemini, Anthropic, fal, FASHN and a model of your own work too |
 | `CHANNEL3_API_KEY` | Prices and sizes from shops that keep servers out, such as Zara, H&M and Zalando. [How it works](docs/DEPLOY.md#shops-that-keep-servers-out) |
 | `DRESSER_MONTHLY_BUDGET_USD` | The most all AI together may cost in a month. 20 unless you change it |
+| `DRESSER_PERSON_BUDGET_USD` | The most of it that one person can use, except you. Half of it unless you change it |
 
 ## With and without AI
 

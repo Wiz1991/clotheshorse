@@ -117,7 +117,7 @@ Events from Google Calendar get an outfit too, once you connect it in You, Conne
 
 When it does not understand something, it says so. When a date or a place is missing, it asks.
 
-**With an AI service** a language model answers. You write as you like and in your own language, and it can do several things in one go and change names, sizes, notes and tags. Each message costs a few cents and counts towards the monthly limit. The rules take over when the limit is reached or the model cannot use tools. When the service is away, you get a button to try again.
+**With an AI service** a language model answers. You write as you like and in your own language, and it can do several things in one go and change names, sizes, notes and tags. Each message costs a few cents and counts towards the monthly limit. The rules take over when the limit is reached or the model cannot use tools. It only talks about clothes and what belongs to them. In a day it can cost each person a tenth of the monthly limit, $2 unless that was changed; after that it answers again tomorrow, and until then the rules note what they understand. When the service is away, you get a button to try again.
 
 **In both cases:** when several garments could be meant, you see their pictures, and nothing happens until you tap one. What was done stands under the answer, with **Undo** for ten minutes.
 

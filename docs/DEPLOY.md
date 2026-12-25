@@ -358,7 +358,7 @@ Only `OWNER_EMAIL` and the addresses in `ALLOWED_EMAILS` can sign in. Everybody 
 
 Everybody has a wardrobe, photos, plans, notifications, connections and backups of their own. Nobody can see anything of the others in Komoda, and neither can the owner. One thing is offered to the others: a washing machine or dryer that somebody has added, with its programmes and manual, but not whose it is. Whoever runs the server can read its database and files, so add people who are fine with that.
 
-**[AI services](#ai-services)** are used by everybody. Nobody sees or enters a key in the app. `DRESSER_MONTHLY_BUDGET_USD` is one limit for everybody together.
+**[AI services](#ai-services)** are used by everybody. Nobody sees or enters a key in the app. `DRESSER_MONTHLY_BUDGET_USD` is one limit for everybody together. One person, except you, can use half of it, or what `DRESSER_PERSON_BUDGET_USD` says.
 
 **A tablet** on the wall shows Today and the laundry in large. On the tablet itself: sign in, then You, Tablet, **This device**. From another device: You, Tablet, **Another device**, and scan the code with the tablet. One tablet can show several people: tap its clock, then **Add person**, and type the code from the other person's You, Tablet.
 

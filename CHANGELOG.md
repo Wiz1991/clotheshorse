@@ -4,6 +4,11 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- **The assistant keeps to clothes.** Asked for code, homework or anything else that has nothing to do with clothes, laundry, outfits or packing, it says so in one sentence. When somebody talks it into something else, Komoda ends the answer at the first block of code or after 1500 characters.
+- **Limits for each person.** The assistant can cost one person a tenth of the monthly limit in a day, and takes 120 messages in an hour. Everybody but the owner can use half of the monthly limit; `DRESSER_PERSON_BUDGET_USD` changes that.
+
 ### Changed
 
 - **Garments are about as large in every product box**, also when the shop's picture has a wide white edge or is very tall. The box itself no longer turns white under a shop picture.

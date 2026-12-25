@@ -80,13 +80,21 @@ describe('the AI keys of the server', () => {
 
 describe('one monthly limit for everybody together', () => {
   beforeEach(() => {
-    withEnv({ DRESSER_MONTHLY_BUDGET_USD: '10', ANTHROPIC_API_KEY: 'fake' });
+    withEnv({
+      DRESSER_MONTHLY_BUDGET_USD: '10',
+      DRESSER_PERSON_BUDGET_USD: '10',
+      ANTHROPIC_API_KEY: 'fake',
+    });
     as(ann.id, () => household.server.store.spend('label', 4));
     as(ben.id, () => household.server.store.spend('label', 5));
   });
 
   it('adds up what each of them has spent', () => {
-    expect(budget(household.server)).toMatchObject({ spent: 9, left: 1, reached: false });
+    expect(as(ann.id, () => budget(household.server))).toMatchObject({
+      spent: 9,
+      left: 1,
+      reached: false,
+    });
   });
 
   it('counts what is held for one person against everybody, until it is let go', () => {
@@ -99,7 +107,21 @@ describe('one monthly limit for everybody together', () => {
     }
     letGo();
     letGo();
-    expect(() => needBudget(server)).not.toThrow();
+    expect(() => as(ann.id, () => needBudget(server))).not.toThrow();
+  });
+
+  it('lets nobody but the owner use more than their share, half of it when nothing is said', () => {
+    const { server } = household;
+    withEnv({ DRESSER_MONTHLY_BUDGET_USD: '100', DRESSER_PERSON_BUDGET_USD: undefined });
+    const spentByBen = as(ben.id, () => server.store.spent(0));
+    const leftFor = (person: Person) => as(person.id, () => budget(server).left);
+
+    expect(leftFor(ben)).toBe(50 - spentByBen);
+    expect(leftFor(ann)).toBe(91);
+
+    withEnv({ DRESSER_PERSON_BUDGET_USD: String(spentByBen) });
+    expect(() => as(ben.id, () => needBudget(server))).toThrow(/until the 1st/);
+    expect(() => as(ann.id, () => needBudget(server))).not.toThrow();
   });
 
   it('writes down the cost of a question for whoever asked it', async () => {
@@ -122,7 +144,7 @@ describe('one monthly limit for everybody together', () => {
   it('says when it goes on, not what it costs', () => {
     as(ann.id, () => household.server.store.spend('label', 1));
 
-    const message = messageOf(() => needBudget(household.server));
+    const message = messageOf(() => as(ann.id, () => needBudget(household.server)));
 
     expect(message).toMatch(/until the 1st/);
     expect(message).not.toMatch(/\$|10|limit/);
@@ -161,13 +183,13 @@ describe('orders running side by side', () => {
     expect(ai.calls.length).toBeLessThan(12);
     expect(refused.length).toBe(12 - ai.calls.length);
     expect(refused.every(result => result.reason.code === 'budget')).toBe(true);
-    const { left, spent } = budget(server);
+    const { left, spent } = as(ann.id, () => budget(server));
     expect(left).toBeCloseTo(0.05 - spent, 6);
   });
 
   it('cannot pass it with pictures either, and what was let go can be used again', async () => {
     const { server } = household;
-    withEnv({ DRESSER_MONTHLY_BUDGET_USD: String(budget(server).spent + 1) });
+    withEnv({ DRESSER_MONTHLY_BUDGET_USD: String(server.people.spent(0) + 1) });
     const affordPicture = () => as(ann.id, () => afford(server, 0.6, true));
 
     const letGo = await affordPicture();

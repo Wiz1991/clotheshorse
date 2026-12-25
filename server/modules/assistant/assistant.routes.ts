@@ -1,4 +1,5 @@
 // The conversation with the assistant. One for each person, kept on the server; an answer goes on being made when the page is closed, and can be picked up again.
+import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { ChatMessage } from '../../../shared/types.ts';
 import type { Module } from '../../core/context.ts';
@@ -32,6 +33,12 @@ const NewMessage = z.object({
   again: z.boolean().optional(),
 });
 type NewMessage = z.output<typeof NewMessage>;
+/** More than anybody has to say about clothes in an hour, also where a message costs nothing. Counted for the person, wherever they are. */
+const HOURLY = {
+  max: 120,
+  timeWindow: '1 hour',
+  keyGenerator: (request: FastifyRequest) => `chat ${request.me ?? request.ip}`,
+};
 const Pick = z.object({
   ask: z.string().max(40),
   group: z.number().int().min(0).max(20),
@@ -73,28 +80,24 @@ export const chat: Module = dresser => {
       : reply.code(204).send();
   });
 
-  app.post(
-    '/api/chat',
-    { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
-    async (request, reply) => {
-      const sent = NewMessage.parse(request.body);
-      refuseWhileAnswering();
-      const conversation = loadConversation(store);
-      const message = addMessage(store, conversation, sent);
-      saveConversation(store, conversation);
-      const question: Question = {
-        text: wordsOf(message),
-        about: message.metadata?.about ?? lastTopic(store, conversation.messages),
-        page: sent.page,
-      };
-      const stream = new AnswerStream();
-      streams.v = stream;
-      answer(stream, conversation, question).catch(error =>
-        log.error({ err: (error as Error).name }, 'chat'),
-      );
-      return reply.headers(STREAM_HEADERS).send(stream.listen());
-    },
-  );
+  app.post('/api/chat', { config: { rateLimit: HOURLY } }, async (request, reply) => {
+    const sent = NewMessage.parse(request.body);
+    refuseWhileAnswering();
+    const conversation = loadConversation(store);
+    const message = addMessage(store, conversation, sent);
+    saveConversation(store, conversation);
+    const question: Question = {
+      text: wordsOf(message),
+      about: message.metadata?.about ?? lastTopic(store, conversation.messages),
+      page: sent.page,
+    };
+    const stream = new AnswerStream();
+    streams.v = stream;
+    answer(stream, conversation, question).catch(error =>
+      log.error({ err: (error as Error).name }, 'chat'),
+    );
+    return reply.headers(STREAM_HEADERS).send(stream.listen());
+  });
   /** Makes the answer and keeps it, whoever is still listening. */
   async function answer(stream: AnswerStream, conversation: Conversation, question: Question) {
     const writer = new ReplyWriter(stream);
