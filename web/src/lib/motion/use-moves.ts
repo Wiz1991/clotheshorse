@@ -120,11 +120,19 @@ export function useMoves<Box extends HTMLElement>() {
     if (!list) {
       return;
     }
+    let frame = 0;
     const observer = new ResizeObserver(() => {
-      last.current = { list, layout: readLayout(list) };
+      cancelAnimationFrame(frame);
+      // not at once: reading it draws cards that were out of sight, which changes the size again
+      frame = requestAnimationFrame(() => {
+        last.current = { list, layout: readLayout(list) };
+      });
     });
     observer.observe(list);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, []);
   return box;
 }
