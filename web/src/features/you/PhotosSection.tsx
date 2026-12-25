@@ -5,6 +5,7 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
 import { BodyPhotos } from '../body/BodyPhotos.tsx';
+import { StudioPhoto } from '../body/StudioPhoto.tsx';
 import { TakePhotos } from '../body/TakePhotos.tsx';
 import { TriedOn } from '../try-on/TriedOn.tsx';
 import { listOwnTryOns } from '../try-on/try-ons.ts';
@@ -28,6 +29,11 @@ export function PhotosSection() {
         </div>
         <BodyPhotos />
       </section>
+      {canTryOn && (
+        <TitledSection title="Studio photo">
+          <StudioPhoto />
+        </TitledSection>
+      )}
       {(canTryOn || tryOns.length > 0) && (
         <TitledSection title="Tried on" action={canTryOn && <TryOnLink />}>
           <TryOnGrid tryOns={tryOns} />

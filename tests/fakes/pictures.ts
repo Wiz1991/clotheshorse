@@ -45,9 +45,9 @@ async function dress(o: Order): Promise<Buffer> {
       new RegExp(`([a-z -]+) \\(picture ${k + 2}\\)`).exec(o.prompt)?.[1] ??
       (o.body.category === 'bottoms' ? 'jeans' : o.prompt),
   );
-  const faces = /close-up of the same person/.test(o.prompt) ? 1 : 0;
+  const closeups = o.prompt.match(/Picture \d+ is a close-up/g)?.length ?? 0;
   const put: OverlayOptions[] = [];
-  for (const [k, g] of rest.slice(0, rest.length - faces).entries()) {
+  for (const [k, g] of rest.slice(0, rest.length - closeups).entries()) {
     const n = names[k];
     const [y, h, w] = HEAD.test(n)
       ? [-0.02, 0.09, 0.3]

@@ -204,7 +204,11 @@ Komoda stops using paid services when a month reaches $20, for everybody togethe
 
 **Photos of you** go nowhere but your server or your bucket until you use them. A try-on sends your photo, and the one of your face if there is one, to the service for pictures, which is named when you confirm it. Komoda never does this by itself. The service that reads gets photos of you only when you press **Read my photos**, or ask for advice while **Send my photos along** is on. It is on for the first advice, with the name of the service below it, and off after that. Pictures of looks you like are read once by the same service and not kept.
 
+**A studio photo** gives try-ons a better start than a photo from the bedroom. Add a front and a face photo under You, Photos, choose a pose, then press **Make studio photo**. It sends them, and the one from the side if there is one, to the service for pictures, and makes one picture of you as a model in a studio. Look closely whether it is you. **Use** takes it for try-ons from the front, **Make another** tries again or another pose, all of them stay to switch between, and deleting it goes back to your own photo. Your colours and build are never read from it.
+
 **Try on** starts from Today, a garment, a saved outfit, a day or a trip in Plan, Wanted, and You, Photos. Tap a piece to swap it, choose from which side you want to be seen, and press **Try on**. It takes about a minute, and you can leave the page. Then **Keep** the picture, or **Wear this**. All pictures stay under You, Photos.
+
+How a garment is cut is taken from its name, tags and notes. Add a tag such as **oversized** or **slim** when the picture shows it otherwise. A close-up photo of the cloth helps to keep ribs and weaves.
 
 A try-on picture shows style, not fit. The fit stands beside it: from measurements when there are some, otherwise from your usual size, and when neither is known Komoda says so.
 

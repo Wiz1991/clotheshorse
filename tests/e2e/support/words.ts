@@ -170,6 +170,9 @@ export const WORDS = {
   tryOn: {
     go: 'Try on',
     addFrontPhoto: 'Add the photo of your front',
+    makeStudioPhoto: 'Make studio photo',
+    use: 'Use',
+    studioInUse: 'You, made by AI. In use',
     onYou: /on you, made by AI/i,
     madeByAi: 'AI picture',
     fit: 'Fit',

@@ -148,7 +148,7 @@ export const RECORDS = {
   }),
   bodyphoto: z.looseObject({
     id: recordId,
-    kind: z.enum(['front', 'threequarter', 'side', 'back', 'face']),
+    kind: z.enum(['front', 'threequarter', 'side', 'back', 'face', 'studio']),
     at: time,
   }),
 } satisfies Record<(typeof KINDS)[number], z.ZodType>;

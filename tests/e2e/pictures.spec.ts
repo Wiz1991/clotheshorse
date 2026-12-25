@@ -1,7 +1,7 @@
 // Pictures that a service makes: product pictures and try-ons.
 import { button, exactButton, mainView, widthOfPicture } from './support/controls.ts';
 import type { Dresser } from './support/dresser.ts';
-import { asFile, asForm, garment, person } from './support/pictures.ts';
+import { asFile, asForm, face, garment, person } from './support/pictures.ts';
 import { CLOTHES } from './support/sample.ts';
 import { openItem, openScreen } from './support/screens.ts';
 import { expect, test } from './support/test.ts';
@@ -113,6 +113,24 @@ test.describe('with a picture service', () => {
       await exactButton(page, WORDS.delete).click();
       await dresser.until(({ tryons }) => !tryons.length);
     });
+  });
+
+  test('make a studio photo and use it for try-ons', async ({ page, dresser }) => {
+    test.setTimeout(150_000);
+    await dresser.call('PATCH', '/api/settings', { adultConfirmed: true });
+    const front = await asForm(person(), { kind: 'front', anyway: '1' });
+    await dresser.call('POST', '/api/body/photos', front);
+    await openScreen(page, 'you-photos');
+    const make = exactButton(page, TRY_ON.makeStudioPhoto);
+    await expect(make, 'not without a face').toBeDisabled();
+
+    const closeup = await asForm(face(), { kind: 'face', anyway: '1' });
+    await dresser.call('POST', '/api/body/photos', closeup);
+    await make.click();
+    await exactButton(page, TRY_ON.use).click({ timeout: 120_000 });
+
+    await dresser.until(({ bodyPhotos }) => bodyPhotos.find(({ kind }) => kind === 'studio'));
+    await expect(page.getByAltText(TRY_ON.studioInUse)).toBeVisible();
   });
 });
 
