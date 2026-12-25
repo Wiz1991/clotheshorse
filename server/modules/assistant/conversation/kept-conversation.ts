@@ -1,12 +1,11 @@
 // The conversation of a person as it is kept in the store.
-import type { Deed } from '../../../../shared/orders.ts';
+
 import type { ChatAsk, ChatDone, ChatMessage } from '../../../../shared/types.ts';
 import { Fail, type Store } from '../../../core/store.ts';
-import type { Pending } from '../plan-rules.ts';
+import type { Deed } from '../deeds/deed.ts';
 
 export interface Conversation {
   messages: ChatMessage[];
-  pending?: Pending;
   /** What waits for a tap on a picture, by the id of the question. */
   asks?: Record<string, Deed>;
 }
@@ -20,7 +19,7 @@ export const loadConversation = (store: Store): Conversation =>
   store.kv<Conversation>(KEY) ?? { messages: [] };
 export const clearConversation = (store: Store) => store.setKv(KEY, null);
 
-export function saveConversation(store: Store, { messages: all, pending, asks }: Conversation) {
+export function saveConversation(store: Store, { messages: all, asks }: Conversation) {
   const messages = newestMessages(all);
   if (!messages.length) {
     clearConversation(store);
@@ -30,7 +29,6 @@ export function saveConversation(store: Store, { messages: all, pending, asks }:
   const openAsks = Object.entries(asks ?? {}).filter(([id]) => open.has(id));
   store.setKv(KEY, {
     messages,
-    ...(pending && { pending }),
     ...(openAsks.length && { asks: Object.fromEntries(openAsks) }),
   });
 }

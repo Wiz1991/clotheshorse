@@ -142,20 +142,17 @@ test.describe('starting from nothing', () => {
       let looks = 0;
       IDBObjectStore.prototype.getAllKeys = function (...args) {
         const request = getAllKeys.apply(this, args);
-        const transaction = this.transaction;
         looks++;
         if (looks === SLOW_LOOK) {
-          Object.defineProperty(transaction, 'oncomplete', {
-            set(onComplete) {
-              transaction.addEventListener('complete', event => {
-                (window as any).hasLooked = true;
-                setTimeout(() => {
-                  onComplete.call(transaction, event);
-                  (window as any).hasAnswered = true;
-                }, DELAY);
-              });
-            },
-          });
+          const listen = request.addEventListener.bind(request);
+          request.addEventListener = (type: string, onEvent: EventListener) =>
+            listen(type, event => {
+              (window as any).hasLooked = true;
+              setTimeout(() => {
+                onEvent.call(request, event);
+                (window as any).hasAnswered = true;
+              }, DELAY);
+            });
         }
         return request;
       };

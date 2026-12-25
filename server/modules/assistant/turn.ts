@@ -2,7 +2,6 @@
 import { type Tool, type ToolSet, tool } from 'ai';
 import { z } from 'zod';
 import { DAY, OCCASIONS } from '../../../shared/logic.ts';
-import type { Deed } from '../../../shared/orders.ts';
 import type {
   ChatAsk,
   ChatCard,
@@ -14,6 +13,7 @@ import type {
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import type { Place } from '../planning/weather.ts';
+import type { Deed } from './deeds/deed.ts';
 
 const F = (t: number, o: Intl.DateTimeFormatOptions) =>
   new Date(t).toLocaleDateString('en-GB', o).replace(',', '');
@@ -30,10 +30,6 @@ export const list = (a: string[]) =>
     const d = new Date(t);
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   };
-/** What was not understood, in the words of the person. */
-export const quote = (a: string[], what = 'Not understood') =>
-  a.length ? `${what}: ${list(a.map(x => `“${x.slice(0, 60)}”`))}.` : '';
-
 export interface Turn {
   r: Dresser /** what is being done right now, for the screen */;
   step: (text: string) => void;

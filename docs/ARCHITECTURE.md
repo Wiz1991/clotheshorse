@@ -10,7 +10,7 @@ Komoda is a self-hosted wardrobe for one person or a household, each with a ward
 
 | Folder | What is in it |
 |---|---|
-| `shared/` | Used by the server and the web app. `types.ts` describes all data. The rules lie in folders: `clothes/`, `outfits/`, `day/` (what is put on, washed and packed, for the server and for the browser without a connection), `laundry/` (loads and programmes), `planning/`, `stylist/` (what suits somebody) and `language/` (what a sentence means). `logic.ts`, `washing.ts` and `stylist.ts` only list what the rest imports, `talk.ts` and `orders.ts` read a whole sentence, `find.ts` says which garment is meant |
+| `shared/` | Used by the server and the web app. `types.ts` describes all data. The rules lie in folders: `clothes/`, `outfits/`, `day/` (what is put on, washed and packed, for the server and for the browser without a connection), `laundry/` (loads and programmes), `planning/`, `stylist/` (what suits somebody) and `language/` (which words mean which garment). `logic.ts`, `washing.ts` and `stylist.ts` only list what the rest imports, `find.ts` says which garment is meant |
 | `server/` | `app.ts` puts the server together, `index.ts` starts it, `modules/index.ts` lists its parts |
 | `server/core/` | What every part stands on: `store/` reads and writes data, `schema/` has the tables (`store.ts` and `schema.ts` list what the rest imports), `jobs.ts` is the queue, `media.ts` keeps the pictures, `user.ts` says whose data it is, `paths.ts` where files lie |
 | `server/storage/` | Files on the disk or in a bucket |
@@ -19,7 +19,7 @@ Komoda is a self-hosted wardrobe for one person or a household, each with a ward
 | `server/migrations/` | Written by drizzle-kit, run at the start |
 | `web/src/App.tsx`, `web/src/app/` | Which screen is open, the bars around it, the toast |
 | `web/src/features/` | One folder for each part of the app. `<Name>Screen.tsx` is the page, its parts are components beside it, `use-….ts` its hooks, the other `.ts` files its rules and words. `today`, `wall` (the tablet), `wardrobe`, `garment`, `laundry`, `planning`, `wanted`, `add`, `assistant`, `try-on`, `fit`, `fit-style`, `body` (photos and the camera), `weather`, `you`, `welcome`, `sign-in` |
-| `web/src/components/` | What several features use: `Page.tsx`, `GarmentCard.tsx`, `SidePanel.tsx`, and `stage/` for the outfit on Today and the tablet |
+| `web/src/components/` | What several features use: `Page.tsx`, `GarmentPicture.tsx`, `SidePanel.tsx`, and `stage/` for the outfit on Today and the tablet |
 | `web/src/components/ui/` | The basic controls. File names in small letters are from shadcn, the others (`Sheet.tsx`, `Field.tsx`, `Icon.tsx`) are our own |
 | `web/src/lib/` | Without a screen of its own: the state in the browser, addresses, dates, prices, alerts, installing, `motion/` for how things move, `photo/` and `pose/` for pictures, `fitcheck/` for sizes, `art/` and `figure/` for drawings |
 | `tests/unit/` | Vitest: rules and small functions, a folder for each module |
@@ -46,7 +46,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store/store.ts`
 4. **Never guess silently.** Fibre content only comes from a label, a shop page or the person. What is not certain is marked and asked about. If a shop gives no measurements, the answer is "unknown".
 5. **The care label is a maximum.** Cooler, gentler and emptier is always allowed.
 6. **Originals are kept.** A picture made by AI never replaces a photo without the person choosing it, and is always marked.
-7. **It works without AI.** A model may make something easier. It may not be the only way for something people do every day.
+7. **The daily part works without AI.** What is worn, washed and put away is always a tap too. Only the assistant, and with it making trips, needs a model.
 8. **Nobody sees a key, a model or a price of a service in the app.** Secrets, questions and answers never go to the log.
 9. **Every write can be undone,** unless there is a good reason.
 10. **Tests need no real service.** Whatever talks to the outside has a base address in the environment and a stand-in in `tests/fakes/`.
@@ -65,7 +65,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store/store.ts`
 - A new kind of request: a `<name>.routes.ts` in the module it belongs to. It exports a `Module`; add it to `server/modules/index.ts`.
 - A new table or column: `server/core/schema/` and the type in `shared/types.ts`. See [The database](#the-database).
 - A new outside service: a file in the module that needs it, a base address in the environment, a stand-in in `tests/fakes/`, and a row in [Which addresses it calls](DEPLOY.md#which-addresses-it-calls).
-- Something the assistant can do: a tool in one of its kits, and the same by rules when that is possible. See [The assistant](#the-assistant).
+- Something the assistant can do: a tool in one of its kits. See [The assistant](#the-assistant).
 
 ## Writing code
 
@@ -216,10 +216,10 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store/store.ts`
 - It remembers at most 40 short sentences (`memory.ts`), and only what the person said in their last message: at least half of the sentence has to be their words. Each sentence is stored on its own (`memory:<id>`), so Undo touches no other. They are part of a backup. What somebody calls a garment is no memory but `item.calls`, saved by `change_clothes` and only when they said it. `GET` and `DELETE /api/memory`.
 - Tools come in kits, one for each part of the app: `planKit` (`server/modules/assistant/plan-tools.ts`), `clothesKit` (`server/modules/assistant/clothes-tools.ts`), `knowledgeKit` (`knowledge-tools.ts`, only looks things up) `cardKit` (`card-tools.ts`: buttons to answer with, how to wash something) and `memoryKit` (`memory-tools.ts`), listed in `KITS`. Every tool is made with `make()` from `server/modules/assistant/turn.ts`, reads and writes through the store for `me()`, checks its input with zod and looks every id up there. What tools return is data. One deletion for each message at most, and it can be undone. The words of tools never reach the screen or the next turn, only the ids of what was made: cards are drawn from the state.
 - Which garment is meant is decided in `server/modules/assistant/deeds.ts` with `find()` from `shared/find.ts`, never by the model alone. `propose()` does it when every garment is certain. Otherwise it sends `data-ask` with pictures, the deed waits on the server, and `POST /api/chat/pick` carries it out without asking a model again. `carry()` uses the same steps as the buttons on the screens. What was done is a `data-done` with its undo. A model may name a garment that the words do not explain, but not for deleting, not for "only at home", and not between two that fit equally well.
-- Speech: `web/src/features/assistant/voice.ts` records and stops after a pause, `POST /api/voice` turns it into words (`voice()` in `server/ai/models.ts` says who does it, `hear()` in `server/modules/assistant/voice.ts` does), and those are sent like typed ones. The sound is only in memory. `hints()` sends up to 80 names along: brands, garments, places of trips. On OpenRouter only to a model that takes them (`termsFor()`), and once more without them when they are refused. Without a service (`State.can.hear`) the browser listens by itself where it can. Without https there is no microphone.
+- Speech: `web/src/features/assistant/voice.ts` records and stops after a pause, `POST /api/voice` turns it into words (`voice()` in `server/ai/models.ts` says who does it, `hear()` in `server/modules/assistant/voice.ts` does), and those are sent like typed ones. The sound is only in memory. `hints()` sends up to 80 names along: brands, garments, places of trips. On OpenRouter only to a model that takes them, and once more without them when they are refused. Without a service (`State.can.hear`) the browser listens by itself where it can. Without https there is no microphone.
 - Wearing things again is decided in `shared/logic.ts`, not in the prompt: `lasts` (how many days a piece does), `takes` (what a day and sweat take out of it), `tripWashes`. `pack()` keeps to it when it chooses; `mend()` puts right what a model chose and says what it changed, and the model has to answer from that. What a person picks on the trip page stays, and is marked "Not fresh". These numbers are never shown.
 - `Trip.how` holds what was said about a trip: what happens on a day, sweat, washing on the way, hand luggage, what stays at home, and the forecast day by day (`server/modules/planning/trip-weather.ts`).
-- Without a model, without credit (it says so first), or with a model that has no tools, `ruleTurn()` answers: first `shared/orders.ts` for what is said about clothes, then `shared/talk.ts` for trips and events, which asks for a missing date or place. Both know English only and name what they did not understand. A service that is away is not replaced by the rules: the page offers to try again.
+- It needs a model. Without a key the sidebar says so, without credit the answer is `USED_UP`, and when the service is away the page offers to try again.
 - One answer takes 12 steps at most and ends at the first block of code or after 1500 characters. Neither questions nor answers are logged.
 
 ### Finds

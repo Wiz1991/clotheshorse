@@ -16,6 +16,8 @@ import { openItem, openScreen } from './support/screens.ts';
 import { expect, test } from './support/test.ts';
 import { WORDS } from './support/words.ts';
 
+test.use({ keys: true });
+
 /** The pictures under a question of the assistant. */
 const question = (page: Page) => sidebar(page).getByRole('group');
 
@@ -161,38 +163,6 @@ test('on the page of a garment "this" is that one', async ({ page, dresser }) =>
   await expect(mainView(page)).toBeVisible();
 });
 
-test('what does not exist is not found, and a near miss is asked about', async ({
-  page,
-  dresser,
-}) => {
-  await openScreen(page, 'laundry');
-  const itemCount = (await dresser.state()).items.length;
-
-  await say(page, 'I threw away the pink gloves');
-  await expect(sidebar(page)).toContainText('Not found: “pink gloves”');
-
-  // there is one scarf, and it is blue: it asks instead of throwing that one away
-  await say(page, 'I threw away the pink scarf');
-  await expect(button(question(page), /Checked scarf/)).toBeVisible();
-  expect((await dresser.state()).items).toHaveLength(itemCount);
-});
-
-test('a wash is started by talking, also after a question that was turned down', async ({
-  page,
-  dresser,
-}) => {
-  await dresser.call('POST', '/api/laundry/basket', { ids: [CLOTHES.navyJumper], on: true });
-  await openScreen(page, 'laundry');
-  await say(page, 'I threw away the pink scarf');
-  await button(sidebar(page), WORDS.assistant.noneOfThese).click();
-
-  await say(page, 'what am I wearing?');
-  await say(page, 'wash the darks');
-
-  const { items } = await dresser.state();
-  expect(items.some(item => item.status === 'washing')).toBe(true);
-});
-
 test('the way back closes it on a phone', async ({ page }) => {
   test.skip(isBesidePage(page), 'it stands beside the page there');
   await openScreen(page, 'wardrobe');
@@ -202,4 +172,18 @@ test('the way back closes it on a phone', async ({ page }) => {
 
   await expect(sidebar(page)).toBeHidden();
   await expect(page).toHaveURL(/#wardrobe/);
+});
+
+test.describe('without an AI key', () => {
+  test.use({ keys: false });
+
+  test('it says that it is not set up', async ({ page }) => {
+    await openScreen(page, 'today');
+    await assistantButton(page).click();
+
+    await expect(sidebar(page)).toContainText('needs an AI key');
+    await expect(messageBox(page)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(sidebar(page)).toBeHidden();
+  });
 });

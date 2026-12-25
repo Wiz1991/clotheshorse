@@ -1,7 +1,7 @@
 // Which garment somebody means by a few words.
 import { find } from '../../../../shared/find.ts';
-import { type Deed, POINTS } from '../../../../shared/orders.ts';
 import type { State } from '../../../../shared/types.ts';
+import type { Deed } from './deed.ts';
 
 /** A garment as somebody said it, with the ids a model takes it for, best first. */
 export interface Piece {
@@ -11,6 +11,8 @@ export interface Piece {
 /** One garment for sure, or several that could be meant. */
 export type Choice = { id: string } | { ids: string[] };
 
+/** "it", "this one": whatever is being talked about. */
+const POINTS = /^(?:it|this|that|them|these|those|(?:this|that) (?:one|thing|piece)|these ones)$/i;
 const MOST_CANDIDATES = 6;
 /** Undo is one tap, but nobody checks what they believe is done. These are only done when it is certain which piece is meant. */
 const needsCertainty = (deed: Deed) => deed.do === 'delete' || (deed.do === 'set' && !!deed.home);

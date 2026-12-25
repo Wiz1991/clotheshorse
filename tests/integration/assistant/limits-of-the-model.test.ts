@@ -207,14 +207,14 @@ describe('When the credit or the limit of the key is used up', () => {
 
   beforeEach(useModel);
 
-  it('says so, and lets the rules answer', async () => {
+  it('says so and does nothing', async () => {
     services.ai.odd.push(EMPTY);
 
     const reply = await say('dinner Friday at 8');
 
-    expect(reply.error).toBe('');
-    expect(reply.text).toBe(`${USED_UP}\n\nPlanned.`);
-    expect(await plans()).toHaveLength(1);
+    expect(reply.error).toBe(USED_UP);
+    expect(reply.text).toBe('');
+    expect(await plans()).toEqual([]);
   });
 
   it('keeps what was made before that, and says why it ends there', async () => {
@@ -247,16 +247,15 @@ describe('When the service does not do its part', () => {
     expect(await trips()).toHaveLength(1);
   });
 
-  it('gives way to the rules for a model without tools, and remembers that', async () => {
+  it('asks a model without tools only once', async () => {
     withEnv({ AI_BASE_URL: services.ai.home, AI_MODEL: 'no-tools' });
     const message = 'registry.ollama.ai/no-tools does not support tools';
     services.ai.odd.push({ status: 400, message });
 
-    const reply = await say('dinner Friday at 8');
-    expect(reply.error).toBe('');
-    expect(reply.text).toBe('Planned.');
+    const { error } = await say('dinner Friday at 8');
+    expect(error).not.toBe('');
 
-    await say('gym tomorrow at 7');
+    expect((await say('gym tomorrow at 7')).error).toBe(error);
     expect(services.ai.calls).toHaveLength(1);
   });
 });

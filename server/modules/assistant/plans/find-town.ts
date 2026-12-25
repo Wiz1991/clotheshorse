@@ -3,7 +3,7 @@ import { type Place, places } from '../../planning/weather.ts';
 import type { Turn } from '../turn.ts';
 
 /** A town by its name. The first one the service gives is the best known; a country or region decides between two. */
-export async function findTown(
+async function findTown(
   name: string,
   country?: string | null,
 ): Promise<{ place: Place; exact: boolean } | null> {

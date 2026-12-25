@@ -1,4 +1,4 @@
-// Making and changing a trip, for a model and by rules.
+// Making and changing a trip.
 import { asStyle, type Fix, mend, type Packing, pack, skyKey } from '../../../../shared/logic.ts';
 import type { Occasion, State, Trip, TripHow } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';

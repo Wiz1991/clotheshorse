@@ -1,5 +1,5 @@
 import { OCC, styleIn } from '../../../../shared/logic.ts';
-import type { Deed } from '../../../../shared/orders.ts';
+import type { Deed } from './deed.ts';
 
 type DeedOf<Kind extends Deed['do']> = Extract<Deed, { do: Kind }>;
 

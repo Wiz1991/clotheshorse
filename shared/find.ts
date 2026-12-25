@@ -1,4 +1,4 @@
-// Which garment somebody means: "the green shirt", "that old Uniqlo tee with the band on it". Used by the assistant with and without a model. It says how sure it is, and is only sure when one piece clearly fits all the words.
+// Which garment somebody means: "the green shirt", "that old Uniqlo tee with the band on it". It says how sure it is, and is only sure when one piece clearly fits all the words.
 import { hsl } from './clothes/colour.ts';
 import {
   isOneOf,

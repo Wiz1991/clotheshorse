@@ -102,26 +102,18 @@ Events from Google Calendar get an outfit too, once you connect it in You, Conne
 
 **Assistant** at the top of every page opens a sidebar: beside the page on a laptop, over the whole screen on a phone. There is one conversation for everything. On the page of a garment or a trip, "this" means that one.
 
-**Without an AI service** it goes by fixed rules, in English. It understands trips and events with places, dates, days and the usual words such as hiking, beach, wedding or hand luggage, and sentences about clothes like these:
+It needs an [AI key](#what-ai-adds) on the server. You write as you like and in your own language:
 
-| You write | What happens |
-|---|---|
-| "I'm wearing the grey sweatpants with the rock T-shirt" | That is what you have on at home. With "to work" it is an outfit for outside |
-| "Put the black jeans in the laundry" | They are in the laundry |
-| "Wash the darks" | That load is started, and the answer says what to select on the machine |
-| "I ruined the green shirt" | It is only for at home from now on |
-| "I threw away the white T-shirt" | It is deleted |
-| "I lent the hoodie to Tom", "got the hoodie back" | It is away, and back again |
-| "The black jeans are too small", "the chinos are smart casual" | That is noted on the garment |
-| "What am I wearing?", "What is the weather?" | The answer from what Komoda knows |
-| "What goes with the green linen shirt?" | An outfit for each style |
-| "I bought a navy linen shirt", or a link to a shop | It is looked up, and you check it under **Add** |
+- "I'm wearing the grey sweatpants with the rock T-shirt"
+- "Put the black jeans in the laundry", "wash the darks"
+- "I ruined the green shirt", "I threw away the white T-shirt", "I lent the hoodie to Tom"
+- "What goes with the green linen shirt?"
+- "I bought a navy linen shirt", or a link to a shop
+- "Dinner on Friday at 20:00", "Lisbon, 3 to 7 January, two days of hiking"
 
-When it does not understand something, it says so. When a date or a place is missing, it asks.
+Each message costs a few cents. It only talks about clothes and what belongs to them, and takes 120 messages an hour from each person. When the credit or the limit of the server's key is used up, it says so and does nothing. When the service is away, you get a button to try again.
 
-**With an AI service** a language model answers. You write as you like and in your own language, and it can do several things in one go and change names, sizes, notes and tags. Each message costs a few cents. When the credit or the limit of the server's key is used up, it says so, and the rules take over. They also do when the model cannot use tools. It only talks about clothes and what belongs to them. It takes 120 messages an hour from each person. When the service is away, you get a button to try again.
-
-**In both cases:** when several garments could be meant, you see their pictures, and nothing happens until you tap one. What was done stands under the answer, with **Undo** for ten minutes.
+When several garments could be meant, you see their pictures, and nothing happens until you tap one. What was done stands under the answer, with **Undo** for ten minutes.
 
 **Speaking.** There is a microphone in the sidebar when Komoda is opened over HTTPS and there is something that can listen: a service for [speech](#what-ai-adds) on the server, or else the browser itself. It stops after a pause, shows what it understood and sends it. With a service the recording goes there, with up to 80 names from your wardrobe and trips to listen for, and Komoda does not keep it. A browser that listens by itself may send the sound to its maker.
 
@@ -170,7 +162,9 @@ The pictures are fetched a few seconds after you open Komoda with a connection, 
 
 ## What works without AI
 
-Everything you do daily: outfits for the weather and the style, laundry, loads, drying times, plans, trips and packing, the assistant for the usual sentences, the calendar, fit in centimetres, colours and shapes that suit you, price alerts, reminders, backup.
+Everything you do daily: outfits for the weather and the style, laundry, loads, drying times, planned outfits, the calendar, fit in centimetres, colours and shapes that suit you, price alerts, reminders, backup.
+
+The assistant does not work without AI. As trips are made by writing to it, neither do new trips.
 
 Adding clothes also works. Photos are checked and cut out on your server, care labels and receipts are read there too, shop links give name, price, colour and cloth, and most order emails are understood. You confirm more by hand than you would with AI.
 

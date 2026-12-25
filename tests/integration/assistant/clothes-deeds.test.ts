@@ -1,4 +1,4 @@
-// Talking about clothes without a model: which garment is meant, asking with pictures, and doing it in one step with a way back.
+// What the assistant does with clothes when the model (a stand-in) gives only the words of the person: which garment is meant, asking with pictures, and doing it in one step with a way back.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { as } from '../../../server/core/user.ts';
 import type { ChatAsk, ChatDone, Outing } from '../../../shared/types.ts';
@@ -11,10 +11,11 @@ import {
 import { DESCRIBED_CLOTHES } from '../../fixtures/assistant-clothes.ts';
 import { messagesOf } from '../../fixtures/conversation.ts';
 import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';
+import { withEnv } from '../../fixtures/environment.ts';
 import { aTrip, NOW } from '../../fixtures/wardrobe.ts';
 
 const HOUR = 36e5;
-const HOME_CLOTHES = "I'm wearing the Uniqlo gray sweatpants with the rock t-shirt at home";
+const HOME_CLOTHES = ['Uniqlo gray sweatpants', 'rock t-shirt'];
 
 let services: AssistantServices;
 let dresser: TestDresser;
@@ -25,6 +26,7 @@ beforeAll(async () => {
 afterAll(() => services.close());
 beforeEach(async () => {
   services.prepare();
+  withEnv({ ANTHROPIC_API_KEY: 'fake' });
   dresser = await startDresser({ modules: ['chat'] });
   const { store } = dresser.server;
   as('owner', () =>
@@ -33,7 +35,20 @@ beforeEach(async () => {
 });
 afterEach(() => dresser.close());
 
-const say = (text: string, more?: { about?: string }) => converse(dresser, text, more);
+/** The person says it, and the model uses this tool on what they called the clothes. */
+const uses = (tool: string, words: string[], more: object = {}, about?: string) => {
+  const input = { pieces: words.map(one => ({ words: one })), ...more };
+  services.usesThenSays([{ name: tool, input }], 'Noted.');
+  return converse(dresser, words.join(' and '), { about });
+};
+const wear = (words: string[], more?: object) => uses('wear', words, more);
+const put = (words: string, to: string) => uses('put_clothes', [words], { to });
+const change = (words: string, more: object) => uses('change_clothes', [words], more);
+const buys = (words: string) => {
+  services.usesThenSays([{ name: 'add_clothes', input: { text: words } }], 'Noted.');
+  return converse(dresser, words);
+};
+const remove = (words: string, about?: string) => uses('delete_clothes', [words], {}, about);
 const garment = (id: string) => dresser.item(id);
 const idsInWardrobe = async () => (await dresser.state()).items.map(one => one.id);
 const homeSet = async () => (await dresser.state()).settings.homeSet.sort();
@@ -49,7 +64,7 @@ const pick = (ask: ChatAsk, item?: string, group = 0) =>
 
 describe('Saying what is worn', () => {
   it('puts it on at home and keeps it as the home outfit', async () => {
-    const reply = await say("Hey, I'm wearing the Uniqlo gray sweatpants with the rock t-shirt");
+    const reply = await wear(HOME_CLOTHES);
 
     expect(reply.done).toMatchObject({ text: 'At home', ids: ['sweats', 'rock'] });
     expect(await worn()).toEqual({ home: true, ids: ['rock', 'sweats'] });
@@ -59,19 +74,19 @@ describe('Saying what is worn', () => {
   });
 
   it('adds one more piece, and replaces one of the same kind', async () => {
-    await say("Hey, I'm wearing the Uniqlo gray sweatpants with the rock t-shirt");
+    await wear(HOME_CLOTHES);
 
-    await say("I'm also wearing the navy hoodie");
+    await wear(['navy hoodie'], { on_top: true });
     expect((await worn())!.ids).toEqual(['hoodie', 'rock', 'sweats']);
 
-    await say("I'm wearing the Arket white t-shirt at home");
+    await wear(['Arket white t-shirt'], { at_home: true });
     expect((await worn())!.ids).toEqual(['hoodie', 'sweats', 'white2']);
   });
 
   it('has one undo for all of it, which works once', async () => {
-    await say("Hey, I'm wearing the Uniqlo gray sweatpants with the rock t-shirt");
-    await say("I'm also wearing the navy hoodie");
-    await say("I'm wearing the Arket white t-shirt at home");
+    await wear(HOME_CLOTHES);
+    await wear(['navy hoodie'], { on_top: true });
+    await wear(['Arket white t-shirt'], { at_home: true });
     const done = doneIn((await messagesOf(dresser)).at(-1)!);
 
     expect((await undo(done)).status).toBe(200);
@@ -80,56 +95,56 @@ describe('Saying what is worn', () => {
   });
 
   it('takes good clothes and "to work" to be for outside', async () => {
-    await say("I'm wearing the green linen shirt, the chinos and the brown boots to work");
+    await wear(['green linen shirt', 'chinos', 'brown boots']);
 
     expect(await worn()).toEqual({ home: false, ids: ['boots', 'chinos', 'greenshirt'] });
   });
 
   it('takes nothing for home clothes on a trip, unless they say they are at home', async () => {
-    await say(HOME_CLOTHES);
+    await wear(HOME_CLOTHES, { at_home: true });
     const { store } = dresser.server;
     const trip = aTrip({ place: 'Oslo', from: NOW - HOUR, acts: [], packed: ['white2'] });
     store.change(() => store.put('trip', { ...trip, state: 'away' }));
 
-    await say("I'm wearing the Arket white t-shirt");
+    await wear(['Arket white t-shirt']);
     expect(await homeSet()).toEqual(['rock', 'sweats']);
     expect(await worn()).toMatchObject({ home: false, ids: ['white2'] });
 
-    await say("I'm wearing the Arket white t-shirt at home");
+    await wear(['Arket white t-shirt'], { at_home: true });
     expect(await homeSet()).toContain('white2');
   });
 });
 
 describe('Socks and underwear', () => {
-  it.each([
-    "I'm wearing white socks",
-    'my socks are dirty',
-    'I bought new boxer briefs',
-    'wash the underwear',
-    'delete the black socks',
-  ])('are said to be not kept here: %s', async sentence => {
-    const reply = await say(sentence);
+  const lastOutput = () => services.ai.calls.at(-1)!.results.at(-1)!.output;
 
-    expect(reply.text).toBe('Socks and underwear are not kept here.');
-    expect(reply.done ?? reply.ask ?? reply.cards[0]).toBeUndefined();
+  it('are said to be not kept here', async () => {
+    const replies = [
+      await wear(['white socks']),
+      await put('underwear', 'laundry'),
+      await remove('black socks'),
+      await buys('new boxer briefs'),
+    ];
+
+    for (const reply of replies) {
+      expect(reply.done ?? reply.ask ?? reply.cards[0]).toBeUndefined();
+    }
+    expect(lastOutput().not_done).toContain('Socks and underwear are not kept here.');
     expect((await dresser.state()).drafts).toEqual([]);
   });
 
   it('are left out when there is something else', async () => {
-    const reply = await say(
-      "I'm wearing the Uniqlo gray sweatpants, the rock t-shirt and black socks",
-    );
+    const reply = await wear([...HOME_CLOTHES, 'black socks']);
 
     expect(reply.done).toMatchObject({ ids: ['sweats', 'rock'] });
-    expect((await dresser.state()).drafts).toEqual([]);
   });
 });
 
 describe('Home clothes that are dirty', () => {
   it('make way for a clean piece, and undo takes back both', async () => {
-    await say(HOME_CLOTHES);
+    await wear(HOME_CLOTHES, { at_home: true });
 
-    const { done } = await say('the rock t-shirt is dirty');
+    const { done } = await put('rock t-shirt', 'laundry');
     expect((await garment('rock')).status).toBe('basket');
     expect((await worn())!.ids).not.toContain('rock');
     expect((await worn())!.ids).toHaveLength(2);
@@ -141,7 +156,7 @@ describe('Home clothes that are dirty', () => {
   });
 
   it('stay home clothes when another piece joins', async () => {
-    await say(HOME_CLOTHES);
+    await wear(HOME_CLOTHES, { at_home: true });
     const { store } = dresser.server;
     store.change(() => {
       store.put('item', { ...store.need('item', 'rock'), status: 'basket' });
@@ -152,7 +167,7 @@ describe('Home clothes that are dirty', () => {
       );
     });
 
-    await say("I'm also wearing the navy hoodie at home");
+    await wear(['navy hoodie'], { at_home: true, on_top: true });
 
     expect(await homeSet()).toEqual(['hoodie', 'rock', 'sweats']);
     expect((await worn())!.ids).toContain('hoodie');
@@ -160,23 +175,22 @@ describe('Home clothes that are dirty', () => {
   });
 
   it('go on again when the last piece of the day is put away, as with the button', async () => {
-    await say(HOME_CLOTHES);
-    await say("I'm wearing the green linen shirt and the chinos to work");
+    await wear(HOME_CLOTHES, { at_home: true });
+    await wear(['green linen shirt', 'chinos'], { at_home: false });
     expect((await worn())!.home).toBe(false);
 
-    await say('the green linen shirt is dirty');
+    await put('green linen shirt', 'laundry');
     expect((await worn())!.home).toBe(false);
 
-    await say('the chinos are dirty');
+    await put('chinos', 'laundry');
     expect(await worn()).toEqual({ home: true, ids: ['rock', 'sweats'] });
   });
 });
 
 describe('When several garments could be meant', () => {
   it('shows pictures and does nothing yet', async () => {
-    const reply = await say('I threw away the white t-shirt');
+    const reply = await remove('white t-shirt');
 
-    expect(reply.text).toBe('Which one?');
     expect(reply.done).toBeUndefined();
     expect(reply.ask!.groups).toEqual([
       { words: 'white t-shirt', ids: expect.arrayContaining(['white1', 'white2']) },
@@ -186,13 +200,13 @@ describe('When several garments could be meant', () => {
   });
 
   it('takes only one of those shown', async () => {
-    const { ask } = await say('I threw away the white t-shirt');
+    const { ask } = await remove('white t-shirt');
 
     expect((await pick(ask!, 'jeans')).status).toBe(400);
   });
 
   it('does it with one tap, once, and with a way back', async () => {
-    const { ask } = await say('I threw away the white t-shirt');
+    const { ask } = await remove('white t-shirt');
 
     const picked = await pick(ask!, 'white2');
 
@@ -208,7 +222,7 @@ describe('When several garments could be meant', () => {
   });
 
   it('asks only about the open one, and then puts both on', async () => {
-    const { ask } = await say("I'm wearing the grey sweatpants and the white t-shirt at home");
+    const { ask } = await wear(['grey sweatpants', 'white t-shirt'], { at_home: true });
     expect(ask!.groups.map(group => group.chosen)).toEqual(['sweats', undefined]);
     expect(await worn()).toBeUndefined();
 
@@ -218,7 +232,7 @@ describe('When several garments could be meant', () => {
   });
 
   it('does nothing after "None of these"', async () => {
-    const { ask } = await say('delete the white t-shirt');
+    const { ask } = await remove('white t-shirt');
 
     await pick(ask!);
 
@@ -227,17 +241,16 @@ describe('When several garments could be meant', () => {
   });
 
   it('asks as well when there is one that only might be meant', async () => {
-    const reply = await say('I threw away the pirate hoodie');
+    const reply = await remove('pirate hoodie');
 
-    expect(reply.text).toBe('This one?');
     expect(reply.ask!.groups[0].ids).toEqual(['hoodie']);
     expect(await idsInWardrobe()).toContain('hoodie');
   });
 
   it('is not certain about a deletion because one was talked about before', async () => {
-    await say('the rock t-shirt is dirty');
+    await put('rock t-shirt', 'laundry');
 
-    const { ask } = await say('I threw away the t-shirt');
+    const { ask } = await remove('t-shirt');
 
     expect(ask!.groups[0].ids[0]).toBe('rock');
     expect(ask!.groups[0].ids.length).toBeGreaterThan(1);
@@ -245,34 +258,32 @@ describe('When several garments could be meant', () => {
   });
 
   it('knows what "it" is right after a sentence about one garment', async () => {
-    await say('the rock t-shirt is dirty');
-    await say('I threw away the t-shirt');
-    await say('the rock t-shirt is dry');
+    await put('rock t-shirt', 'laundry');
+    await remove('t-shirt');
+    await put('rock t-shirt', 'clean');
 
-    expect((await say('I threw it away')).done).toMatchObject({ text: 'Deleted' });
+    expect((await remove('it')).done).toMatchObject({ text: 'Deleted' });
   });
 });
 
 describe('Saying something about a garment', () => {
   it('keeps a ruined one for at home', async () => {
-    const reply = await say(
-      "Oh, I just ruined the green shirt that I had. I'll only be able to wear it at home now.",
-    );
+    const reply = await change('green shirt', { only_at_home: true });
 
     expect(reply.done).toMatchObject({ text: 'Only at home', ids: ['greenshirt'] });
     expect((await garment('greenshirt')).home).toBe(true);
   });
 
   it('notes how it fits now, in place of how it did', async () => {
-    await say('the black jeans are too small');
+    await change('black jeans', { fits_now: 'small' });
     expect((await garment('jeans')).tags).toEqual(['too small']);
 
-    await say('the black jeans are snug now');
+    await change('black jeans', { fits_now: 'snug' });
     expect((await garment('jeans')).tags).toEqual(['snug']);
   });
 
   it('notes the style as something they said', async () => {
-    await say('the chinos are smart casual');
+    await change('chinos', { style: 'smartcasual' });
 
     expect(await garment('chinos')).toMatchObject({
       styles: ['smartcasual'],
@@ -281,25 +292,25 @@ describe('Saying something about a garment', () => {
   });
 
   it('notes that one is lent, and that it is back', async () => {
-    await say('I lent the hoodie to Tom');
+    await put('hoodie', 'lent_or_stored');
     expect((await garment('hoodie')).status).toBe('away');
 
-    await say('got the hoodie back');
+    await put('hoodie', 'back');
     expect((await garment('hoodie')).status).toBe('ready');
   });
 
   it('understands "this" for the garment on the screen, and only there', async () => {
-    await say('this is a bit small now', { about: 'chinos' });
+    await uses('change_clothes', ['this'], { fits_now: 'small' }, 'chinos');
     expect((await garment('chinos')).tags).toEqual(['too small']);
 
-    await say('I threw this one away', { about: 'chinos' });
+    await remove('this one', 'chinos');
     expect(await idsInWardrobe()).not.toContain('chinos');
 
-    expect((await say('I threw this one away')).text).not.toBe('Deleted.');
+    expect((await remove('this one')).done).toBeUndefined();
   });
 
   it('looks something new up, and waits for them to check it', async () => {
-    const { cards } = await say('I bought a navy linen shirt');
+    const { cards } = await buys('navy linen shirt');
 
     const { drafts } = await dresser.state();
     expect(drafts).toHaveLength(1);
@@ -308,49 +319,24 @@ describe('Saying something about a garment', () => {
 });
 
 describe('Laundry', () => {
+  const washDarks = () => {
+    services.usesThenSays([{ name: 'start_wash', input: { load: 'dark' } }], 'Noted.');
+    return converse(dresser, 'wash the darks');
+  };
+
   it('goes into the basket, and one load comes out of it', async () => {
-    await say('put the black jeans in the laundry');
-    await say('the hoodie is dirty');
+    await put('black jeans', 'laundry');
+    await put('hoodie', 'laundry');
     expect((await garment('jeans')).status).toBe('basket');
 
-    const { done } = await say('wash the darks');
+    const { done } = await washDarks();
     expect(done).toMatchObject({ text: 'Washing' });
     expect(new Set(done!.ids)).toEqual(new Set(['jeans', 'hoodie']));
     expect((await garment('hoodie')).status).toBe('washing');
 
-    expect((await say('wash the darks')).text).toBe('');
+    expect((await washDarks()).done).toBeUndefined();
 
-    await say('the jeans are dry');
+    await put('jeans', 'clean');
     expect((await garment('jeans')).status).toBe('ready');
-  });
-});
-
-describe('Questions', () => {
-  it('are answered in words when nothing fits', async () => {
-    expect((await say('I threw away the pink scarf')).text).toBe('Not found: “pink scarf”.');
-    expect((await say('What am I wearing?')).text).toBe('Nothing is noted for today.');
-  });
-
-  it('about an event are left to the planner', async () => {
-    await say('dinner Friday at 8');
-
-    expect((await dresser.state()).plans).toHaveLength(1);
-  });
-
-  it('about what goes with a garment are answered with outfits', async () => {
-    const { cards } = await say('what goes with the green linen shirt?');
-
-    const [card] = cards;
-    expect(card.kind).toBe('looks');
-    expect(card.kind === 'looks' && card.looks[0].ids).toContain('greenshirt');
-  });
-
-  it('about what goes with one of several are answered after the tap', async () => {
-    const { text, ask } = await say('what goes with the white t-shirt?');
-    expect(text).toBe('Which one?');
-
-    const picked = await pick(ask!, 'white1');
-
-    expect(JSON.stringify(picked.body.data.parts)).toContain('"kind":"looks"');
   });
 });

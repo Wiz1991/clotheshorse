@@ -1,9 +1,8 @@
-// Makes one answer: with a model when there is one, else by rules. Neither the question nor the answer is logged.
+// Makes one answer. Neither the question nor the answer is logged.
 import { pack } from '../../../../shared/logic.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { Fail } from '../../../core/store.ts';
-import { modelTurn, ruleTurn } from '../assistant.ts';
-import type { Pending } from '../plan-rules.ts';
+import { modelTurn } from '../assistant.ts';
 import { remarks } from '../plans/remarks.ts';
 import type { Turn } from '../turn.ts';
 import type { AnswerStream } from './answer-stream.ts';
@@ -23,14 +22,16 @@ interface Making {
   writer: ReplyWriter;
 }
 
-/** Gives what the rules still have to know. What goes wrong is said in the stream. */
-export async function makeAnswer(making: Making): Promise<Pending | undefined> {
-  const { dresser, stream, writer } = making;
+/** What goes wrong is said in the stream. */
+export async function makeAnswer(making: Making): Promise<void> {
+  const { dresser, conversation, stream, writer } = making;
   stream.say({ type: 'start', messageId: writer.message.id });
   writer.step('Working');
-  let pending: Pending | undefined;
   try {
-    pending = await answerQuestion(making);
+    const words = modelTurn(turnFor(making), conversation.messages, stream.stop.signal);
+    for await (const { id, text } of words) {
+      writer.write(id, text);
+    }
     if (!writer.hasText && !stream.isStopped) {
       writer.write('rest', sayWhatWasMade(dresser, writer));
     }
@@ -47,33 +48,7 @@ export async function makeAnswer(making: Making): Promise<Pending | undefined> {
       stream.say({ type: 'error', errorText: sayError(error) });
     }
   }
-  return pending;
 }
-
-async function answerQuestion(making: Making): Promise<Pending | undefined> {
-  const { conversation, question, stream, writer } = making;
-  const turn = turnFor(making);
-  let why = '';
-  try {
-    for await (const { id, text } of modelTurn(turn, conversation.messages, stream.stop.signal)) {
-      writer.write(id, text);
-    }
-    return undefined;
-  } catch (error) {
-    if (!isWithoutModel(error) || writer.hasText || writer.hasCards) {
-      throw error;
-    }
-    if (error.code === 'ai_used_up') {
-      why = `${error.message}\n\n`;
-    }
-  }
-  // no model today: the rules still understand the usual things
-  const answer = await ruleTurn(turn, question.text, conversation.pending);
-  writer.write('rules', why + answer.text);
-  return answer.pending;
-}
-const isWithoutModel = (error: unknown): error is Fail =>
-  error instanceof Fail && ['no_ai', 'ai_cannot', 'ai_off', 'ai_used_up'].includes(error.code);
 
 function turnFor({ dresser, conversation, question, writer }: Making): Turn {
   return {

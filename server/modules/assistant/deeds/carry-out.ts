@@ -2,10 +2,10 @@
 
 import { dayOf } from '../../../../shared/day/day.ts';
 import { dressy, OCC, OCCASIONS, slot, styleIn } from '../../../../shared/logic.ts';
-import type { Deed, Fits } from '../../../../shared/orders.ts';
 import type { ChatDone, Item, Occasion } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { id, type Store } from '../../../core/store.ts';
+import type { Deed, Fits } from './deed.ts';
 import { nameDeed } from './name-deed.ts';
 
 type DeedOf<Kind extends Deed['do']> = Extract<Deed, { do: Kind }>;

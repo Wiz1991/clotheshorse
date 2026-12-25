@@ -35,9 +35,26 @@ export interface Odd {
   text?: string;
 }
 
+/** "I'm wearing the … and the … at home", "I threw away the …" and "this is a bit small", as the tool a model would use. */
+function clothesIn(said: string) {
+  const pieces = (words: string) =>
+    words.split(/ and (?=the )/).map(one => ({ words: one.replace(/ at home$/, '') }));
+  const worn = /wearing (the .+)/i.exec(said);
+  if (worn) {
+    return { name: 'wear', input: { pieces: pieces(worn[1]), at_home: / at home$/.test(said) } };
+  }
+  const gone = /(?:threw away|delete) (the .+)/i.exec(said);
+  if (gone) {
+    return { name: 'delete_clothes', input: { pieces: pieces(gone[1]) } };
+  }
+  return /^this is a bit small/i.test(said)
+    ? { name: 'change_clothes', input: { pieces: [{ words: 'this' }], fits_now: 'small' } }
+    : null;
+}
+
 /** Sensible fixed answers by `what` tag. A tag that is not here gets an answer invented from the schema it sent. */
 const ANSWERS: Record<string, Answer> = {
-  // plans like a real one: looks first, saves, then says something. It knows Lisbon, "no boots", a dinner and "delete it"
+  // plans like a real one: looks first, saves, then says something. It knows Lisbon, "no boots", a dinner, "delete it", and what clothesIn() reads
   chat: (c: Call): Say => {
     const said = c.text.split('\n').at(-1) ?? '';
     const id = /they mean the (?:trip|event) ([\w-]+):/.exec(
@@ -91,7 +108,11 @@ const ANSWERS: Record<string, Answer> = {
             ],
           };
     }
-    if (id && /boots|wash|sweat/i.test(said)) {
+    const clothes = clothesIn(said);
+    if (clothes) {
+      return n ? { say: 'Noted.' } : { use: [clothes] };
+    }
+    if (id && /boots|hiking|wash|sweat/i.test(said)) {
       return n
         ? { say: 'Changed.' }
         : {
@@ -103,6 +124,9 @@ const ANSWERS: Record<string, Answer> = {
                   ...(/boots/i.test(said) && { leave_at_home: ['boot'] }),
                   ...(/wash/i.test(said) && { wash_days: [3] }),
                   ...(/sweat/i.test(said) && { days: [{ day: 2, sweat: 'a lot' }] }),
+                  ...(/hiking/i.test(said) && {
+                    days: [{ day: 2, what: 'Hiking', style: 'sporty' }],
+                  }),
                 },
               },
             ],

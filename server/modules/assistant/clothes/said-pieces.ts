@@ -1,8 +1,8 @@
 // What the tools about clothes share: how a model names garments, and what it hears about what was done with them.
 import { z } from 'zod';
 import { NOT_KEPT } from '../../../../shared/logic.ts';
-import type { Deed } from '../../../../shared/orders.ts';
 import type { Piece } from '../deeds/choose-garment.ts';
+import type { Deed } from '../deeds/deed.ts';
 import { type Outcome, propose } from '../deeds.ts';
 import { list, nil, type Turn, text } from '../turn.ts';
 
@@ -23,7 +23,7 @@ export type SaidPieces = z.output<typeof SaidPieces>;
 export const toPieces = (said: SaidPieces): Piece[] =>
   said.map(({ words, ids }) => ({ words, ids: ids ?? undefined }));
 
-export const whichOne = (candidates: number) => (candidates > 1 ? 'Which one?' : 'This one?');
+const whichOne = (candidates: number) => (candidates > 1 ? 'Which one?' : 'This one?');
 /** For socks and underwear, whatever was to be done with them. */
 export const UNKEPT = { not_done: `${NOT_KEPT} Say only that.` };
 

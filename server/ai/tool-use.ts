@@ -23,7 +23,7 @@ export function toolsRefused(r: Dresser, error: unknown, model: Chosen): Fail | 
   refusesTools.add(idOf(model));
   return noTools(r, model);
 }
-/** Said for the inside of the app: this model has no tools, so the rules have to do. */
+/** Said for the inside of the app: this model has no tools. */
 const noTools = (r: Dresser, model: Chosen) => {
   r.log.warn({ from: model.from, model: model.model }, 'this model cannot use tools');
   return new Fail(409, 'ai_cannot', NOT_HERE);

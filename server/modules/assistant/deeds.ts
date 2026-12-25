@@ -1,15 +1,15 @@
-// Doing things to garments because somebody said so: which ones are meant, asking when that is not certain, and the change itself in one step that can be undone. The model and the rules both come through here, so neither can guess.
+// Doing things to garments because somebody said so: which ones are meant, asking when that is not certain, and the change itself in one step that can be undone. Everything the model wants done comes through here, so it cannot guess.
 
 import { dayOf } from '../../../shared/day/day.ts';
 import { find } from '../../../shared/find.ts';
 import { namesUnkept } from '../../../shared/language/garment-words.ts';
 import { dressy } from '../../../shared/logic.ts';
-import type { Deed } from '../../../shared/orders.ts';
 import type { ChatPart, Item, State } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { id } from '../../core/store.ts';
 import { carryOut } from './deeds/carry-out.ts';
 import { type Choice, chooseGarment, type Piece } from './deeds/choose-garment.ts';
+import type { Deed } from './deeds/deed.ts';
 import { type Look, looksWith } from './deeds/looks-with.ts';
 import { nameDeed } from './deeds/name-deed.ts';
 import { state, type Turn } from './turn.ts';
