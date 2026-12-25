@@ -25,7 +25,7 @@ Dresser is a self-hosted wardrobe for one person or a household, each with a war
 | `tests/unit/` | Vitest: rules and small functions, a folder for each module |
 | `tests/integration/` | Vitest: the real app in memory, against the stand-ins, a folder for each module |
 | `tests/fixtures/` | `startDresser()` starts the app for a test, `anItem()` and the like make what it needs |
-| `tests/e2e/` | Playwright, against the built image |
+| `tests/e2e/` | Playwright, against the built image. What the scenarios share is in `support/`: the container, the screens, the assistant, the words on the screens |
 | `tests/fakes/` | Stand-ins for every outside service |
 
 A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store/store.ts`, `server/modules/wardrobe/garments.routes.ts` as the pattern for routes, and `web/src/lib/store.tsx`.
