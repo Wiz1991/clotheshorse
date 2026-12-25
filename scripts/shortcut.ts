@@ -1,7 +1,8 @@
 // The Shortcut that puts Komoda in the share menu of an iPhone, written out as the file that Apple's app reads.
 // iPhones only take one that Apple has signed, which needs a Mac that is signed in to iCloud. After a change here, run this on one:
 //   node scripts/shortcut.ts /tmp/Komoda.plist
-//   shortcuts sign --mode anyone --input /tmp/Komoda.plist --output web/public/Komoda.shortcut
+//   shortcuts sign --mode anyone --input /tmp/Komoda.plist --output Komoda.shortcut
+// Then put it into the data folder of the server, beside dresser.db. It is not in the repository: its certificate may lead Apple to whoever signed it.
 // The same steps by hand are in docs/GUIDE.md, "From the share menu".
 import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';

@@ -9,8 +9,7 @@ import { SettingRow, SettingRows } from './SettingRow.tsx';
 import { SheetNote, SheetProblem } from './SheetParts.tsx';
 import { useShareAddress } from './use-share-address.ts';
 
-/** Signed by Apple. scripts/shortcut.ts says how it is made. */
-const SHORTCUT_FILE = '/Komoda.shortcut';
+const SHORTCUT_FILE = '/api/shortcut/Komoda.shortcut';
 
 /** Puts Komoda in the share menu of an iPhone, or takes it out again. */
 export function ShareSheet({ close }: { close: () => void }) {

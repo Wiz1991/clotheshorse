@@ -13,7 +13,7 @@ import {
   type Connections,
   findIntegration,
   type SettingsSheetName,
-  type ShareKey,
+  type Sharing,
 } from './setting-types.ts';
 import { useFetched } from './use-fetched.ts';
 import { useSaveSettings } from './use-save-settings.ts';
@@ -175,14 +175,17 @@ function WeatherRow({ town, weather, onOpen }: WeatherRowProps) {
 /** Android has Komoda in its share menu by itself. An iPhone needs a Shortcut for that. */
 function ShareRow({ onOpen }: { onOpen: (sheet: SettingsSheetName) => void }) {
   const { s: state } = useApp();
-  const key = useFetched<ShareKey>('/api/share-key', state.rev);
-  const describeUse = ({ used }: ShareKey) =>
-    used ? `Last used ${date(used)} ${time(used)}` : 'Not used yet';
+  const sharing = useFetched<Sharing>('/api/share-key', state.rev);
+  if (!sharing?.hasShortcut && !sharing?.key) {
+    return null;
+  }
+  const { key } = sharing;
+  const use = key?.used ? `Last used ${date(key.used)} ${time(key.used)}` : 'Not used yet';
   return (
     <SettingRow
       icon={<Icon name="share" />}
       title="iPhone share menu"
-      note={key ? describeUse(key) : 'Adds links and photos from other apps'}
+      note={key ? use : 'Adds links and photos from other apps'}
     >
       <SettingButton
         label={key ? 'Share menu options' : 'Set up share menu'}

@@ -146,7 +146,7 @@ See something in a shop, or have a photo of it? Press **Share** there and pick *
 
 **Android:** Komoda is in the share menu once it is installed from Chrome, Edge or Samsung Internet. An app that was installed before may need a day to get there.
 
-**iPhone and iPad:** Apple does not let web apps into the share menu, so a Shortcut does it. On the iPhone, open You, Connections, **iPhone share menu**, **Set up**:
+**iPhone and iPad:** Apple does not let web apps into the share menu, so a Shortcut does it. [Whoever runs the server](DEPLOY.md#the-share-menu-of-iphones) has to put it there first. On the iPhone, open You, Connections, **iPhone share menu**, **Set up**:
 
 1. **Copy** the address.
 2. **Get** the Shortcut and add it. Paste the address when it asks.

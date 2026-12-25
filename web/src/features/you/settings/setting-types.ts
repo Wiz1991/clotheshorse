@@ -15,9 +15,14 @@ export interface Connections {
 }
 
 /** The key that the Shortcut on an iPhone adds things with. It can't be read again, only replaced. */
-export interface ShareKey {
+interface ShareKey {
   created: number;
   used: number | null;
+}
+export interface Sharing {
+  /** The Shortcut lies on this server. Without it there is nothing to set up. */
+  hasShortcut: boolean;
+  key: ShareKey | null;
 }
 
 export interface ServerInfo {

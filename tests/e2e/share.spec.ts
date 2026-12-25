@@ -97,11 +97,18 @@ test('an iPhone gets an address for its Shortcut, which adds until it is turned 
     page.request.post(address, { data: { text: LINK, to: 'want' }, headers: { cookie: '' } });
 
   await openScreen(page, 'you-connections');
+  await expect(page.getByText('Weather', { exact: true })).toBeVisible();
+  await expect(button(page, SHARING.setUp), 'not without the Shortcut').toHaveCount(0);
+  await dresser.putFile('Komoda.shortcut', 'AEA1');
+  await page.reload();
   await button(page, SHARING.setUp).click();
   const sheet = page.getByRole('dialog');
   await exactButton(sheet, SHARING.copy).click();
   await expect(page.locator('html')).toHaveAttribute('data-copied', /\/api\/share\/[\w-]{32}$/);
   const address = (await page.locator('html').getAttribute('data-copied'))!;
+
+  const file = await sheet.getByRole('link', { name: SHARING.get }).getAttribute('href');
+  expect(await (await page.request.get(file!)).text()).toBe('AEA1');
 
   const answer = await share(address);
   expect(await answer.text()).toBe('Added to Wanted');

@@ -60,6 +60,7 @@ const tryCode = (code: string, from?: RequestOptions) =>
 const OPEN_TO_ALL = [
   'GET /healthz',
   'GET /api/session',
+  'GET /api/shortcut/Komoda.shortcut',
   'GET /api/auth/*',
   'POST /api/auth/*',
   'POST /api/logout',

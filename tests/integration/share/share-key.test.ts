@@ -1,4 +1,6 @@
 // What the Shortcut on an iPhone may do with the key it was given: add things for one person, and nothing else.
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as schema from '../../../server/core/schema.ts';
 import { withEnv } from '../../fixtures/environment.ts';
@@ -137,7 +139,7 @@ describe('the key', () => {
 
     await ann.delete('/api/share-key');
 
-    expect((await ann.get('/api/share-key')).body.data).toBeNull();
+    expect((await ann.get('/api/share-key')).body.data.key).toBeNull();
     expect((await share(keyOfAnn, { text: LINK })).status).toBe(401);
     expect((await share(keyOfBen, { text: LINK })).status).toBe(200);
   });
@@ -155,7 +157,7 @@ describe('the key', () => {
 
   it('is never shown again nor stored as it is, only when it was used', async () => {
     const key = await makeKey(ann);
-    expect((await ann.get('/api/share-key')).body.data).toEqual({
+    expect((await ann.get('/api/share-key')).body.data.key).toEqual({
       created: expect.any(Number),
       used: null,
     });
@@ -163,8 +165,25 @@ describe('the key', () => {
     await share(key, { text: LINK });
 
     const shown = await ann.get('/api/share-key');
-    expect(shown.body.data.used).toBeGreaterThan(0);
+    expect(shown.body.data.key.used).toBeGreaterThan(0);
     const stored = household.server.store.db.select().from(schema.shareKeys).all();
     expect(shown.text + JSON.stringify(stored)).not.toContain(key);
+  });
+});
+
+describe('the Shortcut', () => {
+  const FILE = '/api/shortcut/Komoda.shortcut';
+  const isOffered = async () => (await ann.get('/api/share-key')).body.data.hasShortcut;
+
+  it('is only offered when whoever runs the server has put it there', async () => {
+    expect(await isOffered()).toBe(false);
+    expect((await household.stranger.get(FILE)).status).toBe(404);
+
+    writeFileSync(join(household.server.dir, 'Komoda.shortcut'), 'AEA1');
+
+    expect(await isOffered()).toBe(true);
+    const answer = await household.stranger.get(FILE);
+    expect(answer.text).toBe('AEA1');
+    expect(answer.headers['content-disposition']).toContain('Komoda.shortcut');
   });
 });

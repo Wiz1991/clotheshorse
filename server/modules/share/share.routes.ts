@@ -1,5 +1,8 @@
 // What the Shortcut on an iPhone sends from the share menu: a link or a photo. It has no sign-in, only the key in its address, and that key opens nothing but this.
 // The answers are plain sentences, because the Shortcut shows them as they are.
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Dresser, Module, Req } from '../../core/context.ts';
@@ -12,6 +15,9 @@ import { lookUp } from '../imports/lookup.routes.ts';
 import { LIMITED } from '../imports/request-limits.ts';
 import { followPrice } from '../shop/watches.routes.ts';
 
+/** Signed by Apple for whoever runs this server, and put into the data folder by them. scripts/shortcut.ts says how. */
+const SHORTCUT = 'Komoda.shortcut';
+
 const SharedText = z.object({
   text: z.string().trim().max(60_000).default(''),
   /** `own`: into the wardrobe. `want`: its price is followed. */
@@ -19,9 +25,12 @@ const SharedText = z.object({
 });
 
 export const share: Module = dresser => {
-  const { app, store, people } = dresser;
+  const { app, store, people, dir } = dresser;
+  const shortcut = join(dir, SHORTCUT);
 
-  app.get('/api/share-key', async () => ({ data: people.shareKeys.view(me()) }));
+  app.get('/api/share-key', async () => ({
+    data: { hasShortcut: existsSync(shortcut), key: people.shareKeys.view(me()) },
+  }));
   app.post('/api/share-key', async () => {
     const key = people.shareKeys.create(me());
     store.nudge();
@@ -31,6 +40,18 @@ export const share: Module = dresser => {
     people.shareKeys.remove(me());
     store.nudge();
     return { ok: true };
+  });
+
+  // open: an iPhone fetches it with Safari, where nobody may be signed in. There is no key in it
+  app.get(`/api/shortcut/${SHORTCUT}`, { config: { open: true } }, async (_request, reply) => {
+    const file = await readFile(shortcut).catch(() => null);
+    if (!file) {
+      throw new Fail(404, 'not_found', 'There is no Shortcut on this server.');
+    }
+    return reply
+      .type('application/octet-stream')
+      .header('content-disposition', `attachment; filename="${SHORTCUT}"`)
+      .send(file);
   });
 
   app.post(

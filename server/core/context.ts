@@ -14,6 +14,8 @@ export interface Dresser {
   jobs: Jobs;
   media: Media;
   secrets: Secrets;
+  /** the folder with the data of this server, for what the operator puts there. Never write into it */
+  dir: string;
   log: FastifyInstance['log'];
   /** who may come in */
   people: People;

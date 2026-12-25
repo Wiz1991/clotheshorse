@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../../lib/api.ts';
-import type { ShareKey } from './setting-types.ts';
+import type { Sharing } from './setting-types.ts';
 
 /** The address that the Shortcut sends to. Made straight away when there is none yet, so that one tap copies it: Safari only lets a page copy during the tap. */
 export function useShareAddress() {
@@ -19,8 +19,8 @@ export function useShareAddress() {
     }
   };
   useEffect(() => {
-    api<{ data: ShareKey | null }>('GET', '/api/share-key').then(
-      ({ data }) => (data ? setIsInUse(true) : make()),
+    api<{ data: Sharing }>('GET', '/api/share-key').then(
+      ({ data }) => (data.key ? setIsInUse(true) : make()),
       problem => setError(problem.message),
     );
   }, []);

@@ -233,6 +233,7 @@ export const WORDS = {
     setUp: 'Set up share menu',
     options: 'Share menu options',
     copy: 'Copy',
+    get: 'Get the Shortcut',
     turnOff: 'Turn off sharing',
     mine: 'Mine',
     wanted: 'Wanted',
