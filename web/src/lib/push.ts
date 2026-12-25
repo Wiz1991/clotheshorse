@@ -14,18 +14,15 @@ function decodeKey(key: string) {
   return Uint8Array.from(atob(padded), letter => letter.charCodeAt(0));
 }
 
-async function findSubscription() {
+export async function findSubscription() {
   const registration = await navigator.serviceWorker?.getRegistration();
   // Safari has no pushManager outside the Home Screen
   return (await registration?.pushManager?.getSubscription()) ?? null;
 }
 
 async function fetchPublicKey() {
-  const { key, data } = await api<{ key?: string; data?: { key: string } | string }>(
-    'GET',
-    '/api/push/key',
-  );
-  return key ?? (typeof data === 'string' ? data : data?.key) ?? '';
+  const { key } = await api<{ key: string }>('GET', '/api/push/key');
+  return key;
 }
 
 /** Why this browser has no alerts at all. */

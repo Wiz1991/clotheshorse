@@ -10,24 +10,17 @@ interface ShownPhoto {
 }
 
 const PLAIN_GREY = '#8a8d94';
-const drawings = new Map<string, string>();
 
 /** The drawing used until there is a photo. */
 export function drawGarment(item: Item): string {
-  const look = item.art ?? {
-    type: item.type,
-    color: /^#[0-9a-f]{6}$/i.test(item.hex) ? item.hex : PLAIN_GREY,
-    tex: item.pattern && item.pattern !== 'plain' ? item.pattern : item.texture,
-    cut: 'straight',
-  };
-  const key = JSON.stringify(look);
-  const known = drawings.get(key);
-  if (known !== undefined) {
-    return known;
-  }
-  const drawing = drawGarmentArt(look);
-  drawings.set(key, drawing);
-  return drawing;
+  return drawGarmentArt(
+    item.art ?? {
+      type: item.type,
+      color: /^#[0-9a-f]{6}$/i.test(item.hex) ? item.hex : PLAIN_GREY,
+      tex: item.pattern && item.pattern !== 'plain' ? item.pattern : item.texture,
+      cut: 'straight',
+    },
+  );
 }
 
 /** Which picture stands for a garment, following what the person chose. Never the cut-out: that is only there to measure and to draw from. */
