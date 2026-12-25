@@ -60,11 +60,14 @@ const tryCode = (code: string, from?: RequestOptions) =>
 const OPEN_TO_ALL = [
   'GET /healthz',
   'GET /api/session',
+  'GET /api/shortcut/Komoda.shortcut',
   'GET /api/auth/*',
   'POST /api/auth/*',
   'POST /api/logout',
   'POST /api/tablets/pair',
 ];
+/** The key in the address says whose it is, so a cookie neither helps nor is needed. */
+const BY_KEY = ['POST /api/share/:key'];
 const FOR_TABLETS = [
   'GET /api/state',
   'GET /api/events',
@@ -98,7 +101,7 @@ describe('every route', () => {
 
   it('is known here, so that the lists above are about routes that exist', () => {
     expect(routes.size).toBeGreaterThan(60);
-    for (const route of [...OPEN_TO_ALL, ...FOR_TABLETS]) {
+    for (const route of [...OPEN_TO_ALL, ...BY_KEY, ...FOR_TABLETS]) {
       expect([...routes], route).toContain(route);
     }
   });
@@ -120,7 +123,9 @@ describe('every route', () => {
     // the stream of events never ends
     for (const route of closedRoutes().filter(one => one !== 'GET /api/events')) {
       const { status, body } = await callRoute(tablet, route);
-      const isRefused = status === 403 && body?.code === 'owner_only';
+      const isRefused = BY_KEY.includes(route)
+        ? status === 401
+        : status === 403 && body?.code === 'owner_only';
       if (!isRefused) {
         reached.push(route);
       }

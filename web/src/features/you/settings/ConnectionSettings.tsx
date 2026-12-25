@@ -4,11 +4,18 @@ import { ConnectGoogle } from '../../../components/ConnectGoogle.tsx';
 import { CalendarMark, GmailMark } from '../../../components/GoogleMarks.tsx';
 import { Icon } from '../../../components/ui/Icon.tsx';
 import { useApp } from '../../../lib/store.tsx';
+import { date, time } from '../../../lib/words.ts';
 import { describeFault } from './describe-fault.tsx';
 import { SettingButton } from './SettingControls.tsx';
 import { SettingRow, SettingRows } from './SettingRow.tsx';
 import { getHost } from './setting-text.ts';
-import { type Connections, findIntegration, type SettingsSheetName } from './setting-types.ts';
+import {
+  type Connections,
+  findIntegration,
+  type SettingsSheetName,
+  type Sharing,
+} from './setting-types.ts';
+import { useFetched } from './use-fetched.ts';
 import { useSaveSettings } from './use-save-settings.ts';
 
 export interface ConnectionSettingsProps {
@@ -37,6 +44,7 @@ export function ConnectionSettings({ connections, onOpen }: ConnectionSettingsPr
         weather={findIntegration(state.integrations, 'weather')}
         onOpen={onOpen}
       />
+      <ShareRow onOpen={onOpen} />
     </SettingRows>
   );
 }
@@ -159,6 +167,32 @@ function WeatherRow({ town, weather, onOpen }: WeatherRowProps) {
         onClick={() => onOpen('weather')}
       >
         {hasTown ? 'Change' : 'Choose'}
+      </SettingButton>
+    </SettingRow>
+  );
+}
+
+/** Android has Komoda in its share menu by itself. An iPhone needs a Shortcut for that. */
+function ShareRow({ onOpen }: { onOpen: (sheet: SettingsSheetName) => void }) {
+  const { s: state } = useApp();
+  const sharing = useFetched<Sharing>('/api/share-key', state.rev);
+  if (!sharing?.hasShortcut && !sharing?.key) {
+    return null;
+  }
+  const { key } = sharing;
+  const use = key?.used ? `Last used ${date(key.used)} ${time(key.used)}` : 'Not used yet';
+  return (
+    <SettingRow
+      icon={<Icon name="share" />}
+      title="iPhone share menu"
+      note={key ? use : 'Adds links and photos from other apps'}
+    >
+      <SettingButton
+        label={key ? 'Share menu options' : 'Set up share menu'}
+        variant={key ? 'outline' : 'default'}
+        onClick={() => onOpen('share')}
+      >
+        {key ? 'Options' : 'Set up'}
       </SettingButton>
     </SettingRow>
   );

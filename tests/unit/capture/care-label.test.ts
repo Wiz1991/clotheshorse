@@ -1,4 +1,4 @@
-// What a label says, in seven languages, and what is made of two readings that differ.
+// What a label says, in eight languages, and what is made of two readings that differ.
 import { expect, test } from 'vitest';
 import {
   careOf,
@@ -22,6 +22,9 @@ test.each([
   ['70% lana 30% seta', { wool: 70, silk: 30 }],
   ['92% poliamida 8% elastano', { polyamide: 92, elastane: 8 }],
   ['80% katoen 20% wol', { cotton: 80, wool: 20 }],
+  ['80% wełny, 20% poliamidu', { wool: 80, polyamide: 20 }],
+  ['BAWEŁNA 95% ELASTAN 5%', { cotton: 95, elastane: 5 }],
+  ['70% wiskoza 30% len', { viscose: 70, linen: 30 }],
 ])('%s', (t, want) => {
   expect(fibres(t)).toEqual(want);
   expect(main(t).whole).toBe(true);
@@ -70,6 +73,22 @@ test('care in words', () => {
   expect(careOf('Nur chemische Reinigung').care?.wash).toBe('dryclean');
   expect(careOf('Lavar a mano').care?.wash).toBe('hand');
   expect(careOf('3% ELASTANO\nLAVAR A MAQUINA 30°C').care?.wash).toBe('machine'); // not "no lavar"
+});
+test('a Polish label', () => {
+  const label = parseLabel(
+    'ROZMIAR L\nMATERIAŁ ZEWNĘTRZNY: 100% BAWEŁNA\nPODSZEWKA: 100% POLIESTER\nPRAĆ W PRALCE Z MAX. TEMP. 30°C - PROCES ŁAGODNY\nNIE BIELIĆ\nNIE SUSZYĆ W SUSZARCE BĘBNOWEJ\nPRASOWAĆ W MAX. TEMP. 110°C\nNIE CZYŚCIĆ CHEMICZNIE\nPRAĆ NA LEWEJ STRONIE Z PODOBNYMI KOLORAMI\nSUSZYĆ NA PŁASKO',
+  );
+  expect(label.parts.map(part => part.name)).toEqual(['shell', 'lining']);
+  expect(label).toMatchObject({
+    size: 'L',
+    care: { wash: 'machine', temp: 30, mild: true, tumble: false, iron: 1, bleach: false },
+    missing: [],
+    careRules: ['inside-out', 'like-colours', 'dry-flat'],
+  });
+  expect(careOf('NIE PRAĆ\nCZYSZCZENIE CHEMICZNE').care?.wash).toBe('dryclean');
+  expect(careOf('PRAĆ RĘCZNIE\nNIE PRASOWAĆ').care).toMatchObject({ wash: 'hand', iron: 0 });
+  // "do not machine wash" says nothing about washing by hand, which is the careful choice
+  expect(careOf('NIE PRAĆ W PRALCE\nNIE WYBIELAĆ').care?.wash).toBe('hand');
 });
 test('numbers of the shops, and sizes', () => {
   expect(codeOf('ZARA 1255/302/800')?.code).toBe('1255/302/800');

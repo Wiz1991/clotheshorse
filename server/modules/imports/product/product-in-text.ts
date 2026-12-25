@@ -77,8 +77,8 @@ function nameIn(text: string) {
   return short.find(line => typeOf(line) && isPlain(line)) ?? short.find(line => typeOf(line));
 }
 const colourInText = (text: string) =>
-  /(?:colou?r|farbe|couleur)\s*:?\s*\n?\s*([\p{L}][\p{L} /-]{2,30})/iu.exec(text)?.[1];
+  /(?:colou?r|farbe|couleur|kolor)\s*:?\s*\n?\s*([\p{L}][\p{L} /-]{2,30})/iu.exec(text)?.[1];
 const codeInText = (text: string) =>
-  /(?:art(?:icle|ikel)?\.?\s*(?:no|nr|number|nummer)\.?|product (?:code|id|number)|ref(?:erence)?\.?|style)\s*:?\s*([A-Z\d][A-Z\d/.-]{4,20})/i.exec(
+  /(?:art(?:icle|ikel)?\.?\s*(?:no|nr|number|nummer)\.?|product (?:code|id|number)|ref(?:erence)?\.?|style|kod produktu|(?:nr|numer) (?:artykułu|produktu|katalogowy)|indeks)\s*:?\s*([A-Z\d][A-Z\d/.-]{4,20})/i.exec(
     text,
   )?.[1];

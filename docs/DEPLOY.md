@@ -241,6 +241,16 @@ CHANNEL3_API_KEY=...
 
 **Pictures of Zara.** Channel3 often has none. `ZARA_PICTURES=1` takes them from the lists of products that Zara publishes for search engines, about 8 MB that are kept in the data folder and fetched again after a week. It is off unless you switch it on. Zara's terms are written for customers, so use it for your own wardrobe, not for a service you offer to others.
 
+## The share menu of iPhones
+
+Android has Komoda in its share menu once it is installed. An iPhone needs a Shortcut, and Apple only lets iPhones open one that was signed on a Mac. So each server has its own. On a Mac that is signed in to iCloud, follow the lines at the top of `scripts/shortcut.ts`. They give you `Komoda.shortcut`. Put it into the data folder:
+
+```sh
+docker compose cp Komoda.shortcut dresser:/data/Komoda.shortcut
+```
+
+After that, You, Connections shows **iPhone share menu**. Without the file it is not there. Anybody who can reach the server can fetch the file. It holds no key, but its signature may lead Apple to whoever signed it, so keep it out of public places.
+
 ## Pictures in a bucket (Cloudflare R2)
 
 Pictures and other files belong in a storage bucket of your own. Komoda works with Cloudflare R2 and with any other service that speaks S3. Without a bucket they stay in the data volume, which is fine for a look around.
@@ -290,6 +300,7 @@ On the server, in the volume `dresser_data`, seen inside the container as `/data
 |---|---|
 | `dresser.db` | clothes, wear history, plans, settings, the conversation with the assistant |
 | `secret.key` | unlocks what is saved to read Gmail, Google Calendar and other connections. Not used when `DRESSER_SECRET` is set. It never goes to the bucket |
+| `Komoda.shortcut` | the Shortcut for iPhones, if you put it there. [How](#the-share-menu-of-iphones) |
 | `tmp/` | working space, empty most of the time. A backup that is being restored lies here until that is done |
 
 In the bucket, or in the same volume as long as there is none:
@@ -377,12 +388,12 @@ docker compose up -d
 
 Your data stays in the volume, and the database is brought up to date at the start. Going back to an older version afterwards is not supported. [CHANGELOG.md](../CHANGELOG.md) says what is new, and whether `compose.yaml` has to be fetched again.
 
-To stay on one version, name it in `.env`, for example `DRESSER_IMAGE=ghcr.io/wiz1991/dresser:0.4.0`.
+To stay on one version, name it in `.env`, for example `DRESSER_IMAGE=ghcr.io/wiz1991/dresser:0.5.1`.
 
 The images are built by GitHub from this repository. With the GitHub command line you can check that:
 
 ```sh
-gh attestation verify oci://ghcr.io/wiz1991/dresser:0.4.0 --repo Wiz1991/dresser
+gh attestation verify oci://ghcr.io/wiz1991/dresser:0.5.1 --repo Wiz1991/dresser
 ```
 
 ## Building it yourself

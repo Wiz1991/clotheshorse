@@ -72,29 +72,38 @@ export function textureOf(text: string, type?: GarmentType | null): Texture {
 }
 
 const FIBRES: [string, RegExp][] = [
-  ['organic cotton', /organic cotton|bio-?baumwolle|coton (?:bio|biologique)/],
-  ['cotton', /cotton|baumwolle|coton|algod[oó]n|cotone|katoen|bomull/],
-  ['merino wool', /merino\w*(?: wool| wolle)?|laine mérinos|lana merino/],
-  ['cashmere', /cashmere|kaschmir|cachemire|cachemir/],
+  [
+    'organic cotton',
+    /organic cotton|bio-?baumwolle|coton (?:bio|biologique)|bawełn\p{L}+ (?:organiczn|ekologiczn)|(?:organiczn|ekologiczn)\p{L}+ bawełn/u,
+  ],
+  ['cotton', /cotton|baumwolle|coton|algod[oó]n|cotone|katoen|bomull|bawe[łl]n/],
+  [
+    'merino wool',
+    /merino\w*(?: wool| wolle)?|laine mérinos|lana merino|we[łl]n\p{L}+ (?:z )?meryn|meryno/u,
+  ],
+  ['cashmere', /cashmere|kaschmir|cachemire|cachemir|kaszmir/],
   ['alpaca', /alpa[ck]a|alpaga/],
-  ['mohair', /mohair/],
-  ['wool', /(?:virgin |lambs?)?wool|(?:schur)?wolle|laine|\blana\b|\bwol\b|\bull\b/],
-  ['silk', /silk|seide|\bsoie\b|\bseda\b|\bseta\b/],
-  ['linen', /linen|leinen|\blin\b|\blino\b|\bflax\b/],
-  ['viscose', /viscose|viskose|viscosa|rayon/],
-  ['lyocell', /lyocell|tencel/],
+  ['mohair', /mohair|moher/],
+  ['wool', /(?:virgin |lambs?)?wool|(?:schur)?wolle|laine|\blana\b|\bwol\b|\bull\b|we[łl]n/],
+  ['silk', /silk|seide|\bsoie\b|\bseda\b|\bseta\b|jedwab/],
+  ['linen', /linen|leinen|\blin\b|\blino\b|\bflax\b|\blen\b|\blnu\b|\blnian/],
+  ['viscose', /viscose|viskose|viscosa|rayon|wiskoz/],
+  ['lyocell', /lyocell|liocel|tencel/],
   ['modal', /modal/],
-  ['cupro', /cupro/],
-  ['acetate', /acetate?|triacetate/],
+  ['cupro', /cupro|kupro/],
+  ['acetate', /acetate?|triacetate|octan/],
   ['elastane', /[eé]last(?:h?an{1,2}[eo]?|aan)|spandex|lycra|élasthanne|elastano/],
-  ['polyamide', /polyamide?|poliamida|poliammide|nylon/],
+  ['polyamide', /polyamide?|poliamida|poliammide|poliamid|nylon/],
   ['acrylic', /a[ck]r[yií]l(?:ic|ique|ico|ico)?|polyacryl/],
   ['polyester', /pol[yi][eé]ster(?:e)?/],
-  ['polyurethane', /polyurethane?|poliuretano/],
-  ['down', /\bdown\b|daunen?|duvet|plumón|piumino/],
-  ['feathers', /feathers?|federn?|plumes/],
-  ['leather', /leather|leder|\bcuir\b|cuero|pelle|suede/],
-  ['hemp', /hemp|hanf|chanvre/],
+  ['polyurethane', /polyurethane?|poliuretan/],
+  ['down', /\bdown\b|daunen?|duvet|plumón|piumino|\bpuch(?:u|owy)?\b/],
+  ['feathers', /feathers?|federn?|plumes|\bpierz[ea]\b|\bpi[óo]r/],
+  [
+    'leather',
+    /leather|leder|\bcuir\b|cuero|pelle|suede|sk[óo]r[aąy](?! (?:ekologiczn|syntetyczn|sztuczn))|zamsz/,
+  ],
+  ['hemp', /hemp|hanf|chanvre|konopi/],
   ['ramie', /ramie/],
   ['elastomultiester', /elastomultiester/],
 ];
@@ -103,7 +112,7 @@ const FIBRES: [string, RegExp][] = [
 export function fibresIn(text: string): Fibre[] {
   const lower = text.replace(/\u00a0/g, ' ').toLowerCase();
   const mainFabric =
-    /(?:outer(?: ?shell| fabric)?|shell|main(?: fabric| material)?|obermaterial|oberstoff|tissu (?:principal|extérieur)|exterior|esterno|upper|body)\s*[:\-–]?\s*([\s\S]{0,160})/.exec(
+    /(?:outer(?: ?shell| fabric)?|shell|main(?: fabric| material)?|obermaterial|oberstoff|tissu (?:principal|extérieur)|exterior|esterno|upper|body|materia[łl] (?:zewn[ęe]trzny|g[łl][óo]wny|podstawowy|pierwszy)|tkanina (?:zewn[ęe]trzna|g[łl][óo]wna)|warstwa zewn[ęe]trzna|wierzch|cholewka)\s*[:\-–]?\s*([\s\S]{0,160})/.exec(
       lower,
     );
   const ofMainFabric = mainFabric ? percentagesIn(mainFabric[1]) : [];
@@ -113,14 +122,14 @@ export function fibresIn(text: string): Fibre[] {
 /** "98% cotton" first, then "cotton 98%". */
 function percentagesIn(text: string): Fibre[] {
   const numberFirst = text.matchAll(
-    /(?<percent>\d{1,3}(?:[.,]\d)?)\s*%\s*(?<words>[a-zà-ÿ][a-zà-ÿ -]{1,40})/g,
+    /(?<percent>\d{1,3}(?:[.,]\d)?)\s*%\s*(?<words>[a-zà-ž][a-zà-ž -]{1,40})/g,
   );
   const fibres = addUp(numberFirst);
   if (fibres.length) {
     return fibres;
   }
   const wordsFirst = text.matchAll(
-    /(?<words>[a-zà-ÿ][a-zà-ÿ -]{1,40}?)\s*[:(]?\s*(?<percent>\d{1,3}(?:[.,]\d)?)\s*%/g,
+    /(?<words>[a-zà-ž][a-zà-ž -]{1,40}?)\s*[:(]?\s*(?<percent>\d{1,3}(?:[.,]\d)?)\s*%/g,
   );
   return addUp(wordsFirst);
 }

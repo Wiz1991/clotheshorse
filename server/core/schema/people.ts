@@ -72,3 +72,11 @@ export const wallUsers = sqliteTable(
   },
   table => [primaryKey({ columns: [table.hash, table.userId] })],
 );
+
+/** The key in the address that the Shortcut on somebody's iPhone sends to. One for each person; it only adds. */
+export const shareKeys = sqliteTable('share_keys', {
+  userId: ownerColumn().primaryKey(),
+  hash: text('hash').notNull().unique(),
+  created: time('created').notNull(),
+  used: time('used'),
+});

@@ -24,7 +24,7 @@ export function pageText(html: string, longest = 60_000, withClosed = false): st
 }
 
 const NOT_THE_FABRIC =
-  /lining|futter|doublure|forro|fodera|pocket|trim|filling|padding|rib\b|sole/i;
+  /lining|futter|doublure|forro|fodera|pocket|trim|filling|padding|rib\b|sole|podszew|wype[łl]nieni|kiesze|[śs]ci[ąa]gacz|wyko[ńn]czeni|lam[óo]wk|podeszw|wy[śs]ci[óo][łl]k/i;
 
 /** Fibre content anywhere in a longer text. Linings and trims only count when nothing else is given. */
 export function fibresInText(text: string): Fibre[] {
@@ -51,7 +51,7 @@ export function fibresInText(text: string): Fibre[] {
 /** Washing instructions anywhere in a longer text. */
 export function careInText(text: string) {
   for (const { index } of text.matchAll(
-    /wash|dry clean|wäsche|waschen|reinigung|lavage|lavar|lavare|lavable/gi,
+    /wash|dry clean|wäsche|waschen|reinigung|lavage|lavar|lavare|lavable|(?<!\p{L})pra(?:ć|c|nie)(?!\p{L})|czyszczenie chemiczne/giu,
   )) {
     const care = careIn(text.slice(Math.max(0, index - 120), index + 400));
     if (care) {

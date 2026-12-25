@@ -10,6 +10,7 @@ export const plain = (s: string) =>
   s
     .replace(/\bl[ãâ]\b/giu, 'lana')
     .replace(/ß/g, 'ss')
+    .replace(/ł/gi, 'l')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
@@ -37,39 +38,39 @@ function edits(a: string, b: string, max: number) {
   return p[b.length];
 }
 const FIBRES: Record<string, string> = {
-  cotton: 'cotton coton baumwolle algodon cotone algodao katoen bomull',
-  polyester: 'polyester poliester poliestere polyestere',
-  elastane: 'elastane elasthanne elasthan elastan elastano elastaan spandex lycra',
-  polyamide: 'polyamide polyamid poliamida poliammide polyamida nylon',
-  viscose: 'viscose viskose viscosa rayon',
-  wool: 'wool laine wolle lana wol schurwolle scheerwol lambswool lammwolle',
-  'merino wool': 'merino merinos merinowolle merinowol merinowool',
-  cashmere: 'cashmere kaschmir cachemire cachemir cachemira caxemira kasjmier',
-  silk: 'silk soie seide seda seta zijde',
-  linen: 'linen lin leinen lino linho linnen flax flachs vlas',
+  cotton: 'cotton coton baumwolle algodon cotone algodao katoen bomull bawelna bawelny bawelniana',
+  polyester: 'polyester poliester poliestere polyestere poliestru',
+  elastane: 'elastane elasthanne elasthan elastan elastano elastaan spandex lycra elastanu',
+  polyamide: 'polyamide polyamid poliamida poliammide polyamida nylon poliamid poliamidu',
+  viscose: 'viscose viskose viscosa rayon wiskoza wiskozy',
+  wool: 'wool laine wolle lana wol schurwolle scheerwol lambswool lammwolle welna welny',
+  'merino wool': 'merino merinos merinowolle merinowol merinowool merynos merynosow merynosowa',
+  cashmere: 'cashmere kaschmir cachemire cachemir cachemira caxemira kasjmier kaszmir kaszmiru',
+  silk: 'silk soie seide seda seta zijde jedwab jedwabiu',
+  linen: 'linen lin leinen lino linho linnen flax flachs vlas len lnu',
   acrylic:
-    'acrylic acrylique acryl polyacryl polyacrylic acrilico acrilica acrilique polyacrylique',
+    'acrylic acrylique acryl polyacryl polyacrylic acrilico acrilica acrilique polyacrylique akryl akrylu poliakryl',
   modal: 'modal',
   lyocell: 'lyocell liocel tencel',
-  cupro: 'cupro',
-  acetate: 'acetate acetat acetato acetaat',
+  cupro: 'cupro kupro',
+  acetate: 'acetate acetat acetato acetaat octan octanu',
   triacetate: 'triacetate triacetat triacetato',
-  polyurethane: 'polyurethane polyurethan poliuretano polyurethaan',
-  polypropylene: 'polypropylene polypropylen polipropileno polipropilene',
+  polyurethane: 'polyurethane polyurethan poliuretano polyurethaan poliuretan poliuretanu',
+  polypropylene: 'polypropylene polypropylen polipropileno polipropilene polipropylen',
   elastomultiester: 'elastomultiester elasto-multiester elastomultiestere elastomultiesteri',
-  leather: 'leather cuir leder cuero pelle couro leer',
-  down: 'down daunen daune duvet plumon piumino dons penugem',
-  feathers: 'feathers feather plumes federn plumas piume penas veren',
-  mohair: 'mohair',
+  leather: 'leather cuir leder cuero pelle couro leer skora skory',
+  down: 'down daunen daune duvet plumon piumino dons penugem puch puchu',
+  feathers: 'feathers feather plumes federn plumas piume penas veren pierze pierza piora',
+  mohair: 'mohair moher',
   alpaca: 'alpaca alpaga alpaka',
   angora: 'angora',
-  camel: 'camel chameau kamelhaar cammello',
-  hemp: 'hemp chanvre hanf canamo canapa hennep',
+  camel: 'camel chameau kamelhaar cammello wielblad',
+  hemp: 'hemp chanvre hanf canamo canapa hennep konopie konopi',
   ramie: 'ramie',
-  jute: 'jute',
+  jute: 'jute juta',
   'metallic fibre':
     'lurex metallic metallise metallisee metallisiert metalizada metalizado metallizzata',
-  'other fibres': 'autres altre andere otras outras',
+  'other fibres': 'autres altre andere otras outras inne',
 };
 const WORDS = Object.entries(FIBRES).flatMap(([f, w]) => w.split(' ').map(x => [x, f] as const));
 const EXACT = new Map(WORDS);
@@ -106,19 +107,19 @@ type PartName = 'shell' | 'lining' | 'filling' | 'trim';
 const PARTS: [PartName, RegExp][] = [
   [
     'lining',
-    /\b(?:body |sleeve |hood |pocket )?linings?\b|\bdoublures?\b|\b\w*futter\b|\bforros?\b|\bfoder[ae]\b|\bvoering\b/,
+    /\b(?:body |sleeve |hood |pocket )?linings?\b|\bdoublures?\b|\b\w*futter\b|\bforros?\b|\bfoder[ae]\b|\bvoering\b|\bpodszewk[ai]\b/,
   ],
   [
     'filling',
-    /\bfillings?\b|\bpadding\b|\bwadding\b|\brembourrage\b|\bgarnissage\b|\bfullung\b|\bwattierung\b|\brellenos?\b|\bimbottitura\b|\benchimento\b|\bvulling\b/,
+    /\bfillings?\b|\bpadding\b|\bwadding\b|\brembourrage\b|\bgarnissage\b|\bfullung\b|\bwattierung\b|\brellenos?\b|\bimbottitura\b|\benchimento\b|\bvulling\b|\bwypelnieni[ea]\b|\bocieplin[ay]\b/,
   ],
   [
     'trim',
-    /\b(?:trims?|trimmings?|rib(?:bing)?|cuffs?|collar|yoke|panels?|insert|contrast|lace|pocket(?:ing| bags?)?|mesh|embroidery|coating|garnitures?|bords?[ -]cotes?|parement|besatz|bundchen|einsatz|kragen|rippe?|spitze|beschichtung|canale|ribete|puno|bordado|costina|bordo|inserti?|collo|rivestimento|punho|gola|boord|kraag)\b/,
+    /\b(?:trims?|trimmings?|rib(?:bing)?|cuffs?|collar|yoke|panels?|insert|contrast|lace|pocket(?:ing| bags?)?|mesh|embroidery|coating|garnitures?|bords?[ -]cotes?|parement|besatz|bundchen|einsatz|kragen|rippe?|spitze|beschichtung|canale|ribete|puno|bordado|costina|bordo|inserti?|collo|rivestimento|punho|gola|boord|kraag|sciagacz\w*|mankiety?|kolnierz|kieszeni?e?|wykonczenie|lamowka|koronka)\b/,
   ],
   [
     'shell',
-    /\b(?:outer(?: ?shell| fabric| material)?|shell|self|main(?: fabric| material| body)?|body|face|upper|exterieur|tissu (?:principal|exterieur)|dessus|obersto(?:ff|f|tf)|obermaterial|aussenmaterial|hauptmaterial|exterior|tejido principal|cuerpo|esterno|tessuto (?:principale|esterno)|corpo|tecido principal|buitenstof|buitenkant|hoofdmateriaal)\b/,
+    /\b(?:outer(?: ?shell| fabric| material)?|shell|self|main(?: fabric| material| body)?|body|face|upper|exterieur|tissu (?:principal|exterieur)|dessus|obersto(?:ff|f|tf)|obermaterial|aussenmaterial|hauptmaterial|exterior|tejido principal|cuerpo|esterno|tessuto (?:principale|esterno)|corpo|tecido principal|buitenstof|buitenkant|hoofdmateriaal|material (?:zewnetrzny|glowny|podstawowy|pierwszy)|tkanina (?:zewnetrzna|glowna)|warstwa zewnetrzna|wierzch)\b/,
   ],
 ];
 
@@ -342,56 +343,56 @@ function find(text: string, phrase: string): { from: number; to: number } | null
 const CARE: [string, string][] = [
   [
     'nodry',
-    'do not dry clean|do not dryclean|ne pas nettoyer a sec|pas de nettoyage a sec|nettoyage a sec interdit|nicht chemisch reinigen|keine chemische reinigung|no limpiar en seco|no lavar en seco|non lavare a secco|nao limpar a seco|nao lavar a seco|niet chemisch reinigen|niet stomen',
+    'do not dry clean|do not dryclean|ne pas nettoyer a sec|pas de nettoyage a sec|nettoyage a sec interdit|nicht chemisch reinigen|keine chemische reinigung|no limpiar en seco|no lavar en seco|non lavare a secco|nao limpar a seco|nao lavar a seco|niet chemisch reinigen|niet stomen|nie czyscic chemicznie|nie prac chemicznie|nie prac na sucho|nie czyscic na sucho',
   ],
   [
     'notumble',
-    "do not tumble dry|do not tumble|no tumble dry|ne pas secher en machine|ne pas secher au seche-linge|sechage en machine interdit|ne pas mettre au seche-linge|pas de seche-linge|nicht im trockner trocknen|nicht im waschetrockner trocknen|nicht in den trockner|nicht im tumbler trocknen|nicht trommeltrocknen|nicht fur den trockner geeignet|no usar secadora|no secar en secadora|no secar a maquina|no meter en la secadora|non asciugare in asciugatrice|non asciugare a macchina|non usare l'asciugatrice|nao secar na maquina|nao usar maquina de secar|nao secar a maquina|niet in de droger|niet in de droogtrommel|niet in de wasdroger|niet machinaal drogen|niet drogen in de droogtrommel",
+    "do not tumble dry|do not tumble|no tumble dry|ne pas secher en machine|ne pas secher au seche-linge|sechage en machine interdit|ne pas mettre au seche-linge|pas de seche-linge|nicht im trockner trocknen|nicht im waschetrockner trocknen|nicht in den trockner|nicht im tumbler trocknen|nicht trommeltrocknen|nicht fur den trockner geeignet|no usar secadora|no secar en secadora|no secar a maquina|no meter en la secadora|non asciugare in asciugatrice|non asciugare a macchina|non usare l'asciugatrice|nao secar na maquina|nao usar maquina de secar|nao secar a maquina|niet in de droger|niet in de droogtrommel|niet in de wasdroger|niet machinaal drogen|niet drogen in de droogtrommel|nie suszyc w suszarce bebnowej|nie suszyc w suszarce|nie suszyc mechanicznie|nie suszyc bebnowo|nie suszyc w bebnie|nie uzywac suszarki",
   ],
   [
     'nobleach',
-    'do not bleach|no bleach|ne pas blanchir|ne pas javelliser|ne pas utiliser de javel|pas de javel|chlorage interdit|blanchiment interdit|nicht bleichen|no usar lejia|no utilizar lejia|no blanquear|non candeggiare|non usare candeggina|nao usar lixivia|nao branquear|nao utilizar lixivia|nao usar alvejante|niet bleken|geen bleekmiddel|non-chlorine bleach|non chlorine bleach',
+    'do not bleach|no bleach|ne pas blanchir|ne pas javelliser|ne pas utiliser de javel|pas de javel|chlorage interdit|blanchiment interdit|nicht bleichen|no usar lejia|no utilizar lejia|no blanquear|non candeggiare|non usare candeggina|nao usar lixivia|nao branquear|nao utilizar lixivia|nao usar alvejante|niet bleken|geen bleekmiddel|non-chlorine bleach|non chlorine bleach|nie wybielac|nie bielic|nie chlorowac|nie uzywac wybielacza|nie stosowac wybielacza',
   ],
   [
     'noiron',
-    'do not iron|ne pas repasser|nicht bugeln|no planchar|non stirare|nao passar a ferro|nao engomar|nao passar|niet strijken',
+    'do not iron|ne pas repasser|nicht bugeln|no planchar|non stirare|nao passar a ferro|nao engomar|nao passar|niet strijken|nie prasowac',
   ],
   ['nowash', 'do not wash|ne pas laver|nicht waschen|no lavar|non lavare|nao lavar|niet wassen'],
   [
     'dry',
-    'dry clean only|dryclean only|professional dry clean|specialist dry clean|dry clean|nettoyage a sec|nettoyer a sec|chemische reinigung|chemisch reinigen|limpieza en seco|limpiar en seco|lavar en seco|lavare a secco|lavaggio a secco|pulire a secco|limpeza a seco|limpar a seco|lavar a seco',
+    'dry clean only|dryclean only|professional dry clean|specialist dry clean|dry clean|nettoyage a sec|nettoyer a sec|chemische reinigung|chemisch reinigen|limpieza en seco|limpiar en seco|lavar en seco|lavare a secco|lavaggio a secco|pulire a secco|limpeza a seco|limpar a seco|lavar a seco|czyszczenie chemiczne|czyscic chemicznie|pranie chemiczne|prac chemicznie',
   ],
   [
     'hand',
-    'hand wash|handwash|wash by hand|laver a la main|lavage a la main|handwasche|von hand waschen|mit der hand waschen|lavar a mano|lavado a mano|lavare a mano|lavaggio a mano|lavar a mao|lavagem a mao|handwas|met de hand wassen',
+    'hand wash|handwash|wash by hand|laver a la main|lavage a la main|handwasche|von hand waschen|mit der hand waschen|lavar a mano|lavado a mano|lavare a mano|lavaggio a mano|lavar a mao|lavagem a mao|handwas|met de hand wassen|prac recznie|pranie reczne|prac tylko recznie',
   ],
   [
     'woolwash',
-    'wool wash|wool cycle|wool programme|wool program|programme laine|cycle laine|wollwaschgang|wollprogramm|wollwasche|programa lana|programa para lana|ciclo lana|programma lana|programa de la|wolprogramma|wolwasprogramma',
+    'wool wash|wool cycle|wool programme|wool program|programme laine|cycle laine|wollwaschgang|wollprogramm|wollwasche|programa lana|programa para lana|ciclo lana|programma lana|programa de la|wolprogramma|wolwasprogramma|proces bardzo lagodny|bardzo lagodny proces|program do welny|cykl do welny',
   ],
   [
     'machine',
-    'machine wash|machine washable|wash in machine|lavage en machine|laver en machine|lavable en machine|maschinenwasche|in der maschine waschen|maschinenwaschbar|waschmaschine|lavar a maquina|lavar en lavadora|lavado a maquina|lavare in lavatrice|lavaggio in lavatrice|lavabile in lavatrice|lavare a macchina|lavar na maquina|lavar a maquina|lavagem a maquina|machinewas|wassen in de machine|wassen in de wasmachine|wasmachine',
+    'machine wash|machine washable|wash in machine|lavage en machine|laver en machine|lavable en machine|maschinenwasche|in der maschine waschen|maschinenwaschbar|waschmaschine|lavar a maquina|lavar en lavadora|lavado a maquina|lavare in lavatrice|lavaggio in lavatrice|lavabile in lavatrice|lavare a macchina|lavar na maquina|lavar a maquina|lavagem a maquina|machinewas|wassen in de machine|wassen in de wasmachine|wasmachine|prac w pralce|pranie w pralce|prac mechanicznie|pranie mechaniczne',
   ],
   [
     'tumble',
-    'tumble dry|tumble dryer|sechage en machine|secher en machine|seche-linge|im trockner trocknen|trocknergeeignet|im waschetrockner|secar en secadora|secadora|asciugare in asciugatrice|asciugatrice|secar na maquina|maquina de secar|in de droger|droogtrommel|machinaal drogen',
+    'tumble dry|tumble dryer|sechage en machine|secher en machine|seche-linge|im trockner trocknen|trocknergeeignet|im waschetrockner|secar en secadora|secadora|asciugare in asciugatrice|asciugatrice|secar na maquina|maquina de secar|in de droger|droogtrommel|machinaal drogen|suszyc w suszarce|suszenie w suszarce|suszyc mechanicznie|suszenie bebnowe',
   ],
   [
     'cooliron',
-    'cool iron|low iron|iron low|iron on low|iron at low|iron cool|repasser a basse temperature|repassage a basse temperature|repasser a faible temperature|fer doux|fer tiede|massig heiss bugeln|bei niedriger temperatur bugeln|nicht heiss bugeln|bugeln mit geringer temperatur|planchar a baja temperatura|plancha a baja temperatura|plancha suave|plancha tibia|stirare a bassa temperatura|ferro tiepido|passar a ferro a baixa temperatura|engomar a baixa temperatura|strijken op lage temperatuur|lauw strijken|koel strijken|max 110|maximum 110',
+    'cool iron|low iron|iron low|iron on low|iron at low|iron cool|repasser a basse temperature|repassage a basse temperature|repasser a faible temperature|fer doux|fer tiede|massig heiss bugeln|bei niedriger temperatur bugeln|nicht heiss bugeln|bugeln mit geringer temperatur|planchar a baja temperatura|plancha a baja temperatura|plancha suave|plancha tibia|stirare a bassa temperatura|ferro tiepido|passar a ferro a baixa temperatura|engomar a baixa temperatura|strijken op lage temperatuur|lauw strijken|koel strijken|max 110|maximum 110|prasowac w niskiej temperaturze|prasowac w niskiej temp|prasowac w max. temp. 110|prasowac w temperaturze do 110|prasowac w temp. max. 110',
   ],
   [
     'iron',
-    'warm iron|hot iron|medium iron|iron medium|iron warm|iron on medium|iron hot|repasser a temperature moyenne|repasser a haute temperature|fer moyen|fer chaud|heiss bugeln|bugeln mit mittlerer temperatur|bei mittlerer temperatur bugeln|planchar a temperatura media|planchar a alta temperatura|plancha media|stirare a temperatura media|stirare a media temperatura|stirare ad alta temperatura|ferro medio|passar a ferro a temperatura media|engomar a temperatura media|strijken op gemiddelde temperatuur|strijken op middelhoge temperatuur|heet strijken',
+    'warm iron|hot iron|medium iron|iron medium|iron warm|iron on medium|iron hot|repasser a temperature moyenne|repasser a haute temperature|fer moyen|fer chaud|heiss bugeln|bugeln mit mittlerer temperatur|bei mittlerer temperatur bugeln|planchar a temperatura media|planchar a alta temperatura|plancha media|stirare a temperatura media|stirare a media temperatura|stirare ad alta temperatura|ferro medio|passar a ferro a temperatura media|engomar a temperatura media|strijken op gemiddelde temperatuur|strijken op middelhoge temperatuur|heet strijken|prasowac w sredniej temperaturze|prasowac w wysokiej temperaturze|prasowac w max. temp. 150|prasowac w max. temp. 200|prasowac w temperaturze do 150',
   ],
   [
     'cold',
-    'wash cold|cold wash|machine wash cold|a froid|kalt waschen|kaltwasche|agua fria|acqua fredda|koud wassen',
+    'wash cold|cold wash|machine wash cold|a froid|kalt waschen|kaltwasche|agua fria|acqua fredda|koud wassen|zimnej wodzie',
   ],
   [
     'mild',
-    'delicate|gentle cycle|gentle|mild|mild process|cycle modere|schonend|delicat|schonwaschgang|feinwasche|ciclo delicado|delicado|ciclo delicato|delicato|fijnwas',
+    'delicate|gentle cycle|gentle|mild|mild process|cycle modere|schonend|delicat|schonwaschgang|feinwasche|ciclo delicado|delicado|ciclo delicato|delicato|fijnwas|proces lagodny|lagodny proces|program delikatny|cykl delikatny|pranie delikatne|delikatne pranie',
   ],
 ];
 export interface CareRead {
@@ -470,29 +471,31 @@ export function careOf(text: string): CareRead {
 }
 
 /* ---------- rules in words ---------- */
-/** English, French, German, Spanish and Italian, without accents. */
+/** English, French, German, Spanish, Italian and Polish, without accents. */
 const RULE_WORDS: Record<CareRule, RegExp> = {
   'inside-out':
-    /(?:wash|washed|and dry|iron)[^.\n]{0,24}inside out|laver[^.\n]{0,12}a l'envers|auf links waschen|lavar[^.\n]{0,12}del reves|lavare[^.\n]{0,12}a rovescio/,
+    /(?:wash|washed|and dry|iron)[^.\n]{0,24}inside out|laver[^.\n]{0,12}a l'envers|auf links waschen|lavar[^.\n]{0,12}del reves|lavare[^.\n]{0,12}a rovescio|pra(?:c|nie)[^.\n]{0,24}(?:na lewej stronie|na lewa strone)|prasowac na lewej stronie/,
   'like-colours':
-    /(?:like|similar) colou?rs|couleurs similaires|ahnlichen farben|colores similares|colori simili/,
+    /(?:like|similar) colou?rs|couleurs similaires|ahnlichen farben|colores similares|colori simili|podobn\w+ kolor|kolor\w+ podobn/,
   alone:
-    /wash (?:\w+ ){0,3}separately|laver separement|separat waschen|lavar por separado|lavare separatamente/,
+    /wash (?:\w+ ){0,3}separately|laver separement|separat waschen|lavar por separado|lavare separatamente|prac (?:osobno|oddzielnie)/,
   'dye-runs':
-    /colou?rs? (?:may|might|can|could|will) (?:rub|run|bleed|transfer|fade)|dye (?:may|can) (?:run|transfer)|peut deteindre|kann abfarben|puede destenir/,
+    /colou?rs? (?:may|might|can|could|will) (?:rub|run|bleed|transfer|fade)|dye (?:may|can) (?:run|transfer)|peut deteindre|kann abfarben|puede destenir|moze (?:farbowac|puszczac)|kolor\w* mo(?:ze|ga) (?:farbowac|puszczac|blaknac)/,
   fasten:
-    /(?:close|fasten|zip|do) (?:up )?(?:all )?(?:zips?|zippers?|fasteners?|fastenings?|buttons?)|fermer les fermetures|reissverschlusse? schliessen|cerrar (?:las )?cremalleras|chiudere le cerniere/,
-  'wash-bag': /(?:laundry|wash|washing|mesh) (?:bag|net)|filet de lavage|waschenetz|waschebeutel/,
+    /(?:close|fasten|zip|do) (?:up )?(?:all )?(?:zips?|zippers?|fasteners?|fastenings?|buttons?)|fermer les fermetures|reissverschlusse? schliessen|cerrar (?:las )?cremalleras|chiudere le cerniere|zapiac (?:wszystkie )?(?:zamki|guziki|suwaki|zapiecia)|z zapietym/,
+  'wash-bag':
+    /(?:laundry|wash|washing|mesh) (?:bag|net)|filet de lavage|waschenetz|waschebeutel|(?:worku|woreczku|siatce) do prania/,
   'no-softener':
-    /(?:no|not use|without) (?:fabric )?(?:softener|conditioner)|sans adoucissant|keinen? weichspuler|no usar suavizante|non usare ammorbidente/,
+    /(?:no|not use|without) (?:fabric )?(?:softener|conditioner)|sans adoucissant|keinen? weichspuler|no usar suavizante|non usare ammorbidente|nie (?:uzywac|stosowac) (?:plynow?|plynu|srodkow) (?:do plukania|zmiekczajac)/,
   'dry-flat':
-    /dry flat|flat dry|dry on a flat|secher a plat|liegend trocknen|secar en plano|asciugare in piano/,
+    /dry flat|flat dry|dry on a flat|secher a plat|liegend trocknen|secar en plano|asciugare in piano|suszyc (?:na )?plasko|suszyc (?:poziomo|w pozycji poziomej)/,
   'line-dry':
-    /(?:line|hang|drip)(?: to)? dry|hang[- ]drying|secher sur fil|secher suspendu|auf der leine trocknen|asciugare appeso/,
-  'dry-inside-out': /dry(?:ing)? inside out/,
+    /(?:line|hang|drip)(?: to)? dry|hang[- ]drying|secher sur fil|secher suspendu|auf der leine trocknen|asciugare appeso|suszyc (?:w pozycji pionowej|(?:w stanie )?rozwieszon|na (?:sznurze|wieszaku))/,
+  'dry-inside-out': /dry(?:ing)? inside out|suszyc na lewej stronie/,
   shade:
-    /dry (?:in (?:the )?shade|away from (?:direct )?(?:sun|heat))|out of direct sun|secher a l'ombre|im schatten trocknen|secar a la sombra/,
-  reshape: /reshape|remettre en forme|in form ziehen|dar forma|rimettere in forma/,
+    /dry (?:in (?:the )?shade|away from (?:direct )?(?:sun|heat))|out of direct sun|secher a l'ombre|im schatten trocknen|secar a la sombra|(?:suszyc|susz) w cieniu|nie suszyc na sloncu/,
+  reshape:
+    /reshape|remettre en forme|in form ziehen|dar forma|rimettere in forma|uformowac|(?:nadac|przywrocic) (?:pierwotny )?ksztalt/,
 };
 export function rulesOf(text: string): CareRule[] {
   const words = plain(text).replace(/\s+/g, ' ');
@@ -635,7 +638,7 @@ export function sizeOf(text: string): { size: string; sure: boolean } | null {
     return { size: `W${m[1]} L${m[2]}`, sure: true };
   }
   m = new RegExp(
-    `(?:^|[\\s:/(])(?:SIZE|TAILLE|GROSSE|GR\\.|TALLA|TAGLIA|TAMANHO|TAM\\.|MAAT)\\s?[:.]?\\s?(?:EUR?|INT|UK|US)?\\s?(${LETTER}|\\d{2,3}(?:[.,]5)?|ONE SIZE)(?![A-Z0-9%°/])`,
+    `(?:^|[\\s:/(])(?:SIZE|TAILLE|GROSSE|GR\\.|TALLA|TAGLIA|TAMANHO|TAM\\.|MAAT|ROZMIAR|ROZM\\.)\\s?[:.]?\\s?(?:EUR?|INT|UK|US)?\\s?(${LETTER}|\\d{2,3}(?:[.,]5)?|ONE SIZE)(?![A-Z0-9%°/])`,
     'm',
   ).exec(t);
   if (m) {

@@ -47,7 +47,7 @@ export function draftRoutes(r: Dresser) {
   );
 }
 
-function startDraft(r: Dresser, photos: ItemPhotos) {
+export function startDraft(r: Dresser, photos: ItemPhotos) {
   for (const photo of SHOTS.map(shot => photos[shot])) {
     if (photo) {
       needPicture(r, photo);

@@ -17,22 +17,26 @@ const LookupBody = z.object({
 });
 
 export function lookupRoutes(dresser: Dresser) {
-  const { app, store, jobs } = dresser;
-
-  app.post('/api/lookup', LIMITED, async request => {
-    const { text, draft: draftId } = LookupBody.parse(request.body);
-    const link = linkIn(text);
-    if (link) {
-      webUrl(link);
-    } else if (text.length < 300 && namesUnkept(text)) {
-      throw new Fail(422, 'not_kept', NOT_KEPT);
-    }
-    const draft = draftId
-      ? startAgain(dresser, store.need('draft', draftId))
-      : startWith(dresser, text, !!link || text.length > 300);
-    jobs.add('draft.link', { id: draft.id, text });
-    return { ok: true, rev: store.rev(), data: draft };
+  dresser.app.post('/api/lookup', LIMITED, async request => {
+    const { text, draft } = LookupBody.parse(request.body);
+    return lookUp(dresser, text, draft);
   });
+}
+
+/** Starts looking for what the text stands for, in a new draft or once more in one that is there. */
+export function lookUp(dresser: Dresser, text: string, draftId?: string) {
+  const { store, jobs } = dresser;
+  const link = linkIn(text);
+  if (link) {
+    webUrl(link);
+  } else if (text.length < 300 && namesUnkept(text)) {
+    throw new Fail(422, 'not_kept', NOT_KEPT);
+  }
+  const draft = draftId
+    ? startAgain(dresser, store.need('draft', draftId))
+    : startWith(dresser, text, !!link || text.length > 300);
+  jobs.add('draft.link', { id: draft.id, text });
+  return { ok: true, rev: store.rev(), data: draft };
 }
 
 const startAgain = (dresser: Dresser, { id, item, notes }: Draft) =>

@@ -7,6 +7,7 @@ import type { Store } from '../../core/store.ts';
 import { as, me, OWNER } from '../../core/user.ts';
 import { isAllowed, ownerMail, plainMail } from './addresses.ts';
 import { PairingCodes } from './pairing-codes.ts';
+import { ShareKeys } from './share-keys.ts';
 import { Tablets } from './tablets.ts';
 
 const firstName = (name?: string) => name?.split(' ')[0];
@@ -16,12 +17,14 @@ export class People {
   store: Store;
   tablets: Tablets;
   codes = new PairingCodes();
+  shareKeys: ShareKeys;
   #startSteps: (() => unknown)[] = [];
 
   constructor(db: Db, store: Store) {
     this.db = db;
     this.store = store;
     this.tablets = new Tablets(db, store);
+    this.shareKeys = new ShareKeys(db);
     this.#ensureOwner();
     this.#signOutUnlisted();
   }
@@ -53,6 +56,7 @@ export class People {
       .run();
     this.db.delete(accounts).where(eq(accounts.userId, OWNER)).run();
     this.db.delete(sessions).where(eq(sessions.userId, OWNER)).run();
+    this.shareKeys.remove(OWNER);
   }
 
   /** Whoever was taken off the list since the last start: signed out, also on tablets. Their wardrobe stays, for when they are let in again. */
@@ -62,6 +66,7 @@ export class People {
         continue;
       }
       this.db.delete(sessions).where(eq(sessions.userId, user.id)).run();
+      this.shareKeys.remove(user.id);
       for (const hash of this.tablets.hashesOf(user.id)) {
         this.tablets.removePerson(hash, user.id);
       }

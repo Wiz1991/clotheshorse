@@ -107,7 +107,7 @@ async function makeParts(app: Dresser['app'], options: BuildOptions): Promise<Dr
         app.server.emit('dresser:google', part);
       }),
   });
-  return { app, store, jobs, media, secrets, log: app.log, people, auth };
+  return { app, store, jobs, media, secrets, dir, log: app.log, people, auth };
 }
 
 async function addPlugins(app: Dresser['app']) {
