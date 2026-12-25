@@ -42,6 +42,10 @@ export function keepForExit(element: HTMLElement | null) {
       .map(part => [part, part.scrollTop] as const);
     // React has taken it out by then, and nothing has been drawn yet
     queueMicrotask(() => {
+      // it stays, and only its `ref` changed
+      if (element.isConnected) {
+        return;
+      }
       makeGhost(element);
       document.body.append(element);
       for (const [part, top] of scrolled) {

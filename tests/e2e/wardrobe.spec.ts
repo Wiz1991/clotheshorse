@@ -140,3 +140,20 @@ test('change several at once, and undo', async ({ page, dresser }) => {
     await untilBoth('ready');
   });
 });
+
+test('turning a tablet keeps what is being selected', async ({ page }) => {
+  const bar = page.getByRole('region', { name: WARDROBE.selected });
+  const upright = { width: 820, height: 1180 };
+  const landscape = { width: 1180, height: 820 };
+
+  await page.setViewportSize(upright);
+  await openScreen(page, 'wardrobe');
+  await exactButton(page, WARDROBE.select).click();
+  await button(mainView(page), /^merino crew/i).click();
+  for (const size of [landscape, upright, landscape]) {
+    await page.setViewportSize(size);
+    await expect(bar).toContainText('1 selected');
+    await expect(bar, 'it is not on its way out').not.toHaveAttribute('data-leaving');
+    await expect(button(bar, WORDS.toLaundry)).toBeEnabled();
+  }
+});

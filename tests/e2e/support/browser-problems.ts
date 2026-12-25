@@ -9,7 +9,7 @@ export interface Problems {
 
 /** Chromium drops what it is loading when a network appears or goes on this computer, and every container of another test brings one. A page that does not get over that still fails its test. */
 const OF_THIS_COMPUTER = /ERR_NETWORK_CHANGED/;
-/** WebKit says this when a page is left or loaded again while pictures are still being stored for later. The next visit goes on with them. */
+/** WebKit says this when a page is left or loaded again while something still uses the cache. Probably pictures that are kept for later, which the next visit goes on with. */
 const LEFT_TOO_SOON = /Cache API operation failed: Context is stopped/;
 
 /** Collect console errors, crashes and failed requests of a page. */

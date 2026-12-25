@@ -1,4 +1,4 @@
-// What React has taken out of the middle of a page stands there again for the moment it needs to fade. What stands by itself, such as a sheet, does it with `useLeaving`.
+// What React has taken out of the middle of a page stands there again for the moment it needs to fade. What stands by itself, such as a sheet, does it with `keepForExit`.
 
 import { makeGhost } from './keep-for-exit.ts';
 import type { Place } from './page-change.ts';
