@@ -1,7 +1,7 @@
 // The number and the date of an order, as they stand in its text.
 
 const NUMBER_AFTER_WORD =
-  /(?:order|bestell(?:ung|nummer|-?nr)?|auftrag(?:snummer)?|commande|pedido|ordine|bestelling|beställning|receipt|beleg|rechnung|invoice|transaction)\s*(?:confirmation|bestätigung)?\s*(?:no|nr|number|nummer|num(?:éro|ero)?|n[°º]|id|ref(?:erence)?|#)?\.?\s*[:#]*\s*#?([A-Z0-9][A-Z0-9-]{4,24})\b/gi;
+  /(?:order|bestell(?:ung|nummer|-?nr)?|auftrag(?:snummer)?|commande|pedido|ordine|bestelling|beställning|receipt|zamówieni[ea]|paragon|faktur[ay]|beleg|rechnung|invoice|transaction)\s*(?:confirmation|bestätigung)?\s*(?:no|nr|number|nummer|numer|num(?:éro|ero)?|n[°º]|id|ref(?:erence)?|#)?\.?\s*[:#]*\s*#?([A-Z0-9][A-Z0-9-]{4,24})\b/gi;
 const NUMBER_OF_ORDER =
   /num(?:éro|ero|ber)\s+de\s+(?:commande|pedido)\s*:?\s*([A-Z0-9][A-Z0-9-]{4,24})/i;
 
@@ -22,24 +22,24 @@ const hasFourDigits = (text: string) => (text.match(/\d/g)?.length ?? 0) >= 4;
 const DAY = 864e5;
 const LONGEST_AGO = 15 * 365 * DAY;
 const MONTHS: [RegExp, number][] = [
-  [/^jan/, 0],
-  [/^f[eé][bv]/, 1],
+  [/^(?:jan|sty)/, 0],
+  [/^(?:f[eé][bv]|lut)/, 1],
   [/^m(?:ar|är|rz)/, 2],
-  [/^a(?:pr|vr|br)/, 3],
-  [/^ma[iyg]/, 4],
-  [/^(?:jun|juin|giu)/, 5],
-  [/^(?:jul|juil|lug)/, 6],
-  [/^(?:aug|ao[uû]|ago)/, 7],
-  [/^(?:sep|set)/, 8],
-  [/^o[ck]t|^ott/, 9],
-  [/^nov/, 10],
-  [/^d[eéi][czs]/, 11],
+  [/^(?:a(?:pr|vr|br)|kwi)/, 3],
+  [/^ma[iygj]/, 4],
+  [/^(?:jun|juin|giu|cze)/, 5],
+  [/^(?:jul|juil|lug|lip)/, 6],
+  [/^(?:aug|ao[uû]|ago|sie)/, 7],
+  [/^(?:sep|set|wrz)/, 8],
+  [/^(?:o[ck]t|ott|pa[zź])/, 9],
+  [/^(?:nov|lis)/, 10],
+  [/^(?:d[eéi][czs]|gru)/, 11],
 ];
 const monthNamed = (word: string) =>
   MONTHS.find(([name]) => name.test(word.toLowerCase()))?.[1] ?? -1;
 
 const ANY_DATE =
-  /\b(\d{4})-(\d{2})-(\d{2})\b|\b(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})\b|\b(\d{1,2})(?:st|nd|rd|th|\.)?\s+([a-zéûä]{3,10})\.?,?\s+(\d{4})\b|\b([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/gi;
+  /\b(\d{4})-(\d{2})-(\d{2})\b|\b(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})\b|\b(\d{1,2})(?:st|nd|rd|th|\.)?\s+([a-zéûäąęńśź]{3,12})\.?,?\s+(\d{4})\b|\b([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/gi;
 
 /** A date written in a receipt. Day before month, except when that is impossible. */
 export function dateIn(text: string, now = Date.now()): number | undefined {

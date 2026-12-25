@@ -34,6 +34,13 @@ test('the same list in several languages counts once', () => {
     fibres('EN 95% modal 5% elastane\nFR 95% modal 5% élasthanne\nDE 95% Modal 5% Elastan'),
   ).toEqual({ modal: 95, elastane: 5 });
 });
+test('a language that was misread does not turn the percentages round', () => {
+  expect(
+    fibres(
+      '95% COTTON 5% ELASTANE\n95% BAWELNA 5% ELASTAN\n95% BAUMWOLLE 5% ELASTHAN\n95% COTON 5% ELASTHANNE',
+    ),
+  ).toEqual({ cotton: 95, elastane: 5 });
+});
 test('lining and shell are kept apart', () => {
   const p = composition('SHELL: 78% WOOL 22% POLYAMIDE\nLINING: 100% VISCOSE');
   expect(p.map(x => x.name)).toEqual(['shell', 'lining']);

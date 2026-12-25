@@ -12,6 +12,13 @@ The Shortcut for iPhones has not been tried on a real iPhone yet, and the Androi
 
 - **Share into Komoda.** Pick Komoda in the share menu of a shop, a browser or your photos. A link goes to **Add** when it is yours, or to **Wanted**, where its price is followed. A photo goes to **Add**. On Android it is there once the app is installed. On an iPhone you add a Shortcut once: You, Connections, **iPhone share menu**. That is there when the server [has the Shortcut](docs/DEPLOY.md#the-share-menu-of-iphones). It gets an address of its own that can only add things, and you can turn it off. [How to set it up](docs/GUIDE.md#from-the-share-menu).
 - **Polish fabric and care**, on the pages of shops, on care labels and on receipts: "80% wełna, 20% poliamid", "Prać ręcznie", "Nie suszyć w suszarce". Fabric, care and colour are now also read on the pages of Reserved, where they were missing.
+- **Orders and receipts in Polish** are read without an AI service too: colour, size, count, price, date and order number, and which mails are about an order, a return or a cancellation.
+
+### Fixed
+
+- Care labels: a line under the tub and the dots in the iron are no longer missed now and then, percentages are not turned round when one language on the label is misread, and a label with both "M" and "UK 38" no longer asks which one it is.
+- A sweatshirt on a Pinterest board was taken for sweatpants, and clothes shown beside a person for part of the outfit.
+- A question to the assistant that the AI service refused no longer counts towards the monthly limit.
 
 ## [0.4.0] - 2026-12-25
 

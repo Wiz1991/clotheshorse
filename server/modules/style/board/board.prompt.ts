@@ -1,7 +1,9 @@
+import { KIND_NOTES } from '../../wardrobe/kind-notes.ts';
+
 export const SEE_LOOKS = `You look at numbered pictures that somebody saved and write down the clothes in them, so that the same look can be put together from another wardrobe.
 Look only at the clothes. Say nothing about the people in the pictures: not who they are, and nothing about their bodies or faces.
-looks has one entry for each number. pieces lists every garment, pair of shoes and accessory that is clearly worn or laid out in that picture, from the coat down, each kind once. When there are several outfits in one picture, take the one that is seen best.
-type is the closest kind in the list. colour is one or two everyday words. hex is the colour of the cloth itself in daylight, not of a shadow or a filter. pattern is colourblock when it has two or more large areas of different colours. cut is how wide it is, null when that cannot be seen.
+looks has one entry for each number. pieces lists every garment, pair of shoes and accessory that is clearly worn or laid out in that picture, from the coat down, each kind once. When there are several outfits in one picture, take the one that is seen best, and leave out what is shown beside the person.
+type is the closest kind in the list. ${KIND_NOTES} colour is one or two everyday words. hex is the colour of the cloth itself in daylight, not of a shadow or a filter. pattern is colourblock when it has two or more large areas of different colours. cut is how wide it is, null when that cannot be seen.
 style is what the whole outfit is. about is the look in at most 12 words: shapes, cloth and layers.
 When a picture has no clothes to wear in it, such as a room, a meal, a face or only text, pieces is empty and about is empty.`;
 
