@@ -56,7 +56,7 @@ You can set this for one piece on its own page, under **After wearing**. If you 
 
 **The weather** is one line on Today: the temperature, when it rains, and the lowest and highest of the day. Tap it for the next hours and the coming days.
 
-**What comes next** is below the clothes, or beside them on a laptop: the wash that is needed first, and the next plan with its outfit. A second plan on the same day is named after it. Everything else is under Laundry and Plan.
+**What comes next** is below the clothes, or beside them on a laptop: the wash that is needed first, or the one in the machine until you press **Emptied**, and the next plan with its outfit. A second plan on the same day is named after it. Everything else is under Laundry and Plan.
 
 **Clothes, in Wardrobe.** Tap a piece to see it, on a laptop beside the list. **Wear today** puts it on over what you have on, **Laundry** puts it in the basket. **Goes with** has up to four outfits: first what you really wore it with, then new ones. Tap one to wear it or save it. **Details** has the materials, the care label, the fit if you measured it, what it cost and your notes. You change its styles under **Edit**, **More**.
 

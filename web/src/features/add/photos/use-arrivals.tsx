@@ -18,9 +18,12 @@ export type TakeFiles = (files: File[], kind?: ShotKind) => void;
 const isPicture = (file: File) =>
   file.type.startsWith('image/') || /\.(jpe?g|png|webp|hei[cf])$/i.test(file.name);
 
+/** A second photo is of the care label far more often than of the cloth. */
+const LIKELY_ORDER: ShotKind[] = ['front', 'label', 'texture', 'back'];
+
 const listMissingShots = () => {
   const garment = findOpenGarment();
-  return SHOTS.filter(kind => !garment?.shots[kind]);
+  return LIKELY_ORDER.filter(kind => !garment?.shots[kind]);
 };
 
 /** All of one garment: the one that is being photographed, or a new one. */

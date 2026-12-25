@@ -4,6 +4,8 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
 Claude has not been asked directly with a real key yet, only through OpenRouter.
 
 ### Added
@@ -13,6 +15,23 @@ Claude has not been asked directly with a real key yet, only through OpenRouter.
 ### Fixed
 
 - A spending limit set at Anthropic itself was shown as a file that could not be read. It now says **Not available right now**.
+
+## [0.5.1] - 2026-12-25
+
+### Changed
+
+- **Today shows the wash that is in the machine**, when it is ready, and **Emptied**. Until now it offered to start the next load while the machine was still running, and its button marked wet clothes as clean.
+- **Today no longer repeats a plan** below the clothes when its outfit is shown above or already on. A tap on the next plan opens that plan.
+- Choosing your town from Today happens on Today, not in the settings.
+- Of two photos of one garment from the library, the second is taken for the care label, not for the cloth.
+- On a saved outfit with a piece in the laundry the button says **See laundry**. It only ever opened the laundry.
+
+### Fixed
+
+- On a phone a message no longer covers the title and Close of an open sheet, and it goes away after 6 seconds, not 9.
+- A garment in the wash no longer counts how often it was worn since washing.
+- **Install app** no longer lies over **Done packing** and over the buttons for selected clothes.
+- The buttons at the bottom of Today and of a trip stay in place at the end of the page.
 
 ## [0.5.0] - 2026-12-25
 
@@ -181,6 +200,8 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.6.0]: https://github.com/Wiz1991/dresser/compare/v0.5.1...v0.6.0
+[0.5.1]: https://github.com/Wiz1991/dresser/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Wiz1991/dresser/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Wiz1991/dresser/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Wiz1991/dresser/compare/v0.2.1...v0.3.0

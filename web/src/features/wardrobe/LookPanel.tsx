@@ -41,8 +41,8 @@ function WearButton({
   return isInWash ? (
     <Button asChild>
       <a href="#laundry">
-        <Icon name="basket" size={18} />
-        Laundry
+        <Icon name="washing" size={18} />
+        See laundry
       </a>
     </Button>
   ) : null;

@@ -149,6 +149,8 @@ export function useToday() {
     left,
     /** The outfit that is suggested, when one is shown. */
     outfit,
+    /** The plan whose outfit is shown. */
+    shownPlanId: view === 'suggestion' ? suggestion.planned?.plan.id : undefined,
     worn,
     atHome: findHomeOutfit(state),
     tabs: {

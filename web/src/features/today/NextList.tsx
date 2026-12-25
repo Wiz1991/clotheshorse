@@ -22,7 +22,7 @@ export const NextList = ({ today, isWide }: { today: Today; isWide?: boolean }) 
       <OutfitToPutAway key={outing.id} outing={outing} onOpen={() => today.openBackHome(outing)} />
     ))}
     <NextWash coming={today.suggestion.coming} />
-    <NextPlan coming={today.suggestion.coming} />
+    <NextPlan coming={today.suggestion.coming} shownId={today.shownPlanId} />
   </MovingList>
 );
 
