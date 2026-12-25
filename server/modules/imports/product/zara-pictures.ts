@@ -1,4 +1,5 @@
 // The pictures of a Zara product, from the lists that Zara publishes for search engines. Its pages stay closed to a server, these lists are open. Off unless the server asks for it: they are meant for finding products, not for a service built on them.
+import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -80,12 +81,13 @@ const onTheirWay = new Map<string, Promise<string[]>>();
 
 /** Several products at once wait for the same download. */
 function listsFor(place: string, keep: number): Promise<string[]> {
-  const underWay = onTheirWay.get(place);
+  const key = `${place} ${keep}`; // who needs fresh lists does not wait for old ones
+  const underWay = onTheirWay.get(key);
   if (underWay) {
     return underWay;
   }
-  const lists = keptOrNew(place, keep).finally(() => onTheirWay.delete(place));
-  onTheirWay.set(place, lists);
+  const lists = keptOrNew(place, keep).finally(() => onTheirWay.delete(key));
+  onTheirWay.set(key, lists);
   return lists;
 }
 
@@ -121,7 +123,7 @@ async function keptFile(name: string, keep: number): Promise<string> {
   }
   await mkdir(folder(), { recursive: true });
   // written beside it first, so that a half one is never read
-  const half = `${file}.${process.pid}.new`;
+  const half = `${file}.${randomUUID()}.new`;
   await writeFile(half, body);
   await rename(half, file);
   return file;

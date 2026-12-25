@@ -34,12 +34,36 @@ describe('the name of a garment', () => {
     ['Ultra Light Down Gilet', 'gilet'],
     ['Padded jacket', 'jacket'],
     ['Shacket', 'overshirt'],
+    ['Fig jumper', 'knit'],
   ])('"%s" says that it is: %s', (name, type) => {
+    expect(typeOf(name)).toBe(type);
+  });
+
+  it.each([
+    ['KOSZULKA Z NADRUKIEM', 'tee'],
+    ['Czarna sukienka midi', 'dress'],
+    ['Sweter z golfem', 'roll'],
+    ['Golf z wełny', 'roll'],
+    ['Golf polo', 'polo'],
+    ['Żakiet z lnu', 'blazer'],
+    ['Kurtka koszulowa w kratę', 'overshirt'],
+    ['Kurtka jeansowa', 'jacket'],
+    ['Spodnie jeansowe z paskiem', 'jeans'],
+    ['Spodnie z lampasami', 'trousers'],
+    ['Szerokie spodnie dresowe', 'sweats'],
+    ['Skórzane buty sportowe', 'sneaker'],
+    ['Buty na obcasie', 'heel'],
+    ['Czapka z daszkiem', 'cap'],
+    ['Czapka z dzianiny', 'beanie'],
+    ['T-shirt z motywem jeansów', 'tee'],
+    ['plaszcz-z-welny', 'coat'],
+  ])('"%s" says in Polish that it is: %s', (name, type) => {
     expect(typeOf(name)).toBe(type);
   });
 
   it('says nothing for something else', () => {
     expect(typeOf('Gift card')).toBeNull();
+    expect(typeOf('Kubek w paski')).toBeNull();
   });
 });
 
@@ -51,6 +75,9 @@ describe('things that are not clothes', () => {
     'Standard delivery',
     'Scented candle',
     'Beach towel',
+    'Poszewka na poduszkę',
+    'Woda perfumowana 50 ml',
+    'Skarpetki w paski',
   ])('include: %s', name => {
     expect(notClothes(name)).toBe(true);
   });
@@ -60,6 +87,8 @@ describe('things that are not clothes', () => {
     'Printed T-shirt with dog',
     'Leather belt',
     'Watch cap beanie',
+    'Koszula z poduszkami na ramionach',
+    'Spodnie z lampasami',
   ])('do not include: %s', name => {
     expect(notClothes(name)).toBe(false);
   });
@@ -69,11 +98,17 @@ describe('colours', () => {
   it('are found in a name, but not where a word only looks like one', () => {
     expect(colourIn('Slim jeans in dark blue')).toBe('Dark blue');
     expect(colourIn('Trench coat')).toBeNull();
+    expect(colourIn('Jasnoszara bluza z kapturem')).toBe('Jasnoszara');
+    expect(colourIn('Spodnie w różne wzory')).toBeNull();
   });
 
   it.each([
     ['09 Black', '#1c1d21'],
     ['Bleu marine', '#26304f'],
+    ['CZARNY', '#1c1d21'],
+    ['Granatowa', '#26304f'],
+    ['Ciemnozielony', '#2f4a3b'],
+    ['Złamana biel', '#f3f2ee'],
     ['Zebra', null],
   ])('"%s" has the swatch %s', (name, hex) => {
     expect(hexOf(name)).toBe(hex);
@@ -84,6 +119,12 @@ describe('colours', () => {
       type: 'tee',
       pattern: 'stripe',
       hex: '#f3f2ee',
+    });
+    expect(describeGarment('SPÓDNICA ZE SZTRUKSU W KRATĘ', 'Brązowy')).toMatchObject({
+      type: 'skirt',
+      pattern: 'check',
+      texture: 'cord',
+      hex: '#5a3f2d',
     });
   });
 });
