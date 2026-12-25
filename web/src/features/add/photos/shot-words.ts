@@ -2,14 +2,26 @@
 import type { CheckResult } from '../../../../../shared/types.ts';
 import { dropFullStop } from '../../../lib/drop-full-stop.ts';
 import { findAdvice } from '../../../lib/photo/index.ts';
-import type { QueuedPhoto, ShotKind } from '../photo-queue/index.ts';
+import {
+  kindOf,
+  numberOf,
+  type QueuedPhoto,
+  type ShotKind,
+  type ShotSlot,
+} from '../photo-queue/index.ts';
 
 export const SHOT_WORDS: Record<ShotKind, { name: string; tip: string }> = {
   front: { name: 'Front', tip: 'Flat on a plain sheet, in daylight' },
   texture: { name: 'Fabric', tip: 'One hand away, light from the side' },
-  label: { name: 'Label', tip: 'Flat, text sharp' },
+  label: { name: 'Label', tip: 'Every part of it, flat and sharp' },
   back: { name: 'Back', tip: 'Optional' },
 };
+
+/** "Label", and then "Label 2". */
+export function nameShot(slot: ShotSlot) {
+  const number = numberOf(slot);
+  return SHOT_WORDS[kindOf(slot)].name + (number > 1 ? ` ${number}` : '');
+}
 
 type Advice = Pick<CheckResult, 'id' | 'state' | 'label'>;
 

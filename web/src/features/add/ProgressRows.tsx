@@ -12,7 +12,7 @@ import {
   retryGarment,
 } from './photo-queue/index.ts';
 import { PhotoCount } from './photos/PhotoCount.tsx';
-import { describePhoto, SHOT_WORDS } from './photos/shot-words.ts';
+import { describePhoto, nameShot } from './photos/shot-words.ts';
 import { findProblemShot, getFirstPicture } from './use-progress.ts';
 
 /** A row of the list that waits, and the picture in it. */
@@ -22,8 +22,8 @@ export const REVIEW_PICTURE =
 
 /** A photo that did not pass its check, or could not be sent. Nothing happens to it until someone says so. */
 export function HeldPhotoRow({ garment }: { garment: QueuedGarment }) {
-  const kind = findProblemShot(garment) ?? 'front';
-  const photo = garment.shots[kind]!;
+  const slot = findProblemShot(garment) ?? 'front';
+  const photo = garment.shots[slot]!;
   const isBroken = photo.state === 'failed' || !!garment.stuck;
   return (
     <li className={cn(REVIEW_ROW, 'max-sm:flex-wrap')}>
@@ -35,7 +35,7 @@ export function HeldPhotoRow({ garment }: { garment: QueuedGarment }) {
         )}
       </span>
       <span className="min-w-0 flex-1 text-[15px] leading-snug">
-        {SHOT_WORDS[kind].name} photo
+        {nameShot(slot)} photo
         <span className={cn('block text-sm', isBroken ? 'text-destructive' : 'text-warn')}>
           {describeHeld(garment, photo, isBroken)}
         </span>
@@ -57,7 +57,7 @@ export function HeldPhotoRow({ garment }: { garment: QueuedGarment }) {
             type="button"
             variant="outline"
             className="max-sm:flex-1"
-            onClick={() => allowShot(garment.id, kind)}
+            onClick={() => allowShot(garment.id, slot)}
           >
             Use anyway
           </Button>
@@ -65,7 +65,7 @@ export function HeldPhotoRow({ garment }: { garment: QueuedGarment }) {
         <FileButton
           variant="outline"
           className="max-sm:flex-1"
-          onFiles={([file]) => addShot(kind, file, garment.id)}
+          onFiles={([file]) => addShot(slot, file, garment.id)}
         >
           Replace
         </FileButton>
