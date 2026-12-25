@@ -1,14 +1,12 @@
 // Photos of the person: which one is used, and what is wrong with a new one.
 import sharp from 'sharp';
 import { type Fault, standing } from '../../../../shared/pose.ts';
-import type { BodyPhoto } from '../../../../shared/types.ts';
+import type { BodyPhoto, BodySide } from '../../../../shared/types.ts';
 import { quantile } from '../fidelity/statistics.ts';
 import { smallPicture } from './small-picture.ts';
 
-type Kind = BodyPhoto['kind'];
-
-const MOST_USEFUL: Kind[] = ['front', 'threequarter', 'side', 'back'];
-/** The newest photo of the most useful kind. A close-up of the face cannot wear anything. */
+const MOST_USEFUL: BodyPhoto['kind'][] = ['studio', 'front', 'threequarter', 'side', 'back'];
+/** The studio photo when there is one, else the newest photo of the most useful kind. A close-up of the face cannot wear anything. */
 export const bestPhoto = (photos: BodyPhoto[]): BodyPhoto | undefined =>
   photos
     .filter(photo => photo.kind !== 'face')
@@ -25,11 +23,11 @@ const ADVICE: Record<Fault, string> = {
   head: 'The top of your head is cut off. Step back a little.',
   feet: 'Your feet are cut off. Step back a little.',
 };
-export const photoProblems = async (photo: Buffer, kind: Kind) =>
+export const photoProblems = async (photo: Buffer, kind: BodySide) =>
   (await photoFaults(photo, kind)).map(fault => ADVICE[fault]);
 
 /** What is wrong with a new body photo. Only what can be measured: that it shows the right person is for the person to confirm. */
-export async function photoFaults(photo: Buffer, kind: Kind): Promise<Fault[]> {
+export async function photoFaults(photo: Buffer, kind: BodySide): Promise<Fault[]> {
   const isFace = kind === 'face';
   const upright = await sharp(photo).rotate().toBuffer();
   const { width, height } = await sharp(upright).metadata();

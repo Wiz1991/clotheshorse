@@ -1,0 +1,111 @@
+// One good picture of the person, made by AI from their own photos. Try-ons start from the one they choose.
+import type { ReactNode } from 'react';
+import { Button } from '../../components/ui/button.tsx';
+import { Icon } from '../../components/ui/Icon.tsx';
+import { Spinner } from '../../components/ui/Spinner.tsx';
+import { getMediaUrl } from '../../lib/garment.ts';
+import { usePhotoConsent } from '../you/use-photo-consent.tsx';
+import { usePhotoServices } from '../you/use-photo-services.ts';
+import { useStudioPhoto } from './use-studio-photo.ts';
+
+export function StudioPhoto() {
+  const studio = useStudioPhoto();
+  const { askFirst, sheet: consentSheet } = usePhotoConsent();
+  const service = usePhotoServices(true)?.tryon;
+  const { chosen, choices, working, error, missing, isBusy } = studio;
+  const hasAny = !!chosen || choices.length > 0;
+  return (
+    <div className="grid gap-4">
+      <p className="max-w-prose text-[15px] text-muted-foreground">
+        You in good light and a relaxed pose, made from your photos. Try-ons start from it.
+      </p>
+      {(hasAny || working) && (
+        <ul className="grid grid-cols-2 gap-x-2 gap-y-5 sm:grid-cols-4">
+          {working && (
+            <li className="grid aspect-[2/3] place-content-center justify-items-center gap-3 bg-card p-3 text-center text-sm">
+              <Spinner />
+              <span role="status">{working.step || 'Making the picture'}</span>
+            </li>
+          )}
+          {chosen && (
+            <StudioPicture
+              media={chosen.id}
+              name="In use"
+              isBusy={isBusy}
+              onDelete={studio.remove}
+            />
+          )}
+          {choices.map(choice => (
+            <StudioPicture
+              key={choice.id}
+              media={choice.media!}
+              name="Not used"
+              isBusy={isBusy}
+              onDelete={() => studio.discard(choice.id)}
+            >
+              <Button size="sm" disabled={isBusy} onClick={() => studio.choose(choice.id)}>
+                Use
+              </Button>
+            </StudioPicture>
+          ))}
+        </ul>
+      )}
+      {error && !working && (
+        <p role="alert" className="text-sm">
+          {error}
+        </p>
+      )}
+      <div className="grid justify-items-start gap-2">
+        <Button
+          variant={hasAny ? 'outline' : 'default'}
+          disabled={!!missing || !!working || isBusy}
+          onClick={() => askFirst(studio.make)}
+        >
+          <Icon name={hasAny ? 'refresh' : 'camera'} size={18} />
+          {hasAny ? 'Make another' : 'Make studio photo'}
+        </Button>
+        <p className="text-[13px] text-muted-foreground">
+          {missing || `Sends your photos${service ? ` to ${service}` : ''}. About 1 minute`}
+        </p>
+      </div>
+      {consentSheet}
+    </div>
+  );
+}
+
+interface StudioPictureProps {
+  media: string;
+  name: string;
+  isBusy: boolean;
+  onDelete: () => void;
+  children?: ReactNode;
+}
+
+const StudioPicture = ({ media, name, isBusy, onDelete, children }: StudioPictureProps) => (
+  <li>
+    <a href={getMediaUrl(media, 1600)} target="_blank" rel="noreferrer" className="relative block">
+      <img
+        src={getMediaUrl(media, 1100)}
+        alt={`You, made by AI. ${name}`}
+        className="aspect-[2/3] w-full bg-tile object-cover object-top"
+      />
+      <span className="absolute bottom-2 left-2 rounded-sm bg-black/75 px-2 py-1 text-[13px] text-white">
+        AI picture
+      </span>
+    </a>
+    <div className="flex min-h-11 items-center justify-between gap-1 text-[13px]">
+      {children ?? <span>{name}</span>}
+      <Button
+        variant="ghost"
+        size="icon"
+        className="-mr-2 shrink-0"
+        aria-label="Delete studio photo"
+        title="Delete"
+        disabled={isBusy}
+        onClick={onDelete}
+      >
+        <Icon name="trash" size={16} />
+      </Button>
+    </div>
+  </li>
+);

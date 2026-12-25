@@ -3,6 +3,7 @@ import type { Module } from '../../core/context.ts';
 import { bodyPhotos } from './body-photos.ts';
 import { flatLays } from './flat-lays.ts';
 import { pictureOrders } from './picture-orders.ts';
+import { studioPhotos } from './studio-photo.ts';
 import { tidyPictures } from './tidy-pictures.ts';
 import { tryOns } from './try-ons.ts';
 
@@ -19,6 +20,7 @@ export const images: Module = r => {
     pictureOrders(r, 'flatlay', () => isClosing),
   );
   bodyPhotos(r);
+  studioPhotos(r);
   tryOns(
     r,
     pictureOrders(r, 'tryon', () => isClosing),

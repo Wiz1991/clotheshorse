@@ -1,5 +1,4 @@
 // Flat lays: a clean picture of a garment, made from its photo or from the shop's pictures of somebody wearing it.
-import sharp from 'sharp';
 import { z } from 'zod';
 import { hasShopPicture } from '../../../shared/logic.ts';
 import type { FlatLay, Item } from '../../../shared/types.ts';
@@ -20,6 +19,7 @@ import { lift } from './lift.ts';
 import { finalWords, type PictureOrders } from './picture-orders.ts';
 import { printReader } from './print-reader.ts';
 import { drawProductPicture } from './product-picture.ts';
+import { referencePhoto } from './reference-photo.ts';
 
 type Payload = { itemId: string };
 type ById = { Params: { id: string } };
@@ -180,11 +180,7 @@ async function extraPicture({ media }: Dresser, photo: string | undefined) {
   if (!photo || !(await media.exists(photo))) {
     return null;
   }
-  return sharp(await media.read(photo))
-    .resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true })
-    .flatten({ background: '#fff' })
-    .jpeg({ quality: 92 })
-    .toBuffer();
+  return referencePhoto(await media.read(photo));
 }
 
 /* ---------- asked for by the person ---------- */

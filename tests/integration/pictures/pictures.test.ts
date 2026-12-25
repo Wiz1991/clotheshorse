@@ -626,6 +626,77 @@ test('an outfit goes in layers, inside out, with the calculated fit in words', a
   expect(o.prompt).toMatch(/Picture 6 is a close-up of the same person/);
   expect(o.body.response_format).toMatchObject({ aspect_ratio: '9:16', image_size: '2K' });
 });
+const addFace = async () => {
+  const face = await sharp(await figure())
+    .extract({ left: 200, top: 40, width: 500, height: 500 })
+    .resize(900)
+    .jpeg()
+    .toBuffer();
+  expect((await upload(face, 'face')).statusCode).toBe(200);
+};
+const makeStudio = async () => {
+  const x = await call('POST', '/api/body/studio', {});
+  expect(x.status, JSON.stringify(x.body)).toBe(200);
+  await r.jobs.idle();
+  return r.store.get('tryon', x.body.data.id) as TryOn;
+};
+test('a studio photo is made from the front and the face, and try-ons start from it once it is chosen', async () => {
+  keys('GEMINI_API_KEY');
+  const front = await me();
+  await addFace();
+
+  const made = await makeStudio();
+
+  expect(made).toMatchObject({ state: 'ready', ids: [], photo: front });
+  expect(made.cost).toBeGreaterThan(0);
+  expect(f.orders[0].images).toHaveLength(2);
+  expect(f.orders[0].prompt).toMatch(/studio photo.*Picture 2 is a close-up/);
+  const tee = await add('tee');
+  expect((await wear([tee.id])).photo).toBe(front);
+
+  const chosen = await call('POST', `/api/body/studio/${made.id}/choose`, {});
+
+  expect(chosen.body.data).toMatchObject({ id: made.media, kind: 'studio' });
+  expect((await wear([tee.id])).photo).toBe(made.media);
+
+  // the order can go, the picture in use stays
+  await call('DELETE', '/api/tryon/' + made.id);
+  await tidyPictures(r, Date.now() + 60 * 60_000);
+  expect(await r.media.exists(made.media!)).toBe(true);
+});
+test('only one studio photo is in use, and it is never made without a face', async () => {
+  keys('GEMINI_API_KEY');
+  await me();
+  expect((await call('POST', '/api/body/studio', {})).body.code).toBe('no_face');
+  await addFace();
+  const [one, other] = [await makeStudio(), await makeStudio()];
+
+  await call('POST', `/api/body/studio/${one.id}/choose`, {});
+  await call('POST', `/api/body/studio/${other.id}/choose`, {});
+
+  const inUse = r.store.all('bodyphoto').filter(({ kind }) => kind === 'studio');
+  expect(inUse.map(({ id }) => id)).toEqual([other.media]);
+  const tryOn = await wear([(await add('tee')).id]);
+  expect((await call('POST', `/api/body/studio/${tryOn.id}/choose`, {})).status).toBe(409);
+});
+test('an own close-up of the cloth goes along, after the clothes and before the face', async () => {
+  keys('GEMINI_API_KEY');
+  await me();
+  await addFace();
+  const tee = await add('tee', {}, { name: 'Oversized T-shirt' });
+  r.store.change(() =>
+    r.store.put('item', { ...tee, photos: { ...tee.photos, texture: tee.photos.front } }),
+  );
+
+  const tryOn = await wear([tee.id]);
+
+  expect(tryOn.state, tryOn.error).toBe('ready');
+  const [{ images, prompt }] = f.orders;
+  expect(images).toHaveLength(4);
+  expect(prompt).toMatch(/oversized navy t-shirt \(picture 2\)/i);
+  expect(prompt).toMatch(/Picture 3 is a close-up of the cloth/);
+  expect(prompt).toMatch(/Picture 4 is a close-up of the same person/);
+});
 test('FASHN gets an outfit as one picture, fal gets it as many, and shoes never go to the clothes-only model', async () => {
   await me();
   const a = await add('tee');

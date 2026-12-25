@@ -501,9 +501,12 @@ export interface Advice {
   /** What was said about single pieces they own. */
   pieces?: { id: string; works: boolean; text: string }[];
 }
+/** A side of the person that they photograph themselves. */
+export type BodySide = 'front' | 'threequarter' | 'side' | 'back' | 'face';
 export interface BodyPhoto {
   id: string;
-  kind: 'front' | 'threequarter' | 'side' | 'back' | 'face';
+  /** studio: made by AI from the others and chosen by the person. Try-ons start from it; nothing is read from it. */
+  kind: BodySide | 'studio';
   at: number;
 }
 
@@ -618,6 +621,7 @@ export interface FlatLay {
 }
 export interface TryOn {
   id: string;
+  /** empty: a studio photo of the person, not clothes (shared/studio.ts) */
   ids: string[];
   photo: string;
   state: 'working' | 'ready' | 'failed';

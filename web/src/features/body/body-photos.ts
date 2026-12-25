@@ -12,5 +12,8 @@ export const PHOTO_NAMES: Record<Kind, string> = {
 };
 
 /** The newest photo of each kind is the one that counts. */
-export const findLatestPhoto = (photos: BodyPhoto[], kind: Kind): BodyPhoto | undefined =>
+export const findLatestPhoto = (
+  photos: BodyPhoto[],
+  kind: BodyPhoto['kind'],
+): BodyPhoto | undefined =>
   photos.filter(photo => photo.kind === kind).sort((one, other) => other.at - one.at)[0];

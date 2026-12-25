@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { chosenStudioPhoto } from '../../../../shared/studio.ts';
 import type { Item } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
@@ -25,9 +26,13 @@ export function SendTryOn({ items, isSending, onSend }: SendTryOnProps) {
   const { s: state } = useApp();
   const [chosenView, setChosenView] = useState<View>('front');
   const service = usePhotoServices(true)?.tryon;
-  const views = VIEWS.filter(kind => findLatestPhoto(state.bodyPhotos, kind));
+  const studioPhoto = chosenStudioPhoto(state.bodyPhotos);
+  // seen from the front, the studio photo stands in for the photo it was made from
+  const findPhoto = (kind: View) =>
+    (kind === 'front' ? studioPhoto : undefined) ?? findLatestPhoto(state.bodyPhotos, kind);
+  const views = VIEWS.filter(findPhoto);
   const view = views.includes(chosenView) ? chosenView : views[0];
-  const photo = view && findLatestPhoto(state.bodyPhotos, view);
+  const photo = view && findPhoto(view);
   const hasUsable = items.some(hasPhoto);
   if (!canDo(state, 'tryon')) {
     return null;
@@ -79,6 +84,11 @@ export function SendTryOn({ items, isSending, onSend }: SendTryOnProps) {
         )}
       </Button>
       <p className="text-[13px] text-muted-foreground">{describeSending()}</p>
+      {photo && !studioPhoto && view === 'front' && (
+        <Button asChild variant="outline">
+          <a href="#you-photos">Make a studio photo first</a>
+        </Button>
+      )}
     </div>
   );
 }

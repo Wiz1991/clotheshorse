@@ -21,7 +21,14 @@ import { SendTryOn } from './SendTryOn.tsx';
 import { TryOnActions } from './TryOnActions.tsx';
 import { TryOnFit } from './TryOnFit.tsx';
 import { TryOnPicture } from './TryOnPicture.tsx';
-import { findItems, hasPhoto, listClothesOfToday, nameClothes, toOutfit } from './try-ons.ts';
+import {
+  findItems,
+  hasPhoto,
+  listClothesOfToday,
+  nameClothes,
+  photoForAnother,
+  toOutfit,
+} from './try-ons.ts';
 
 const TryOnTitle = ({ items, onBack }: { items: Item[]; onBack: () => void }) => (
   <>
@@ -96,7 +103,7 @@ export function TryOnScreen({ id, part }: TryOnScreenProps) {
     <TryOnActions
       tried={tried}
       items={items}
-      onRetry={() => askFirst(() => send(tried.ids, tried.photo))}
+      onRetry={() => askFirst(() => send(tried.ids, photoForAnother(state, tried)))}
       onDeleted={() => setChosenId('')}
       isSending={isSending}
     />
