@@ -4,6 +4,7 @@ import { Spinner } from '../../../components/ui/Spinner.tsx';
 import { cn } from '../../../lib/cn.ts';
 import type { Kind } from '../../../lib/pose/index.ts';
 import { isTilted } from '../../../lib/pose/index.ts';
+import { useScreenAwake } from '../../../lib/use-screen-awake.ts';
 import { PoseGuide } from '../PoseOutline.tsx';
 import type { BodyShot } from './body-shot.ts';
 import { CameraControls } from './CameraControls.tsx';
@@ -83,38 +84,6 @@ const Countdown = ({ kind, seconds }: { kind: Kind; seconds: number }) => (
 );
 
 // What the phone itself does while somebody stands in front of it.
-
-/** Keep the screen on. */
-function useScreenAwake() {
-  useEffect(() => {
-    let isOver = false;
-    let lock: WakeLockSentinel | null = null;
-    const request = async () => {
-      if (isOver || document.hidden || (lock && !lock.released)) {
-        return;
-      }
-      try {
-        // older browsers have no wake lock at all
-        const wakeLock: WakeLock | undefined = navigator.wakeLock;
-        const granted = (await wakeLock?.request('screen')) ?? null;
-        if (isOver) {
-          granted?.release();
-        } else {
-          lock = granted;
-        }
-      } catch {
-        // not supported
-      }
-    };
-    request();
-    document.addEventListener('visibilitychange', request);
-    return () => {
-      isOver = true;
-      document.removeEventListener('visibilitychange', request);
-      lock?.release();
-    };
-  }, []);
-}
 
 /** iPhones ask before they tell which way they are held. */
 function canReadTilt() {

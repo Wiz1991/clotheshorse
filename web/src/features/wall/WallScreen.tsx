@@ -1,7 +1,9 @@
 // The tablet on the wall: what is on, at home or outside, what to put on, and where each piece goes on the way home. One wet finger, no scrolling on an iPad.
+
 import { clsx } from 'clsx';
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type State } from '../../../../shared/types.ts';
+import { useScreenAwake } from '../../lib/use-screen-awake.ts';
 import { time } from '../../lib/words.ts';
 import { HomeClothesSheet } from '../wardrobe/HomeClothesSheet.tsx';
 import { summariseWeather } from '../weather/forecast.ts';
@@ -98,38 +100,6 @@ function useNewVersion(isQuiet: () => boolean) {
   }, []);
 }
 
-/** Keep the screen on. The lock is lost whenever the page is hidden, and Safari may want a tap first. */
-function useAwake() {
-  useEffect(() => {
-    let lock: WakeLockSentinel | null = null;
-    let isGone = false;
-    const requestLock = async () => {
-      if (isGone || document.hidden || (lock && !lock.released)) {
-        return;
-      }
-      try {
-        const granted = await navigator.wakeLock?.request('screen');
-        if (isGone) {
-          granted?.release();
-        } else {
-          lock = granted ?? null;
-        }
-      } catch {
-        // not allowed or not supported: the tablet's own setting decides
-      }
-    };
-    requestLock();
-    document.addEventListener('visibilitychange', requestLock);
-    document.addEventListener('pointerdown', requestLock);
-    return () => {
-      isGone = true;
-      document.removeEventListener('visibilitychange', requestLock);
-      document.removeEventListener('pointerdown', requestLock);
-      lock?.release().catch(() => {});
-    };
-  }, []);
-}
-
 interface Room {
   /** On an iPad everything fits on the screen, phones scroll. */
   isFit: boolean;
@@ -215,7 +185,7 @@ export function WallScreen() {
   const { isFit, isLandscape } = useRoom();
   const { box, offset } = useTopOffset();
   const night = useNight({ now: state.now, minute: wall.minute, startOver: wall.startOver });
-  useAwake();
+  useScreenAwake();
   useFullScreen();
   useNewVersion(() => night.isQuietFor(10 * MINUTE));
   if (night.isBlack) {
