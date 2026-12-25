@@ -6,7 +6,7 @@ Bug reports, ideas, better words and code are all welcome. Be kind to each other
 - **A hole in the security:** not in an issue. [SECURITY.md](SECURITY.md) says where.
 - **A question:** ask in the [discussions](https://github.com/Wiz1991/dresser/discussions).
 - **An idea or a larger change:** open an issue first, before you spend an evening on it.
-- **A real account or key:** reports on how Google sign-in, Gmail, a bucket or an AI service behave outside the tests are especially useful, because they have only been tested against stand-ins so far.
+- **A real account or key:** reports on how Gmail, a bucket or an AI service behave are especially useful, because the tests only use stand-ins.
 
 ## Setting it up
 

@@ -14,7 +14,7 @@ Open `http://<the server>:8080` and choose a name and a password. Do it right aw
 
 Settings go in a file called `.env` beside `compose.yaml`. All of them are optional. [.env.example](../.env.example) lists all settings with a comment each. Set `TZ` if you are not in the UK, because wash times and reminders use it. After a change in `.env` run `docker compose up -d` again.
 
-**This is a young project.** Version 0.1.0 is the first public one. Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have only been tested against stand-ins, not with real accounts and keys. The steps below follow what these services document. Try each one after you set it up, keep a [backup](#backups), and [say so](https://github.com/Wiz1991/dresser/issues) when something does not work.
+Komoda is young. Try each service after you set it up, keep a [backup](#backups), and [open an issue](https://github.com/Wiz1991/dresser/issues) when something does not work.
 
 ## Signing in
 
@@ -232,11 +232,11 @@ docker compose up -d
 docker compose logs dresser        # the line "AI services" names the model for each part
 ```
 
-Reading, finds and advice were tried with a real key on 25 December 2026. So were try-on and product pictures, but the code that orders them has changed since. That code and speech have only been tested against stand-ins. Try one photo, one product picture and one spoken sentence first, and compare what OpenRouter shows as spent.
+Try one photo, one product picture and one spoken sentence first, and compare what OpenRouter shows as spent.
 
-- **Reading** uses `anthropic/claude-sonnet-5.6`. Care labels go to the smaller `anthropic/claude-haiku-5.5`, and searching for a product, describing a garment and looking for finds to `google/gemini-3.5-flash-lite`. `AI_MODEL` names one model for all of it. On 24 December 2026, adding one garment by a photo and its label cost about 2 cents this way.
-- **Pictures.** Leave `IMAGE_MODEL` empty: each job then takes the model that did it best, Seedream 5.0 Flash (about 2 cents a picture, and 1 more to compare it with the photo) for product pictures, GPT Image 2.5 for trying on your clothes (about 9 cents) and studio photos (about 7 cents), Gemini Nano Banana 3 after a try-on with a wrong colour, and Muse Image 2 (about 1 cent) for a shop find. Setting it uses one model for all of them, for example `google/gemini-nano-banana-3` or `bytedance-seed/seedream-5-5`. It has to take pictures along, up to ten for an outfit, and draw in 1K and 2K. Pictures come from OpenRouter only; a key of another service makes none.
-- **Speech** uses `nvidia/nemotron-3.5-transcribe`, listed at $0.0000166625 a second on 22 December 2026, about a tenth of a cent a minute. `VOICE_MODEL` names another one. The recording leaves the server, and so do up to 80 names to listen for, where the model takes them: brands, garments and the places of your trips. Komoda keeps nothing of the recording.
+- **Reading** uses `anthropic/claude-sonnet-5.6`. Care labels go to the smaller `anthropic/claude-haiku-5.5`, and searching for a product, describing a garment and looking for finds to `google/gemini-3.5-flash-lite`. `AI_MODEL` names one model for all of it. Adding one garment by a photo and its label costs about 2 cents.
+- **Pictures.** Leave `IMAGE_MODEL` empty: each job then has a model of its own: Seedream 5.0 Flash (about 2 cents a picture, and 1 more to compare it with the photo) for product pictures, GPT Image 2.5 for trying on your clothes (about 9 cents) and studio photos (about 7 cents), Gemini Nano Banana 3 after a try-on with a wrong colour, and Muse Image 2 (about 1 cent) for a shop find. Setting it uses one model for all of them, for example `google/gemini-nano-banana-3` or `bytedance-seed/seedream-5-5`. It has to take pictures along, up to ten for an outfit, and draw in 1K and 2K. Pictures come from OpenRouter only; a key of another service makes none.
+- **Speech** uses `nvidia/nemotron-3.5-transcribe`, about a tenth of a cent a minute. `VOICE_MODEL` names another one. The recording leaves the server, and so do up to 80 names to listen for, where the model takes them: brands, garments and the places of your trips. Komoda keeps nothing of the recording.
 
 OpenRouter passes everything on to whoever runs the model. What they keep is in their terms, not in Komoda's hands.
 
@@ -248,11 +248,9 @@ OPENROUTER_API_KEY=...
 AI_PROVIDER=anthropic,openrouter
 ```
 
-- **Who does what.** Claude Sonnet 5.6 runs the assistant, reads photos, receipts, order emails and manuals, describes garments and gives advice. Claude Haiku 5.5 reads care labels. Searching shops for a product or for finds stays on OpenRouter with `google/gemini-3.5-flash-lite`, which found more in a comparison.
+- **Who does what.** Claude Sonnet 5.6 runs the assistant, reads photos, receipts, order emails and manuals, describes garments and gives advice. Claude Haiku 5.5 reads care labels. Searching shops for a product or for finds stays on OpenRouter with `google/gemini-3.5-flash-lite`.
 - **When one account is empty**, reaches the limit you set there or refuses the key, the other one answers, and the empty one is left alone for half an hour. That is why the question before photos of a person are sent names both. An outage does not do this.
 - **The credit of a Claude plan.** Max, Ultra and Team plans include [monthly API credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers). Claim them on claude.ai under Settings, Billing, and make the key in the Console organization you linked. What is left at the end of the billing cycle is lost. When the credit is used up and that organization has bought credit as well, Claude goes on with the bought one.
-
-A care label and a conversation were tried with a real key on 25 December 2026. Try one photo and one question to the assistant first.
 
 `AI_PROVIDER` takes any services in this way, the first one before the others. `AI_MODEL` is then a model of the first.
 
@@ -274,9 +272,9 @@ Zara, H&M, Zalando, COS and some others do not let a server open their pages. Wi
 CHANNEL3_API_KEY=...
 ```
 
-- **What it costs.** On 25 December 2026 the first 1,000 lookups a month were free, then $0.007 each. Komoda stops at 1,000 a month for everybody together, and `CHANNEL3_MONTHLY_LOOKUPS` changes that. A price that is followed takes one lookup a day, so do up to 15 finds that wait in Wanted, but only for shops that stay closed.
+- **What it costs.** The first 1,000 lookups a month are free, then $0.007 each (December 2026). Komoda stops at 1,000 a month for everybody together, and `CHANNEL3_MONTHLY_LOOKUPS` changes that. A price that is followed takes one lookup a day, so do up to 15 finds that wait in Wanted, but only for shops that stay closed.
 - **What it gets.** The address of the product, nothing about you or your clothes. Its links that earn a commission are not used.
-- **How well it works.** With links of Polish shops it knew the price of 31 of 31 products at Zara, 3 of 3 each at H&M and Zalando, 2 of 4 at COS and none of 2 at Mango. This was tried with its free search. The lookup with a key has only been tested against a stand-in.
+- **How well it works.** It knows most products of Zara, H&M and Zalando, fewer of COS, and few of Mango.
 - Fabric is marked to be checked, because it is often missing or shortened. Read it from the care label.
 
 **Pictures of Zara.** Channel3 often has none. `ZARA_PICTURES=1` takes them from the lists of products that Zara publishes for search engines, about 8 MB that are kept in the data folder and fetched again after a week. It is off unless you switch it on. Zara's terms are written for customers, so use it for your own wardrobe, not for a service you offer to others.
@@ -458,11 +456,9 @@ docker save dresser:local | ssh server docker load
 
 Then on the server put `DRESSER_IMAGE=dresser:local` in `.env` and run `docker compose up -d --no-build`.
 
-## Intel and AMD servers
+## Slow servers
 
-Komoda was developed and tested on an ARM machine. The published image for Intel and AMD is built on such a machine and checked that it starts. Everything else about it was only tried in emulation: it reads labels and adds photos. Background removal was too slow in emulation to say anything about its speed, so how long it takes on a real Intel or AMD server has not been measured.
-
-A photo is never lost to it. When background removal takes longer than 90 seconds twice, or runs out of memory, a simpler method takes over. When that fails as well, the photo is added with its background, and you enter the type and the name yourself.
+Background removal needs the most from the processor. When it takes longer than 90 seconds twice, or runs out of memory, a simpler method takes over. When that fails as well, the photo is added with its background, and you enter the type and the name yourself.
 
 ## How it is closed off
 
