@@ -47,10 +47,8 @@ export const ClothesCard = memo(function ClothesCard({
           width={480}
           alt=""
           isEager={isEager}
-          className={cn(
-            'size-full object-contain p-[7%] transition-opacity duration-300 [&.photo]:object-cover [&.photo]:p-0',
-            isFaded && 'opacity-40',
-          )}
+          isTile
+          className={cn('transition-opacity duration-300', isFaded && 'opacity-40')}
         />
         {isPicking && <TickMark isOn={isOn} />}
       </span>

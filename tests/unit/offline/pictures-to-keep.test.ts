@@ -10,7 +10,9 @@ test('how each garment looks comes first, then the care labels, then the rest', 
   const urls = listPicturesToKeep({ items: [tee, coat], tryons: [] });
 
   const order = ['tee-front', 'coat-cut', 'tee-label', 'coat-front'];
-  expect(urls.map(url => order.findIndex(id => url.includes(id)))).toEqual([0, 1, 2, 3]);
+  const places = urls.map(url => order.findIndex(id => url.includes(id)));
+  // the photo with a ground comes twice: framed for its product box, and as it is
+  expect(places).toEqual([0, 1, 0, 2, 3]);
 });
 
 test('care labels are kept large enough to read', () => {
@@ -21,5 +23,5 @@ test('care labels are kept large enough to read', () => {
 test('no picture is fetched twice, and a garment without a photo is no trouble', () => {
   const bare = anItem({ id: 'bare', photos: {} });
   const urls = listPicturesToKeep({ items: [tee, tee, bare], tryons: [] });
-  expect(urls).toHaveLength(2);
+  expect(urls).toHaveLength(3);
 });

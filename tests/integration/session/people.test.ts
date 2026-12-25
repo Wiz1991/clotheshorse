@@ -46,7 +46,12 @@ describe('every route, called with everything that belongs to somebody else', ()
       expect(savedRowsOf(other.id)).toBe(before);
       // what somebody else's id got into is this person's own list, and it leads nowhere
       expect(accepted.length).toBeGreaterThan(20);
-      for (const route of ['PATCH /api/items/:id', 'POST /api/undo/:token', 'GET /media/:id']) {
+      for (const route of [
+        'PATCH /api/items/:id',
+        'POST /api/undo/:token',
+        'GET /media/:id',
+        'GET /media/:id/tile',
+      ]) {
         expect(accepted).not.toContain(route);
       }
       expect(JSON.stringify(await caller.state())).not.toContain(things.word);
@@ -445,7 +450,7 @@ async function callEveryRoute(caller: Person, things: Things) {
       if (textWithoutBody.includes(things.word) && !saysItBack) {
         leaks.push(`${route} says ${things.word}: ${text.slice(0, 200)}`);
       }
-      if (url === '/media/:id' && status !== 404) {
+      if (url.startsWith('/media/:id') && status !== 404) {
         leaks.push(`${route} ${status}`);
       }
     }

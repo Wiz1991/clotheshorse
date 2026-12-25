@@ -124,6 +124,19 @@ describe.each(['disk', 'bucket'])('files in the %s', kind => {
       expect(bucket?.calls.length).toBe(callsBefore);
     });
 
+    it('is framed for a product box once, and that goes with it', async () => {
+      const { storage, media, picture, key } = await startWithPicture();
+      const frame = (original: Buffer, width: number) => sharp(original).resize(width).toBuffer();
+      const look = () => as(OWNER, () => media.showTile(picture.id, 300, frame).load());
+      const tileKey = `u/${OWNER}/sized/${picture.id}-tile-320.webp`;
+
+      await look();
+
+      await expect.poll(() => keysOf(storage, home(OWNER))).toEqual([key, tileKey]);
+      await as(OWNER, () => media.remove(picture.id));
+      expect(await keysOf(storage, home(OWNER))).toEqual([]);
+    });
+
     it('is gone with all its sizes, and an error is not kept by the browser', async () => {
       const { storage, media, picture, key, smallKey, get } = await startWithPicture();
       await get(picture.id + '?w=300');
