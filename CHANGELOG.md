@@ -4,6 +4,13 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-25
+
+### Fixed
+
+- The assistant puts the cursor in its field right with the tap, also the first time and on an iPad held sideways. Before, that came a moment later, when a phone or tablet may keep its keyboard closed.
+- On a phone the message with Undo slides to its place when a sheet closes, instead of jumping there.
+
 ## [0.8.1] - 2026-12-25
 
 ### Fixed
@@ -257,6 +264,7 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.8.2]: https://github.com/Wiz1991/dresser/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/Wiz1991/dresser/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Wiz1991/dresser/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Wiz1991/dresser/compare/v0.6.0...v0.7.0

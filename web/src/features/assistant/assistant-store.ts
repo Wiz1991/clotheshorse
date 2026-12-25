@@ -14,6 +14,8 @@ export interface Context {
 
 interface AssistantState {
   isOpen: boolean;
+  /** The page keeps clear of it, where there is room for both. */
+  takesRoom: boolean;
   text: string;
   about?: string;
   /** The conversation has come from the server. */
@@ -28,6 +30,7 @@ interface AssistantState {
 
 let state: AssistantState = {
   isOpen: false,
+  takesRoom: false,
   text: '',
   isLoaded: false,
   step: '',
@@ -79,34 +82,41 @@ function startTalking({ text, send, talk }: Context) {
 
 /** Has to be called right from the tap: phones open the keyboard and the microphone for nothing else. */
 export function openAssistant(context: Context = {}) {
-  const wasOpen = state.isOpen;
-  const open = () =>
+  flushSync(() =>
     updateAssistant({
       voiceProblem: '',
       ...('about' in context && { about: context.about }),
       ...(context.text !== undefined && { text: context.text }),
       isOpen: true,
-    });
-  if (isBesidePage() && !wasOpen) {
-    // the page beside it gets another shape
-    fadePage(open, () => startTalking(context));
-    return;
-  }
-  flushSync(open);
+    }),
+  );
   if (!isBesidePage() && !history.state?.assistant) {
     // the way back closes it
     history.pushState({ ...history.state, assistant: true }, '');
   }
   startTalking(context);
+  makeRoom();
 }
+
+/** The page gets another shape. Only after the field has the focus, because a fade begins a moment later than the tap. */
+function makeRoom() {
+  const change = () => updateAssistant({ takesRoom: state.isOpen });
+  if (isBesidePage() && !state.takesRoom) {
+    fadePage(change);
+  } else {
+    change();
+  }
+}
+
+const CLOSED = { isOpen: false, takesRoom: false };
 
 export function closeAssistant() {
   if (history.state?.assistant) {
     history.back();
   } else if (isBesidePage()) {
-    fadePage(() => updateAssistant({ isOpen: false }));
+    fadePage(() => updateAssistant(CLOSED));
   } else {
-    updateAssistant({ isOpen: false });
+    updateAssistant(CLOSED);
   }
 }
 
@@ -114,7 +124,8 @@ export function closeAssistant() {
 export function followHistory() {
   const follow = () => {
     if (!isBesidePage()) {
-      updateAssistant({ isOpen: !!history.state?.assistant });
+      const isOpen = !!history.state?.assistant;
+      updateAssistant({ isOpen, takesRoom: isOpen });
     }
   };
   follow();

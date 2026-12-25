@@ -60,6 +60,40 @@ test('one button on every page opens the sidebar, and it never listens by itself
   });
 });
 
+/** Whether the field has the focus before the tap is over. Phones and tablets open their keyboard for nothing that comes later. */
+async function tapAndLook(page: Page) {
+  const isInField = page.evaluate(
+    () =>
+      new Promise<boolean>(resolve => {
+        const look = () => resolve(document.activeElement instanceof HTMLTextAreaElement);
+        document.addEventListener('click', look, { once: true });
+      }),
+  );
+  await assistantButton(page).click();
+  return isInField;
+}
+
+/** It is loaded a moment after the page, so that it is there at the first tap. */
+async function waitForSidebarFile(page: Page) {
+  const file = await page.waitForFunction(
+    () =>
+      performance
+        .getEntriesByType('resource')
+        .find(({ name }) => /AssistantSidebar[^/]*\.js$/.test(name))?.name,
+  );
+  await file.evaluate(name => import(name as string));
+}
+
+test('the keyboard opens with it, the first time and the next', async ({ page }) => {
+  await openScreen(page, 'today');
+  await waitForSidebarFile(page);
+  for (const time of ['first', 'second']) {
+    expect(await tapAndLook(page), time).toBe(true);
+    await expect(messageBox(page)).toBeFocused();
+    await leaveAssistant(page);
+  }
+});
+
 test('say what you wear at home, and take it back', async ({ page, dresser }) => {
   const SAID = [CLOTHES.blackTee, CLOTHES.sweatpants];
 

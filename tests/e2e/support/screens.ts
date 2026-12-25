@@ -17,6 +17,10 @@ export const openItem = (page: Page, id: string) => openScreen(page, `item-${id}
 /** A plan in its week, with the panel or the sheet of that day open. */
 export async function openPlan(page: Page, id: string) {
   await openScreen(page, 'today');
+  // the page before may still be there for a moment: an address that leads back to that one opens nothing
+  await expect(page.locator('nav [aria-current=page]').filter({ visible: true })).toHaveText(
+    /Today/,
+  );
   await page.goto(`/#plan-${id}`);
   await expect(page.getByRole('group', { name: WORDS.outfits, exact: true })).toBeVisible();
 }

@@ -12,10 +12,10 @@ type Shown = NonNullable<ReturnType<typeof useApp>['toast']>;
 
 // not joined with `cn`: the classes stay as they were, some of them on purpose twice
 const toastBox = cva(
-  'pointer-events-auto max-sm:in-[body:has([data-slot=dialog-content])]:top-[calc(2px+env(safe-area-inset-top,0px))]! animate-toast [--from:-150%] fixed left-1/2 z-[60] flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-4 rounded-md max-sm:w-[calc(100vw-1rem)] max-sm:max-w-none max-sm:justify-between py-1 pr-1 pl-4 text-sm',
+  'pointer-events-auto max-sm:in-[body:has([data-slot=dialog-content])]:top-[calc(2px+env(safe-area-inset-top,0px))]! animate-toast [--from:-150%] fixed left-1/2 z-[60] flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-4 rounded-md transition-[top] duration-(--move-time) ease-(--move) motion-reduce:transition-none max-sm:w-[calc(100vw-1rem)] max-sm:max-w-none max-sm:justify-between py-1 pr-1 pl-4 text-sm',
   {
     variants: {
-      // over an open sheet of a phone it always stands at the very top: the sheet leaves that free, and has its title and Close below
+      // over an open sheet of a phone it always stands at the very top: the sheet leaves that free, and has its title and Close below. When the sheet goes, it slides to its place
       // `bar` and `underBar`: over the bar at the top, so it never covers the piece that is dealt with next
       place: {
         // between the clock and the wash, or beside the clock on an upright screen and on a phone, where a tap on the clock opens a page
