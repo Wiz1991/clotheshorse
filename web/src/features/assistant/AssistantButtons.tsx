@@ -68,9 +68,9 @@ export function AssistantTab() {
       aria-expanded={isOpen}
       onClick={() => openAssistant({ about, talk: hasMicrophone })}
       aria-label="Assistant"
-      className="hit-x grid flex-1 place-items-center sm:hidden"
+      className="group hit-x grid flex-1 place-items-center [-webkit-tap-highlight-color:transparent] sm:hidden"
     >
-      <span className="grid size-12 place-items-center rounded-full border bg-secondary">
+      <span className="grid size-12 place-items-center rounded-full border bg-secondary transition-[scale] duration-(--snap-time) ease-(--snap) group-active:scale-90 group-active:duration-75">
         <Drawn size={22} strokeWidth={1.5} aria-hidden="true" />
       </span>
     </button>

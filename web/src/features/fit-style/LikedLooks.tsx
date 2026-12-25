@@ -5,6 +5,7 @@ import { FileButton } from '../../components/FileButton.tsx';
 import { SectionHeading } from '../../components/SectionHeading.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { Reveal } from '../../components/ui/Reveal.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { makeSmallCopy } from '../../lib/photo/index.ts';
 import { useApp } from '../../lib/store.tsx';
@@ -68,9 +69,9 @@ export function LikedLooks() {
         </p>
       )}
       {(board || canRead) && (
-        <div className="mt-5">
+        <Reveal className="mt-5">
           <FollowedBoard />
-        </div>
+        </Reveal>
       )}
     </section>
   );

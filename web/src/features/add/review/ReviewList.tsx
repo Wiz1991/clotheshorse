@@ -4,6 +4,7 @@ import type { Draft, Item } from '../../../../../shared/types.ts';
 import { SectionHeading } from '../../../components/SectionHeading.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import { Icon } from '../../../components/ui/Icon.tsx';
+import { MovingList } from '../../../components/ui/MovingList.tsx';
 import { cn } from '../../../lib/cn.ts';
 import { getMediaUrl } from '../../../lib/garment.ts';
 import { n as countWord } from '../../../lib/words.ts';
@@ -48,7 +49,7 @@ export function ReviewList({ drafts, waiting, selectedId, progress, onSaved }: R
           onSaved={onSaved}
         />
       </SectionHeading>
-      <ul className="divide-y border-y">
+      <MovingList className="divide-y border-y">
         {open && <UnfinishedRow garment={open} />}
         {held.map(garment => (
           <HeldPhotoRow key={garment.id} garment={garment} />
@@ -62,7 +63,7 @@ export function ReviewList({ drafts, waiting, selectedId, progress, onSaved }: R
             isDisabled={savesLeft > 0}
           />
         ))}
-      </ul>
+      </MovingList>
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { hasShopPicture } from '../../../../../shared/logic.ts';
 import type { FlatLay, Item } from '../../../../../shared/types.ts';
+import { isCalm } from '../../../lib/motion/play.ts';
 import { useApp } from '../../../lib/store.tsx';
 import { able as canDo } from '../../../lib/words.ts';
 import { listViews } from '../garment-views.ts';
@@ -18,8 +19,7 @@ function findStep(flatLay: FlatLay | undefined, item: Item): FlatLayStep {
 }
 
 function scrollToPicture() {
-  const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  scrollTo({ top: 0, behavior: isCalm ? 'auto' : 'smooth' });
+  scrollTo({ top: 0, behavior: isCalm() ? 'auto' : 'smooth' });
 }
 
 /** The newest flat lay of a garment, and what can be done with it. */

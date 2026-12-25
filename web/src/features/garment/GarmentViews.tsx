@@ -3,6 +3,7 @@ import type { Item } from '../../../../shared/types.ts';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { cn } from '../../lib/cn.ts';
 import { drawGarment, getMediaUrl } from '../../lib/garment.ts';
+import { pictureOf } from '../../lib/motion/shared-picture.ts';
 import { AddPhotosSheet } from './AddPhotosSheet.tsx';
 import type { GarmentView } from './garment-views.ts';
 import { PictureZoom } from './PictureZoom.tsx';
@@ -33,9 +34,9 @@ export function GarmentViews({ item, pictures }: GarmentViewsProps) {
   return (
     <>
       {views.length > 0 ? (
-        <PictureTrack garmentName={item.name} pictures={pictures} onOpen={openZoom} />
+        <PictureTrack item={item} pictures={pictures} onOpen={openZoom} />
       ) : (
-        <div className={FRAME}>
+        <div {...pictureOf(item.id)} className={FRAME}>
           <img
             src={drawGarment(item)}
             className="size-full object-contain p-[9%] max-md:p-4"
@@ -47,7 +48,13 @@ export function GarmentViews({ item, pictures }: GarmentViewsProps) {
         <Spinner label={step || 'Extracting the clothing'} />
       )}
       {isZoomed && view && (
-        <PictureZoom views={views} startIndex={index} garmentName={item.name} onClose={closeZoom} />
+        <PictureZoom
+          views={views}
+          startIndex={index}
+          garmentName={item.name}
+          findSource={target => pictures.track.current?.children[target]?.querySelector('img')}
+          onClose={closeZoom}
+        />
       )}
       {isAdding && <AddPhotosSheet item={item} onPick={upload} close={() => setIsAdding(false)} />}
     </>
@@ -55,13 +62,13 @@ export function GarmentViews({ item, pictures }: GarmentViewsProps) {
 }
 
 interface PictureTrackProps {
-  garmentName: string;
+  item: Item;
   pictures: GarmentPictures;
   onOpen: (index: number) => void;
 }
 
-const PictureTrack = ({ garmentName, pictures, onOpen }: PictureTrackProps) => (
-  <div className={FRAME}>
+const PictureTrack = ({ item, pictures, onOpen }: PictureTrackProps) => (
+  <div {...pictureOf(item.id)} className={FRAME}>
     <div
       className="flex size-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
       ref={pictures.track}
@@ -76,7 +83,7 @@ const PictureTrack = ({ garmentName, pictures, onOpen }: PictureTrackProps) => (
           aria-label={`${view.name}, full screen`}
           onClick={() => onOpen(index)}
         >
-          <LargePicture view={view} garmentName={garmentName} isEager={index === 0} />
+          <LargePicture view={view} garmentName={item.name} isEager={index === 0} />
         </button>
       ))}
     </div>

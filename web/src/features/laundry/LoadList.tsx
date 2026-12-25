@@ -1,12 +1,15 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import type { Item, State } from '../../../../shared/types.ts';
 import { GarmentPicture } from '../../components/GarmentPicture.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { MovingList } from '../../components/ui/MovingList.tsx';
+import { Reveal } from '../../components/ui/Reveal.tsx';
 import { cn } from '../../lib/cn.ts';
 import { LoadDeadline } from '../planning/LoadDeadline.tsx';
 import type { LaundryEntry } from './laundry-entries.ts';
 import { describeRun } from './run-text.ts';
+import { useScrollOnOpen } from './use-scroll-on-open.ts';
 import { describeSetting } from './wash-text.ts';
 
 interface LoadListProps {
@@ -22,7 +25,7 @@ interface LoadListProps {
 
 export function LoadList({ entries, open, state, isWide, onChoose, renderDetails }: LoadListProps) {
   return (
-    <ul className={cn('divide-y', isWide ? 'border-y' : 'border-b')} aria-label="Loads">
+    <MovingList className={cn('divide-y', isWide ? 'border-y' : 'border-b')} aria-label="Loads">
       {entries.map(entry => {
         const isOpen = entry === open;
         const row = { entry, isOpen, status: <EntryStatus entry={entry} state={state} /> };
@@ -36,7 +39,7 @@ export function LoadList({ entries, open, state, isWide, onChoose, renderDetails
         );
       })}
       {!state.machine && <AddMachineRow />}
-    </ul>
+    </MovingList>
   );
 }
 
@@ -92,7 +95,7 @@ const WideRow = ({ entry, isOpen, status, onOpen }: RowProps & { onOpen: () => v
       aria-pressed={isOpen}
       onClick={onOpen}
       className={cn(
-        'grid min-h-[103px] w-full grid-cols-[minmax(150px,240px)_minmax(0,1fr)_auto] items-center gap-x-4 px-3 py-3 text-left hover:bg-card',
+        'grid min-h-[103px] w-full press-row grid-cols-[minmax(150px,240px)_minmax(0,1fr)_auto] items-center gap-x-4 px-3 py-3 text-left hover:bg-card',
         isOpen && 'bg-card',
       )}
     >
@@ -105,19 +108,6 @@ const WideRow = ({ entry, isOpen, status, onOpen }: RowProps & { onOpen: () => v
     </button>
   </li>
 );
-
-/** The one that was open above it closes, which would push this one out of sight. */
-function useScrollOnOpen(isOpen: boolean) {
-  const row = useRef<HTMLLIElement>(null);
-  const wasOpen = useRef(isOpen);
-  useEffect(() => {
-    if (isOpen && !wasOpen.current) {
-      row.current?.scrollIntoView({ block: 'start' });
-    }
-    wasOpen.current = isOpen;
-  }, [isOpen]);
-  return row;
-}
 
 function PhoneRow({
   entry,
@@ -135,7 +125,7 @@ function PhoneRow({
         type="button"
         aria-expanded={isOpen}
         onClick={onToggle}
-        className="flex min-h-[72px] w-full items-center justify-between gap-3 py-2 text-left"
+        className="flex min-h-[72px] w-full press-row items-center justify-between gap-3 py-2 text-left"
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-base font-medium">{entry.name}</span>
@@ -143,7 +133,7 @@ function PhoneRow({
         </span>
         {!isOpen && <Pictures items={entry.items} max={3} className="h-14 w-11 p-0.5!" />}
       </button>
-      {children}
+      <Reveal>{children}</Reveal>
     </li>
   );
 }

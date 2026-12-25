@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button.tsx';
 import { Checkbox } from '../../components/ui/checkbox.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { MovingList } from '../../components/ui/MovingList.tsx';
 import { soon } from '../../lib/words.ts';
 import { getNoteClass, TICK_BOX } from './control-classes.ts';
 import { PackedGarment } from './PackedGarment.tsx';
@@ -60,7 +61,7 @@ interface BasicsListProps {
 const BasicsList = ({ basics, tickedIds, onTick }: BasicsListProps) => (
   <>
     <h3 className="mt-5 mb-1 text-sm font-medium">Basics</h3>
-    <ul className="divide-y border-t">
+    <MovingList className="divide-y border-t">
       {basics.map(({ what, name }) => (
         <li key={what}>
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-normal">
@@ -73,7 +74,7 @@ const BasicsList = ({ basics, tickedIds, onTick }: BasicsListProps) => (
           </label>
         </li>
       ))}
-    </ul>
+    </MovingList>
   </>
 );
 
@@ -134,7 +135,7 @@ export function PackingList({ view, actions, className, onSwap, onAdd }: Packing
   return (
     <section aria-label={isPlanned ? 'Packing list' : 'Packed'} className={className}>
       <PackingListHeader view={view} onPackAll={actions.packAll} />
-      <ul className="divide-y border-t">
+      <MovingList className="divide-y border-t">
         {loads.map((load, index) => (
           <WashFirst key={load.wash.id} load={load} isFirst={index === 0} now={now} />
         ))}
@@ -150,7 +151,7 @@ export function PackingList({ view, actions, className, onSwap, onAdd }: Packing
             onTick={isPlanned ? isTicked => tickItems([item.id], isTicked) : undefined}
           />
         ))}
-      </ul>
+      </MovingList>
       {isPlanned && !items.length && <NothingToPack hasClothes={state.items.length > 0} />}
       {isPlanned && (
         <>

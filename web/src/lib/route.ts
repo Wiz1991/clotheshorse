@@ -21,10 +21,49 @@ export const moved = (address: string): string =>
 
 const readAddress = () => location.hash.slice(1);
 
-function watchAddress(onChange: () => void) {
-  addEventListener('hashchange', onChange);
-  return () => removeEventListener('hashchange', onChange);
+/** Shows the page of the new address, now or in a moment. */
+type Turn = (from: string, to: string, show: () => void) => void;
+
+let turn: Turn = (_from, _to, show) => show();
+/** How one page gives way to the next. Without it the next one is just there. */
+export const turnPagesWith = (chosen: Turn) => {
+  turn = chosen;
+};
+
+const watchers = new Set<() => void>();
+/** The address of the page on the screen. */
+let shown = '';
+/** The address has changed already and the page has not. */
+let isTurning = false;
+
+function show() {
+  isTurning = false;
+  shown = readAddress();
+  for (const onChange of watchers) {
+    onChange();
+  }
 }
+
+function followAddress() {
+  isTurning = true;
+  turn(shown, readAddress(), show);
+}
+
+function watchAddress(onChange: () => void) {
+  if (!watchers.size) {
+    shown = readAddress();
+    addEventListener('hashchange', followAddress);
+  }
+  watchers.add(onChange);
+  return () => {
+    watchers.delete(onChange);
+    if (!watchers.size) {
+      removeEventListener('hashchange', followAddress);
+    }
+  };
+}
+
+const getShownAddress = () => (isTurning ? shown : readAddress());
 
 export interface Route {
   name: string;
@@ -33,8 +72,9 @@ export interface Route {
   part: string;
 }
 
-export function useRoute(): Route {
-  const address = moved(useSyncExternalStore(watchAddress, readAddress) || 'today');
+/** What an address stands for. An empty one is Today. */
+export function readRoute(written: string): Route {
+  const address = moved(written || 'today');
   const dash = address.indexOf('-');
   if (dash < 0) {
     return { name: address, id: '', part: '' };
@@ -42,6 +82,8 @@ export function useRoute(): Route {
   const [id, part = ''] = address.slice(dash + 1).split('/');
   return { name: address.slice(0, dash), id: decodeURIComponent(id), part };
 }
+
+export const useRoute = () => readRoute(useSyncExternalStore(watchAddress, getShownAddress));
 
 /** These pieces, ready to be tried on. */
 export const tryOn = (items: { id: string }[]) =>

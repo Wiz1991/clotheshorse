@@ -11,7 +11,7 @@ export function NightScreen({ state, onWake }: { state: State; onWake: () => voi
       type="button"
       aria-label={`${time(state.now)}. Wake the screen`}
       onClick={onWake}
-      className="fixed inset-0 z-[70] grid size-full cursor-default place-items-center bg-black text-neutral-500"
+      className="fixed inset-0 z-[70] grid size-full animate-fade [animation-duration:1s]! cursor-default place-items-center bg-black text-neutral-500"
     >
       <span className="grid justify-items-center gap-6" style={getPixelShift(state.now)}>
         <span className="text-[min(26vw,38vh)] leading-none tabular-nums">{time(state.now)}</span>

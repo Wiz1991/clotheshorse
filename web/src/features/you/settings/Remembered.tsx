@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { SectionHeading } from '../../../components/SectionHeading.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import { Icon } from '../../../components/ui/Icon.tsx';
+import { MovingList } from '../../../components/ui/MovingList.tsx';
 import { api } from '../../../lib/api.ts';
 import { useApp } from '../../../lib/store.tsx';
 
@@ -30,7 +31,7 @@ export function Remembered() {
   return (
     <section aria-label="Remembered">
       <SectionHeading title="Remembered" />
-      <ul className="divide-y border-y">
+      <MovingList className="divide-y border-y">
         {memories.map(memory => (
           <li key={memory.id} className="flex min-h-12 items-center gap-4 text-sm">
             <span className="min-w-0 flex-1 py-2 break-words">{memory.text}</span>
@@ -45,7 +46,7 @@ export function Remembered() {
             </Button>
           </li>
         ))}
-      </ul>
+      </MovingList>
     </section>
   );
 }

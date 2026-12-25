@@ -1,6 +1,7 @@
 import type { Deal } from '../../../../shared/types.ts';
 import { SectionHeading } from '../../components/SectionHeading.tsx';
 import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
+import { MovingList } from '../../components/ui/MovingList.tsx';
 import { go } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
@@ -20,11 +21,11 @@ export function SavedFinds() {
   return (
     <section aria-label="Saved">
       <SectionHeading title="Saved" />
-      <ul className="divide-y border-y">
+      <MovingList className="divide-y border-y">
         {saved.map(deal => (
           <SavedFind key={deal.id} deal={deal} />
         ))}
-      </ul>
+      </MovingList>
     </section>
   );
 }

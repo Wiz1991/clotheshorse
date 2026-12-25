@@ -4,6 +4,7 @@ import { countReady } from '../../../../shared/logic.ts';
 import type { LookBoard, SavedLook } from '../../../../shared/types.ts';
 import { PinPicture } from '../../components/PinPicture.tsx';
 import { SectionHeading } from '../../components/SectionHeading.tsx';
+import { MovingList } from '../../components/ui/MovingList.tsx';
 import { useApp } from '../../lib/store.tsx';
 
 interface BoardLooksProps {
@@ -26,14 +27,14 @@ export function BoardLooks({ board, openId, onOpen }: BoardLooksProps) {
   return (
     <section aria-label="Looks from Pinterest">
       <SectionHeading title="From Pinterest" note={board.name} />
-      <ul className="grid grid-cols-2 gap-x-2 gap-y-6 sm:grid-cols-3 xl:grid-cols-4">
+      <MovingList className="grid grid-cols-2 gap-x-2 gap-y-6 sm:grid-cols-3 xl:grid-cols-4">
         {board.looks.map(look => (
           <li key={look.id}>
             <button
               type="button"
               aria-pressed={look.id === openId}
               onClick={() => onOpen(look.id)}
-              className="group block w-full text-left"
+              className="group block w-full press-picture text-left"
             >
               <span className="mb-2 block aspect-[4/5] overflow-hidden bg-tile outline-offset-2 outline-foreground group-aria-pressed:outline-2">
                 <PinPicture look={look} />
@@ -42,7 +43,7 @@ export function BoardLooks({ board, openId, onOpen }: BoardLooksProps) {
             </button>
           </li>
         ))}
-      </ul>
+      </MovingList>
     </section>
   );
 }

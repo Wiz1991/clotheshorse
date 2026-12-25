@@ -1,5 +1,6 @@
 // First run. Five short steps, each can be skipped. #welcome opens it again.
 import { useEffect, useRef, useState } from 'react';
+import { useArrival } from '../../lib/motion/use-arrival.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able } from '../../lib/words.ts';
 import { BodyCamera } from '../body/camera/BodyCamera.tsx';
@@ -46,6 +47,7 @@ export function WelcomeScreen() {
   const [camera, setCamera] = useState<CameraStart | null>(null);
   const { step } = welcome;
   const heading = useStepFocus(step);
+  const body = useArrival<HTMLDivElement>(step);
   const { title, reason } = STEPS[step];
   const isDone = (step === 1 && countPhotos(state) > 0) || (step === 4 && !!state.settings.place);
   const finishPhotos = () => {
@@ -56,16 +58,18 @@ export function WelcomeScreen() {
     }
   };
   return (
-    <div className="relative mx-auto w-full max-w-md px-4 pt-5 pb-16 lg:pt-[12vh]">
+    <div className="relative mx-auto w-full max-w-md overflow-x-clip px-4 pt-5 pb-16 lg:pt-[12vh]">
       <WelcomeTop step={step} canClose={state.settings.onboarded} />
-      <div className="mb-5 grid gap-1">
-        <h1 ref={heading} tabIndex={-1} className="text-2xl font-medium outline-none">
-          {title}
-        </h1>
-        {reason && <p className="text-[15px] text-muted-foreground">{reason}</p>}
-      </div>
-      <div className="grid gap-3">
-        <StepBody welcome={welcome} onCamera={setCamera} />
+      <div ref={body}>
+        <div className="mb-5 grid gap-1">
+          <h1 ref={heading} tabIndex={-1} className="text-2xl font-medium outline-none">
+            {title}
+          </h1>
+          {reason && <p className="text-[15px] text-muted-foreground">{reason}</p>}
+        </div>
+        <div className="grid gap-3">
+          <StepBody welcome={welcome} onCamera={setCamera} />
+        </div>
       </div>
       <StepButtons welcome={welcome} isDone={isDone} />
       {camera && (

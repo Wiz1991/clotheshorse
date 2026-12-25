@@ -3,6 +3,7 @@ import { Logo } from '../components/Logo.tsx';
 import { TOP_BAR, TopBarSpot } from '../components/TopBar.tsx';
 import { Button } from '../components/ui/button.tsx';
 import { Icon } from '../components/ui/Icon.tsx';
+import { SlidingMark } from '../components/ui/SlidingMark.tsx';
 import { AssistantButton, AssistantTab } from '../features/assistant/AssistantButtons.tsx';
 import { WeatherNow } from '../features/weather/WeatherNow.tsx';
 import { cn } from '../lib/cn.ts';
@@ -37,10 +38,11 @@ export function AppHeader({ screen }: BarProps) {
           <Logo size={30} />
         </a>
         <TopBarSpot />
-        <nav className="hidden gap-7 lg:flex" aria-label="Main">
+        <nav className="relative isolate hidden gap-7 lg:flex" aria-label="Main">
           {TABS.map(tab => (
             <TabLink key={tab.name} tab={tab} screen={screen} place="top" />
           ))}
+          <SlidingMark chosen="[aria-current]" className="border-b border-foreground" />
         </nav>
         <div className="-mr-2.5 ml-auto flex min-w-0 items-center">
           {!isWide && screen === 'today' && state.forecast && (
@@ -61,6 +63,7 @@ export function AppHeader({ screen }: BarProps) {
 /** The assistant is in the middle of the four tabs. */
 export const BottomTabs = ({ screen }: BarProps) => (
   <nav
+    data-tabs=""
     className="fixed inset-x-0 bottom-0 z-20 flex border-t bg-background pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] lg:hidden"
     aria-label="Main"
   >

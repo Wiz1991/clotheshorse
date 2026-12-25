@@ -5,6 +5,8 @@ import type { Item, State } from '../../../../shared/types.ts';
 import { changed, type Wash, washes } from '../../../../shared/washing.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { MovingList } from '../../components/ui/MovingList.tsx';
+import { Reveal } from '../../components/ui/Reveal.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { time } from '../../lib/words.ts';
 import { LoadDeadline } from '../planning/LoadDeadline.tsx';
@@ -103,7 +105,7 @@ export function LoadDetails({ load, due, worn, machineFreeAt, onDone }: LoadDeta
           {!isWiped && <StartTimeField startTime={startTime} />}
         </dl>
         <WashWarnings wash={wash} pieceCount={items.length} onLeaveOut={leaveOut} />
-        <ul aria-label="Pieces">
+        <MovingList aria-label="Pieces">
           {load.items.map(item => (
             <LoadPiece
               key={item.id}
@@ -114,7 +116,7 @@ export function LoadDetails({ load, due, worn, machineFreeAt, onDone }: LoadDeta
               onPutBack={() => putBack(item)}
             />
           ))}
-        </ul>
+        </MovingList>
         <WornThatFit items={listWornThatFit(load, worn, state)} />
       </div>
     </div>
@@ -207,25 +209,27 @@ function WornThatFit({ items }: { items: Item[] }) {
         type="button"
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex min-h-12 w-full items-center gap-2 text-left text-[15px]"
+        className="flex min-h-12 w-full press-row items-center gap-2 text-left text-[15px]"
       >
         Worn, fits in
         <span className="mr-auto text-muted-foreground">{items.length}</span>
         <Icon name={isOpen ? 'minus' : 'plus'} size={18} />
       </button>
-      {isOpen && (
-        <ul aria-label="Worn, fits in">
-          {items.map(item => (
-            <PieceLine key={item.id} item={item} note={item.colour}>
-              <PieceButton
-                icon="plus"
-                label={`Add ${item.name}`}
-                onClick={() => putInLaundry([item], 'Added')}
-              />
-            </PieceLine>
-          ))}
-        </ul>
-      )}
+      <Reveal>
+        {isOpen && (
+          <MovingList aria-label="Worn, fits in">
+            {items.map(item => (
+              <PieceLine key={item.id} item={item} note={item.colour}>
+                <PieceButton
+                  icon="plus"
+                  label={`Add ${item.name}`}
+                  onClick={() => putInLaundry([item], 'Added')}
+                />
+              </PieceLine>
+            ))}
+          </MovingList>
+        )}
+      </Reveal>
     </div>
   );
 }

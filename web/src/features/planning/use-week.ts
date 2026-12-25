@@ -90,6 +90,7 @@ export function useWeek(planId: string) {
   return {
     state,
     days,
+    offset,
     isPastWeek: offset < 0,
     canGoBack: offset > FIRST_WEEK,
     canGoOn: offset < Math.max(LAST_WEEK, ...planWeeks),

@@ -7,6 +7,7 @@
   --color-background: var(--background); --color-foreground: var(--foreground); --color-card: var(--card); --color-card-foreground: var(--foreground); --color-popover: var(--card); --color-popover-foreground: var(--foreground);
   --color-primary: var(--foreground); --color-primary-foreground: var(--background); --color-secondary: var(--muted); --color-secondary-foreground: var(--foreground); --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--muted); --color-accent-foreground: var(--foreground); --color-destructive: var(--destructive); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring); --color-tile: var(--tile); --color-good: var(--good); --color-warn: var(--warn);
+  --animate-sheet: from-bottom var(--sheet-time) var(--sheet); --animate-side: from-right var(--sheet-time) var(--sheet); --animate-pop: grow var(--move-time) var(--move); --animate-toast: from-above var(--move-time) var(--move); --animate-tick: tick var(--snap-time) var(--snap); --animate-fade: fade .2s ease-out;
   --radius-sm: 2px; --radius-md: 4px; --radius-lg: 6px; --radius-xl: 8px;
 }
 :root {
@@ -28,11 +29,68 @@
   :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   [hidden] { display: none !important; }
   html.locked { overflow: hidden; }
-  @media (min-width: 1280px) { html.beside #view { padding-right: 28rem; } }
+  @media (min-width: 1280px) { #view { transition: padding var(--sheet-time) var(--sheet); } html.beside #view { padding-right: 28rem; } }
 }
 /* short words that are links or tabs: the finger gets more room than the eye sees. `hit-x` only sideways, for strips that scroll */
 @utility hit { position: relative; &::after { content: ''; position: absolute; inset: -11px -15px; } }
 @utility hit-x { position: relative; &::after { content: ''; position: absolute; inset: 0 -15px; } }
 /* the ring of a tab in a strip that scrolls: such a strip cuts off what stands outside it, so the ring stays inside its height */
 @utility tab-ring { &:focus-visible { outline: none; } &:focus-visible::before { content: ''; position: absolute; inset: 6px -6px; outline: 2px solid var(--ring); } &:first-child:focus-visible::before { left: 0; right: -8px; } }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---- How things move. The rules are in docs/UI.md, the springs come from lib/motion/spring.ts ---- */
+:root {
+  --move: linear(0, 0.0351, 0.1163, 0.2182, 0.325, 0.4278, 0.5217, 0.6048, 0.6764, 0.737, 0.7877, 0.8296, 0.8638, 0.8917, 0.9141, 0.9322, 0.9466, 0.958, 0.9671, 0.9743, 0.9799, 0.9844, 0.9878, 0.9906, 0.9927, 0.9943, 0.9956, 0.9966, 0.9974, 0.998, 0.9984, 0.9988, 1); --move-time: 475ms;
+  --snap: linear(0, 0.0309, 0.1071, 0.2084, 0.3201, 0.4323, 0.5382, 0.6339, 0.7175, 0.7883, 0.8468, 0.8937, 0.9304, 0.9584, 0.9791, 0.9937, 1.0037, 1.0099, 1.0134, 1.015, 1.0151, 1.0143, 1.0129, 1.0113, 1.0096, 1.0079, 1.0064, 1.005, 1.0038, 1.0028, 1.002, 1.0014, 1); --snap-time: 408ms;
+  --page: linear(0, 0.0354, 0.1172, 0.2196, 0.3269, 0.4301, 0.5242, 0.6073, 0.6788, 0.7393, 0.7898, 0.8315, 0.8655, 0.8932, 0.9154, 0.9333, 0.9475, 0.9588, 0.9678, 0.9748, 0.9804, 0.9847, 0.9881, 0.9908, 0.9929, 0.9945, 0.9957, 0.9967, 0.9975, 0.9981, 0.9985, 0.9988, 1); --page-time: 567ms;
+  --sheet: linear(0, 0.0352, 0.1168, 0.219, 0.326, 0.429, 0.5231, 0.6061, 0.6777, 0.7383, 0.7889, 0.8306, 0.8648, 0.8925, 0.9148, 0.9328, 0.9471, 0.9585, 0.9675, 0.9746, 0.9802, 0.9846, 0.988, 0.9907, 0.9928, 0.9944, 0.9957, 0.9967, 0.9974, 0.998, 0.9985, 0.9988, 1); --sheet-time: 625ms;
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes grow { from { opacity: 0; transform: scale(.94); } }
+@keyframes tick { from { opacity: 0; transform: scale(.4); } }
+@keyframes from-bottom { from { transform: translateY(100%); } }
+/* `translate` and not `transform`: the keyboard of a phone moves the sidebar with that one */
+@keyframes from-right { from { translate: 100% 0; } }
+@keyframes from-above { from { opacity: 0; transform: translateY(var(--from)); } }
+/* what can be pressed gives way under the finger, at once, and comes back when it is let go. `press-picture`: only the picture of a card does */
+@utility press { -webkit-tap-highlight-color: transparent; transition: scale var(--snap-time) var(--snap); &:active { scale: .97; transition-duration: .1s; } }
+@utility press-picture { -webkit-tap-highlight-color: transparent; & .bg-tile { transition: scale var(--snap-time) var(--snap); } &:active .bg-tile { scale: .97; transition-duration: .1s; } }
+/* a row of a list dims when it is hit, and comes back slowly */
+@utility press-row { -webkit-tap-highlight-color: transparent; transition: opacity .35s ease-out; &:active { opacity: .5; transition-duration: 0s; } }
+/* put back for its way out, nothing in it starts to come in again */
+[data-leaving], [data-leaving] * { animation: none !important; }
+/* menus grow out of the button they belong to */
+[data-slot=dropdown-menu-content], [data-slot=dropdown-menu-sub-content], [data-slot=select-content], [data-slot=popover-content] {
+  --tw-enter-scale: .8; --tw-exit-scale: .94; animation-duration: var(--move-time); animation-timing-function: var(--move);
+  &[data-state=closed] { animation-duration: .15s; animation-timing-function: ease-out; }
+}
+[data-slot=accordion-content] { animation-duration: var(--move-time); animation-timing-function: var(--move); }
+details { interpolate-size: allow-keywords; &::details-content { height: 0; overflow: clip; opacity: 0; transition: height var(--move-time) var(--move), opacity .2s, content-visibility var(--move-time) allow-discrete; } &[open]::details-content { height: auto; opacity: 1; } }
+
+/* One page gives way to the next (app/turn-page.ts). The bars stay where they are, and what is new can be used at once. */
+::view-transition { pointer-events: none; }
+html[data-turn] { & #bar { view-transition-name: bar; } & #offline { view-transition-name: offline; } & nav[data-tabs] { view-transition-name: tabs; } & #toast { view-transition-name: toast; } & #assistant { view-transition-name: assistant; } }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .2s; }
+::view-transition-group(picture) { animation-duration: var(--page-time); animation-timing-function: var(--page); }
+::view-transition-image-pair(picture) { background: var(--tile); overflow: clip; }
+::view-transition-old(picture), ::view-transition-new(picture) { height: 100%; object-fit: contain; mix-blend-mode: normal; }
+/* the new one comes over the old one: with both half there, the tile behind them would show */
+::view-transition-old(picture) { animation: none; } ::view-transition-new(picture) { animation: fade .2s ease-out both; }
+::view-transition-old(sheet):only-child { animation: to-bottom var(--sheet-time) var(--sheet) both; }
+html[data-turn=push], html[data-turn=pop] {
+  &::view-transition-old(root), &::view-transition-new(root) { mix-blend-mode: normal; animation: var(--page-time) var(--page) both; }
+}
+html[data-turn=push] { &::view-transition-old(root) { animation-name: go-under; } &::view-transition-new(root) { animation-name: come-over; box-shadow: 0 0 24px rgb(0 0 0 / .2); } }
+html[data-turn=pop] { &::view-transition-old(root) { animation-name: go-away; box-shadow: 0 0 24px rgb(0 0 0 / .2); z-index: 1; } &::view-transition-new(root) { animation-name: come-back; } }
+@keyframes come-over { from { transform: translateX(100%); } }
+@keyframes go-under { to { transform: translateX(-30%); } }
+@keyframes go-away { to { transform: translateX(100%); } }
+@keyframes come-back { from { transform: translateX(-30%); } }
+@keyframes to-bottom { to { transform: translateY(100%); } }
+
+/* Less motion: things still show where they come from, but they fade instead of moving */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+  .animate-sheet, .animate-side, .animate-toast, .animate-pop, .animate-tick, .animate-fade { animation: fade .2s ease-out !important; }
+  ::view-transition-group(*) { animation: none; } ::view-transition-old(sheet):only-child { animation: fade-away .2s both; }
+}
+@keyframes fade-away { to { opacity: 0; } }

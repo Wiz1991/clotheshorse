@@ -6,6 +6,7 @@ import { GarmentPicture } from '../../components/GarmentPicture.tsx';
 import { SidePanel } from '../../components/SidePanel.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { linkToGarment } from '../../lib/garment.ts';
+import { pictureOf } from '../../lib/motion/shared-picture.ts';
 import { useWide } from '../../lib/wide.ts';
 import { GoesWith } from './GoesWith.tsx';
 import { LookPanel } from './LookPanel.tsx';
@@ -27,9 +28,10 @@ const DetailsLink = ({ item }: { item: Item }) => (
 const PictureLink = ({ item }: { item: Item }) => (
   <a
     href={linkToGarment(item)}
+    {...pictureOf(item.id)}
     tabIndex={-1}
     aria-hidden="true"
-    className="block bg-tile p-3 [&:has(.photo)]:p-0"
+    className="block press bg-tile p-3 [&:has(.photo)]:p-0"
   >
     <GarmentPicture
       item={item}

@@ -1,10 +1,11 @@
 import { cva } from 'class-variance-authority';
 import type { CSSProperties } from 'react';
+import { SlidingMark } from '../ui/SlidingMark.tsx';
 import { findTabIcon } from './style-icons.tsx';
 import type { StyleTab } from './style-tabs.ts';
 
 const tabClass = cva(
-  'flex flex-auto flex-col items-center gap-1 rounded-md px-0.5 text-center text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background',
+  'flex flex-auto flex-col items-center gap-1 rounded-md px-0.5 text-center text-muted-foreground transition-[color,scale] duration-200 [-webkit-tap-highlight-color:transparent] hover:text-foreground active:scale-95 aria-pressed:text-background',
   {
     variants: {
       size: {
@@ -33,7 +34,7 @@ export const StyleTabs = ({ tabs, chosenKey, currentKey, onChoose, size }: Style
     <div
       role="group"
       aria-label="What to wear"
-      className="grid grid-cols-[repeat(var(--n),minmax(0,1fr))] gap-0.5 sm:gap-1 @min-[800px]:flex"
+      className="relative isolate grid grid-cols-[repeat(var(--n),minmax(0,1fr))] gap-0.5 sm:gap-1 @min-[800px]:flex"
       style={{ '--n': tabs.length } as CSSProperties}
     >
       {tabs.map(tab => (
@@ -46,6 +47,7 @@ export const StyleTabs = ({ tabs, chosenKey, currentKey, onChoose, size }: Style
           size={size}
         />
       ))}
+      <SlidingMark chosen="[aria-pressed=true]" className="rounded-md bg-foreground" />
     </div>
   </div>
 );

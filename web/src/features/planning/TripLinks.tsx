@@ -1,6 +1,7 @@
 import { DAY } from '../../../../shared/logic.ts';
 import type { State, Trip } from '../../../../shared/types.ts';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { MovingList } from '../../components/ui/MovingList.tsx';
 import { date } from '../../lib/words.ts';
 import { describeWashBy, formatDateSpan, isDueSoon } from './plan-words.ts';
 import { fillSuitcase } from './suitcase.ts';
@@ -24,12 +25,12 @@ function describeProgress(trip: Trip, state: State) {
 /** The trips under the week, each with a link to its page. */
 export function TripLinks({ trips, state }: { trips: Trip[]; state: State }) {
   return (
-    <ul aria-label="Trips" className="divide-y border-t">
+    <MovingList aria-label="Trips" className="divide-y border-t">
       {trips.map(trip => (
         <li key={trip.id}>
           <a
             href={'#trip-' + encodeURIComponent(trip.id)}
-            className="flex min-h-14 items-center gap-3 text-sm no-underline"
+            className="flex min-h-14 press-row items-center gap-3 text-sm no-underline"
           >
             <span className="font-medium">{trip.place}</span>
             <span className="mr-auto truncate text-muted-foreground">
@@ -40,6 +41,6 @@ export function TripLinks({ trips, state }: { trips: Trip[]; state: State }) {
           </a>
         </li>
       ))}
-    </ul>
+    </MovingList>
   );
 }

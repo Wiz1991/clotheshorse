@@ -152,8 +152,21 @@ async function findInaccessible(page: Page) {
   });
 }
 
+/** While something fades in it is too pale, and while it slides in it sticks out. What turns for ever is not waited for. */
+const waitUntilStill = (page: Page) =>
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        ({ playState, effect }) =>
+          playState !== 'running' ||
+          effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY,
+      ),
+  );
+
 /** Everything above at once, one line per fault. */
 export async function findFaults(page: Page, screen: string) {
+  await waitUntilStill(page);
   const tooWide = await findTooWide(page);
   const tooSmall = await findTooSmall(page);
   const inaccessible = await findInaccessible(page);

@@ -6,6 +6,7 @@ import { PickGarmentSheet } from '../../components/PickGarmentSheet.tsx';
 import { SectionHeading } from '../../components/SectionHeading.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { MovingList } from '../../components/ui/MovingList.tsx';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
 import { linkToGarment } from '../../lib/garment.ts';
 import { useApp } from '../../lib/store.tsx';
@@ -34,11 +35,11 @@ export function Replacements() {
         </Button>
       </SectionHeading>
       {marked.length > 0 && (
-        <ul className="divide-y border-y">
+        <MovingList className="divide-y border-y">
           {marked.map(item => (
             <ReplacementRow key={item.id} item={item} />
           ))}
-        </ul>
+        </MovingList>
       )}
       {isAdding && <AddReplacementSheet close={() => setIsAdding(false)} />}
     </section>

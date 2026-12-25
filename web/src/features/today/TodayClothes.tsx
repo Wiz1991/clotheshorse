@@ -6,6 +6,7 @@ import { StyleTabs } from '../../components/stage/StyleTabs.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { describeGarment } from '../../lib/garment.ts';
+import { useMoves } from '../../lib/motion/use-moves.ts';
 import { useApp } from '../../lib/store.tsx';
 import { statusText, wornNote } from '../../lib/words.ts';
 import { NothingToWear } from './NothingToWear.tsx';
@@ -17,11 +18,15 @@ type ClothesProps = { today: Today };
 export function TodayClothes({ today }: ClothesProps) {
   const { list, selected, current, select } = today.tabs;
   const Clothes = CLOTHES[today.view];
+  // the clothes of the other style fade away over the new ones
+  const place = useMoves<HTMLDivElement>();
   return (
     <section aria-label="What to wear" className="min-w-0">
       <StyleTabs tabs={list} chosenKey={selected} currentKey={current} onChoose={select} />
-      <div key={selected} className="mt-3 animate-in duration-200 fade-in lg:mt-4">
-        <Clothes today={today} />
+      <div ref={place} className="mt-3 lg:mt-4">
+        <div key={selected}>
+          <Clothes today={today} />
+        </div>
       </div>
     </section>
   );
