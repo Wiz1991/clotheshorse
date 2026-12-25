@@ -3,7 +3,7 @@
 const VERSION = 'dev', FILES = []; // both filled in by the build (vite.config.ts)
 FILES.push('/theme.js');
 const SHELL = 'dresser-shell-' + VERSION, DATA = 'dresser-data', MEDIA = 'dresser-media', EXTRA = 'dresser-assets';
-const MAX = { [MEDIA]: 180e6, [EXTRA]: 60e6 }, WAIT = 5000; // bytes; milliseconds before showing what was last loaded
+const MAX = { [MEDIA]: 180e6, [EXTRA]: 60e6 }, WAIT = 5000, GIVE_UP = 25000; // bytes; milliseconds before showing what was last loaded
 
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(SHELL);
@@ -28,14 +28,17 @@ self.addEventListener('fetch', e => {
 const shell = async q => (await caches.open(SHELL)).match(q, { ignoreVary: true, ignoreSearch: true });
 
 /* ---- what you own: newest first, last known when the server cannot be reached ---- */
+let isAway = false; // the server did not answer the last time
 let epoch = 0; // goes up when the person changes, so an answer that was already on its way is not kept
 async function forget() { epoch++; await Promise.all([caches.delete(DATA), caches.delete(MEDIA)]); }
 async function latest(e, path) {
   const c = await caches.open(DATA), had = await c.match(path), at = epoch; let late = false;
+  // no-store: or else the browser holds back the next question while an earlier one still waits for its answer
   const net = (async () => {
-    const r = await fetch(e.request), json = r.headers.get('content-type')?.includes('json');
+    const r = await fetch(e.request, { cache: 'no-store', signal: AbortSignal.timeout(GIVE_UP) }), json = r.headers.get('content-type')?.includes('json');
     if (r.status === 401 && json) { await forget(); return r; }
-    if (had && (r.status >= 502 || r.ok && !json)) throw new Error('not the app'); // a proxy answering for a server that is down
+    if (had && !json) throw new Error('not the app'); // a proxy answering for a server that is down
+    isAway = false;
     if (r.ok && json) { const copy = r.clone(); if (path === '/api/session' && !(await r.clone().json()).role) await forget(); else if (at === epoch) await (await caches.open(DATA)).put(path, copy); }
     if (late) (await self.clients.get(e.clientId))?.postMessage({ type: 'fresh' });
     return r;
@@ -43,7 +46,7 @@ async function latest(e, path) {
   if (!had) return net;
   e.waitUntil(net.catch(() => {}));
   return Promise.race([net.catch(() => null), new Promise(f => setTimeout(f, WAIT, null))]).then(async r => {
-    if (r) return r; late = true; if (at !== epoch) return new Response('{"error":"Please sign in.","code":"signed_out"}', { status: 401, headers: { 'content-type': 'application/json' } });
+    if (r) return r; late = isAway = true; if (at !== epoch) return new Response('{"error":"Please sign in.","code":"signed_out"}', { status: 401, headers: { 'content-type': 'application/json' } });
     const j = await had.json(); return new Response(JSON.stringify(path === '/api/state' ? { ...j, stale: true, now: Date.now() } : j), { headers: { 'content-type': 'application/json' } });
   });
 }
@@ -52,8 +55,9 @@ async function latest(e, path) {
 let puts = 0;
 async function keep(e, name) {
   const c = await caches.open(name), hit = await c.match(e.request, { ignoreVary: true }); if (hit) return hit;
+  const other = name === MEDIA && await otherSize(c, e.request); if (other && (other.isEnough || isAway)) return other.answer();
   let r; const at = epoch;
-  try { r = await fetch(e.request); } catch (x) { const other = name === MEDIA && await c.match(e.request, { ignoreVary: true, ignoreSearch: true }); if (other) return other; throw x; }
+  try { r = await Promise.race([fetch(e.request), ...(other ? [new Promise((_, no) => setTimeout(no, WAIT / 2, new Error('too slow')))] : [])]); } catch (x) { if (other) return other.answer(); throw x; }
   const type = r.headers.get('content-type') || '';
   if (r.status === 200 && !type.includes('html') && !type.includes('json')) { const copy = r.clone(); e.waitUntil((async () => {
     const b = await copy.blob(); if (b.size > MAX[name] / 4 || at !== epoch) return;
@@ -61,6 +65,12 @@ async function keep(e, name) {
     if (++puts % 20 === 0) await trim(name, MAX[name]);
   })().catch(() => {})); }
   return r;
+}
+/** The same picture in another size: the next larger one, which will do, so nothing has to be loaded, or else the largest there is. */
+const widthOf = url => +(new URL(url).searchParams.get('w') || Infinity);
+async function otherSize(c, q) {
+  const all = (await c.keys(q, { ignoreVary: true, ignoreSearch: true })).sort((a, b) => widthOf(a.url) - widthOf(b.url)), best = all.find(k => widthOf(k.url) >= widthOf(q.url)) ?? all.at(-1);
+  return best && { isEnough: widthOf(best.url) >= widthOf(q.url), answer: () => c.match(best, { ignoreVary: true }) };
 }
 /** Drop the oldest until the rest fits. */
 async function trim(name, max) {

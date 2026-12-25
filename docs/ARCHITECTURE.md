@@ -10,7 +10,7 @@ Dresser is a self-hosted wardrobe for one person or a household, each with a war
 
 | Folder | What is in it |
 |---|---|
-| `shared/` | Used by the server and the web app. `types.ts` describes all data. The rules lie in folders: `clothes/`, `outfits/`, `laundry/` (loads and programmes), `planning/`, `stylist/` (what suits somebody) and `language/` (what a sentence means). `logic.ts`, `washing.ts` and `stylist.ts` only list what the rest imports, `talk.ts` and `orders.ts` read a whole sentence, `find.ts` says which garment is meant |
+| `shared/` | Used by the server and the web app. `types.ts` describes all data. The rules lie in folders: `clothes/`, `outfits/`, `day/` (what is put on, washed and packed, for the server and for the browser without a connection), `laundry/` (loads and programmes), `planning/`, `stylist/` (what suits somebody) and `language/` (what a sentence means). `logic.ts`, `washing.ts` and `stylist.ts` only list what the rest imports, `talk.ts` and `orders.ts` read a whole sentence, `find.ts` says which garment is meant |
 | `server/` | `app.ts` puts the server together, `index.ts` starts it, `modules/index.ts` lists its parts |
 | `server/core/` | What every part stands on: `store/` reads and writes data, `schema/` has the tables (`store.ts` and `schema.ts` list what the rest imports), `jobs.ts` is the queue, `media.ts` keeps the pictures, `user.ts` says whose data it is, `paths.ts` where files lie |
 | `server/storage/` | Files on the disk or in a bucket |
@@ -123,7 +123,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store/store.ts`
 
 ### A day and its outfits
 
-- A day at home is the normal case, and all of it is in `server/modules/wardrobe/day.ts`. `settings.homeSet` is what is worn at home. It goes on by itself in the morning as far as it is clean, after "Back home", when an outfit is cancelled, and after a trip.
+- A day at home is the normal case, and all of it is in `shared/day/`, which the browser runs too ([Without a connection](#without-a-connection)). `settings.homeSet` is what is worn at home. It goes on by itself in the morning as far as it is clean, after "Back home", when an outfit is cancelled, and after a trip.
 - `POST /api/home { ids, set? }` says what is worn at home from now on, `{ add }` puts one piece in the place of what fills that part of the body. A home piece that goes in the laundry is replaced by a clean one of the same kind (`spare()`), and that one belongs to the home outfit from then on.
 - `State.day: Outing[]`: everything put on since 04:00, oldest first. `Outing = { id, at, occ, planId?, home?, ids, did, end? }`; `did[itemId]` is `'again' | 'worn' | 'basket' | 'washing'` once a piece has been dealt with. An outing ends when every piece is dealt with, on "Back home" (`POST /api/return`), or when the next outfit goes on. Pieces of an ended one that nobody tapped wait with "Put away". Both open the same question, `useSorting()` in `features/today/use-sorting.ts`: only what the person changed is sent, the rest follows `after()`.
 - `State.wearing` is derived (the outing without `end` that is not at home). `State.again` lists pieces set to "Wear again"; the suggestion prefers them.
@@ -131,6 +131,18 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store/store.ts`
 - `POST /api/wear { ids, occ, planId?, change? }`: a new outfit, or with `change: true` an edit of the one that is on. `POST /api/return` puts away what was not tapped, `POST /api/home { on: false }` takes the home clothes off, `POST /api/wear/cancel` takes the last outfit back.
 - `outfits` holds the saved ones: a name and item ids (`modules/wardrobe/outfits.routes.ts`). A deleted piece leaves its outfits, and an outfit with fewer than two pieces goes too. `POST /api/skip { ids }` notes that an outfit was passed over, once a day; `resting()` in `shared/logic.ts` leaves out what was skipped on two days within 30, for 30 days. Wearing it clears that.
 - The day turns at 04:00 (`turn()`, looked at every five minutes): what nobody tapped goes where it usually goes, and the home clothes stay on. Backups contain `day`, `again` and `homeAt`.
+
+### Without a connection
+
+- **What is shown** is the last state of the server with the changes on top that wait in the browser: `applyChanges(state, waiting)` in `web/src/lib/store.tsx`. The app starts from the kept state at once (`kept-answer.ts`) and then asks the server.
+- **One set of rules.** `shared/day/` has the day, the laundry, the trips and the saved outfits as functions of a `DayStore`. On the server that is the store, in the browser `web/src/lib/offline/state-store.ts` over a copy of the state. `tests/integration/offline/everyday-changes.test.ts` does each change in both and compares.
+- **Which changes wait** is the list in `web/src/lib/offline/everyday-changes.ts`. A new one goes there only when its rule is in `shared/`. Everything else fails with "No connection".
+- `web/src/lib/offline/outbox.ts` keeps them in `localStorage` and sends them in order, one at a time. A change stays on top until a state arrives that was asked for after it was sent.
+- **Once, and as of then.** Each carries `x-dresser-change`, a key, and `x-dresser-ago`, its age in milliseconds, so a wrong clock on the phone does no harm. `server/core/sent-change.ts` reads them. The store runs a key once, takes `store.now()` from the age, and makes ids from the key, so that both sides agree on them.
+- **When something newer has happened** on another device in the meantime, the older change does not undo it: an outfit put on earlier goes into the day before the present one, and a piece that was washed since stays clean (`isLater`, `isOvertaken` in `shared/day/`).
+- **Pictures:** `keep-pictures.ts` fetches one size of every picture ahead of time. The service worker (`web/public/sw.js`) gives that one where another size is asked for and is not there.
+- **Out of reach is mostly silence, not an error,** for example with the VPN off. Every request therefore has a time after which it is given up, and the service worker answers with what it has after five seconds. Test with a server that is stopped and also with one that never answers.
+- The name of the app is in `web/public/manifest.webmanifest`, `web/index.html` and `web/public/sw.js`. Leave `id` in the manifest as it is: it is how an installed app knows that the new one is itself.
 
 ### What happens after wearing
 

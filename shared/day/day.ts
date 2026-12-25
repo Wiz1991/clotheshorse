@@ -1,12 +1,12 @@
 // The day: what is on, what was on, and where each piece goes afterwards.
 // Nobody dresses up for a day at home, so that is what the app assumes: the home outfit stays on, day after day, until somebody changes it or goes out.
 // Everything here writes, so it belongs inside store.change().
-import type { Did, Occasion, Outing } from '../../../shared/types.ts';
-import type { Store } from '../../core/store.ts';
-import { atHomeOf } from './day/at-home.ts';
-import { outingsOf } from './day/outings.ts';
-import { piecesOf } from './day/pieces.ts';
-import { skipsOf } from './day/skips.ts';
+import type { Did, Occasion, Outing } from '../types.ts';
+import { atHomeOf } from './at-home.ts';
+import type { DayStore } from './day-store.ts';
+import { outingsOf } from './outings.ts';
+import { piecesOf } from './pieces.ts';
+import { skipsOf } from './skips.ts';
 
 export const DID = ['again', 'worn', 'basket', 'washing'] as const;
 /** Two outfits this close together: the second one ended the first. */
@@ -14,7 +14,7 @@ const SAME_MOMENT = 2000;
 
 export type Day = ReturnType<typeof dayOf>;
 
-export function dayOf(store: Store) {
+export function dayOf(store: DayStore) {
   const pieces = piecesOf(store);
   const outings = outingsOf(store, pieces);
   const atHome = atHomeOf(store, pieces, outings);
@@ -23,8 +23,12 @@ export function dayOf(store: Store) {
 
   const wear = (ids: string[], occ: Occasion, planId?: string) => {
     outings.closeYesterday();
-    outings.start({ ids, occ, planId });
-    store.setKv('homeAt', null);
+    if (outings.isOvertaken(today())) {
+      outings.startEarlier({ ids, occ, planId });
+    } else {
+      outings.start({ ids, occ, planId });
+      store.setKv('homeAt', null);
+    }
     skips.unskip(ids);
   };
 
@@ -32,7 +36,7 @@ export function dayOf(store: Store) {
   const change = (ids: string[]) => {
     const all = today();
     const outing = current(all);
-    if (!outing) {
+    if (!outing || outings.isOvertaken(all)) {
       return false;
     }
     const added = ids.filter(itemId => !outing.ids.includes(itemId));
@@ -52,7 +56,7 @@ export function dayOf(store: Store) {
   const cancel = () => {
     const all = today();
     const cancelled = current(all);
-    if (!cancelled) {
+    if (!cancelled || outings.isOvertaken(all)) {
       return;
     }
     outings.takeOff(all, cancelled, cancelled.ids);
@@ -77,7 +81,10 @@ export function dayOf(store: Store) {
     all.findLast(outing => outing.ids.includes(itemId));
   /** One tap on one piece, of today's outfits or of anything else that hangs around worn. After the last one of an outfit nobody is outside any more. */
   const piece = (itemId: string, to: Did, outingId?: string) => {
-    store.need('item', itemId);
+    const item = store.need('item', itemId);
+    if (pieces.isWashedSince(item)) {
+      return;
+    }
     const all = today();
     const outing = outingWith(all, itemId, outingId);
     if (!outing) {
@@ -137,10 +144,13 @@ export function dayOf(store: Store) {
     save: pieces.save,
     putAway: pieces.putAway,
     putAwayAsUsual: pieces.putAwayAsUsual,
+    isWashedSince: pieces.isWashedSince,
+    isWornSince: pieces.isWornSince,
     today,
     saveToday,
     current,
     finish,
+    isOvertaken: outings.isOvertaken,
     endHome: outings.endHome,
     away: atHome.away,
     home: atHome.home,
@@ -156,7 +166,7 @@ export function dayOf(store: Store) {
 }
 
 /** One piece alone is no outfit. */
-function forgetInSavedOutfits(store: Store, isLeft: (itemId: string) => boolean) {
+function forgetInSavedOutfits(store: DayStore, isLeft: (itemId: string) => boolean) {
   for (const outfit of store.all('outfit')) {
     const ids = outfit.ids.filter(isLeft);
     if (ids.length < 2) {

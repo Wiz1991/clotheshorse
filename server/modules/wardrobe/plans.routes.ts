@@ -1,8 +1,7 @@
 // What somebody plans to do, and what to wear for it.
 import { z } from 'zod';
-import type { Plan } from '../../../shared/types.ts';
+import { withPatch } from '../../../shared/day/patch.ts';
 import type { Dresser } from '../../core/context.ts';
-import { id } from '../../core/store.ts';
 import { ALSO_TABLETS, type ById, itemIds, number, occasion, text, withoutEmpty } from './input.ts';
 
 const planPatch = z
@@ -24,7 +23,7 @@ export function addPlanRoutes({ app, store }: Dresser) {
   app.post('/api/plans', async request => {
     const fields = newPlan.parse(request.body);
     return store.change(
-      () => store.put('plan', { id: id('p'), source: 'you', ...withoutEmpty(fields) }),
+      () => store.put('plan', { id: store.newId('p'), source: 'you', ...withoutEmpty(fields) }),
       'Added to the plan',
     );
   });
@@ -32,7 +31,7 @@ export function addPlanRoutes({ app, store }: Dresser) {
     const patch = planPatch.parse(request.body);
     return store.change(() => {
       const plan = store.need('plan', request.params.id);
-      return store.put('plan', withoutEmpty({ ...plan, ...patch }) as Plan);
+      return store.put('plan', withPatch(plan, patch));
     }, 'Changed');
   });
   app.delete<ById>('/api/plans/:id', async request =>

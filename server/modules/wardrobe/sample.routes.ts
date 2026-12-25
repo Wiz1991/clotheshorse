@@ -1,10 +1,11 @@
 // The sample wardrobe, to look around before there is one's own.
+
+import { type Day, dayOf } from '../../../shared/day/day.ts';
 import { CARE, MACHINE, sample } from '../../../shared/sample.ts';
 import type { Item, Settings } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import type { Kinds, Store } from '../../core/store.ts';
 import { machine, putMachine } from '../laundry/machine.ts';
-import { type Day, dayOf } from './day.ts';
 
 type SampleKind = 'plan' | 'trip' | 'outfit';
 

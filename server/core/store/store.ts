@@ -1,10 +1,12 @@
 import { and, eq, gt, gte, lt, sql } from 'drizzle-orm';
+import { changeId } from '../../../shared/day/change-id.ts';
+import { Fail } from '../../../shared/fail.ts';
 import type { Changed, Machine, Settings, State } from '../../../shared/types.ts';
 import { seen, spend, undo, values } from '../schema.ts';
+import { sentChange } from '../sent-change.ts';
 import { Each, me } from '../user.ts';
 import { DEFAULT_SETTINGS } from './default-settings.ts';
 import { dryingProgrammes } from './drying-programmes.ts';
-import { Fail } from './fail.ts';
 import { id } from './id.ts';
 import { mentionsIn } from './mentions.ts';
 import { type Before, Records } from './records.ts';
@@ -101,6 +103,24 @@ export class Store extends Records {
       })
       .run();
   }
+  /** When what is being done now was done: earlier than the clock says for a change that waited for a connection. */
+  now() {
+    return Date.now() - (sentChange()?.ago ?? 0);
+  }
+  /** A new id, the same one again when the web app sends the same change again. */
+  newId(prefix: string) {
+    const change = sentChange();
+    return change ? changeId(prefix, change.key, change.ids++) : id(prefix);
+  }
+  /** Whether the web app has sent this very change before, and it was made. */
+  #isRepeated() {
+    const change = sentChange();
+    if (!change || change.isKnown) {
+      return false;
+    }
+    change.isKnown = true;
+    return !this.firstTime(`change:${change.key}`);
+  }
   /** Run a change in one transaction. Pass a label to make it undoable. */
   change<T>(work: () => T, label?: string): Changed<T> {
     const client = this.db.$client;
@@ -112,6 +132,9 @@ export class Store extends Records {
     this.touched = false;
     try {
       const data = client.transaction(() => {
+        if (this.#isRepeated()) {
+          return undefined;
+        }
         const result = work();
         const before = this.before;
         this.before = null;

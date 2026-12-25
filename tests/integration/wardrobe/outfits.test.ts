@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { as } from '../../../server/core/user.ts';
-import { dayOf } from '../../../server/modules/wardrobe/day.ts';
+import { dayOf } from '../../../shared/day/day.ts';
 import { DAY, look, outfitOf, resting } from '../../../shared/logic.ts';
 import type { State } from '../../../shared/types.ts';
 import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';

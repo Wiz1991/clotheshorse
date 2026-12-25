@@ -1,0 +1,167 @@
+// Changes that wait for a connection. They are in the browser's own storage, so closing the app loses none. The name begins with "dresser", so they go when somebody else signs in.
+import { ApiFail, api } from '../api.ts';
+import type { SentChange } from './everyday-changes.ts';
+
+export interface WaitingChange extends SentChange {
+  /** What the toast said about it. */
+  text?: string;
+  /** The server has it. It stays until a state arrives that shows it. */
+  isSent?: boolean;
+}
+
+const STORAGE_KEY = 'dresser.outbox';
+const LOCK = 'dresser-outbox';
+/** Out of reach, a VPN that is off for example, a request would hang for minutes. */
+const LONGEST_WAIT = 12_000;
+/** With somebody looking at the button. The change is kept and sent again after that. */
+export const SHORT_WAIT = 4000;
+const TRY_LATER = [408, 429];
+
+let changes = read();
+const listeners = new Set<(changes: WaitingChange[]) => void>();
+/** The way back for changes that were sent after their toast had come up. */
+const undoTokens = new Map<string, string>();
+
+function read(): WaitingChange[] {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
+  } catch {
+    return [];
+  }
+}
+
+function announce() {
+  for (const listener of listeners) {
+    listener(changes);
+  }
+}
+
+function update(next: WaitingChange[]) {
+  changes = next;
+  try {
+    if (changes.length) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(changes));
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  } catch {
+    // storage is switched off or full: they last as long as the page
+  }
+  announce();
+}
+
+// another window of the app
+addEventListener('storage', ({ key }) => {
+  if (key === STORAGE_KEY || key === null) {
+    changes = read();
+    announce();
+  }
+});
+
+export function watchOutbox(listener: (changes: WaitingChange[]) => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+export const listWaiting = () => changes;
+export const hasUnsent = () => changes.some(change => !change.isSent);
+
+export const createKey = () =>
+  btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(12))))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_');
+
+const isNewOutfit = ({ url, body }: SentChange) =>
+  url === '/api/wear' && !(body as { change?: boolean }).change;
+const isAboutWearing = ({ url }: SentChange) => url === '/api/wear';
+
+/** Taking off an outfit nobody has heard of yet leaves no trace of it. */
+function withoutCancelled(waiting: WaitingChange[]) {
+  const start = waiting.findLastIndex(isNewOutfit);
+  const outfit = waiting.slice(start);
+  const isAllHere = start >= 0 && outfit.every(change => isAboutWearing(change) && !change.isSent);
+  return isAllHere ? waiting.slice(0, start) : null;
+}
+
+export function addToOutbox(change: WaitingChange) {
+  const cancelled = change.url === '/api/wear/cancel' ? withoutCancelled(changes) : null;
+  update(cancelled ?? [...changes, change]);
+}
+
+/** Call it when a state from the server is there that was asked for after these were sent. */
+export function dropFromOutbox(keys: string[]) {
+  if (keys.length) {
+    update(changes.filter(({ key }) => !keys.includes(key)));
+  }
+}
+export const listSentKeys = () => changes.filter(change => change.isSent).map(({ key }) => key);
+
+/** Nobody answered, or something that is not Dresser did. */
+export const isUnreachable = (error: unknown) =>
+  error instanceof ApiFail && (error.code === 'offline' || error.code === 'away');
+
+const isForLater = (error: unknown) =>
+  isUnreachable(error) || (error instanceof ApiFail && TRY_LATER.includes(error.status));
+/** The page starts afresh by itself then, and what waits is kept for its person. */
+const isSignedOut = (error: unknown) =>
+  error instanceof ApiFail && ['signed_out', 'other_person'].includes(error.code);
+
+export const sendChange = <T>(
+  { method, url, body, key, at }: SentChange,
+  longestWait = LONGEST_WAIT,
+): Promise<T> =>
+  api<T>(method, url, body, AbortSignal.timeout(longestWait), {
+    'x-dresser-change': key,
+    'x-dresser-ago': String(Math.max(0, Date.now() - at)),
+  });
+
+/** True when it is dealt with: the server has it, or will never take it. */
+async function sendOne(change: WaitingChange, onRefused: (change: WaitingChange) => void) {
+  try {
+    const { undo } = await sendChange<{ undo?: string }>(change);
+    if (undo) {
+      undoTokens.set(change.key, undo);
+    }
+    update(changes.map(other => (other.key === change.key ? { ...other, isSent: true } : other)));
+    return true;
+  } catch (error) {
+    if (isForLater(error) || isSignedOut(error)) {
+      return false;
+    }
+    dropFromOutbox([change.key]);
+    onRefused(change);
+    return true;
+  }
+}
+
+async function sendInOrder(onRefused: (change: WaitingChange) => void) {
+  for (;;) {
+    const next = changes.find(change => !change.isSent);
+    if (!next || !(await sendOne(next, onRefused))) {
+      return;
+    }
+  }
+}
+
+let sending: Promise<void> | null = null;
+/** Sends what waits, in the order it was made. Two open windows take turns. */
+export function sendOutbox(onRefused: (change: WaitingChange) => void) {
+  const send = () => sendInOrder(onRefused);
+  sending ??= Promise.resolve(navigator.locks ? navigator.locks.request(LOCK, send) : send())
+    .catch(() => {})
+    .finally(() => {
+      sending = null;
+    });
+  return sending;
+}
+
+/** Takes a change back. When it has been sent already, this gives what the server needs for that. */
+export async function takeBack(key: string): Promise<string | undefined> {
+  await sending;
+  if (changes.some(change => change.key === key && !change.isSent)) {
+    dropFromOutbox([key]);
+    return undefined;
+  }
+  return undoTokens.get(key);
+}

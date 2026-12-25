@@ -2,6 +2,23 @@
 
 What changed in each version, for people who use Dresser or run it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a new minor version may change how something is set up. That is then said here.
 
+## [Unreleased]
+
+### Added
+
+- **Works offline.** Dresser opens at once and shows all your clothes with pictures and care labels, your outfits, laundry, plans and trips, also when the server or the VPN is off. What you wear, wash, pack, plan and save goes on, is kept on the device and is sent later with the time at which you did it.
+- **Install:** the steps for Firefox on Android and on Windows. The [guide](docs/GUIDE.md#on-your-phone-and-computer) has every device.
+
+### Changed
+
+- The app starts from what it last knew instead of waiting for the server.
+- When the server does not answer, a button says so after a few seconds. Before, nothing happened for a long time.
+
+### Fixed
+
+- On very small phones the plus in Wardrobe lay over the button to You.
+- On the packing list, clothes showed through between **Done packing** and the tabs.
+
 ## [0.2.1] - 2026-12-25
 
 Most of this version cannot be seen: the code of the screens and of the server was put in order. Nothing has to be set up again, and the data stays as it is.

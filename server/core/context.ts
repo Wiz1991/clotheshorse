@@ -4,6 +4,7 @@ import type { People } from '../modules/session/people.ts';
 import type { Jobs } from './jobs.ts';
 import type { Media } from './media.ts';
 import type { Secrets } from './secrets.ts';
+import type { SentChange } from './sent-change.ts';
 import type { Store } from './store.ts';
 
 /** What every route module receives. Modules register routes, job handlers and timers; they never import each other's internals. */
@@ -27,6 +28,8 @@ declare module 'fastify' {
     role: 'owner' | 'tablet' | null;
     /** the sign-in of a tablet, see modules/session/people.ts */
     wall?: string;
+    /** when the web app made this change, and its key */
+    change?: SentChange;
   }
   interface FastifyContextConfig {
     open?: boolean;
