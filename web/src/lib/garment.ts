@@ -45,6 +45,13 @@ export function findShownPhoto(item: Item): ShownPhoto | null {
 export const getMediaUrl = (id: string, width?: number) =>
   `/media/${encodeURIComponent(id)}${width ? `?w=${width}` : ''}`;
 
+/** The same picture for a product box, with the garment as large as in every other box. */
+export const getTileUrl = (id: string, width: number) =>
+  `/media/${encodeURIComponent(id)}/tile?w=${width}`;
+
+/** Shop pictures and photos come with what is around the garment. Cut-outs and flat lays are clear there. */
+export const hasBackground = ({ kind }: ShownPhoto) => kind === 'front' || kind === 'shop';
+
 /** A picture on the board somebody follows. The server fetches it from Pinterest. */
 export const getLookPictureUrl = (id: string) => `/looks/${encodeURIComponent(id)}`;
 
