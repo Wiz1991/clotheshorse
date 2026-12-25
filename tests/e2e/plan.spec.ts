@@ -84,6 +84,11 @@ test('an event in words, with an outfit and when to wash for it', async ({ page,
     const planned = upcoming(state).find(coming => coming.plan.id === plan.id)!;
     expect(planned.pick, 'an outfit is ready for it').toBeTruthy();
     expect(washTasks(state).length).toBeGreaterThan(0);
+
+    // whether the best outfit needs a wash depends on the day, so choose one that does
+    await dresser.call('PATCH', `/api/plans/${plan.id}`, {
+      ids: [whiteShirt, CLOTHES.chinos, CLOTHES.chelseaBoots],
+    });
     await expect(mainView(page)).toContainText(/wash by/i);
 
     await openScreen(page, 'laundry');
