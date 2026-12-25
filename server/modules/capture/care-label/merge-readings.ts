@@ -32,7 +32,15 @@ export function merge(printed: LabelFacts | null, answer: LabelAnswer | null): L
 
   mergeFibres(result, printed, answer);
   mergeCare(result, printed, answer);
-  mergeWord(result, 'size', printed?.size, answer?.size, printed?.sizeSure);
+  // a label with "M" and "UK 38" has both sizes on it, and the model was asked for the one people shop by
+  const isBesideAnother = standsAlone(printed?.text, answer?.size);
+  mergeWord(
+    result,
+    'size',
+    isBesideAnother ? undefined : printed?.size,
+    answer?.size,
+    printed?.sizeSure,
+  );
   mergeWord(result, 'code', printed?.code, styleCode(answer?.code));
   mergeWord(result, 'brand', printed?.brand, answer?.brand);
   addPrintedWords(result.item, printed, answer);
@@ -215,6 +223,10 @@ function mergeWord(
     result.unsure.add(k);
   }
 }
+
+/** Whether the built-in reader saw these words too, as a line of their own. */
+const standsAlone = (text: string | undefined, words: string | null | undefined) =>
+  !!words && !!text?.split('\n').some(line => flat(line) === flat(words));
 
 /** RN and CA numbers name the importer, not the garment. */
 const styleCode = (code?: string | null) =>

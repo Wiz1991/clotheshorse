@@ -15,6 +15,8 @@ const labelReader = defineAgent({
   instructions: '',
   prompt: (pages: Buffer[]) => ({ text: LABEL_PROMPT, images: pages }),
   output: labelAnswer,
+  // with little thinking it missed the line under the tub and the dots in the iron once in four tries
+  effort: 'medium',
   limits: { usd: 0.5, steps: 2 },
 });
 
