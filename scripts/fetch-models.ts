@@ -33,6 +33,7 @@ export const FILES: Pin[] = [
     ita: 'b8f89e1e785118dac4d51ae042c029a64edb5c3ee42ef73027a6d412748d8827',
     por: 'c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb',
     nld: 'ced0e5e046a84c908a6aa7accbef9a232c4a5d9a8276691b81c6ee64d02963f6',
+    pol: 'c4476cdbc0e33d898d32345122b7be1cbf85ace15f920f06c7714756e1ef79b2',
   }).map(([l, sha]) => ({ as: `ocr/${l}.traineddata`, url: `${TESS}${l}.traineddata`, sha })),
 ];
 const NOTICE = `Models in this folder

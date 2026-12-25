@@ -145,6 +145,29 @@ describe('fibres', () => {
     expect(fibresIn('Baumwolle 100 %')).toEqual([{ fibre: 'cotton', pct: 100 }]);
   });
 
+  it('are read in Polish, in any case and with or without Polish letters', () => {
+    expect(fibresIn('80% bawełny organicznej, 15% wełny z merynosów, 5% elastanu')).toEqual([
+      { fibre: 'organic cotton', pct: 80 },
+      { fibre: 'merino wool', pct: 15 },
+      { fibre: 'elastane', pct: 5 },
+    ]);
+    expect(fibresIn('50% WISKOZA, 26% POLIESTER, 24% POLIAMID').map(({ fibre }) => fibre)).toEqual([
+      'viscose',
+      'polyester',
+      'polyamide',
+    ]);
+    expect(fibresIn('Skład: len 55%, bawelna 45%').map(({ fibre }) => fibre)).toEqual([
+      'linen',
+      'cotton',
+    ]);
+    expect(
+      fibresIn('Podszewka: 100% poliester. Materiał zewnętrzny: 70% wełna, 30% kaszmir'),
+    ).toEqual([
+      { fibre: 'wool', pct: 70 },
+      { fibre: 'cashmere', pct: 30 },
+    ]);
+  });
+
   it('are not used when they do not add up', () => {
     expect(fibresIn('30% off cotton')).toEqual([]);
   });
@@ -160,6 +183,31 @@ describe('care, money and sizes', () => {
       bleach: false,
     });
     expect(careIn('Dry clean only')?.wash).toBe('dryclean');
+  });
+
+  it.each([
+    [
+      'Prać w pralce z max. temp.30° C - proces łagodny. Nie bielić. Nie suszyć w suszarce bębnowej. Prasować w max. temp. 110° C - bez pary. Nie czyścić chemicznie',
+      { wash: 'machine', temp: 30, mild: true, tumble: false, iron: 1, bleach: false },
+    ],
+    [
+      'PRAĆ W PRALCE Z MAX. TEMP.30° C - PROCES BARDZO ŁAGODNY. NIE PRASOWAĆ',
+      { wash: 'wool', temp: 30, tumble: false, iron: 0 },
+    ],
+    [
+      'Delikatne czyszczenie chemiczne w tetrachloroetylenie. Nie prać. Nie prasować',
+      { wash: 'dryclean', tumble: false, iron: 0 },
+    ],
+    ['Pranie ręczne w temperaturze maks. 30°C', { wash: 'hand', temp: 30 }],
+    ['Nie prać w pralce', { wash: 'hand' }],
+    ['Nie prać w pralce w temperaturze powyżej 40°C', { wash: 'machine', temp: 40 }],
+    ['Prać w 40 stopniach. Można suszyć w suszarce', { wash: 'machine', temp: 40, tumble: true }],
+  ])('reads Polish instructions: %s', (text, care) => {
+    expect(careIn(text)).toMatchObject(care);
+  });
+
+  it('does not take an ordinary Polish word for washing', () => {
+    expect(careIn('Pracownia w Łodzi, praca i prasa')).toBeUndefined();
   });
 
   it('reads amounts with their currency, however they are written', () => {

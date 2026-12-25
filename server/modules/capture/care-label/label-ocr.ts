@@ -7,7 +7,7 @@ import { blobs, boxBlur } from '../cutout/shapes.ts';
 import { type LabelFacts, parseLabel } from './label-text.ts';
 
 export const ocrDir = () => join(modelsDir(), 'ocr');
-const LANGS = ['eng', 'fra', 'deu', 'spa', 'ita', 'por', 'nld'];
+const LANGS = ['eng', 'fra', 'deu', 'spa', 'ita', 'por', 'nld', 'pol'];
 export const hasOcr = () => existsSync(join(ocrDir(), 'eng.traineddata'));
 /** Every language is there. While one is missing, a label that cannot be read is not blamed on the photo. */
 export const ocrWhole = () => LANGS.every(l => existsSync(join(ocrDir(), `${l}.traineddata`)));

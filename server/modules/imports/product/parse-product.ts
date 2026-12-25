@@ -148,7 +148,7 @@ const colourOf = ({ data, scripts, meta, text }: Page) =>
   data.colour ??
   scripts?.colour ??
   meta('product:color', 'og:color', 'color') ??
-  /(?:^|\n)\s*(?:colou?r|farbe|couleur|color)\s*:?\s*\n?\s*([\p{L}][\p{L} /&-]{2,30})(?:\n|$)/iu
+  /(?:^|\n)\s*(?:colou?r|farbe|couleur|color|kolor)\s*:?\s*\n?\s*([\p{L}][\p{L} /&-]{2,30})(?:\n|$)/iu
     .exec(text)?.[1]
     ?.trim();
 
@@ -199,6 +199,7 @@ function fabricOf({ html, text, data, scripts }: Page) {
       data.comp ?? [],
       shownFibres,
       fibresInText(closedText),
+      fibresInText(scripts?.fabric ?? ''),
       fibresInText(scripts?.words ?? ''),
       fibresInText(data.about ?? ''),
     ].find(fibres => fibres.length) ?? [];

@@ -17,6 +17,7 @@ const BY: Record<string, string> = {
   IT: 'ita',
   PT: 'por',
   NL: 'nld',
+  PL: 'pol',
 };
 export const canRead = () => existsSync(join(dir(), 'eng.traineddata'));
 /** The text of each picture, lines kept. Throws when the language files are missing. */
