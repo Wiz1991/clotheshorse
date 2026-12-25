@@ -1,23 +1,142 @@
-import { file, form, garment, person } from './pictures.ts';
-import { button, expect, open, test, W } from './test.ts';
+// Pictures that a service makes: flat lays and try-ons.
+import { button, exactButton, mainView, widthOfPicture } from './support/controls.ts';
+import type { Dresser } from './support/dresser.ts';
+import { asFile, asForm, garment, person } from './support/pictures.ts';
+import { CLOTHES } from './support/sample.ts';
+import { openItem, openScreen } from './support/screens.ts';
+import { expect, test } from './support/test.ts';
+import { WORDS } from './support/words.ts';
+
+const FLAT_LAY = WORDS.flatLay;
+const TRY_ON = WORDS.tryOn;
+const { whiteShirt } = CLOTHES;
+
+/** Puts a photo of a garment on the server and gives its id. */
+async function uploadPhoto(dresser: Dresser): Promise<string> {
+  const photo = await asForm(garment(), { kind: 'front' });
+  const { data } = await dresser.call('POST', '/api/media', photo);
+  return data.id;
+}
 
 test.describe('with a picture service', () => {
   test.use({ keys: true, heavy: true });
-  test('a flat lay is offered beside the real photo and only replaces it when chosen', async ({ page, dresser }) => {
-    test.setTimeout(150_000); const m = await dresser.call('POST', '/api/media', await form(garment(), { kind: 'front' })); await dresser.call('PATCH', '/api/items/s4', { photos: { front: m.data.id }, hex: '#2f5a86' });
-    await open(page, 'item-s4'); await button(page, W.flat.make).click(); const f = await dresser.until(s => s.flatlays.find(f => f.itemId === 's4' && f.state !== 'working'), 120_000); expect(f.error, 'it worked').toBeFalsy(); expect(f.candidates.length).toBeGreaterThan(0);
-    expect((await dresser.state()).items.find(i => i.id === 's4')!.photos.flat, 'not before it is chosen').toBeFalsy(); const box = page.getByRole('region', { name: W.flat.choose }), ready = page.getByRole('button', { name: W.flat.open, exact: true }); await expect(box.or(ready)).toBeVisible(); if (await ready.isVisible()) await ready.click(); /* on a phone it opens from a line under the picture */ await expect(box).toContainText(W.flat.made); await expect(box.getByAltText(W.flat.photo, { exact: true })).toBeVisible();
-    await box.getByRole('button', { name: W.flat.use, exact: true }).first().click(); await dresser.until(s => s.items.find(i => i.id === 's4')!.photos.flat); await expect(page.locator('main#view')).toContainText(W.flat.made); const i = (await dresser.state()).items.find(i => i.id === 's4')!; expect(i.photos.front, 'the original stays').toBe(m.data.id);
+
+  test('a flat lay is offered beside the real photo and only replaces it when chosen', async ({
+    page,
+    dresser,
+  }) => {
+    test.setTimeout(150_000);
+    const photoId = await uploadPhoto(dresser);
+    await dresser.call('PATCH', `/api/items/${whiteShirt}`, {
+      photos: { front: photoId },
+      hex: '#2f5a86',
+    });
+    const choice = page.getByRole('region', { name: FLAT_LAY.chooseThePicture });
+
+    await test.step('it is made', async () => {
+      await openItem(page, whiteShirt);
+      await button(page, FLAT_LAY.make).click();
+      const flatLay = await dresser.until(
+        ({ flatlays }) =>
+          flatlays.find(({ itemId, state }) => itemId === whiteShirt && state !== 'working'),
+        120_000,
+      );
+      expect(flatLay.error, 'it worked').toBeFalsy();
+      expect(flatLay.candidates.length).toBeGreaterThan(0);
+    });
+
+    await test.step('it is offered beside the photo', async () => {
+      const { photos } = await dresser.item(whiteShirt);
+      expect(photos.flat, 'not before it is chosen').toBeFalsy();
+      // on a phone it opens from a line under the picture
+      const opener = exactButton(page, FLAT_LAY.open);
+      await expect(choice.or(opener)).toBeVisible();
+      if (await opener.isVisible()) {
+        await opener.click();
+      }
+      await expect(choice).toContainText(FLAT_LAY.madeByAi);
+      await expect(choice.getByAltText(FLAT_LAY.photo, { exact: true })).toBeVisible();
+    });
+
+    await test.step('once chosen it is shown, and the photo stays', async () => {
+      await exactButton(choice, FLAT_LAY.use).first().click();
+      await dresser.until(({ items }) => items.find(({ id }) => id === whiteShirt)!.photos.flat);
+      await expect(mainView(page)).toContainText(FLAT_LAY.madeByAi);
+      const { photos } = await dresser.item(whiteShirt);
+      expect(photos.front, 'the original stays').toBe(photoId);
+    });
   });
+
   test('see an outfit on me, with the calculated fit beside it', async ({ page, dresser }) => {
-    test.setTimeout(150_000); const T = W.tryOn, m = await dresser.call('POST', '/api/media', await form(garment(), { kind: 'front' })); for (const i of (await dresser.state()).items) await dresser.call('PATCH', '/api/items/' + i.id, { photos: { front: m.data.id } }); // a drawing is not enough to try on
-    await open(page, 'you-photos'); await page.getByRole('link', { name: T.go, exact: true }).click(); const go = page.getByRole('button', { name: T.go, exact: true }); await expect(go).toBeDisabled();
-    await page.getByLabel(T.front).setInputFiles(await file('me', person())); const ask = page.getByRole('dialog'); await expect(ask).toContainText('I am an adult'); expect((await dresser.state()).settings.adultConfirmed, 'nobody says it for them').toBeFalsy(); await ask.getByRole('button', { name: W.confirm, exact: true }).click(); await dresser.until(s => s.settings.adultConfirmed && s.bodyPhotos.length); /* the photo was kept and went on by itself */ await expect(go).toBeEnabled(); await go.click();
-    const t = await dresser.until(s => s.tryons.find(t => t.state !== 'working'), 120_000); expect(t.error, 'it worked').toBeFalsy(); const pic = page.getByAltText(T.on); await expect(pic).toBeVisible(); expect(await pic.evaluate((e: HTMLImageElement) => e.decode().then(() => e.naturalWidth))).toBeGreaterThan(200);
-    await expect(page.locator('main#view')).toContainText(T.made); await expect(page.getByRole('list', { name: T.fit }).getByRole('listitem').first()).toBeVisible(); await expect(page.getByAltText('Your photo'), 'only the new picture is shown').toHaveCount(0); await page.getByRole('button', { name: T.keep, exact: true }).click(); await dresser.until(s => s.tryons[0].keep); await expect(page.getByRole('button', { name: T.kept, exact: true })).toBeVisible();
-    // it is kept under Photos and opens from there
-    await open(page, 'you-photos'); await page.locator('main#view a[href^="#tryon-/"]').first().click(); await expect(pic).toBeVisible(); await page.getByRole('button', { name: 'Delete', exact: true }).click(); await dresser.until(s => !s.tryons.length);
+    test.setTimeout(150_000);
+    // a drawing is not enough to try on
+    const photoId = await uploadPhoto(dresser);
+    for (const { id } of (await dresser.state()).items) {
+      await dresser.call('PATCH', `/api/items/${id}`, { photos: { front: photoId } });
+    }
+    const go = exactButton(page, TRY_ON.go);
+    const picture = page.getByAltText(TRY_ON.onYou);
+
+    await test.step('it needs a photo of me first', async () => {
+      await openScreen(page, 'you-photos');
+      await page.getByRole('link', { name: TRY_ON.go, exact: true }).click();
+      await expect(go).toBeDisabled();
+    });
+
+    await test.step('the photo is kept after a yes', async () => {
+      const me = await asFile('me', person());
+      await page.getByLabel(TRY_ON.addFrontPhoto).setInputFiles(me);
+      const question = page.getByRole('dialog');
+      await expect(question).toContainText('I am an adult');
+      const { settings } = await dresser.state();
+      expect(settings.adultConfirmed, 'nobody says it for them').toBeFalsy();
+
+      await exactButton(question, WORDS.confirm).click();
+      // the photo was kept and went on by itself
+      await dresser.until(
+        ({ settings, bodyPhotos }) => settings.adultConfirmed && bodyPhotos.length,
+      );
+    });
+
+    await test.step('the picture is made, with the fit beside it', async () => {
+      await expect(go).toBeEnabled();
+      await go.click();
+      const tryOn = await dresser.until(
+        ({ tryons }) => tryons.find(({ state }) => state !== 'working'),
+        120_000,
+      );
+      expect(tryOn.error, 'it worked').toBeFalsy();
+      await expect(picture).toBeVisible();
+      expect(await widthOfPicture(picture)).toBeGreaterThan(200);
+      await expect(mainView(page)).toContainText(TRY_ON.madeByAi);
+      const fit = page.getByRole('list', { name: TRY_ON.fit });
+      await expect(fit.getByRole('listitem').first()).toBeVisible();
+      const ownPhoto = page.getByAltText('Your photo');
+      await expect(ownPhoto, 'only the new picture is shown').toHaveCount(0);
+    });
+
+    await test.step('it can be kept', async () => {
+      await exactButton(page, TRY_ON.keep).click();
+      await dresser.until(({ tryons }) => tryons[0].keep);
+      await expect(exactButton(page, TRY_ON.kept)).toBeVisible();
+    });
+
+    await test.step('it is kept under Photos, opens from there, and can be deleted', async () => {
+      await openScreen(page, 'you-photos');
+      await mainView(page).locator('a[href^="#tryon-/"]').first().click();
+      await expect(picture).toBeVisible();
+      await exactButton(page, WORDS.delete).click();
+      await dresser.until(({ tryons }) => !tryons.length);
+    });
   });
 });
 
-test('without a service for pictures the tools are not offered anywhere', async ({ page }) => { const go = page.getByRole('button', { name: W.tryOn.go, exact: true }).or(page.getByRole('link', { name: W.tryOn.go, exact: true })); for (const s of ['you-photos', 'tryon', 'item-s4', 'today']) { await open(page, s); await expect(go).toHaveCount(0); } });
+test('without a service for pictures the tools are not offered anywhere', async ({ page }) => {
+  const tryOn = exactButton(page, TRY_ON.go).or(
+    page.getByRole('link', { name: TRY_ON.go, exact: true }),
+  );
+  for (const screen of ['you-photos', 'tryon', `item-${whiteShirt}`, 'today']) {
+    await openScreen(page, screen);
+    await expect(tryOn, screen).toHaveCount(0);
+  }
+});

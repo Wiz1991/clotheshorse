@@ -1,43 +1,223 @@
-import { selectOf, type Wash } from '../../shared/washing.ts';
-import { upcoming, where } from '../../shared/logic.ts';
-import type { State } from '../../shared/types.ts';
-import { findDeadlines, sortIntoLoads } from '../../web/src/features/laundry/loads.ts';
-import { button, expect, toLaundry, open, openLoad as openByName, sound, test, W } from './test.ts';
+// The washing machine and the dryer: from their manual, typed in, and as an example.
 import type { Page } from '@playwright/test';
-const L = W.laundry, loads = (s: State) => sortIntoLoads(s, findDeadlines(s, upcoming(s, 10))).map(l => l.w).filter(x => x.set);
-const openLoad = (page: Page, w: Wash) => openByName(page, w.name);
+import { where } from '../../shared/logic.ts';
+import type { State } from '../../shared/types.ts';
+import { selectOf, type Wash } from '../../shared/washing.ts';
+import { button, chooseFromList, exactButton, mainView } from './support/controls.ts';
+import type { Dresser } from './support/dresser.ts';
+import { findFaults } from './support/faults.ts';
+import { goBackToLaundry, loadList, loadsIn, openLoad } from './support/laundry.ts';
+import { CLOTHES } from './support/sample.ts';
+import { openScreen } from './support/screens.ts';
+import { expect, test } from './support/test.ts';
+import { MINUTE } from './support/time.ts';
+import { WORDS } from './support/words.ts';
+
+const LAUNDRY = WORDS.laundry;
+
+/** The loads for which the machine has a programme. */
+const loadsWithProgramme = (state: State) => loadsIn(state).filter(load => load.set);
+
+const removeMachine = (dresser: Dresser) => dresser.call('DELETE', '/api/machine');
+
+async function fillInMachine(page: Page) {
+  await mainView(page).getByLabel('Brand').fill('Norda');
+  await mainView(page).getByLabel('Model').fill('WX 840');
+}
+
+const programmes = (page: Page) =>
+  mainView(page).getByRole('list', { name: LAUNDRY.programmes, exact: true });
+const dryingProgrammes = (page: Page) =>
+  mainView(page).getByRole('list', { name: LAUNDRY.dryingProgrammes });
+
 /** What is open: beside the list on a laptop, in it on a phone. */
-const panel = (page: Page, w: Wash) => page.getByRole('region', { name: w.name, exact: true }).or(page.getByRole('list', { name: L.loads }).getByRole('listitem').filter({ has: page.locator('[aria-expanded=true]') })).first();
+function openedLoad(page: Page, load: Wash) {
+  const beside = page.getByRole('region', { name: load.name, exact: true });
+  const inTheList = loadList(page)
+    .getByRole('listitem')
+    .filter({ has: page.locator('[aria-expanded=true]') });
+  return beside.or(inTheList).first();
+}
 
 test.describe('with a key', () => {
   test.use({ keys: true });
-  test('from the model to what to select, on the phone and beside the machine', async ({ page, dresser }) => {
-    test.slow(); await dresser.call('DELETE', '/api/machine'); await open(page, 'laundry'); await page.getByRole('link', { name: L.addMachine }).click(); const d = page.locator('main#view'), form = page.getByRole('dialog');
-    await d.getByLabel('Brand').fill('Norda'); await d.getByLabel('Model').fill('WX 840'); await d.getByRole('button', { name: 'Find manual' }).click(); await expect(d.getByRole('list', { name: L.programmes, exact: true })).toContainText('Easy Care', { timeout: 60_000 }); await expect(d.getByRole('list', { name: L.drying })).toContainText('Cupboard Dry');
-    const m = (await dresser.state()).machine!; expect(m).toMatchObject({ state: 'ready', kg: 8, dryKg: 5, manual: { file: true, pages: 40 } }); expect(m.programmes.every(p => !p.unsure.length)).toBe(true);
-    // a figure is corrected by hand
-    await d.getByRole('button', { name: /^Wool/ }).click(); await expect(form.getByRole('link', { name: 'Manual, page 14' })).toHaveAttribute('href', '/api/machine/manual#page=14'); await form.getByLabel('Minutes').fill('55'); await form.getByRole('button', { name: W.save, exact: true }).click(); await dresser.until(s => s.machine!.programmes.find(p => p.name === 'Wool')!.minutes === 55); await expect(d.getByRole('list', { name: L.programmes, exact: true }), 'back in the list').toBeVisible(); await expect(form).toBeHidden(); await open(page, 'laundry'); await page.reload(); /* without the message on top */
-    const w = loads(await dresser.state()); expect(w.length).toBeGreaterThan(0); const rows = page.getByRole('list', { name: L.loads });
-    for (const x of w) { await openLoad(page, x); const load = panel(page, x); await expect(load).toContainText(x.set!.programme.name); await expect(load).toContainText(`${x.set!.temp}°`); for (const turn of x.tumble) if (turn.programme) await expect(load).toContainText(turn.programme.name); }
-    await expect(rows).toContainText(w[0].name); await openLoad(page, w[0]); await expect(panel(page, w[0])).toContainText('drawer II');
-    // the same on the wall, and the time of the programme counts
-    await open(page, 'wall'); await button(page, /^Laundry \d/).click(); /* with its number: the clothes for at home have a Laundry button each */ for (const x of selectOf(w[0])) await expect(form).toContainText(x); await form.getByRole('button', { name: `${W.startWash}, ${w[0].name}` }).click();
-    const run = await dresser.until(s => { const r = s.items.filter(i => i.status === 'washing' && w[0].items.some(x => x.id === i.id)); return r.length === w[0].items.length ? r : null; }); expect(run[0].washMin).toBe(w[0].set!.programme.minutes); expect(where(run[0]).until! - Date.now()).toBeLessThan((run[0].washMin! + 1) * 60_000);
+
+  test('from the model to what to select, on the phone and beside the machine', async ({
+    page,
+    dresser,
+  }) => {
+    test.slow();
+    await removeMachine(dresser);
+    const sheet = page.getByRole('dialog');
+
+    await test.step('the manual is found and read', async () => {
+      await openScreen(page, 'laundry');
+      await page.getByRole('link', { name: LAUNDRY.addMachine }).click();
+      await fillInMachine(page);
+      await button(mainView(page), 'Find manual').click();
+      await expect(programmes(page)).toContainText('Easy Care', { timeout: 60_000 });
+      await expect(dryingProgrammes(page)).toContainText('Cupboard Dry');
+
+      const machine = (await dresser.state()).machine!;
+      expect(machine).toMatchObject({
+        state: 'ready',
+        kg: 8,
+        dryKg: 5,
+        manual: { file: true, pages: 40 },
+      });
+      expect(machine.programmes.every(programme => !programme.unsure.length)).toBe(true);
+    });
+
+    await test.step('a figure is corrected by hand', async () => {
+      await button(mainView(page), /^Wool/).click();
+      const manualPage = sheet.getByRole('link', { name: 'Manual, page 14' });
+      await expect(manualPage).toHaveAttribute('href', '/api/machine/manual#page=14');
+      await sheet.getByLabel('Minutes').fill('55');
+      await exactButton(sheet, WORDS.save).click();
+      await dresser.until(({ machine }) => {
+        const wool = machine!.programmes.find(programme => programme.name === 'Wool')!;
+        return wool.minutes === 55;
+      });
+      await expect(programmes(page), 'back in the list').toBeVisible();
+      await expect(sheet).toBeHidden();
+    });
+
+    await openScreen(page, 'laundry');
+    await page.reload(); // without the message on top
+    const loads = loadsWithProgramme(await dresser.state());
+    expect(loads.length).toBeGreaterThan(0);
+    const [firstLoad] = loads;
+
+    await test.step('every load says what to select', async () => {
+      for (const load of loads) {
+        await openLoad(page, load.name);
+        const opened = openedLoad(page, load);
+        await expect(opened).toContainText(load.set!.programme.name);
+        await expect(opened).toContainText(`${load.set!.temp}°`);
+        for (const { programme } of load.tumble) {
+          if (programme) {
+            await expect(opened).toContainText(programme.name);
+          }
+        }
+      }
+      await expect(loadList(page)).toContainText(firstLoad.name);
+      await openLoad(page, firstLoad.name);
+      await expect(openedLoad(page, firstLoad)).toContainText('drawer II');
+    });
+
+    await test.step('the same on the wall, and the time of the programme counts', async () => {
+      await openScreen(page, 'wall');
+      // with its number: the clothes for at home have a Laundry button each
+      await button(page, /^Laundry \d/).click();
+      for (const setting of selectOf(firstLoad)) {
+        await expect(sheet).toContainText(setting);
+      }
+      await button(sheet, `${LAUNDRY.startWash}, ${firstLoad.name}`).click();
+
+      const idsOfLoad = firstLoad.items.map(item => item.id);
+      const [washing] = await dresser.until(({ items }) => {
+        const inMachine = items.filter(
+          ({ id, status }) => status === 'washing' && idsOfLoad.includes(id),
+        );
+        return inMachine.length === idsOfLoad.length ? inMachine : null;
+      });
+      expect(washing.washMin).toBe(firstLoad.set!.programme.minutes);
+      const timeLeft = where(washing).until! - Date.now();
+      expect(timeLeft).toBeLessThan((washing.washMin! + 1) * MINUTE);
+    });
   });
 });
-test('without a key the programmes are typed in, and the way back leads to the laundry', async ({ page, dresser }) => {
-  await dresser.call('DELETE', '/api/machine'); await open(page, 'laundry-settings'); const d = page.locator('main#view'); await d.getByLabel('Brand').fill('Norda'); await d.getByLabel('Model').fill('WX 840'); await d.getByRole('button', { name: W.save, exact: true }).click();
-  const main = d, form = page.getByRole('dialog', { name: 'Programme' }); await main.getByRole('button', { name: 'Add programme' }).click();
-  await form.getByLabel('Name').fill('Cottons'); await form.getByRole('button', { name: 'Cotton', exact: true }).click(); await form.getByRole('button', { name: 'Darks', exact: true }).click(); for (const t of ['Cold', '30°', '40°']) await form.getByRole('button', { name: t, exact: true }).click(); await form.getByLabel('Load, kg').fill('7'); await form.getByRole('button', { name: W.save, exact: true }).click();
-  await dresser.until(s => s.machine?.programmes.length === 1); await expect(main.getByRole('list', { name: L.programmes, exact: true })).toContainText('Up to 40°');
-  // and one that dries, for the same machine
-  await main.getByRole('button', { name: 'Add programme' }).click(); await form.getByLabel('Name').fill('Low Dry'); await form.getByRole('combobox', { name: 'Does' }).click(); await page.getByRole('option', { name: 'Dry', exact: true }).click(); await form.getByRole('button', { name: 'Cotton', exact: true }).click(); await form.getByRole('button', { name: 'Low', exact: true }).click(); await form.getByLabel('Minutes').fill('70'); await form.getByRole('button', { name: W.save, exact: true }).click();
-  await dresser.until(s => s.settings.dryer && s.settings.dries?.length === 1); await expect(main.getByRole('list', { name: L.drying })).toContainText('Low heat');
-  await expect(main).toContainText('Norda WX 840'); await expect(page.getByRole('switch', { name: L.dryer })).toBeChecked(); await toLaundry(page); await expect(page).toHaveURL(/#laundry$/);
-  const dark = loads(await dresser.state()).find(x => x.set!.programme.name === 'Cottons' && x.tumble.length)!; await openLoad(page, dark); await expect(panel(page, dark)).toContainText('Cottons'); await expect(panel(page, dark)).toContainText('Low Dry, 1 h 10');
+
+test('without a key the programmes are typed in, and the way back leads to the laundry', async ({
+  page,
+  dresser,
+}) => {
+  await removeMachine(dresser);
+  const main = mainView(page);
+  const form = page.getByRole('dialog', { name: 'Programme' });
+  const press = async (...names: string[]) => {
+    for (const name of names) {
+      await exactButton(form, name).click();
+    }
+  };
+
+  await test.step('the machine', async () => {
+    await openScreen(page, 'laundry-settings');
+    await fillInMachine(page);
+    await exactButton(main, WORDS.save).click();
+  });
+
+  await test.step('a programme that washes', async () => {
+    await button(main, 'Add programme').click();
+    await form.getByLabel('Name').fill('Cottons');
+    await press('Cotton', 'Darks', 'Cold', '30°', '40°');
+    await form.getByLabel('Load, kg').fill('7');
+    await press(WORDS.save);
+    await dresser.until(state => state.machine?.programmes.length === 1);
+    await expect(programmes(page)).toContainText('Up to 40°');
+  });
+
+  await test.step('and one that dries, for the same machine', async () => {
+    await button(main, 'Add programme').click();
+    await form.getByLabel('Name').fill('Low Dry');
+    await chooseFromList(page, 'Does', 'Dry');
+    await press('Cotton', 'Low');
+    await form.getByLabel('Minutes').fill('70');
+    await press(WORDS.save);
+    await dresser.until(({ settings }) => settings.dryer && settings.dries?.length === 1);
+    await expect(dryingProgrammes(page)).toContainText('Low heat');
+  });
+
+  await test.step('the way back leads to the laundry', async () => {
+    await expect(main).toContainText('Norda WX 840');
+    await expect(page.getByRole('switch', { name: LAUNDRY.dryer })).toBeChecked();
+    await goBackToLaundry(page);
+    await expect(page).toHaveURL(/#laundry$/);
+  });
+
+  await test.step('a dark load gets both programmes', async () => {
+    const darks = loadsWithProgramme(await dresser.state()).find(
+      load => load.set!.programme.name === 'Cottons' && load.tumble.length,
+    )!;
+    await openLoad(page, darks.name);
+    await expect(openedLoad(page, darks)).toContainText('Cottons');
+    await expect(openedLoad(page, darks)).toContainText('Low Dry, 1 h 10');
+  });
 });
-test('the example machine shows every step, and leaves with the sample wardrobe', async ({ page, dresser }) => {
-  const s = await dresser.state(), w = loads(s).find(x => x.items.some(i => i.id === 's4'))! /* the white shirt with the stain */; expect(s.machine!.sample).toBe(true); expect(w.set!.programme.by).toBe('example'); await page.emulateMedia({ reducedMotion: 'reduce' }); await open(page, 'laundry'); await expect(page.getByRole('link', { name: L.addMachine })).toHaveCount(0); await openLoad(page, w);
-  const load = panel(page, w); for (const name of ['Programme', 'Temperature', 'Spin', 'Time', 'Detergent', 'Weight']) await expect(load.getByRole('term').filter({ hasText: new RegExp(`^${name}$`) })).toHaveCount(1); await expect(load).toContainText(/treat stain/i); await expect(load.getByRole('button', { name: new RegExp(`^${L.leaveOut} `) })).toHaveCount(w.items.length); expect(await sound(page, 'a load')).toEqual([]);
-  await open(page, 'laundry-settings'); await expect(page.locator('main#view')).toContainText('Built in'); await dresser.call('DELETE', '/api/sample'); expect((await dresser.state()).machine).toBeUndefined();
+
+test('the example machine shows every step, and leaves with the sample wardrobe', async ({
+  page,
+  dresser,
+}) => {
+  const state = await dresser.state();
+  /** The one with the white shirt, which has a stain. */
+  const load = loadsWithProgramme(state).find(({ items }) =>
+    items.some(item => item.id === CLOTHES.whiteShirt),
+  )!;
+  expect(state.machine!.sample).toBe(true);
+  expect(load.set!.programme.by).toBe('example');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+
+  await test.step('a load shows every step', async () => {
+    await openScreen(page, 'laundry');
+    await expect(page.getByRole('link', { name: LAUNDRY.addMachine })).toHaveCount(0);
+    await openLoad(page, load.name);
+
+    const opened = openedLoad(page, load);
+    for (const name of ['Programme', 'Temperature', 'Spin', 'Time', 'Detergent', 'Weight']) {
+      const term = opened.getByRole('term').filter({ hasText: new RegExp(`^${name}$`) });
+      await expect(term).toHaveCount(1);
+    }
+    await expect(opened).toContainText(/treat stain/i);
+    const leaveOutButtons = button(opened, new RegExp(`^${LAUNDRY.leaveOut} `));
+    await expect(leaveOutButtons).toHaveCount(load.items.length);
+    expect(await findFaults(page, 'a load')).toEqual([]);
+  });
+
+  await test.step('it leaves with the sample wardrobe', async () => {
+    await openScreen(page, 'laundry-settings');
+    await expect(mainView(page)).toContainText('Built in');
+    await dresser.call('DELETE', '/api/sample');
+    expect((await dresser.state()).machine).toBeUndefined();
+  });
 });

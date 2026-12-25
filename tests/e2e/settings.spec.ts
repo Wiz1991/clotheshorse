@@ -1,47 +1,171 @@
-import { fakes, inside, RATES } from './dresser.ts';
-import { button, choose, choosePlace, expect, open, openPlan, sure, test, W } from './test.ts';
+import type { Page } from '@playwright/test';
+import { agreeIfAsked, button, chooseFromList, choosePlace, mainView } from './support/controls.ts';
+import { fakeUrl, RATES } from './support/fakes.ts';
+import { CLOTHES } from './support/sample.ts';
+import { openItem, openPlan, openScreen } from './support/screens.ts';
+import { expect, test } from './support/test.ts';
+import { WORDS } from './support/words.ts';
 
-const at = W.setup;
+const SETTINGS = WORDS.settings;
+
 test('say who and where you are, and the weather follows', async ({ page, dresser }) => {
-  await open(page, 'you-general'); const name = page.getByRole('textbox', { name: at.name, exact: true }); await name.fill('Sam'); await name.press('Tab'); await dresser.until(s => s.settings.name === 'Sam');
-  await open(page, 'you-connections'); await button(page, at.town).click(); const d = page.getByRole('dialog'); await choosePlace(d, 'Lisbon', /portugal/i); await expect(d).toBeHidden();
-  await dresser.until(s => /lisbon/i.test(s.settings.place?.name ?? '')); const f = await dresser.until(s => s.forecast, 20_000); expect(f.hours.length).toBeGreaterThan(24);
-  await open(page, 'today'); await expect(page.getByRole('button', { name: /^Weather in/ })).toContainText(/\d+°/);
+  await test.step('who', async () => {
+    await openScreen(page, 'you-general');
+    const name = page.getByRole('textbox', { name: SETTINGS.name, exact: true });
+    await name.fill('Sam');
+    await name.press('Tab');
+    await dresser.until(state => state.settings.name === 'Sam');
+  });
+
+  await test.step('where', async () => {
+    await openScreen(page, 'you-connections');
+    await button(page, SETTINGS.chooseTown).click();
+    const sheet = page.getByRole('dialog');
+    await choosePlace(sheet, 'Lisbon', /portugal/i);
+    await expect(sheet).toBeHidden();
+    await dresser.until(({ settings }) => /lisbon/i.test(settings.place?.name ?? ''));
+  });
+
+  await test.step('the weather follows', async () => {
+    const forecast = await dresser.until(state => state.forecast, 20_000);
+    expect(forecast.hours.length).toBeGreaterThan(24);
+    await openScreen(page, 'today');
+    await expect(button(page, /^Weather in/)).toContainText(/\d+°/);
+  });
 });
 
-test('prices are shown in the currency that is chosen, with what was paid beside it', async ({ page, dresser }) => {
-  const it = (await dresser.state()).items.find(i => i.id === 's7')!, price = page.locator('main#view dt').filter({ hasText: /^Price$/ }).locator('xpath=following-sibling::dd[1]'), details = () => open(page, 'item-s7'), pick = async (name: string, code: string) => { await open(page, 'you-general'); await choose(page, W.currency, name); await dresser.until(s => s.settings.currency === code); await details(); }; expect([it.price, it.currency]).toEqual([39.9, 'GBP']);
-  await details(); await expect(price).toContainText('£39.90'); await expect(price).not.toContainText('paid');
-  await pick('Euro', 'EUR'); await expect(price).toContainText(`€${(39.9 / RATES.GBP).toFixed(2)}`); await expect(price).toContainText('£39.90 paid'); await expect(page.locator('main#view dt').filter({ hasText: /^Per wear$/ }).locator('xpath=following-sibling::dd[1]')).toContainText(/€\d+\.\d\d/);
-  await pick('US Dollar', 'USD'); await expect(price).toContainText(`US$${(39.9 / RATES.GBP * RATES.USD).toFixed(2)}`);
-  // what was paid is not touched, and going back shows it as before
-  expect((await dresser.state()).items.find(i => i.id === 's7')).toMatchObject({ price: 39.9, currency: 'GBP' }); await pick('British Pound', 'GBP'); await expect(price).toContainText('£39.90'); await expect(price).not.toContainText('paid');
+test('prices are shown in the currency that is chosen, with what was paid beside it', async ({
+  page,
+  dresser,
+}) => {
+  /** What stands beside a word in the details of the item. */
+  const detail = (page: Page, name: RegExp) =>
+    mainView(page)
+      .locator('dt')
+      .filter({ hasText: name })
+      .locator('xpath=following-sibling::dd[1]');
+  const price = detail(page, /^Price$/);
+  const chooseCurrency = async (name: string, code: string) => {
+    await openScreen(page, 'you-general');
+    await chooseFromList(page, SETTINGS.currency, name);
+    await dresser.until(state => state.settings.currency === code);
+    await openItem(page, CLOTHES.navyJumper);
+  };
+  const PAID = 39.9;
+  const inEuros = PAID / RATES.GBP;
+  const item = await dresser.item(CLOTHES.navyJumper);
+  expect([item.price, item.currency]).toEqual([PAID, 'GBP']);
+
+  await test.step('in pounds, as it was paid', async () => {
+    await openItem(page, CLOTHES.navyJumper);
+    await expect(price).toContainText('£39.90');
+    await expect(price).not.toContainText('paid');
+  });
+
+  await test.step('in euros', async () => {
+    await chooseCurrency('Euro', 'EUR');
+    await expect(price).toContainText(`€${inEuros.toFixed(2)}`);
+    await expect(price).toContainText('£39.90 paid');
+    await expect(detail(page, /^Per wear$/)).toContainText(/€\d+\.\d\d/);
+  });
+
+  await test.step('in dollars', async () => {
+    await chooseCurrency('US Dollar', 'USD');
+    await expect(price).toContainText(`US$${(inEuros * RATES.USD).toFixed(2)}`);
+  });
+
+  await test.step('what was paid is not touched, and going back shows it as before', async () => {
+    const unchanged = { price: PAID, currency: 'GBP' };
+    expect(await dresser.item(CLOTHES.navyJumper)).toMatchObject(unchanged);
+    await chooseCurrency('British Pound', 'GBP');
+    await expect(price).toContainText('£39.90');
+    await expect(price).not.toContainText('paid');
+  });
 });
 
 test('connect a calendar and its plans get outfits', async ({ page, dresser }) => {
   // from a link that was saved before; Google's own calendar is tested in tests/integration/session/google.test.ts
-  await dresser.call('PATCH', '/api/settings', { calendars: [inside(fakes().urls.calendar) + '/private.ics'] });
-  const plan = await dresser.until(s => s.plans.find(p => /kiln/i.test(p.title)), 25_000); expect(plan).toMatchObject({ source: 'calendar', occ: 'smartcasual' }); await open(page, 'you-connections'); await expect(page.locator('main#view'), 'the private address is not shown').not.toContainText('private.ics');
-  const s = await dresser.state(); expect(s.plans.some(p => /cancelled/i.test(p.title))).toBe(false); expect(s.plans.some(p => p.title === 'Client meeting' && p.occ === 'smartcasual')).toBe(true);
-  await openPlan(page, plan.id); await expect(page.getByText('Dinner at Kiln').first()).toBeVisible();
-  // hiding one keeps it hidden after the next sync
-  await dresser.call('DELETE', '/api/plans/' + plan.id); await dresser.call('POST', '/api/calendar/sync'); await expect(page.getByRole('button', { name: /^Dinner at Kiln/ })).toHaveCount(0);
+  await dresser.call('PATCH', '/api/settings', {
+    calendars: [`${fakeUrl('calendar')}/private.ics`],
+  });
+  const dinner = await dresser.until(
+    ({ plans }) => plans.find(({ title }) => /kiln/i.test(title)),
+    25_000,
+  );
+
+  await test.step('its events become plans', async () => {
+    expect(dinner).toMatchObject({ source: 'calendar', occ: 'smartcasual' });
+    const { plans } = await dresser.state();
+    expect(plans.some(({ title }) => /cancelled/i.test(title))).toBe(false);
+    const meeting = plans.some(
+      ({ title, occ }) => title === 'Client meeting' && occ === 'smartcasual',
+    );
+    expect(meeting).toBe(true);
+  });
+
+  await test.step('the private address is not shown', async () => {
+    await openScreen(page, 'you-connections');
+    const view = mainView(page);
+    await expect(view, 'the private address is not shown').not.toContainText('private.ics');
+  });
+
+  await test.step('they are in the week', async () => {
+    await openPlan(page, dinner.id);
+    await expect(page.getByText('Dinner at Kiln').first()).toBeVisible();
+  });
+
+  await test.step('hiding one keeps it hidden after the next sync', async () => {
+    await dresser.call('DELETE', `/api/plans/${dinner.id}`);
+    await dresser.call('POST', '/api/calendar/sync');
+    await expect(button(page, /^Dinner at Kiln/)).toHaveCount(0);
+  });
 });
 
 test('remove the sample and keep my own things', async ({ page, dresser }) => {
-  await dresser.call('POST', '/api/items', { type: 'knit', name: 'My own jumper', hex: '#445566' }); await open(page, 'you-data'); await button(page, at.sampleOut).click(); await sure(page, /remove/i);
-  const s = await dresser.until(s => s.items.length === 1 ? s : null); expect(s.items[0].name).toBe('My own jumper'); await open(page, 'wardrobe'); await expect(page.getByText('My own jumper').first()).toBeVisible();
+  const OWN_JUMPER = { type: 'knit', name: 'My own jumper', hex: '#445566' };
+  await dresser.call('POST', '/api/items', OWN_JUMPER);
+  await openScreen(page, 'you-data');
+
+  await button(page, SETTINGS.removeSample).click();
+  await agreeIfAsked(page, /remove/i);
+
+  const { items } = await dresser.untilState(state => state.items.length === 1);
+  expect(items[0].name).toBe(OWN_JUMPER.name);
+  await openScreen(page, 'wardrobe');
+  await expect(page.getByText(OWN_JUMPER.name).first()).toBeVisible();
 });
 
 test.describe('with keys', () => {
   test.use({ keys: true });
+
   test('nothing about AI is in Settings, although the server has it', async ({ page, dresser }) => {
-    const v = page.locator('main#view'); for (const section of ['general', 'connections', 'alerts', 'data', 'account']) { await open(page, 'you-' + section); await expect(v.locator('h3').or(page.locator('main#view section')).first()).toBeVisible(); await expect(v).not.toContainText(/Claude|OpenAI|Gemini|\bkey\b|\$|cents/i); } expect((await dresser.state()).can).toMatchObject({ read: true, pictures: true }); expect(JSON.stringify([await dresser.call('GET', '/api/secrets'), await dresser.state()])).not.toMatch(/anthropic|openai|gemini/i);
+    const view = mainView(page);
+    for (const section of ['general', 'connections', 'alerts', 'data', 'account']) {
+      await openScreen(page, `you-${section}`);
+      await expect(view.locator('h3').or(view.locator('section')).first()).toBeVisible();
+      await expect(view).not.toContainText(/Claude|OpenAI|Gemini|\bkey\b|\$|cents/i);
+    }
+
+    const state = await dresser.state();
+    expect(state.can).toMatchObject({ read: true, pictures: true });
+    const secrets = await dresser.call('GET', '/api/secrets');
+    expect(JSON.stringify([secrets, state])).not.toMatch(/anthropic|openai|gemini/i);
   });
 });
 
-test('only what belongs to the person is here, and nothing leads to another page', async ({ page }) => {
-  const v = page.locator('main#view'); for (const name of ['General', 'Alerts', 'Tablet', 'Data', 'Account', 'Connections']) { await open(page, 'you-' + name.toLowerCase()); await expect(page.getByRole('heading', { name, exact: true })).toBeVisible(); await expect(v).not.toContainText(/washing|measure|first steps|people|storage/i); }
+test('only what belongs to the person is here, and nothing leads to another page', async ({
+  page,
+}) => {
+  const view = mainView(page);
+  // Connections is the last one, for what follows
+  for (const name of ['General', 'Alerts', 'Tablet', 'Data', 'Account', 'Connections']) {
+    await openScreen(page, `you-${name.toLowerCase()}`);
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    await expect(view).not.toContainText(/washing|measure|first steps|people|storage/i);
+  }
+
   // without Google on the server both say so instead of leading nowhere
-  for (const n of [W.mail.gmail, W.mail.calendar]) await expect(button(page, n)).toBeDisabled(); await expect(v.getByText('Not set up on this server')).toHaveCount(2);
+  await expect(button(page, SETTINGS.connectGmail)).toBeDisabled();
+  await expect(button(page, SETTINGS.connectCalendar)).toBeDisabled();
+  await expect(view.getByText('Not set up on this server')).toHaveCount(2);
 });
