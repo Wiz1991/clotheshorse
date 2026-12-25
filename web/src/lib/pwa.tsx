@@ -52,7 +52,22 @@ export const isIos = () =>
 /* ---------- at the start ---------- */
 const HEALED_KEY = 'dresser:healed';
 
+const isServerThere = () =>
+  fetch('/healthz', { cache: 'no-store' }).then(
+    answer => answer.ok,
+    () => false,
+  );
+
+/** Files are also missing while the server restarts. Reloading then would leave the browser's own error page. */
+async function waitForServer() {
+  while (!(await isServerThere())) {
+    await new Promise(resolve => setTimeout(resolve, 3 * SECOND));
+  }
+}
+
 async function heal() {
+  await waitForServer();
+  sessionStorage.setItem(HEALED_KEY, String(Date.now()));
   if (waitingWorker) {
     applyUpdate();
     return;
@@ -69,17 +84,19 @@ async function heal() {
 
 /** A page whose files are gone (server updated, storage cleared) heals itself, once. */
 function healOnMissingFiles() {
+  let isHealing = false;
   addEventListener('vite:preloadError', event => {
     const healedAt = Number(sessionStorage.getItem(HEALED_KEY) ?? 0);
     if (Date.now() - healedAt < MINUTE) {
       return;
     }
     event.preventDefault();
+    if (isHealing) {
+      return;
+    }
+    isHealing = true;
     // Safari also reports this for a page that is being left; that one is gone before the wait is over
-    setTimeout(() => {
-      sessionStorage.setItem(HEALED_KEY, String(Date.now()));
-      heal();
-    }, 500);
+    setTimeout(heal, 500);
   });
 }
 
