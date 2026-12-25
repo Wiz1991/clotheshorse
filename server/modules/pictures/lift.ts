@@ -7,7 +7,7 @@ import type { FlatLay, Item } from '../../../shared/types.ts';
 import { ask, hasAI } from '../../ai/language.ts';
 import { type Book, hasPictures, make, productModel } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
-import { de2000, type Lab } from './fidelity/colour.ts';
+import { clothDeltaE, type Lab } from '../capture/colour-space.ts';
 import type { Check, Verdict } from './fidelity.ts';
 import { ground } from './ground.ts';
 import { clothOf, shiftColour } from './lift/cloth-shift.ts';
@@ -167,7 +167,7 @@ async function matchTint(
   if (!tint || !cloth) {
     return { image };
   }
-  const distance = de2000(tint, cloth);
+  const distance = clothDeltaE(tint, cloth);
   if (distance > MOST_CAST) {
     const note = 'The colour is not the one in the shop.';
     return { image, finding: { check: { name: 'Colour', ok: false, note }, most: 0.3 } };

@@ -1,7 +1,6 @@
 // A bucket that is out of reach or refuses: a clear sentence, nothing half done, and it goes on by itself.
 import { describe, expect, it } from 'vitest';
 import { exportZip } from '../../../server/modules/system/backup/export.ts';
-import { pace } from '../../../server/storage/s3-connection.ts';
 import { isAway } from '../../../server/storage/storage.ts';
 import { aPicture, startBucket, startStorage } from '../../fixtures/storage.ts';
 
@@ -21,7 +20,6 @@ describe('while the bucket is away', () => {
     'a new picture is refused with a clear sentence (%s)',
     async mode => {
       const { media, bucket, picture } = await startWithPicture();
-      pace.by = 40;
       bucket.mode = mode;
 
       const error = await media.save(await aPicture(), 'front').catch(reason => reason);
@@ -38,7 +36,6 @@ describe('while the bucket is away', () => {
 
   it('nothing is lost by deleting or by a backup', async () => {
     const { dresser, media, bucket, picture } = await startWithPicture();
-    pace.by = 40;
     bucket.mode = 'gone';
 
     await expect(media.remove(picture.id)).rejects.toMatchObject({ code: 'storage' });
@@ -49,7 +46,6 @@ describe('while the bucket is away', () => {
 
   it('a page full of pictures gives up quickly once that is known', async () => {
     const { media, bucket, picture } = await startWithPicture();
-    pace.by = 40;
     bucket.mode = 'gone';
     await expect(media.read(picture.id)).rejects.toMatchObject({ code: 'storage' });
     const start = Date.now();
@@ -81,7 +77,6 @@ describe('while the bucket is away', () => {
         tries: number;
         run_at: number;
       };
-    pace.by = 40;
     bucket.mode = 'error';
 
     jobs.add('look', {}, { key: 'k' });
@@ -92,7 +87,6 @@ describe('while the bucket is away', () => {
     expect(deaths).toBe(0);
 
     // it is back, and the minute is over
-    pace.by = 1;
     bucket.mode = 'ok';
     database.prepare('update jobs set run_at=0').run();
     jobs.start();

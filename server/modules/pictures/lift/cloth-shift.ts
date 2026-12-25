@@ -1,6 +1,6 @@
 // The colour of the cloth in a finished picture, and moving it to the colour in the shop.
 import sharp from 'sharp';
-import { type Lab, lab, rgb } from '../fidelity/colour.ts';
+import { type Lab, lab, rgb } from '../../capture/colour-space.ts';
 
 const FEWEST_PATCHES = 6;
 

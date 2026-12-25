@@ -1,5 +1,5 @@
 // Is it still the same face, in the same skin?
-import { de2000, type Lab } from '../fidelity/colour.ts';
+import { clothDeltaE, type Lab } from '../../capture/colour-space.ts';
 import type { Check } from '../fidelity.ts';
 import { colourAt, type Person, type SmallPicture } from './small-picture.ts';
 
@@ -30,7 +30,7 @@ export function checkFace(
   });
   const skinBefore = skinTone(before, head);
   const skinAfter = skinTone(after, head);
-  const hasOtherSkin = de2000(skinBefore, skinAfter) > OTHER_SKIN;
+  const hasOtherSkin = clothDeltaE(skinBefore, skinAfter) > OTHER_SKIN;
   if (alike >= SAME_FACE && !hasOtherSkin) {
     return { name: 'Face', ok: true };
   }

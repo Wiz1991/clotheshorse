@@ -1,9 +1,10 @@
 // Is the outline the same: proportions, sleeves, collar and hem?
 import type { GarmentType } from '../../../../shared/types.ts';
-import { RADIANS } from './colour.ts';
 import type { Finding } from './finding.ts';
 import type { GarmentPixels } from './garment-pixels.ts';
 import { howFarPast, median } from './statistics.ts';
+
+const RADIANS = Math.PI / 180;
 
 const SHOES: GarmentType[] = ['sneaker', 'boot', 'loafer', 'sandal', 'heel'];
 const MOST_TURN = 18;

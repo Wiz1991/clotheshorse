@@ -2,12 +2,13 @@
 // What is left to do is what is left on the disk, so a restart simply goes on.
 import { readdir, readFile, rm, rmdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import pMap from 'p-map';
 import { arrivedWhole, check } from './check.ts';
 import { checksumOf, Disk, openFile } from './disk.ts';
 import { findMisplaced, type Misplaced } from './misplaced.ts';
 import type { S3 } from './s3.ts';
 import { bucketFrom } from './s3-settings.ts';
-import { Away, byKey, type Content, each, type Files, isAway, type Span } from './storage.ts';
+import { Away, byKey, type Content, type Files, isAway, type Span } from './storage.ts';
 
 export { isCopy } from './misplaced.ts';
 
@@ -181,7 +182,7 @@ export class Moving implements Files {
   /** Gives the reason when a file did not arrive whole. Any other error stops it. */
   async #moveFiles() {
     let damaged: Away | undefined;
-    await each([...this.#left.keys()], 4, async key => {
+    const move = async (key: string) => {
       if (this.#isStopped) {
         return;
       }
@@ -194,7 +195,8 @@ export class Moving implements Files {
         }
         damaged = error;
       }
-    });
+    };
+    await pMap([...this.#left.keys()], move, { concurrency: 4 });
     return damaged;
   }
   async #moveOne(key: string) {

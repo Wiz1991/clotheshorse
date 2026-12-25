@@ -1,12 +1,21 @@
-// A bucket at any service that speaks S3: Cloudflare R2, AWS, MinIO, Backblaze. Only the calls Dresser needs, signed here (s3-sign.ts) and sent with fetch.
-// The official client does the same with 26 packages and 19 MB. What this one leaves out is uploads in parts, so one file can have 5 GB at most.
+// A bucket at any service that speaks S3: Cloudflare R2, AWS, MinIO, Backblaze.
+
+import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
-import type { ReadableStream } from 'node:stream/web';
-import { md5 } from './disk.ts';
-import { headOf, MAY_NOT, pageOf, textOf } from './s3-answers.ts';
-import { type Bucket, S3Connection } from './s3-connection.ts';
-import { encode, sha256 } from './s3-sign.ts';
-import { base64, measure } from './s3-upload.ts';
+import {
+  CopyObjectCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  paginateListObjectsV2,
+  S3Client,
+  S3ServiceException,
+} from '@aws-sdk/client-s3';
+import { ConfiguredRetryStrategy } from '@smithy/core/retry';
+import { NodeHttpHandler } from '@smithy/node-http-handler';
+import pMap from 'p-map';
+import { checksumOf, md5 } from './disk.ts';
 import {
   Away,
   type Content,
@@ -17,189 +26,229 @@ import {
   typeOf,
 } from './storage.ts';
 
-const DELETE_AT_ONCE = 1000;
+export interface Bucket {
+  endpoint: string;
+  bucket: string;
+  keyId: string;
+  secret: string;
+  region: string;
+  /** a folder in the bucket, when it is shared with something else */
+  prefix?: string;
+  /** the bucket in the path (usual), or false: in front of the host */
+  pathStyle?: boolean;
+}
+
+/** In milliseconds. Shorter in tests. */
+export const patience = { connect: 5000, silence: 15_000, pause: 250 };
+const MAX_TRIES = 4;
+/** After a failure each call is tried once for this long, so that a page full of pictures does not wait for every one of them. */
+const STAYS_AWAY_FOR = 10_000;
+
+const isMissing = (error: unknown) =>
+  error instanceof S3ServiceException &&
+  error.$metadata.httpStatusCode === 404 &&
+  error.name !== 'NoSuchBucket';
+
+/** The MD5 of a file, when that is what its ETag holds. */
+function sumFrom(etag = '') {
+  const sum = etag.replaceAll('"', '');
+  return /^[0-9a-f]{32}$/.test(sum) ? { sum } : {};
+}
 
 /** What a service is called, for Settings. */
 function nameOf(endpoint: string) {
   const host = new URL(endpoint).hostname;
-  if (/\.r2\.cloudflarestorage\.com$/.test(host)) {
+  if (host.endsWith('.r2.cloudflarestorage.com')) {
     return 'R2';
   }
-  return /\.backblazeb2\.com$/.test(host) ? 'Backblaze' : 'S3';
+  return host.endsWith('.backblazeb2.com') ? 'Backblaze' : 'S3';
 }
 
 export class S3 implements Files {
   kind = 'bucket' as const;
   name: string;
   settings: Bucket;
-  #connection: S3Connection;
+  #client: S3Client;
+  #prefix: string;
+  #awayUntil = 0;
+
   constructor(settings: Bucket) {
     this.name = nameOf(settings.endpoint);
     this.settings = settings;
-    this.#connection = new S3Connection(settings);
+    const folder = (settings.prefix ?? '').replace(/^\/+|\/+$/g, '');
+    this.#prefix = folder && `${safeKey(folder)}/`;
+    this.#client = new S3Client({
+      endpoint: settings.endpoint,
+      region: settings.region,
+      forcePathStyle: settings.pathStyle !== false,
+      credentials: { accessKeyId: settings.keyId, secretAccessKey: settings.secret },
+      // the newer checksums are not known everywhere; uploads carry an MD5 instead
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
+      retryStrategy: new ConfiguredRetryStrategy(
+        async () => (Date.now() < this.#awayUntil ? 1 : MAX_TRIES),
+        attempt => patience.pause * 3 ** attempt * (0.7 + Math.random() * 0.6),
+      ),
+      requestHandler: new NodeHttpHandler({
+        connectionTimeout: patience.connect,
+        socketTimeout: patience.silence,
+      }),
+    });
+  }
+
+  #at(key: string) {
+    return { Bucket: this.settings.bucket, Key: this.#prefix + safeKey(key) };
+  }
+
+  async #ask<T>(call: () => Promise<T>): Promise<T> {
+    try {
+      const answer = await call();
+      this.#awayUntil = 0;
+      return answer;
+    } catch (error) {
+      if (isMissing(error)) {
+        throw error;
+      }
+      const away = this.#explain(error);
+      if (away.message === NO_ANSWER) {
+        this.#awayUntil = Date.now() + STAYS_AWAY_FOR;
+      }
+      throw away;
+    }
+  }
+  /** Null when there is no such file. */
+  #find<T>(call: () => Promise<T>): Promise<T | null> {
+    return this.#ask(call).catch(error => {
+      if (isMissing(error)) {
+        return null;
+      }
+      throw error;
+    });
   }
 
   async put(key: string, content: Content, type = typeOf(key)) {
-    const upload = await measure(content);
-    return this.#connection.ask(
-      {
-        method: 'PUT',
-        url: this.#connection.urlOf(key),
-        // the service compares the MD5 with what arrived before it keeps anything
-        headers: { 'content-md5': base64(upload.md5), 'content-type': type },
-        body: upload.body,
-        hash: upload.sha256,
-        bytes: upload.bytes,
-      },
-      async response => {
-        if (!response.ok) {
-          throw new Away('The bucket refused this: 404');
-        }
-        await response.arrayBuffer();
-        return { bytes: upload.bytes, sum: upload.md5 };
-      },
+    const place = this.#at(key);
+    const isBuffer = Buffer.isBuffer(content);
+    const sent = isBuffer
+      ? { bytes: content.length, sum: md5(content) }
+      : await checksumOf(content.file);
+    await this.#ask(() =>
+      this.#client.send(
+        new PutObjectCommand({
+          ...place,
+          Body: isBuffer ? content : createReadStream(content.file),
+          ContentLength: sent.bytes,
+          ContentType: type,
+          // the service compares it with what arrived before it keeps anything
+          ContentMD5: Buffer.from(sent.sum, 'hex').toString('base64'),
+        }),
+      ),
     );
+    return sent;
   }
 
-  async get(key: string): Promise<Buffer | null> {
-    return this.#connection.ask(
-      { method: 'GET', url: this.#connection.urlOf(key) },
-      async (response, alive) => {
-        if (!response.ok) {
-          return null;
-        }
-        const chunks: Uint8Array[] = [];
-        for await (const chunk of response.body ?? []) {
-          alive();
-          chunks.push(chunk);
-        }
-        const content = Buffer.concat(chunks);
-        const announced = response.headers.get('content-length');
-        if (announced !== null && +announced !== content.length) {
-          throw new Error('cut short');
-        }
-        return content;
-      },
-    );
+  async get(key: string) {
+    const command = new GetObjectCommand(this.#at(key));
+    return this.#find(async () => {
+      const { Body } = await this.#client.send(command);
+      return Buffer.from(await Body!.transformToByteArray());
+    });
   }
 
   async open(key: string, span?: Span) {
-    const headers = span && { range: `bytes=${span.from}-${span.to}` };
-    return this.#connection.ask(
-      { method: 'GET', url: this.#connection.urlOf(key), headers },
-      async response => {
-        if (!response.ok) {
-          return null;
-        }
-        if (span && response.status !== 206) {
-          await response.body?.cancel();
-          throw new Away('The bucket refused this: Range');
-        }
-        return {
-          stream: response.body
-            ? Readable.fromWeb(response.body as ReadableStream)
-            : Readable.from([]),
-          bytes: +(response.headers.get('content-length') ?? 0),
-        };
-      },
-    );
+    const Range = span && `bytes=${span.from}-${span.to}`;
+    const command = new GetObjectCommand({ ...this.#at(key), Range });
+    const found = await this.#find(() => this.#client.send(command));
+    if (span && found && !found.ContentRange) {
+      (found.Body as Readable).destroy();
+      throw new Away('The bucket refused this: Range');
+    }
+    return found && { stream: found.Body as Readable, bytes: found.ContentLength ?? 0 };
   }
 
   async head(key: string): Promise<StoredFile | null> {
-    return this.#connection.ask(
-      { method: 'HEAD', url: this.#connection.urlOf(key) },
-      async response => (response.ok ? headOf(key, response.headers) : null),
-    );
-  }
-
-  async remove(keys: string[]) {
-    if (keys.length === 1) {
-      return this.#removeOne(keys[0]);
-    }
-    for (let start = 0; start < keys.length; start += DELETE_AT_ONCE) {
-      await this.#removeMany(keys.slice(start, start + DELETE_AT_ONCE));
-    }
-  }
-  async #removeOne(key: string) {
-    await this.#connection.ask(
-      { method: 'DELETE', url: this.#connection.urlOf(key) },
-      async response => {
-        if (response.ok) {
-          await response.arrayBuffer();
-        }
-      },
-    );
-  }
-  async #removeMany(keys: string[]) {
-    // a safe key has nothing in it that XML minds
-    const objects = keys.map(
-      key => `<Object><Key>${this.#connection.prefix + safeKey(key)}</Key></Object>`,
-    );
-    const body = Buffer.from(
-      `<?xml version="1.0" encoding="UTF-8"?><Delete xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Quiet>true</Quiet>${objects.join('')}</Delete>`,
-    );
-    await this.#connection.ask(
-      {
-        method: 'POST',
-        url: this.#connection.url('', { delete: '' }),
-        headers: { 'content-md5': base64(md5(body)), 'content-type': 'application/xml' },
-        body,
-        hash: sha256(body),
-      },
-      async response => {
-        // the answer is 200 even when some of them could not be deleted
-        const xml = response.ok ? await response.text() : '';
-        if (!xml.includes('<Error>')) {
-          return;
-        }
-        const code = textOf(xml, 'Code');
-        throw code === 'AccessDenied' ? new Away(MAY_NOT, 'delete') : new Error(code);
-      },
-    );
-  }
-
-  async list(prefix: string): Promise<StoredFile[]> {
-    const found: StoredFile[] = [];
-    let next = '';
-    do {
-      const url = this.#connection.url('', {
-        'list-type': '2',
-        prefix: this.#connection.prefix + prefix,
-        ...(next && { 'continuation-token': next }),
-      });
-      const xml = await this.#connection.ask({ method: 'GET', url }, async response => {
-        if (!response.ok) {
-          throw new Away('The bucket refused this: list');
-        }
-        return response.text();
-      });
-      const page = pageOf(xml);
-      for (const file of page.files) {
-        found.push({ ...file, key: file.key.slice(this.#connection.prefix.length) });
+    const command = new HeadObjectCommand(this.#at(key));
+    const found = await this.#find(() => this.#client.send(command));
+    return (
+      found && {
+        key,
+        bytes: found.ContentLength ?? 0,
+        at: found.LastModified?.getTime() ?? 0,
+        ...sumFrom(found.ETag),
       }
-      next = page.next;
-    } while (next);
-    return found;
+    );
+  }
+
+  /** One by one: deleting many with one call needs a checksum that not every service knows. */
+  async remove(keys: string[]) {
+    const commands = keys.map(key => new DeleteObjectCommand(this.#at(key)));
+    await pMap(commands, command => this.#find(() => this.#client.send(command)), {
+      concurrency: 16,
+    });
+  }
+
+  async list(prefix: string) {
+    return this.#ask(async () => {
+      const found: StoredFile[] = [];
+      const pages = paginateListObjectsV2(
+        { client: this.#client },
+        { Bucket: this.settings.bucket, Prefix: this.#prefix + prefix },
+      );
+      for await (const { Contents = [] } of pages) {
+        for (const file of Contents) {
+          found.push({
+            key: file.Key!.slice(this.#prefix.length),
+            bytes: file.Size ?? 0,
+            at: file.LastModified?.getTime() ?? 0,
+            ...sumFrom(file.ETag),
+          });
+        }
+      }
+      return found;
+    });
   }
 
   async copy(from: string, to: string) {
-    const source = [this.settings.bucket, ...(this.#connection.prefix + safeKey(from)).split('/')];
-    await this.#connection.ask(
-      {
-        method: 'PUT',
-        url: this.#connection.urlOf(to),
-        headers: { 'x-amz-copy-source': '/' + source.map(encode).join('/') },
-      },
-      async response => {
-        if (!response.ok) {
-          throw new Away('That file is gone', from);
-        }
-        // an error is also said with a 200
-        const xml = await response.text();
-        if (xml.includes('<Error>')) {
-          throw new Error(textOf(xml, 'Code'));
-        }
-      },
+    const source = this.#at(from);
+    const command = new CopyObjectCommand({
+      ...this.#at(to),
+      CopySource: `/${source.Bucket}/${source.Key}`,
+    });
+    const copied = await this.#find(() => this.#client.send(command));
+    if (!copied) {
+      throw new Away('That file is gone', from);
+    }
+  }
+
+  /** What went wrong, in words for the person. */
+  #explain(error: any): Away {
+    const status: number = error?.$metadata?.httpStatusCode ?? 0;
+    const code: string = error?.name ?? '';
+    const because = (message: string) =>
+      new Away(message, `${status || ''} ${code} ${error?.message ?? ''}`.trim());
+    if (!(error instanceof S3ServiceException) || status >= 500 || [408, 429].includes(status)) {
+      return because(NO_ANSWER);
+    }
+    if (code === 'NoSuchBucket') {
+      return because(`There is no bucket called ${this.settings.bucket}`);
+    }
+    if (code === 'RequestTimeTooSkewed') {
+      return because('The clock of this server is wrong');
+    }
+    const { Region } = error as { Region?: string };
+    if (Region && Region !== this.settings.region) {
+      return because(`The bucket is in another region. Set S3_REGION=${Region}`);
+    }
+    if (status === 401 || WRONG_KEY.includes(code) || /credential/i.test(error.message)) {
+      return because('The bucket did not accept the key');
+    }
+    return because(
+      status === 403
+        ? 'The key may not read and write in this bucket'
+        : `The bucket refused this: ${code || status}`,
     );
   }
 }
+
+const NO_ANSWER = 'The bucket does not answer. Try again later';
+const WRONG_KEY = ['InvalidAccessKeyId', 'SignatureDoesNotMatch', 'AuthorizationHeaderMalformed'];

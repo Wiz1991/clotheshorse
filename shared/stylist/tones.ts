@@ -1,5 +1,6 @@
 // Colours by name, and how far apart two of them look.
-import { channelsOf, hsl } from '../clothes/colour.ts';
+import { hsl } from '../clothes/colour.ts';
+import { hexLab } from '../clothes/lab.ts';
 import type { Tone } from '../types.ts';
 
 export const TONES: Record<Tone, { name: string; hex: string; warm: -1 | 0 | 1 }> = {
@@ -111,24 +112,8 @@ function pinkTone(h: number, l: number): Tone {
   return l > 0.62 || h < 345 ? 'pink' : 'red';
 }
 
-type Lab = [lightness: number, greenToRed: number, blueToYellow: number];
-/** CIE L*a*b*, in which distances are close to what an eye sees. */
-export function lab(hex: string): Lab {
-  const [red, green, blue] = channelsOf(hex).map(linear);
-  const x = labCurve((red * 0.4124 + green * 0.3576 + blue * 0.1805) / 0.95047);
-  const y = labCurve(red * 0.2126 + green * 0.7152 + blue * 0.0722);
-  const z = labCurve((red * 0.0193 + green * 0.1192 + blue * 0.9505) / 1.08883);
-  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
-}
-function linear(channel: number) {
-  const value = channel / 255;
-  return value > 0.04045 ? ((value + 0.055) / 1.055) ** 2.4 : value / 12.92;
-}
-const labCurve = (value: number) =>
-  value > 0.008856 ? Math.cbrt(value) : 7.787 * value + 16 / 116;
-
 export const colourDistance = (one: string, other: string) => {
-  const [a, b] = [lab(one), lab(other)];
+  const [a, b] = [hexLab(one), hexLab(other)];
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 };
 /** The same colour to somebody looking into a wardrobe: navy is not burgundy, off-white is white. */

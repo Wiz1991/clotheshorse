@@ -2,8 +2,6 @@
 // Keys are the same in both:  u/<user>/media/<id>.<ext>   u/<user>/sized/<id>-<width>.webp   u/<user>/files/<name>   backups/<name>.db   removed/<user>-<date>/…
 import type { Readable } from 'node:stream';
 
-export { each } from './concurrency.ts';
-
 export interface StoredFile {
   key: string;
   bytes: number;

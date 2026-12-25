@@ -1,7 +1,7 @@
 // A garment ready to be measured: alone, cropped to its edges and at a fixed height.
 import sharp from 'sharp';
 import { boundsOf } from '../../../../shared/pose.ts';
-import { lab } from './colour.ts';
+import { lab } from '../../capture/colour-space.ts';
 import { maskOf } from './plain-ground.ts';
 
 export interface GarmentPixels {

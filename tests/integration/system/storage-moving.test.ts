@@ -3,7 +3,6 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Media } from '../../../server/core/media.ts';
-import { pace } from '../../../server/storage/s3-connection.ts';
 import { aFolder, aPicture, filesIn, startBucket, startStorage } from '../../fixtures/storage.ts';
 
 const PICTURE_IDS = Array.from({ length: 6 }, (_, number) => `mold${number}abcdef`);
@@ -164,7 +163,6 @@ describe('files of an earlier version, without a bucket', () => {
 describe('when the bucket goes away while files move', () => {
   async function startAndFail() {
     const started = await startWithBucket();
-    pace.by = 40;
     started.bucket.mode = 'error';
     await started.files.run(started.log);
     return started;
@@ -194,7 +192,6 @@ describe('when the bucket goes away while files move', () => {
 
   it('it goes on after a restart, and brings back nothing that was replaced or deleted', async () => {
     const { bucket, old } = await startAndFail();
-    pace.by = 1;
     bucket.mode = 'ok';
     const { files } = await startStorage({ env: bucket.env, dir: old.dir });
     await files.put('u/owner/files/manual.pdf', Buffer.from('newer'));

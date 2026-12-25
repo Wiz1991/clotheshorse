@@ -1,17 +1,10 @@
 // Fetching addresses that came from a person, an email or a web page. Public http(s) only: never this server, the home network or cloud metadata.
 
-import http from 'node:http';
-import https from 'node:https';
-import type { LookupFunction } from 'node:net';
 import type { Readable } from 'node:stream';
-import {
-  createBrotliDecompress,
-  createGunzip,
-  createInflate,
-  createZstdDecompress,
-} from 'node:zlib';
+import { CookieJar } from 'tough-cookie';
+import { Agent, interceptors, request } from 'undici';
 import { decodeAddress } from './decode-address.ts';
-import { answerLookup, publicAddressesOf } from './network-address.ts';
+import { publicAddressesOf, publicLookup } from './network-address.ts';
 import { Fail } from './store.ts';
 
 export interface Fetched {
@@ -61,15 +54,16 @@ export function webUrl(raw: string): URL {
 
 export async function safeFetch(address: string, options: FetchOptions = {}): Promise<Fetched> {
   const stop = AbortSignal.timeout(options.timeout ?? TIMEOUT);
+  // some shops redirect in circles without them
   const cookies = new CookieJar();
   let url = webUrl(address);
   const firstOrigin = url.origin;
   const authorization = basicAuthOf(url);
   try {
-    for (let request = 0; request < MAX_REQUESTS; request++) {
+    for (let turn = 0; turn < MAX_REQUESTS; turn++) {
       url.username = '';
       url.password = '';
-      const cookie = cookies.headerFor(url.host);
+      const cookie = await cookies.getCookieString(url.href);
       const answer = await fetchOnce(url, stop, options.max ?? MAX_BYTES, {
         'user-agent': USER_AGENT,
         accept: options.accept ?? ACCEPT,
@@ -82,7 +76,9 @@ export async function safeFetch(address: string, options: FetchOptions = {}): Pr
         }),
         ...(cookie && { cookie }),
       });
-      cookies.keep(url.host, answer.cookies);
+      for (const each of answer.cookies) {
+        await cookies.setCookie(each, url.href, { ignoreError: true });
+      }
       if (!answer.location) {
         return { status: answer.status, type: answer.type, body: answer.body, url: url.href };
       }
@@ -108,24 +104,12 @@ function basicAuthOf(url: URL) {
   return 'Basic ' + Buffer.from(signIn).toString('base64');
 }
 
-/** Cookies live only as long as one fetch, some shops redirect in circles without them. */
-class CookieJar {
-  #byHost = new Map<string, Map<string, string>>();
-  headerFor(host: string) {
-    const cookies = [...(this.#byHost.get(host) ?? [])];
-    return cookies.map(([name, value]) => `${name}=${value}`).join('; ');
-  }
-  keep(host: string, setCookies: string[]) {
-    for (const line of setCookies) {
-      const [, name, value] = /^\s*([^=;\s]+)=([^;]*)/.exec(line) ?? [];
-      if (!name) {
-        continue;
-      }
-      const cookies = this.#byHost.get(host) ?? new Map<string, string>();
-      this.#byHost.set(host, cookies.set(name, value));
-    }
-  }
-}
+/** The socket goes to an address that is checked at that moment, so a name cannot change its answer in between. */
+const publicOnly = new Agent({
+  allowH2: false,
+  connect: { lookup: publicLookup },
+  pipelining: 0,
+}).compose(interceptors.decompress({ skipErrorResponses: false, skipStatusCodes: [204, 304] }));
 
 async function fetchOnce(
   url: URL,
@@ -133,86 +117,41 @@ async function fetchOnce(
   max: number,
   headers: Record<string, string>,
 ): Promise<Answer> {
-  const found = await publicAddressesOf(url.hostname);
-  signal.throwIfAborted();
-  // the socket goes to an address that was just checked, so the name cannot change its answer in between
-  const lookup: LookupFunction = (_host, options, callback) =>
-    answerLookup(found, options, callback);
-  const client = url.protocol === 'https:' ? https : http;
-  return new Promise((resolve, reject) => {
-    const request = client.request(
-      url,
-      { lookup, headers, signal, agent: false, method: 'GET' },
-      response => {
-        readAnswer(response, max, () => request.destroy()).then(resolve, reject);
-      },
-    );
-    request.on('error', reject);
-    request.end();
-  });
-}
-
-async function readAnswer(
-  response: http.IncomingMessage,
-  max: number,
-  hangUp: () => void,
-): Promise<Answer> {
-  const status = response.statusCode ?? 0;
+  // an address that is a number is never looked up
+  await publicAddressesOf(url.hostname);
+  const {
+    statusCode: status,
+    headers: got,
+    body,
+  } = await request(url, { dispatcher: publicOnly, signal, headers });
   const answer = {
     status,
-    type: response.headers['content-type'] ?? '',
-    cookies: response.headers['set-cookie'] ?? [],
+    type: String(got['content-type'] ?? ''),
+    cookies: [got['set-cookie'] ?? []].flat(),
   };
-  const location = status >= 300 && status < 400 ? response.headers.location : undefined;
-  if (location) {
-    response.destroy();
-    return { ...answer, body: Buffer.alloc(0), location };
+  if (status >= 300 && status < 400 && got.location) {
+    body.destroy().on('error', () => {});
+    return { ...answer, body: Buffer.alloc(0), location: String(got.location) };
   }
-  return { ...answer, body: await readBody(response, max, hangUp) };
+  return { ...answer, body: await readBody(body, max, Number(got['content-length'] ?? 0)) };
 }
 
-function readBody(response: http.IncomingMessage, max: number, hangUp: () => void) {
-  return new Promise<Buffer>((resolve, reject) => {
-    const refuse = () => {
-      hangUp();
-      reject(new Fail(413, 'too_big', 'That page or picture is too big to read.'));
-    };
-    if (+(response.headers['content-length'] ?? 0) > max) {
-      refuse();
-      return;
-    }
-    const unpacked = unpack(response);
-    const chunks: Buffer[] = [];
-    let bytes = 0;
-    unpacked.on('data', (chunk: Buffer) => {
+async function readBody(body: Readable, max: number, announced: number) {
+  const chunks: Buffer[] = [];
+  let bytes = announced;
+  if (bytes <= max) {
+    bytes = 0;
+    for await (const chunk of body) {
       bytes += chunk.length;
       if (bytes > max) {
-        unpacked.destroy();
-        refuse();
-      } else {
-        chunks.push(chunk);
+        break;
       }
-    });
-    unpacked.on('end', () => resolve(Buffer.concat(chunks)));
-    unpacked.on('error', reject);
-    response.on('error', reject);
-    response.on('aborted', () => reject(new Error('cut off')));
-  });
-}
-
-function unpack(response: http.IncomingMessage): Readable {
-  const encoding = String(response.headers['content-encoding'] ?? '').toLowerCase();
-  if (encoding.includes('gzip')) {
-    return response.pipe(createGunzip());
+      chunks.push(chunk);
+    }
   }
-  switch (encoding) {
-    case 'br':
-      return response.pipe(createBrotliDecompress());
-    case 'deflate':
-      return response.pipe(createInflate());
-    case 'zstd':
-      return response.pipe(createZstdDecompress());
-    default:
-      return response;
+  if (bytes > max) {
+    body.destroy();
+    throw new Fail(413, 'too_big', 'That page or picture is too big to read.');
   }
+  return Buffer.concat(chunks);
 }

@@ -1,6 +1,6 @@
 // A drawn head on a white wall, for the tests that measure the colours of a person in a photo.
 import sharp from 'sharp';
-import { lab } from '../../shared/stylist.ts';
+import { hexLab } from '../../shared/clothes/lab.ts';
 
 export const SKIN = '#c89f7f';
 export const HAIR = '#3a2a22';
@@ -20,8 +20,8 @@ export const SPOTS = {
 
 /** How different two colours look. Below 3 it is hard to see. */
 export function colourDistance(one: string, other: string) {
-  const target = lab(other);
-  return Math.hypot(...lab(one).map((value, axis) => value - target[axis]));
+  const target = hexLab(other);
+  return Math.hypot(...hexLab(one).map((value, axis) => value - target[axis]));
 }
 
 /** A photo of the head under a lamp of this colour: how much of red, green and blue is in its light. */

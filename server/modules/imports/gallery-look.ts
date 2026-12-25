@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { slot } from '../../../shared/logic.ts';
 import { type Bounds, boundsOf } from '../../../shared/pose.ts';
 import type { GarmentType } from '../../../shared/types.ts';
-import { de2000, lab } from '../pictures/fidelity/colour.ts';
+import { clothDeltaE, lab } from '../capture/colour-space.ts';
 import { maskOf } from '../pictures/fidelity/plain-ground.ts';
 
 export type Lab = [number, number, number];
@@ -66,7 +66,8 @@ export async function look(picture: Buffer, type?: GarmentType): Promise<Look> {
     alone: !why,
     skin: why || skin < SKIN_COLOURED ? skin : 0,
     tint: medianColour(colours),
-    near: colour => colours.filter(one => de2000(one, colour) < 9).length / (colours.length || 1),
+    near: colour =>
+      colours.filter(one => clothDeltaE(one, colour) < 9).length / (colours.length || 1),
     ...(why && { why }),
   };
 }
@@ -245,7 +246,7 @@ function colourAsymmetry({ pixels, mask, width, box }: Shape) {
       const left = cells[row * GRID + column];
       const right = cells[row * GRID + GRID - 1 - column];
       if (left.count >= leastCount && right.count >= leastCount) {
-        differences.push(de2000(meanOf(left), meanOf(right)));
+        differences.push(clothDeltaE(meanOf(left), meanOf(right)));
       }
     }
   }

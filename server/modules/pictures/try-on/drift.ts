@@ -1,7 +1,7 @@
 // What changed in a try-on that should not have: the face, the room, the height. The clothes are meant to differ.
 import sharp from 'sharp';
 import type { BodyPhoto } from '../../../../shared/types.ts';
-import { de2000 } from '../fidelity/colour.ts';
+import { clothDeltaE } from '../../capture/colour-space.ts';
 import type { Check } from '../fidelity.ts';
 import { checkFace } from './face-check.ts';
 import {
@@ -110,7 +110,7 @@ function nearestColour(before: SmallPicture, after: SmallPicture, x: number, y: 
   for (const [moveX, moveY] of NEIGHBOURS) {
     const toX = Math.max(0, Math.min(width - 1, x + moveX));
     const toY = Math.max(0, Math.min(height - 1, y + moveY));
-    nearest = Math.min(nearest, de2000(colour, colourAt(after, toX, toY)));
+    nearest = Math.min(nearest, clothDeltaE(colour, colourAt(after, toX, toY)));
   }
   return nearest;
 }

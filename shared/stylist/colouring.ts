@@ -1,6 +1,7 @@
 // The colours of a person: skin, hair and eyes.
+
+import { hexLab } from '../clothes/lab.ts';
 import type { Look } from '../types.ts';
-import { lab } from './tones.ts';
 
 /** To pick from without a photo. Skin: the ten steps of the open Monk Skin Tone scale. */
 export const SKINS = [
@@ -36,20 +37,20 @@ export const EYES: [string, string][] = [
 
 /** Fair, medium or deep. Angle of lightness against yellow, the usual measure; three steps, because a phone photo is no better than that. */
 export const depthOf = (skin: string): 'fair' | 'medium' | 'deep' => {
-  const [lightness, , yellow] = lab(skin);
+  const [lightness, , yellow] = hexLab(skin);
   const angle = (Math.atan2(lightness - 50, yellow) * 180) / Math.PI;
   if (angle > 55) {
     return 'fair';
   }
   return angle > 5 ? 'medium' : 'deep';
 };
-export const eyesOf = (eyes: string): 'dark' | 'light' => (lab(eyes)[0] < 38 ? 'dark' : 'light');
+export const eyesOf = (eyes: string): 'dark' | 'light' => (hexLab(eyes)[0] < 38 ? 'dark' : 'light');
 /** How strongly hair and skin differ in lightness. */
 export const contrastOf = (look: Look): 'low' | 'medium' | 'high' | undefined => {
   if (!look.skin || !look.hair || look.bald) {
     return;
   }
-  const difference = Math.abs(lab(look.skin)[0] - lab(look.hair)[0]);
+  const difference = Math.abs(hexLab(look.skin)[0] - hexLab(look.hair)[0]);
   if (difference < 24) {
     return 'low';
   }

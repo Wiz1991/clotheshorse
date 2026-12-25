@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
+import { clothDeltaE, lab } from '../../../server/modules/capture/colour-space.ts';
 import { matchColour } from '../../../server/modules/pictures/cloth-colour.ts';
-import { de2000, lab } from '../../../server/modules/pictures/fidelity/colour.ts';
 import { shirt } from '../../fakes/drawn.ts';
 
 /** The colour in the middle of the chest, or lower down. */
@@ -18,8 +18,8 @@ describe('bringing a made picture back to the colour in the photo', () => {
 
     const matched = await matchColour(real, made);
 
-    const before = de2000(await colourAt(made), await colourAt(real));
-    const after = de2000(await colourAt(matched!.image), await colourAt(real));
+    const before = clothDeltaE(await colourAt(made), await colourAt(real));
+    const after = clothDeltaE(await colourAt(matched!.image), await colourAt(real));
     expect(before).toBeGreaterThan(3);
     expect(after).toBeLessThan(1.5);
   });
@@ -53,6 +53,8 @@ describe('bringing a made picture back to the colour in the photo', () => {
 
     const matched = await matchColour(real, made);
 
-    expect(de2000(await colourAt(matched?.image ?? made), await colourAt(made))).toBeLessThan(1);
+    expect(clothDeltaE(await colourAt(matched?.image ?? made), await colourAt(made))).toBeLessThan(
+      1,
+    );
   });
 });

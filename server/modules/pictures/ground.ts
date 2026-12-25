@@ -1,14 +1,12 @@
 // A plain ground to show a garment on, chosen so that the garment stands out.
 import sharp from 'sharp';
-import { lab } from './fidelity/colour.ts';
+import { hexLab } from '../capture/colour-space.ts';
 
 const PALE_GROUND = '#f3f3f1';
 const DARKER_GROUND = '#d4d4d1';
 
 export const ground = (hex: string) => {
-  const known = /^#[0-9a-f]{6}$/i.test(hex) ? hex : '#888888';
-  const value = parseInt(known.slice(1), 16);
-  const [lightness] = lab(value >> 16, (value >> 8) & 255, value & 255);
+  const [lightness] = hexLab(hex);
   return lightness > 84 ? DARKER_GROUND : PALE_GROUND;
 };
 
