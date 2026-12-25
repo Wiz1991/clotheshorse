@@ -4,7 +4,7 @@ import { kindOf } from '../../../shared/logic.ts';
 import { isStudioPhoto, type StudioPose } from '../../../shared/studio.ts';
 import type { BodyPhoto, Item, TryOn } from '../../../shared/types.ts';
 import { plainTry } from '../../ai/abilities.ts';
-import { afford, hasPictures, make, NO_KEY, waitingAt } from '../../ai/picture-models.ts';
+import { hasPictures, make } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
 import { finalWords, type PictureOrders } from './picture-orders.ts';
@@ -15,7 +15,7 @@ import { garmentPicture, refusal, wornItems } from './try-on/outfit.ts';
 import { framePhoto } from './try-on/person-photo.ts';
 import { tryRequest, type WornGarment } from './try-on/try-request.ts';
 import { NOT_YET, needAdult } from './try-on.ts';
-import { pickModel, priceOf } from './try-on-model.ts';
+import { pickModel } from './try-on-model.ts';
 import { checkWornColours, inPlainSight } from './worn-colour.ts';
 
 type ById = { Params: { id: string } };
@@ -103,10 +103,6 @@ async function orderTryOn(r: Dresser, order: z.infer<typeof Order>): Promise<Try
   if (!photo || photo.kind === 'face') {
     throw NOT_YET.photo();
   }
-  const model = pickModel(r, items, { photo: photo.id });
-  if (!model) {
-    throw NOT_YET.key();
-  }
   const ids = items.map(item => item.id);
   const same = store
     .all('tryon')
@@ -117,7 +113,6 @@ async function orderTryOn(r: Dresser, order: z.infer<typeof Order>): Promise<Try
   if (same) {
     return same;
   }
-  await afford(r, priceOf(model, items));
   const tryOn = store.change(() =>
     store.put('tryon', {
       id: id('t'),
@@ -125,7 +120,7 @@ async function orderTryOn(r: Dresser, order: z.infer<typeof Order>): Promise<Try
       photo: photo.id,
       state: 'working',
       step: 'Waiting to start',
-      model: model.id,
+      model: pickModel(r, items, { photo: photo.id }).id,
       created: Date.now(),
     }),
   ).data!;
@@ -156,10 +151,7 @@ async function dress(r: Dresser, orders: PictureOrders, key: string, pose?: Stud
   if (!photo) {
     throw new Fail(409, 'no_photo', 'The photo of you is gone. Add one, then try again.');
   }
-  const model = waitingAt(tryOn.calls) ?? pickModel(r, items, tryOn);
-  if (!model) {
-    throw new Fail(409, 'no_images', NO_KEY);
-  }
+  const model = pickModel(r, items, tryOn);
   orders.step(key, items.length > 1 ? 'Dressing you in the whole outfit' : 'Putting it on');
   const { image: person, ratio } = await framePhoto(await media.read(tryOn.photo));
   const garments = await Promise.all(
@@ -175,7 +167,7 @@ async function dress(r: Dresser, orders: PictureOrders, key: string, pose?: Stud
     garments,
     isQuick: !!tryOn.deal,
   });
-  const [made] = await make(r, model, { ...request, ratio }, orders.book(key), 'try');
+  const made = await make(r, model, { ...request, ratio }, orders.book(key), 'try');
   orders.step(key, 'Checking that only the clothes changed');
   const checks = await checkResult(person, await media.read(made), garments, photo.kind);
   keepResult(r, orders, tryOn, { media: made, model: model.id, checks });

@@ -541,7 +541,7 @@ describe('adding a garment from a shop that shows it on somebody', () => {
         },
       };
       as(OWNER, () => store.change(() => store.put('draft', draft)));
-      const lift = () => as(OWNER, () => runLift(dresser.server, { shop }, () => false));
+      const lift = () => as(OWNER, () => runLift(dresser.server, { shop }));
 
       await expect(lift()).rejects.toBeInstanceOf(Away);
       await expect(lift()).rejects.toBeInstanceOf(Away);

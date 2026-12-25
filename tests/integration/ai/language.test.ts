@@ -37,8 +37,6 @@ const NOTHING_SET_UP = {
   AI_BASE_URL: undefined,
   AI_API_KEY: undefined,
   AI_MODEL: undefined,
-  FAL_KEY: undefined,
-  FASHN_API_KEY: undefined,
   DRESSER_MONTHLY_BUDGET_USD: undefined,
 };
 

@@ -17,8 +17,7 @@ export const voice: Module = r => {
         throw new Fail(400, 'no_file', 'Nothing was recorded.');
       }
       const sound = await f.toBuffer();
-      const s = Number((f.fields.seconds as { value?: string } | undefined)?.value);
-      return { data: { text: await hear(r, sound, Number.isFinite(s) ? s : undefined) } };
+      return { data: { text: await hear(r, sound) } };
     },
   );
 };

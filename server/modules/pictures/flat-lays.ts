@@ -4,13 +4,11 @@ import { hasShopPicture } from '../../../shared/logic.ts';
 import type { FlatLay, Item } from '../../../shared/types.ts';
 import { plainFlat } from '../../ai/abilities.ts';
 import {
-  afford,
   CANCELLED,
-  choose,
   hasPictures,
   type Model,
   NO_KEY,
-  waitingAt,
+  productModel,
 } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
@@ -119,12 +117,8 @@ async function makeFlatLay(r: Dresser, orders: PictureOrders, key: string) {
   if (!photo) {
     throw noPhoto();
   }
-  const model = waitingAt(flatLay.calls) ?? choose('flat');
-  if (!model) {
-    throw new Fail(409, 'no_images', NO_KEY);
-  }
   const picture = await r.media.read(photo);
-  return fromOwnPhoto(r, orders, key, item, cut ? picture : await tile(picture), model);
+  return fromOwnPhoto(r, orders, key, item, cut ? picture : await tile(picture), productModel());
 }
 
 /** The shop only shows it on somebody. */
@@ -216,14 +210,9 @@ async function orderFlatLay(r: Dresser, item: Item): Promise<FlatLay> {
   if (underWay) {
     return underWay;
   }
-  const model = choose('flat');
-  if (!model) {
-    throw new Fail(409, 'no_images', NO_KEY);
-  }
-  const images = [Buffer.alloc(0)];
-  await afford(r, model.price({ what: 'flatlay', prompt: '', images, n: 1, ratio: 5 / 6 }, 1));
   const flatLay = begin(r, item.id);
-  r.jobs.add('flatlay', { itemId: item.id }, { key: 'flatlay:' + item.id });
+  // by its own id: one that was thrown away may still be drawn, and must not hold this one up
+  r.jobs.add('flatlay', { itemId: item.id }, { key: 'flatlay:' + flatLay.id });
   return flatLay;
 }
 

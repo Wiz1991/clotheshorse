@@ -23,8 +23,6 @@ const NOTHING_SET = {
   AI_MODEL: undefined,
   IMAGE_PROVIDER: undefined,
   IMAGE_MODEL: undefined,
-  IMAGE_BASE_URL: undefined,
-  IMAGE_API_KEY: undefined,
   ANTHROPIC_BASE_URL: undefined,
   ANTHROPIC_API_KEY: undefined,
   OPENAI_BASE_URL: undefined,
@@ -33,10 +31,6 @@ const NOTHING_SET = {
   OPENROUTER_API_KEY: undefined,
   GEMINI_BASE_URL: undefined,
   GEMINI_API_KEY: undefined,
-  FAL_BASE_URL: undefined,
-  FAL_KEY: undefined,
-  FASHN_BASE_URL: undefined,
-  FASHN_API_KEY: undefined,
   OPEN_METEO_BASE_URL: undefined,
   DRESSER_MONTHLY_BUDGET_USD: undefined,
   DRESSER_PASSWORD: undefined,
@@ -73,12 +67,14 @@ describe('keys for AI belong to the deployment', () => {
   });
 
   it('none come out, only what can be done with them', async () => {
-    withEnv({ OPENAI_API_KEY: 'sk-from-the-server' });
+    withEnv({ OPENROUTER_API_KEY: 'sk-from-the-server' });
 
     const secrets = (await dresser.get('/api/secrets')).body;
     const state = await dresser.state();
 
-    expect(JSON.stringify([secrets, state])).not.toMatch(/sk-from|openai|anthropic|gemini|fashn/i);
+    expect(JSON.stringify([secrets, state])).not.toMatch(
+      /sk-from|openrouter|openai|anthropic|gemini/i,
+    );
     expect(state.can).toEqual({
       read: true,
       search: true,
@@ -121,16 +117,14 @@ describe('the question before a photo is sent', () => {
   });
 
   it('names the service', async () => {
-    withEnv({ ANTHROPIC_API_KEY: 'k', OPENAI_API_KEY: 'k', IMAGE_PROVIDER: 'openai' });
+    withEnv({ ANTHROPIC_API_KEY: 'k', OPENROUTER_API_KEY: 'k' });
 
-    expect(await whereItGoes()).toEqual({ read: 'Anthropic', tryon: 'OpenAI' });
+    expect(await whereItGoes()).toEqual({ read: 'Anthropic', tryon: 'OpenRouter' });
   });
 
   it('says when it is a server of its own, which cannot search', async () => {
     withEnv({
       ANTHROPIC_API_KEY: 'k',
-      OPENAI_API_KEY: 'k',
-      IMAGE_PROVIDER: 'openai',
       AI_PROVIDER: 'other',
       AI_BASE_URL: 'http://192.168.1.5:11434',
       AI_MODEL: 'llama-4',
@@ -176,8 +170,8 @@ describe('what is said at the start about the setup', () => {
       { AI_PROVIDER: 'chatty' },
       /"chatty", which is unknown\. Use one of: anthropic, openai/,
     ],
-    ['the provider cannot do it', { AI_PROVIDER: 'fal', FAL_KEY: 'k' }, /cannot do this/],
-    ['an address is missing', { IMAGE_PROVIDER: 'other' }, /IMAGE_BASE_URL is empty/],
+    ['an address is missing', { AI_PROVIDER: 'other' }, /AI_BASE_URL is empty/],
+    ['pictures come from OpenRouter only', { IMAGE_PROVIDER: 'fal' }, /openrouter only/],
     ['a model is missing', { AI_BASE_URL: 'http://ollama:11434' }, /AI_MODEL is empty/],
     ['a model is not used', { AI_MODEL: 'gpt-6-luna', OPENAI_API_KEY: 'k' }, /AI_MODEL is ignored/],
   ] as [string, Record<string, string>, RegExp][])('is that %s', (_what, variables, warning) => {
@@ -189,7 +183,8 @@ describe('what is said at the start about the setup', () => {
       AI_PROVIDER: ' OpenAI ',
       AI_MODEL: 'gpt-6-luna',
       OPENAI_API_KEY: 'k',
-      IMAGE_PROVIDER: 'openai',
+      IMAGE_PROVIDER: ' OpenRouter ',
+      OPENROUTER_API_KEY: 'k',
     });
 
     expect(warnings).toBe('');

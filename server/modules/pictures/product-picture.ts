@@ -72,7 +72,7 @@ async function orderRound(
   dresser: Dresser,
   order: ProductPictureOrder,
   round: Round,
-): Promise<string[]> {
+): Promise<void> {
   const { item, closeup, back, model, book } = order;
   const images = [await onGround(order.real, item.hex)];
   const references: References = { mistakes: round.mistakes };
@@ -82,14 +82,13 @@ async function orderRound(
   if (back) {
     references.back = images.push(back);
   }
-  return make(
+  await make(
     dresser,
     model,
     {
       what: 'flatlay',
       prompt: productPicturePrompt(item, references),
       images,
-      n: 1,
       ratio: 5 / 6,
     },
     book,

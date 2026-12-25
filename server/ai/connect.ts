@@ -135,12 +135,14 @@ const geminiSearchWords = ({ maxUses, sites, country }: Search) =>
     .filter(Boolean)
     .join(' ');
 
-function connectOpenRouter(model: string, effort: Effort, search?: Search): Connection {
-  const provider = createOpenRouter({
+export const openRouter = () =>
+  createOpenRouter({
     apiKey: keyOf('openrouter'),
     baseURL: BASE.openrouter(),
     fetch: fetchInTurn,
   });
+function connectOpenRouter(model: string, effort: Effort, search?: Search): Connection {
+  const provider = openRouter();
   // not everything OpenRouter takes is in the type of its package
   const settings = search && {
     parameters: {

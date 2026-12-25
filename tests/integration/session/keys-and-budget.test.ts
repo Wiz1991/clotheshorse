@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { ask, budget, hold, needBudget } from '../../../server/ai/language.ts';
-import { afford } from '../../../server/ai/picture-models.ts';
 import { as } from '../../../server/core/user.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
 import { withEnv } from '../../fixtures/environment.ts';
@@ -186,25 +185,11 @@ describe('orders running side by side', () => {
     const { left, spent } = as(ann.id, () => budget(server));
     expect(left).toBeCloseTo(0.05 - spent, 6);
   });
-
-  it('cannot pass it with pictures either, and what was let go can be used again', async () => {
-    const { server } = household;
-    withEnv({ DRESSER_MONTHLY_BUDGET_USD: String(server.people.spent(0) + 1) });
-    const affordPicture = () => as(ann.id, () => afford(server, 0.6, true));
-
-    const letGo = await affordPicture();
-
-    await expect(affordPicture()).rejects.toMatchObject({ code: 'budget' });
-    letGo();
-    letGo();
-    const letGoAgain = await affordPicture();
-    letGoAgain();
-  });
 });
 
 describe('the consent to send photos of a person to a service', () => {
   beforeEach(async () => {
-    withEnv({ FAL_KEY: 'x' });
+    withEnv({ OPENROUTER_API_KEY: 'x' });
     await household.restart();
     expect((await ann.get('/api/ai/where')).body.data.tryon).toBeTruthy();
     await ann.patch('/api/settings', { adultConfirmed: true });
@@ -218,7 +203,7 @@ describe('the consent to send photos of a person to a service', () => {
 
   it('is asked for again with another service', async () => {
     await household.restart();
-    withEnv({ FAL_KEY: undefined, OPENAI_API_KEY: 'x' });
+    withEnv({ AI_PROVIDER: 'openai', OPENAI_API_KEY: 'x' });
 
     await household.restart();
 

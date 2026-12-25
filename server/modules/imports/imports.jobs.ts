@@ -69,11 +69,7 @@ function draftJobs(dresser: Dresser) {
 }
 
 function liftJob(dresser: Dresser) {
-  let isClosing = false;
-  dresser.app.addHook('preClose', async () => {
-    isClosing = true;
-  });
-  dresser.jobs.on('draft.lift', job => runLift(dresser, job, () => isClosing), {
+  dresser.jobs.on('draft.lift', job => runLift(dresser, job), {
     lane: 'img',
     tries: 20,
     dead: job => liftDead(dresser, job),

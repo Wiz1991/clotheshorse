@@ -36,7 +36,7 @@ const FIRST: Partial<Record<Job, TextProvider>> = { search: 'openrouter' };
 
 /** The models for one question, best first. A model that is named in AI_MODEL answers everything. */
 export function choicesFor(job: Job | undefined, need: Need = {}): Chosen[] {
-  if (!job || wanted('AI').model) {
+  if (!job || wanted().model) {
     return choices(need);
   }
   return choices(need, FIRST[job]).map(usual => {

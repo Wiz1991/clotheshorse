@@ -2,7 +2,6 @@
 import type { Dresser, Module } from '../core/context.ts';
 import { me } from '../core/user.ts';
 import { report, where } from './abilities.ts';
-import { learnChosen } from './picture-models.ts';
 
 /** What earlier versions kept, when each person had keys of their own. */
 const OLD_VALUES = [
@@ -19,7 +18,6 @@ const OLD_INTEGRATIONS = ['claude', 'ai', 'images'];
 
 export const ai: Module = r => {
   report(r.log);
-  learnChosen().catch(() => {});
   r.people.forAll(() => forgetOldSettings(r));
   const services = JSON.stringify(where());
   r.people.forAll(() => askAgainWhenMoved(r, services));

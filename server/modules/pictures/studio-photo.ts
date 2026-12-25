@@ -3,16 +3,7 @@ import { z } from 'zod';
 import { isStudioPhoto, STUDIO_POSES, type StudioPose } from '../../../shared/studio.ts';
 import type { BodyPhoto, BodySide, TryOn } from '../../../shared/types.ts';
 import { plainTry } from '../../ai/abilities.ts';
-import {
-  afford,
-  choose,
-  hasPictures,
-  type Model,
-  make,
-  NO_KEY,
-  type Shot,
-  waitingAt,
-} from '../../ai/picture-models.ts';
+import { hasPictures, make, type Shot, tryOnModel } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
 import type { PictureOrders } from './picture-orders.ts';
@@ -60,14 +51,6 @@ function chooseStudioPhoto({ store }: Dresser, picture: string) {
 }
 
 /* ---------- asked for by the person ---------- */
-/** It has to follow written instructions, and to take the face along. */
-const studioModel = () => choose('one', model => model.text && model.refs > 1);
-
-const priceOf = (model: Model) => {
-  const images = Array.from({ length: 3 }, () => Buffer.alloc(0));
-  return model.price({ what: 'tryon', prompt: '', images, n: 1, ratio: RATIO }, 1);
-};
-
 const photoOf = ({ store }: Dresser, side: BodySide) =>
   store
     .all('bodyphoto')
@@ -87,16 +70,7 @@ async function orderStudioPhoto(r: Dresser, pose: StudioPose): Promise<TryOn> {
   if (!photoOf(r, 'face')) {
     throw NO_FACE();
   }
-  const model = studioModel();
-  if (!model) {
-    throw NOT_YET.key();
-  }
-  const underWay = () => store.all('tryon').find(t => isStudioPhoto(t) && t.state === 'working');
-  if (!underWay()) {
-    await afford(r, priceOf(model));
-  }
-  // somebody may have pressed twice while the price was looked up
-  const busy = underWay();
+  const busy = store.all('tryon').find(t => isStudioPhoto(t) && t.state === 'working');
   if (busy) {
     return busy;
   }
@@ -107,7 +81,7 @@ async function orderStudioPhoto(r: Dresser, pose: StudioPose): Promise<TryOn> {
       photo: front.id,
       state: 'working',
       step: 'Waiting to start',
-      model: model.id,
+      model: tryOnModel().id,
       created: Date.now(),
     }),
   ).data!;
@@ -132,12 +106,8 @@ export async function makeStudioPhoto(
   if (!face) {
     throw NO_FACE();
   }
-  const model = waitingAt(order.calls) ?? studioModel();
-  if (!model) {
-    throw new Fail(409, 'no_images', NO_KEY);
-  }
   orders.step(order.id, 'Making your studio photo');
-  const turned = model.refs > 2 ? (photoOf(r, 'side') ?? photoOf(r, 'threequarter')) : undefined;
+  const turned = photoOf(r, 'side') ?? photoOf(r, 'threequarter');
   const { image: person } = await framePhoto(await r.media.read(front.id));
   const closeups = await Promise.all(
     [face, ...(turned ? [turned] : [])].map(async photo =>
@@ -151,9 +121,9 @@ export async function makeStudioPhoto(
       pose,
     }),
     images: [person, ...closeups],
-    n: 1,
     ratio: RATIO,
   };
-  const [made] = await make(r, model, shot, orders.book(order.id), 'try');
+  const model = tryOnModel();
+  const made = await make(r, model, shot, orders.book(order.id), 'try');
   orders.finish(order.id, { state: 'ready', media: made, model: model.id });
 }

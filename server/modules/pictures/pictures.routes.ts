@@ -11,19 +11,9 @@ const TIDY_EVERY = 5 * 60_000;
 const FIRST_TIDY = 20_000;
 
 export const images: Module = r => {
-  let isClosing = false;
-  r.app.addHook('preClose', async () => {
-    isClosing = true;
-  });
-  flatLays(
-    r,
-    pictureOrders(r, 'flatlay', () => isClosing),
-  );
+  flatLays(r, pictureOrders(r, 'flatlay'));
   bodyPhotos(r);
   studioPhotos(r);
-  tryOns(
-    r,
-    pictureOrders(r, 'tryon', () => isClosing),
-  );
+  tryOns(r, pictureOrders(r, 'tryon'));
   r.jobs.every(TIDY_EVERY, () => tidyPictures(r), FIRST_TIDY);
 };

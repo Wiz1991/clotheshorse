@@ -5,7 +5,7 @@ import type { z } from 'zod';
 import { kindOf } from '../../../shared/logic.ts';
 import type { FlatLay, Item } from '../../../shared/types.ts';
 import { ask, hasAI } from '../../ai/language.ts';
-import { type Book, choose, make } from '../../ai/picture-models.ts';
+import { type Book, hasPictures, make, productModel } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { de2000, type Lab } from './fidelity/colour.ts';
 import type { Check, Verdict } from './fidelity.ts';
@@ -67,10 +67,10 @@ export async function lift(
   shots: Buffer[],
   { book, key, tint, tell }: LiftOptions,
 ): Promise<FlatLay['candidates'][number] | null> {
-  const model = choose('flat');
-  if (!model || !shots.length) {
+  if (!hasPictures() || !shots.length) {
     return null;
   }
+  const model = productModel();
   const pictures = await Promise.all(
     shots.slice(0, MOST_PICTURES).map((shot, i) => asJpeg(shot, i ? 1024 : 1536)),
   );
@@ -82,22 +82,18 @@ export async function lift(
   let wrong: string[] = [];
   for (let round = 0; round < MOST_TRIES; round++) {
     tell?.(round ? 'Extracting the clothing again' : 'Extracting the clothing');
-    const [drawn] = await make(
+    const drawn = await make(
       r,
       model,
       {
         what: 'flatlay',
         prompt: liftPrompt(item, { views: pictures.length - 1, parts, wrong }),
         images: pictures,
-        n: 1,
         ratio: 5 / 6,
       },
       book,
       `${key}:${round}:`,
     );
-    if (!drawn) {
-      break;
-    }
     const made = await checkTry(r, subject, await tile(await r.media.read(drawn)), tint);
     // when nobody could judge this one, what was wrong before still stands
     wrong = made.wrong ?? wrong;
