@@ -2,10 +2,11 @@
 
 import { z } from 'zod';
 import { dayOf } from '../../../shared/day/day.ts';
+import { withoutEmpty } from '../../../shared/day/patch.ts';
 import { changeTrip, deleteTrip } from '../../../shared/day/trips.ts';
 import type { Dresser } from '../../core/context.ts';
 import { id } from '../../core/store.ts';
-import { type ById, itemIds, number, occasion, text, withoutEmpty } from './input.ts';
+import { type ById, itemIds, number, occasion, text } from './input.ts';
 
 const tripPatch = z
   .object({

@@ -1,6 +1,7 @@
 // Changing the settings of a person.
 
 import { z } from 'zod';
+import { withoutEmpty } from '../../../shared/day/patch.ts';
 import { LANGUAGES } from '../../../shared/languages.ts';
 import { convert } from '../../../shared/logic.ts';
 import { TONES } from '../../../shared/stylist.ts';
@@ -18,7 +19,6 @@ import {
   number,
   pattern,
   text,
-  withoutEmpty,
 } from './input.ts';
 
 // The settings that a request may change.

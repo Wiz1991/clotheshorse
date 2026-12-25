@@ -2,11 +2,12 @@
 
 import { z } from 'zod';
 import { type Day, dayOf } from '../../../shared/day/day.ts';
+import { withoutEmpty } from '../../../shared/day/patch.ts';
 import type { Item } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id, type Store } from '../../core/store.ts';
 import { blank, type ItemPatch, itemPatch } from './garment-fields.ts';
-import { type ById, text, withoutEmpty } from './input.ts';
+import { type ById, text } from './input.ts';
 
 const MOST_TAGS = 30;
 const bulkChange = z.object({

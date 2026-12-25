@@ -1,4 +1,5 @@
 // Making and changing an event such as a dinner, and choosing the outfit for it.
+import { withoutEmpty } from '../../../../shared/day/patch.ts';
 import {
   answer,
   asStyle,
@@ -14,7 +15,6 @@ import {
 import type { Item, Occasion, Plan, Slot, State } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { Fail, id } from '../../../core/store.ts';
-import { withoutUnset } from './without-unset.ts';
 
 /** What is asked for. Without `id` it is a new event, with it only what is given changes. */
 interface EventChange {
@@ -49,7 +49,7 @@ export function saveEvent(dresser: Dresser, change: EventChange): SavedEvent {
     plan.ids = chosen.ids ?? plan.ids;
     fixes = chosen.fixes;
   }
-  store.change(() => store.put('plan', withoutUnset(plan)));
+  store.change(() => store.put('plan', withoutEmpty(plan)));
   return { ...outfitNow(store.state('owner'), plan), fixes };
 }
 
