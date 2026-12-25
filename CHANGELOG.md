@@ -9,6 +9,7 @@ What changed in each version, for people who use Dresser or run it. The format f
 - **Works offline.** Dresser opens at once and shows all your clothes with pictures and care labels, your outfits, laundry, plans and trips, also when the server or the VPN is off. What you wear, wash, pack, plan and save goes on, is kept on the device and is sent later with the time at which you did it.
 - **Install:** the steps for Firefox on Android and on Windows. The [guide](docs/GUIDE.md#on-your-phone-and-computer) has every device.
 - **Shops that keep servers out**, such as Zara, H&M and Zalando: with a key of Channel3 on the server, links, price alerts and finds get the name, price, sizes and stock there. `ZARA_PICTURES=1` adds pictures of Zara products. [How to set it up](docs/DEPLOY.md#shops-that-keep-servers-out).
+- **Polish names** of products give the kind of garment, its colour and its pattern: "Czarne spodnie jeansowe w paski" are black striped jeans. Fibres and care in Polish are not read yet.
 
 ### Changed
 
