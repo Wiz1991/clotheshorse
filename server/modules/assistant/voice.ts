@@ -79,9 +79,7 @@ function ear(
     providerOptions: { openai: /^gpt-transcribe/.test(model!) ? { keywords: words } : { prompt } },
   };
 }
-/** The only one of three places that run OpenRouter's usual speech model that takes names. */
-const TAKES_NAMES = { 'nvidia/nemotron-3.5-transcribe': 'morph' } as Record<string, string>;
-/** OpenRouter takes recordings the way OpenAI does. Only the names go in a field of its own: https://openrouter.ai/docs/guides/overview/multimodal/stt */
+/** OpenRouter takes recordings the way OpenAI does. Only the names go in a field of its own. Which place runs the model cannot be said with an upload, and one that takes no names answers 400: https://openrouter.ai/docs/guides/overview/multimodal/stt */
 const routed = (words: string[]) =>
   createOpenAI({
     apiKey: keyOf('openrouter'),
@@ -91,10 +89,6 @@ const routed = (words: string[]) =>
       if (form instanceof FormData && words.length) {
         for (const word of words) {
           form.append('keyterms[]', word);
-        }
-        const place = TAKES_NAMES[String(form.get('model'))];
-        if (place) {
-          form.append('provider', JSON.stringify({ only: [place] }));
         }
       }
       return fetch(address, options);

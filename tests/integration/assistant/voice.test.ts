@@ -126,8 +126,6 @@ describe('OpenRouter, one key for everything', () => {
       },
     ]);
     expect(ai.heard[0].hints).toContain('Uniqlo');
-    expect(ai.heard[0].hints, 'only where names are taken').toContain('morph');
-    expect(ai.heard[0].hints).not.toContain('deepinfra');
     expect(logged.join()).not.toMatch(/sweatpants|Uniqlo/i);
   });
   it('goes on without the names when they are refused, and with a model that takes none', async () => {

@@ -885,11 +885,7 @@ export async function startFakeAI(answers: Record<string, Answer> = {}, port = 0
         model: String(sound?.model ?? form?.get('model')),
         hints: sound
           ? JSON.stringify(sound.generation_config)
-          : JSON.stringify([
-              ...form!.getAll('keywords[]'),
-              ...names,
-              form!.get('prompt') ?? form!.get('provider'),
-            ]),
+          : JSON.stringify([...form!.getAll('keywords[]'), ...names, form!.get('prompt')]),
         bytes: sound ? Buffer.from(sound.input[0].data, 'base64').length : file!.size,
         type: sound ? sound.input[0].mime_type : file!.type,
       });
