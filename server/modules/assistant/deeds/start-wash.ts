@@ -1,11 +1,10 @@
 import { dayOf } from '../../../../shared/day/day.ts';
 import { loadOf } from '../../../../shared/logic.ts';
-import type { Order } from '../../../../shared/orders.ts';
 import { settingText, type Wash, washes } from '../../../../shared/washing.ts';
 import { Fail, id } from '../../../core/store.ts';
 import { state, type Turn } from '../turn.ts';
 
-type LoadSaid = NonNullable<Order['load']>;
+type LoadSaid = 'dark' | 'light' | 'delicate' | 'wool' | 'all';
 /** `how`: what to select on the machine. `which`: the names of the loads when it is not plain which one is meant. */
 type StartedWash = { wash: Wash; how: string } | { which: string[] };
 

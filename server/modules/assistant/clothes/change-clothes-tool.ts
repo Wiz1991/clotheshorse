@@ -1,8 +1,8 @@
 // The tool a model changes facts about a garment with.
 import { z } from 'zod';
 import { OCC } from '../../../../shared/logic.ts';
-import type { Deed } from '../../../../shared/orders.ts';
 import { Fail } from '../../../core/store.ts';
+import type { Deed } from '../deeds/deed.ts';
 import { comesFrom } from '../memory-tools.ts';
 import { make, nil, style, type Turn, text } from '../turn.ts';
 import { carryOutFor, SaidPieces } from './said-pieces.ts';

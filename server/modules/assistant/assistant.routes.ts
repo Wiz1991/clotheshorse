@@ -103,14 +103,14 @@ export const chat: Module = dresser => {
     const writer = new ReplyWriter(stream);
     running.add(stream);
     try {
-      const pending = await makeAnswer({ dresser, conversation, question, stream, writer });
+      await makeAnswer({ dresser, conversation, question, stream, writer });
       const message = writer.finished();
       // cleared in the meantime: nothing of it is kept
       if (streams.v === stream) {
         if (message.parts.length) {
           conversation.messages.push(message);
         }
-        saveConversation(store, { ...conversation, pending });
+        saveConversation(store, conversation);
         streams.v = null;
       }
     } finally {

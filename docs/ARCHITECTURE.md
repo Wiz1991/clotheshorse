@@ -46,7 +46,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store/store.ts`
 4. **Never guess silently.** Fibre content only comes from a label, a shop page or the person. What is not certain is marked and asked about. If a shop gives no measurements, the answer is "unknown".
 5. **The care label is a maximum.** Cooler, gentler and emptier is always allowed.
 6. **Originals are kept.** A picture made by AI never replaces a photo without the person choosing it, and is always marked.
-7. **It works without AI.** A model may make something easier. It may not be the only way for something people do every day.
+7. **The daily part works without AI.** What is worn, washed and put away is always a tap too. Only the assistant, and with it making trips, needs a model.
 8. **Nobody sees a key, a model or a price of a service in the app.** Secrets, questions and answers never go to the log.
 9. **Every write can be undone,** unless there is a good reason.
 10. **Tests need no real service.** Whatever talks to the outside has a base address in the environment and a stand-in in `tests/fakes/`.
@@ -65,7 +65,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store/store.ts`
 - A new kind of request: a `<name>.routes.ts` in the module it belongs to. It exports a `Module`; add it to `server/modules/index.ts`.
 - A new table or column: `server/core/schema/` and the type in `shared/types.ts`. See [The database](#the-database).
 - A new outside service: a file in the module that needs it, a base address in the environment, a stand-in in `tests/fakes/`, and a row in [Which addresses it calls](DEPLOY.md#which-addresses-it-calls).
-- Something the assistant can do: a tool in one of its kits, and the same by rules when that is possible. See [The assistant](#the-assistant).
+- Something the assistant can do: a tool in one of its kits. See [The assistant](#the-assistant).
 
 ## Writing code
 
@@ -219,7 +219,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store/store.ts`
 - Speech: `web/src/features/assistant/voice.ts` records and stops after a pause, `POST /api/voice` turns it into words (`voice()` in `server/ai/models.ts` says who does it, `hear()` in `server/modules/assistant/voice.ts` does), and those are sent like typed ones. The sound is only in memory. `hints()` sends up to 80 names along: brands, garments, places of trips. On OpenRouter only to a model that takes them (`termsFor()`), and once more without them when they are refused. Without a service (`State.can.hear`) the browser listens by itself where it can. Without https there is no microphone.
 - Wearing things again is decided in `shared/logic.ts`, not in the prompt: `lasts` (how many days a piece does), `takes` (what a day and sweat take out of it), `tripWashes`. `pack()` keeps to it when it chooses; `mend()` puts right what a model chose and says what it changed, and the model has to answer from that. What a person picks on the trip page stays, and is marked "Not fresh". These numbers are never shown.
 - `Trip.how` holds what was said about a trip: what happens on a day, sweat, washing on the way, hand luggage, what stays at home, and the forecast day by day (`server/modules/planning/trip-weather.ts`).
-- Without a model, without credit (it says so first), or with a model that has no tools, `ruleTurn()` answers: first `shared/orders.ts` for what is said about clothes, then `shared/talk.ts` for trips and events, which asks for a missing date or place. Both know English only and name what they did not understand. A service that is away is not replaced by the rules: the page offers to try again.
+- It needs a model. Without a key the sidebar says so, without credit the answer is `USED_UP`, and when the service is away the page offers to try again.
 - One answer takes 12 steps at most and ends at the first block of code or after 1500 characters. Neither questions nor answers are logged.
 
 ### Finds

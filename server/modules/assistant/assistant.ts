@@ -1,16 +1,14 @@
-// The assistant: one conversation for the whole wardrobe. What it can do comes in kits of tools, one for each part of the app; add a kit to KITS and it is there. Without a model the rules of each part take their turn.
+// The assistant: one conversation for the whole wardrobe. What it can do comes in kits of tools, one for each part of the app; add a kit to KITS and it is there.
 // Everything goes through the store for me(). Ids are looked up there, so what somebody else owns simply does not exist here.
 import type { ModelMessage } from 'ai';
 import type { ChatMessage } from '../../../shared/types.ts';
 import { quoted, talk } from '../../ai/language.ts';
 import { cardKit } from './card-tools.ts';
-import { clothesRules } from './clothes-rules.ts';
 import { clothesKit } from './clothes-tools.ts';
 import { describeNow } from './context.ts';
 import { onlyShortWords } from './conversation/only-short-words.ts';
 import { knowledgeKit } from './knowledge-tools.ts';
 import { memoryKit } from './memory-tools.ts';
-import { type Pending, planRules } from './plan-rules.ts';
 import { planKit } from './plan-tools.ts';
 import { type Kit, state, type Turn, wordsOf } from './turn.ts';
 
@@ -63,6 +61,10 @@ const history = (m: ChatMessage[], context = ''): ModelMessage[] => {
     const t = wordsOf(x);
     return t ? [{ role: x.role, content: t.slice(0, 4000) }] : [];
   });
+  // Anthropic refuses a conversation that begins with an answer
+  while (l[0]?.role === 'assistant') {
+    l.shift();
+  }
   const last = l.at(-1);
   return context && last?.role === 'user'
     ? [
@@ -90,12 +92,4 @@ export async function* modelTurn(t: Turn, messages: ChatMessage[], signal: Abort
     system: `${MANNER}${s.settings.place ? `\n\nThey live in ${JSON.stringify(s.settings.place.name.slice(0, 80))}.` : ''}${s.trips.some(x => x.state === 'away') ? ' They are away on a trip now: only what is in the suitcase can be worn there, and what they say they wear is not at_home unless they say they are at home.' : ''}`,
   });
   yield* onlyShortWords(answer);
-}
-/** One turn by rules alone: first what is said about clothes, then trips and events. */
-export async function ruleTurn(
-  t: Turn,
-  message: string,
-  pending?: Pending,
-): Promise<{ text: string; pending?: Pending }> {
-  return (pending ? null : clothesRules(t, message)) ?? planRules(t, message, pending);
 }

@@ -108,7 +108,6 @@ export const WORDS = {
     back: 'Back',
     clear: 'Clear',
     examples: 'Examples',
-    when: 'When?',
     noneOfThese: 'None of these',
   },
   plan: {

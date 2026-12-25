@@ -68,7 +68,6 @@ describe('The conversation', () => {
   });
 
   it('does not grow for ever', async () => {
-    withoutModel();
     const longPast = Array.from(
       { length: 200 },
       (_, index): ChatMessage => ({
@@ -79,12 +78,12 @@ describe('The conversation', () => {
     );
     dresser.server.store.setKv('chat', { messages: longPast });
 
-    await say('dinner Friday at 8');
+    await say('Lisbon');
 
     const messages = await messagesOf(dresser);
     expect(messages.length).toBeLessThanOrEqual(80);
     expect(messages[0].role).toBe('user');
-    expect(messages.at(-1)!.parts[0]).toEqual({ type: 'text', text: 'Planned.' });
+    expect(JSON.stringify(messages.at(-1))).toContain(WORDS_ABOUT_LISBON);
   });
 });
 

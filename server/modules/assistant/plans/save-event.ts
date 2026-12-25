@@ -1,4 +1,4 @@
-// Making and changing an event such as a dinner, and choosing the outfit for it, for a model and by rules.
+// Making and changing an event such as a dinner, and choosing the outfit for it.
 import {
   answer,
   asStyle,

@@ -1,7 +1,7 @@
 // Planning trips and events with a model (stand-ins only): every service, what the model is told, and changes to what is there.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { as } from '../../../server/core/user.ts';
-import { pack, pieces, slot } from '../../../shared/logic.ts';
+import { pack, pieces, slot, upcoming } from '../../../shared/logic.ts';
 import {
   type AssistantServices,
   converse,
@@ -251,5 +251,26 @@ describe('Changing what is planned', () => {
 
     expect((await undo(done!.undo!)).status).toBe(200);
     expect((await plans())[0].id).toBe(plan.id);
+  });
+
+  it('moves an event to another hour or another day, and finds another outfit', async () => {
+    useService('gemini');
+    const save = (input: object) => {
+      services.usesThenSays([{ name: 'save_event', input }], 'Done.');
+      return say('the dinner');
+    };
+    await save({ title: 'Dinner', date: '2026-12-26', time: '20:00', style: 'smartcasual' });
+    const [{ id }] = await plans();
+    const when = async () => new Date((await plans())[0].at).toString();
+    const outfit = async () => upcoming(await dresser.state())[0].pick!.ids;
+
+    await save({ id, time: '21:00' });
+    expect(await when()).toMatch(/Dec 26 2026 21:00/);
+    await save({ id, date: '2026-12-27' });
+    expect(await when()).toMatch(/Dec 27 2026 21:00/);
+
+    const before = await outfit();
+    await save({ id, another_outfit: true });
+    expect(await outfit()).not.toEqual(before);
   });
 });

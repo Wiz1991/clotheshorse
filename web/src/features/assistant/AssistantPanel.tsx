@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../../lib/store.tsx';
+import { able as canDo } from '../../lib/words.ts';
 import { AboutLabel } from './AboutLabel.tsx';
 import { setMessageField, updateAssistant, useAssistant } from './assistant-store.ts';
 import { Conversation, WorkingStep } from './Conversation.tsx';
@@ -32,6 +33,21 @@ interface AssistantPanelProps {
 }
 
 export function AssistantPanel({ close, isPlanning }: AssistantPanelProps) {
+  const { s: state } = useApp();
+  return canDo(state, 'read') ? (
+    <TalkPanel close={close} isPlanning={isPlanning} />
+  ) : (
+    <>
+      <PanelHeader canClear={false} close={close} />
+      {/* takes the focus, so that Escape closes it */}
+      <p ref={note => note?.focus()} tabIndex={-1} className="p-4 text-sm outline-none">
+        Not set up on this server. The assistant needs an AI key.
+      </p>
+    </>
+  );
+}
+
+function TalkPanel({ close, isPlanning }: AssistantPanelProps) {
   const { s: state } = useApp();
   const { step, voiceProblem, about } = useAssistant();
   const conversation = useConversation();
