@@ -15,10 +15,10 @@ concurrency:
 env:
   IMAGE: ghcr.io/wiz1991/dresser
   ABOUT: |
-    org.opencontainers.image.title=Dresser
+    org.opencontainers.image.title=Komoda
     org.opencontainers.image.description=Self-hosted wardrobe and laundry app: what you own, what is clean, what to wear today and how to wash it
     org.opencontainers.image.source=https://github.com/Wiz1991/dresser
-    org.opencontainers.image.licenses=AGPL-3.0-only
+    org.opencontainers.image.licenses=PolyForm-Noncommercial-1.0.0
 
 jobs:
   notes:
@@ -190,5 +190,5 @@ jobs:
             gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
           else
             pre=(); [[ $VERSION != *-* ]] || pre=(--prerelease --latest=false)
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Dresser $VERSION" --notes-file notes.md "${pre[@]}"
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Komoda $VERSION" --notes-file notes.md "${pre[@]}"
           fi
