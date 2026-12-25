@@ -3,7 +3,7 @@ import { changeId } from '../../../shared/day/change-id.ts';
 import { Fail } from '../../../shared/fail.ts';
 import type { Changed, Machine, Settings, State } from '../../../shared/types.ts';
 import { seen, spend, undo, values } from '../schema.ts';
-import { sentChange } from '../sent-change.ts';
+import { isChangeKey, sentChange, undoTokenOf } from '../sent-change.ts';
 import { Each, me } from '../user.ts';
 import { DEFAULT_SETTINGS } from './default-settings.ts';
 import { dryingProgrammes } from './drying-programmes.ts';
@@ -133,6 +133,7 @@ export class Store extends Records {
     try {
       const data = client.transaction(() => {
         if (this.#isRepeated()) {
+          undoToken = this.#findUndoOf(sentChange()!.key);
           return undefined;
         }
         const result = work();
@@ -155,7 +156,11 @@ export class Store extends Records {
     }
   }
   #keepForUndo(before: Before, label: string) {
-    const token = id('u');
+    const sent = sentChange();
+    const token = sent && !sent.hasUndo ? undoTokenOf(sent.key) : id('u');
+    if (sent) {
+      sent.hasUndo = true;
+    }
     this.db
       .delete(undo)
       .where(lt(undo.at, Date.now() - UNDO_FOR))
@@ -170,6 +175,22 @@ export class Store extends Records {
   nudge() {
     this.change(() => {
       this.touched = true;
+    });
+  }
+  #findUndoOf(key: string) {
+    const token = undoTokenOf(key);
+    const isThisOne = and(eq(undo.token, token), eq(undo.userId, me()));
+    return this.db.select({ token: undo.token }).from(undo).where(isThisOne).get()?.token;
+  }
+  /** Takes back a change of which the web app does not know whether it got here. If it did not, it never will. */
+  undoSent(key: string) {
+    if (!isChangeKey(key)) {
+      throw new Fail(404, 'missing', 'There is no such change.');
+    }
+    return this.change(() => {
+      if (!this.firstTime(`change:${key}`)) {
+        this.undo(undoTokenOf(key));
+      }
     });
   }
   undo(token: string) {

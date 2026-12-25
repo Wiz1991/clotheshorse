@@ -73,7 +73,8 @@ export function applyChange(state: State, change: SentChange): { state: State; d
 /** The state after all of them. One that can't be done any more is left out; the server will say so. */
 export function applyChanges(state: State, changes: SentChange[]): State {
   let after = state;
-  for (const change of changes) {
+  // taking one back is left to the server
+  for (const change of changes.filter(({ method, url }) => isEveryday(method, url))) {
     try {
       after = applyChange(after, change).state;
     } catch {

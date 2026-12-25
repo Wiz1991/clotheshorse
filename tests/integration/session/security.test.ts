@@ -70,6 +70,7 @@ const FOR_TABLETS = [
   'GET /api/events',
   'GET /media/:id',
   'POST /api/undo/:token',
+  'POST /api/undo/change/:key',
   'POST /api/wear',
   'POST /api/wear/cancel',
   'POST /api/return',

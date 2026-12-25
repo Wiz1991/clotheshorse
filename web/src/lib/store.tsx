@@ -13,13 +13,7 @@ import {
 import type { Changed, Item, State } from '../../../shared/types.ts';
 import { ServerDown } from '../components/ServerDown.tsx';
 import { type ApiFail, api, whose } from './api.ts';
-import {
-  applyChange,
-  applyChanges,
-  isEveryday,
-  type Method,
-  type SentChange,
-} from './offline/everyday-changes.ts';
+import { applyChange, applyChanges, isEveryday, type Method } from './offline/everyday-changes.ts';
 import { keepPictures } from './offline/keep-pictures.ts';
 import { readKeptAnswer } from './offline/kept-answer.ts';
 import {
@@ -28,12 +22,13 @@ import {
   dropFromOutbox,
   hasUnsent,
   isUnreachable,
+  keepSending,
   listSentKeys,
   listWaiting,
   SHORT_WAIT,
   sendChange,
-  sendOutbox,
   takeBack,
+  type WaitingChange,
   watchOutbox,
 } from './offline/outbox.ts';
 
@@ -164,16 +159,17 @@ function useOutbox(isOffline: boolean, refresh: () => Promise<void>, say: Dresse
   useEffect(() => watchOutbox(setWaiting), []);
   const unsentCount = waiting.filter(change => !change.isSent).length;
   const isReady = !isOffline && unsentCount > 0;
+  // also with every new one: it goes at once, and so does what got stuck before it
   useEffect(() => {
     if (!isReady) {
       return;
     }
-    const send = async () => {
-      await sendOutbox(({ text }) => say(text ? `Not saved: ${text}` : 'Not saved', { bad: true }));
-      await refresh();
+    const tell = ({ text, isUndo }: WaitingChange) => {
+      const saved = text ? `Not saved: ${text}` : 'Not saved';
+      say(isUndo ? 'Could not undo' : saved, { bad: true });
     };
-    send();
-  }, [isReady, refresh, say]);
+    return keepSending(tell, refresh);
+  }, [isReady, unsentCount, refresh, say]);
   return { waiting, unsentCount };
 }
 
@@ -338,7 +334,7 @@ export function AppProvider({ children, loading }: AppProviderProps) {
   );
   /** Shows the change at once and keeps it until there is a connection. */
   const keep = useCallback(
-    <T,>(change: SentChange, text?: string): Changed<T> => {
+    <T,>(change: WaitingChange, text?: string): Changed<T> => {
       const { data } = applyChange(now.current.shown!, change);
       addToOutbox({ ...change, text });
       if (text) {
@@ -371,7 +367,7 @@ export function AppProvider({ children, loading }: AppProviderProps) {
             throw error;
           }
           setIsOffline(true);
-          return keep<T>(change, text);
+          return keep<T>({ ...change, isMaybeSent: true }, text);
         }
       } catch (error) {
         say((error as Error).message, { bad: true });

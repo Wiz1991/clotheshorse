@@ -9,14 +9,20 @@ export interface SentChange {
   ids: number;
   /** Its key was looked at. One request can hold several changes to the store. */
   isKnown?: boolean;
+  /** Its first part that can be undone has the token below. */
+  hasUndo?: boolean;
 }
+
+/** The way back for a change, from its key: whoever did not get the answer can still take it back. */
+export const undoTokenOf = (key: string) => `u${key}`;
+export const isChangeKey = (key: string) => /^[\w-]{12,40}$/.test(key);
 
 const current = new AsyncLocalStorage<SentChange | undefined>();
 const LONGEST_AGO = 60 * 864e5;
 
 export function readSentChange(headers: Record<string, unknown>): SentChange | undefined {
   const key = String(headers['x-dresser-change'] ?? '');
-  if (!/^[\w-]{12,40}$/.test(key)) {
+  if (!isChangeKey(key)) {
     return undefined;
   }
   const ago = Number(headers['x-dresser-ago']);

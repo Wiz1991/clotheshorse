@@ -1,5 +1,5 @@
 // Changes that wait for a connection: kept, sent in order, once each.
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type * as OutboxModule from '../../../web/src/lib/offline/outbox.ts';
 
 type Answer = () => Response | Promise<Response>;
@@ -9,6 +9,11 @@ const refuse: Answer = () =>
   Response.json({ error: 'That is gone', code: 'missing' }, { status: 404 });
 const loseConnection: Answer = () => Promise.reject(new TypeError('Failed to fetch'));
 const showSignInPage: Answer = () => new Response('<html>', { status: 502 });
+
+const stumble: Answer = () =>
+  Response.json({ error: 'Something went wrong', code: 'server' }, { status: 500 });
+const isBusy: Answer = () =>
+  Response.json({ error: 'Too many', code: 'slow_down' }, { status: 429 });
 
 let kept: Map<string, string>;
 let answers: Answer[];
@@ -54,7 +59,10 @@ beforeEach(() => {
     return (answers.shift() ?? done)();
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 test('what waits is still there after the app was closed', async () => {
   const before = await openApp();
@@ -139,4 +147,93 @@ test('an outfit put on and taken off without a connection leaves nothing to send
   outbox.addToOutbox(takeOff('off'));
 
   expect(outbox.listWaiting().map(change => change.key)).toEqual(['basket']);
+});
+
+describe('with a connection', () => {
+  const LONG = 60 * 60_000;
+  const refresh = async () => {};
+
+  test.each([
+    ['the server is busy', isBusy],
+    ['a proxy answers for it', showSignInPage],
+    ['it stumbles', stumble],
+  ])('when %s, it is tried again by itself', async (_name, answer) => {
+    vi.useFakeTimers();
+    const outbox = await openApp();
+    outbox.addToOutbox(wash('first'));
+    answers = [answer, answer];
+
+    const stop = outbox.keepSending(() => {}, refresh);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(outbox.hasUnsent()).toBe(true);
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect(sent.map(change => change.key)).toEqual(['first', 'first', 'first']);
+    expect(outbox.hasUnsent()).toBe(false);
+    stop();
+  });
+
+  test('one that comes while the last is being sent is not forgotten', async () => {
+    vi.useFakeTimers();
+    const outbox = await openApp();
+    outbox.addToOutbox(wash('first'));
+    let isAdded = false;
+    const addOne = async () => {
+      if (!isAdded) {
+        isAdded = true;
+        outbox.addToOutbox(wash('second'));
+      }
+    };
+
+    const stop = outbox.keepSending(() => {}, addOne);
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect(sent.map(change => change.key)).toEqual(['first', 'second']);
+    stop();
+  });
+
+  test('one the server always fails on is given up, said, and lets the rest go', async () => {
+    vi.useFakeTimers();
+    const outbox = await openApp();
+    outbox.addToOutbox(wash('broken'));
+    outbox.addToOutbox(wash('fine'));
+    answers = Array(10).fill(stumble);
+    const onRefused = vi.fn();
+
+    const stop = outbox.keepSending(onRefused, refresh);
+    await vi.advanceTimersByTimeAsync(LONG);
+
+    expect(onRefused).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: 'broken' }));
+    expect(outbox.listSentKeys()).toEqual(['fine']);
+    stop();
+  });
+
+  test('nothing is sent any more after stopping', async () => {
+    vi.useFakeTimers();
+    const outbox = await openApp();
+    outbox.addToOutbox(wash('first'));
+    answers = [isBusy];
+
+    const stop = outbox.keepSending(() => {}, refresh);
+    await vi.advanceTimersByTimeAsync(1000);
+    stop();
+    await vi.advanceTimersByTimeAsync(LONG);
+
+    expect(sent).toHaveLength(1);
+  });
+});
+
+test('Undo of one that got no answer asks the server to take it back', async () => {
+  const outbox = await openApp();
+  outbox.addToOutbox(wash('unclear'));
+  answers = [loseConnection];
+  await outbox.sendOutbox(() => {});
+
+  expect(await outbox.takeBack('unclear')).toBeUndefined();
+  await outbox.sendOutbox(() => {});
+
+  expect(sent.map(change => change.url)).toEqual([
+    '/api/laundry/basket',
+    '/api/undo/change/unclear',
+  ]);
 });

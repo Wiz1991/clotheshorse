@@ -142,6 +142,35 @@ describe('a change that waited', () => {
     expect((await dresser.state()).day).toHaveLength(1);
   });
 
+  it('sent again, still gives the way back', async () => {
+    const basket = change('POST', '/api/laundry/basket', { ids: [whiteTee], on: true });
+    await send(basket);
+    const { body } = await send(basket);
+
+    await dresser.post(`/api/undo/${body.undo}`);
+
+    expect(await statusOf(whiteTee)).toBe('ready');
+  });
+
+  it('is taken back by its key when nobody knows whether it arrived', async () => {
+    const basket = change('POST', '/api/laundry/basket', { ids: [whiteTee], on: true });
+    await send(basket);
+
+    const takeBack = change('POST', `/api/undo/change/${basket.key}`);
+    expect((await send(takeBack)).status).toBe(200);
+    expect(await statusOf(whiteTee)).toBe('ready');
+    expect((await send(takeBack)).status, 'sent twice').toBe(200);
+  });
+
+  it('taken back before it arrived is never made', async () => {
+    const basket = change('POST', '/api/laundry/basket', { ids: [whiteTee], on: true });
+
+    await send(change('POST', `/api/undo/change/${basket.key}`));
+    await send(basket);
+
+    expect(await statusOf(whiteTee)).toBe('ready');
+  });
+
   it('can be sent again after it failed', async () => {
     const wear = change('POST', '/api/wear', { ids: ['not-here-yet'], occ: 'casual' });
     expect((await send(wear)).status).toBe(404);
