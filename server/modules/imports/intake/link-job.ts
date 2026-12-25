@@ -6,6 +6,7 @@ import { hasSearch } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { type ProductLink, productLinkIn } from '../../capture/product-link.ts';
 import { colourIn, unkept } from '../../wardrobe/garment-words.ts';
+import { wordDraft } from '../../wardrobe/wording.ts';
 import { productFromText } from '../product/product-in-text.ts';
 import type { MissedPage } from '../product/product-types.ts';
 import { readProduct } from '../product/read-product.ts';
@@ -85,7 +86,7 @@ async function readShopLink(dresser: Dresser, draftId: string, url: string) {
 }
 
 /** The address alone may be enough to start with; the person fills in the rest. */
-function goOnWithAddress(dresser: Dresser, draftId: string, url: string, page: MissedPage) {
+async function goOnWithAddress(dresser: Dresser, draftId: string, url: string, page: MissedPage) {
   const draft = dresser.store.get('draft', draftId);
   if (!draft) {
     return;
@@ -97,6 +98,7 @@ function goOnWithAddress(dresser: Dresser, draftId: string, url: string, page: M
   if (page.state !== 'blocked' || !item.name) {
     return failDraft(dresser, draftId, page.message);
   }
+  await wordDraft(dresser, draftId);
   changeDraft(dresser, draftId, {
     ...READY,
     notes: [page.message],

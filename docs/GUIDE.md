@@ -25,6 +25,8 @@ Komoda is a young project. Version 0.1.0 is the first public one. The daily part
 
 Somebody else at home can have a wardrobe of their own on the same server. [Several people](DEPLOY.md#several-people) says how to let them in.
 
+**Names** come from the shop or, when no shop has the piece, from your photo. With an AI service they are written in the language you choose in You, General, **Language**, whatever language the shop uses. Choose another one and the names follow after a few seconds. A name you typed yourself is never changed.
+
 Socks and underwear are not kept in Komoda. The packing list of a trip has one line that says how many to take, and that is all.
 
 ## Every day

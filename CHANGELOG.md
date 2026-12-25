@@ -4,6 +4,15 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- **Clothes are named in your language.** A shirt from a Polish shop gets an English name and colour, and so do the clothes that are in your wardrobe already. You choose the language in You, General, **Language**; it is English until you do. Names you typed yourself stay. This needs an AI service.
+
+### Changed
+
+- A garment that no shop knows and nothing else names is called what it is, such as "Navy shirt", and marked to check.
+- The database gets a new column. To go back to an older version, restore the copy from before the update.
+
 ## [0.6.0] - 2026-12-25
 
 Claude has not been asked directly with a real key yet, only through OpenRouter.

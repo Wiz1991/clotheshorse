@@ -4,15 +4,13 @@ import sharp from 'sharp';
 import { slot } from '../../../shared/logic.ts';
 import type { Item } from '../../../shared/types.ts';
 import { hasAI } from '../../ai/language.ts';
+import { afterChanges } from '../../core/after-changes.ts';
 import type { Dresser, Module } from '../../core/context.ts';
 import type { Media } from '../../core/media.ts';
 import { Fail, type Store } from '../../core/store.ts';
-import { Each } from '../../core/user.ts';
 import { type Description, describeGarments, NOTHING_SEEN } from './describer/describer.agent.ts';
 
-const HOUR = 36e5;
 const AT_ONCE = 6;
-const WAIT_AFTER_CHANGE = 2500;
 
 /** The picture to look at. A photo of one's own shows the real shade; from a shop, the one with only the garment. */
 const pictureToRead = ({ photos }: Item) =>
@@ -36,49 +34,18 @@ export const describe: Module = dresser => {
     isClosing = true;
   });
 
-  const perPerson = new Each(() => ({
-    timer: undefined as NodeJS.Timeout | undefined,
-    /** the service did not answer several times: leave it alone until then */
-    pausedUntil: 0,
-  }));
-  const timers = new Set<NodeJS.Timeout>();
-
   jobs.on('item.look', () => describeAll(dresser, () => isClosing), {
     lane: 'look',
     tries: 3,
-    dead: () => {
-      perPerson.v.pausedUntil = Date.now() + HOUR;
-    },
+    // the service did not answer several times
+    dead: () => work.pause(),
   });
 
-  const start = () => {
-    if (hasAI() && store.all('item').some(needsLook)) {
-      jobs.add('item.look', {}, { key: 'item.look' });
-    }
-  };
-  jobs.every(6 * HOUR, start, 20_000);
-
-  // a few seconds after the last change, so that several things added in a row are looked at together
-  const startSoon = () => {
-    const person = perPerson.v;
-    if (person.timer || person.pausedUntil > Date.now() || !hasAI()) {
-      return;
-    }
-    const timer = setTimeout(() => {
-      timers.delete(timer);
-      person.timer = undefined;
-      start();
-    }, WAIT_AFTER_CHANGE).unref();
-    timers.add(timer);
-    person.timer = timer;
-  };
-  store.on('change', startSoon);
-  app.addHook('onClose', async () => {
-    store.off('change', startSoon);
-    for (const timer of timers) {
-      clearTimeout(timer);
-    }
-  });
+  const work = afterChanges(
+    dresser,
+    'item.look',
+    () => hasAI() && store.all('item').some(needsLook),
+  );
 };
 
 interface Photographed {

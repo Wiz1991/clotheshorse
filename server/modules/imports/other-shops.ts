@@ -1,4 +1,5 @@
 // A picture of only the garment from another shop that sells the same product. A real picture is better than a drawn one, so this comes before anything is made by AI.
+import { asWritten } from '../../../shared/logic.ts';
 import type { Item } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { isSameColour } from '../capture/shade.ts';
@@ -29,14 +30,16 @@ export async function aloneElsewhere(
 
 /** Searches the web for the same product at other shops, which costs money. None without a product number, because a name alone fits other garments too. */
 export async function findElsewhere(dresser: Dresser, item: Partial<Item>): Promise<Product[]> {
-  if (!item.code || !item.colour) {
+  const name = asWritten(item, 'name');
+  const colour = asWritten(item, 'colour');
+  if (!item.code || !colour) {
     return [];
   }
   const { exact, others } = await findByLabel(dresser, {
     style: item.code,
-    colour: item.colour,
+    colour,
     ...(item.brand && { brand: item.brand }),
-    ...(item.name && { product: item.name }),
+    ...(name && { product: name }),
   });
   const known = hostOf(item.url);
   return [exact, ...others].filter(p => !!p && hostOf(p.url) !== known) as Product[];

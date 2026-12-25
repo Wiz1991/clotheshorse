@@ -1,4 +1,5 @@
 // One draft for each piece that was bought, from the lines of an order or a receipt.
+import { asWritten } from '../../../../shared/logic.ts';
 import type { Draft, Item } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { id } from '../../../core/store.ts';
@@ -29,7 +30,8 @@ function isSameThing(item: Partial<Item>, line: Line, shop: string) {
     flatten(item.code) === flatten(line.code) &&
     (!line.size || item.size === line.size);
   const isSameName =
-    flatten(item.name) === flatten(line.name) && (item.size ?? '') === (line.size ?? '');
+    flatten(asWritten(item, 'name')) === flatten(line.name) &&
+    (item.size ?? '') === (line.size ?? '');
   return isSameCode || isSameName;
 }
 

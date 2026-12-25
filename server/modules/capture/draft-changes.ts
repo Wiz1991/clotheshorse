@@ -1,5 +1,6 @@
 // Changing a draft while jobs work on it and the person may be typing.
-import type { Draft } from '../../../shared/types.ts';
+import { cap, shortName } from '../../../shared/logic.ts';
+import type { Draft, Item } from '../../../shared/types.ts';
 import { hasAI } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 
@@ -18,10 +19,17 @@ export const changeDraft = (
 export const sayStep = (r: Dresser, id: string, step: string | undefined) =>
   changeDraft(r, id, () => ({ step }));
 
+/** Without any other name it is called what it is: "Navy shirt". */
+const named = (item: Partial<Item>): Partial<Item> =>
+  item.name || !item.type
+    ? item
+    : { ...item, name: cap(shortName(item as Item)), src: { ...item.src, name: 'guess' } };
+
 export const finishDraft = (r: Dresser, id: string, note?: string) =>
   changeDraft(r, id, draft => {
     const missing = (['type', 'name'] as const).filter(fact => !draft.item[fact]);
     return {
+      item: named(draft.item),
       state: 'ready',
       step: undefined,
       error: undefined,

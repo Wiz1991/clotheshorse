@@ -7,6 +7,7 @@ import { labelDoubts } from '../../capture/draft-product.ts';
 import { identify } from '../../capture/identify.ts';
 import { isSameColour } from '../../capture/shade.ts';
 import { unkept } from '../../wardrobe/garment-words.ts';
+import { wordDraft } from '../../wardrobe/wording.ts';
 import { aloneElsewhere } from '../other-shops.ts';
 import { type GarmentPictures, garmentPicture } from '../product/garment-pictures.ts';
 import type { Product } from '../product/product-types.ts';
@@ -36,7 +37,10 @@ export async function applyProduct(
   }
   const item = await applyFacts(dresser, draft, product, html);
   const hasOwnPhoto = !!item.photos?.front;
+  // both take a few seconds, and the pictures are compared with the words of the shop
+  const naming = wordDraft(dresser, draftId);
   const pictures = await picturesFor(dresser, product, item, others);
+  await naming;
   const shop = item.photos?.shop ?? pictures?.photos.shop;
   const current = pictures
     ? addPictures(dresser, draftId, pictures, hasOwnPhoto)

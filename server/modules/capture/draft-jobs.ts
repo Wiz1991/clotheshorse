@@ -6,6 +6,7 @@ import { Retry } from '../../core/jobs.ts';
 import { Fail } from '../../core/store.ts';
 import { isAway } from '../../storage/storage.ts';
 import { canSearchBy, type LabelClues } from '../imports/product-finder/product-finder.agent.ts';
+import { wordDraft } from '../wardrobe/wording.ts';
 import { ocrWhole } from './care-label/label-ocr.ts';
 import type { LabelRead } from './care-label/merge-readings.ts';
 import { cutGarment } from './cut-garment.ts';
@@ -149,6 +150,7 @@ async function findProduct(r: Dresser, id: string, clues: LabelClues) {
   const change = await searchProduct(r, draft, clues);
   if (change) {
     changeDraft(r, id, change);
+    await wordDraft(r, id);
   }
   afterSearch(r, id);
 }

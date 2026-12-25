@@ -131,6 +131,8 @@ const ANSWERS: Record<string, Answer> = {
     words: 'Loose jeans and one heavy layer on top, in olive, navy, brown and cream.',
     onYou: ['Keep the jacket short', 'Cream and navy near your face'],
   },
+  // nothing to translate: the names stay
+  words: { garments: [] },
   identify: {
     type: 'shirt',
     name: 'Oxford shirt',
