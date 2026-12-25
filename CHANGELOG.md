@@ -16,6 +16,7 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 - On a phone a message no longer covers the title and Close of an open sheet, and it goes away after 6 seconds, not 9.
 - A garment in the wash no longer counts how often it was worn since washing.
+- **Install app** no longer lies over **Done packing** and over the buttons for selected clothes.
 - The buttons at the bottom of Today and of a trip stay in place at the end of the page.
 
 ## [0.4.0] - 2026-12-25

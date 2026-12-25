@@ -596,7 +596,7 @@ test.describe('nothing chosen for at home', () => {
     await test.step('it asks', async () => {
       await openToday(page);
       await expect(stage(page)).toContainText(WORDS.whatAtHome);
-      await button(page, WORDS.choose).click();
+      await button(stage(page), WORDS.choose).click();
       await expect(wear, 'nothing chosen yet').toBeDisabled();
     });
 

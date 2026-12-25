@@ -60,6 +60,7 @@ export function SelectionBar({
   return (
     <div
       ref={bar}
+      id={isWide ? undefined : 'dock'}
       role="region"
       aria-label="Selected"
       className={
