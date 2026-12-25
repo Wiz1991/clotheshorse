@@ -74,7 +74,7 @@ export interface ProductPage {
   product: Product;
 }
 const PROBLEM = {
-  blocked: 'The shop does not let Dresser read this page.',
+  blocked: 'The shop does not let Komoda read this page.',
   gone: 'The shop no longer has this page.',
   other: 'There is no single product on this page.',
   down: 'The shop did not answer.',

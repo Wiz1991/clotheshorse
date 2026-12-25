@@ -1,8 +1,8 @@
-# Using Dresser
+# Using Komoda
 
 This is the manual for somebody who uses the app. How to put it on a server is in [DEPLOY.md](DEPLOY.md).
 
-Dresser is a young project. Version 0.1.0 is the first public one. The daily part runs without any outside account. Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have only been tested against stand-ins, not with real accounts and keys. Expect rough edges there, and keep a [backup](#backup).
+Komoda is a young project. Version 0.1.0 is the first public one. The daily part runs without any outside account. Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have only been tested against stand-ins, not with real accounts and keys. Expect rough edges there, and keep a [backup](#backup).
 
 - [First steps](#first-steps)
 - [Every day](#every-day)
@@ -25,13 +25,13 @@ Dresser is a young project. Version 0.1.0 is the first public one. The daily par
 
 Somebody else at home can have a wardrobe of their own on the same server. [Several people](DEPLOY.md#several-people) says how to let them in.
 
-Socks and underwear are not kept in Dresser. The packing list of a trip has one line that says how many to take, and that is all.
+Socks and underwear are not kept in Komoda. The packing list of a trip has one line that says how many to take, and that is all.
 
 ## Every day
 
 **Today** has one row of icons and one place below it. The icons are **Home**, up to two plans of today, and the five styles: **Casual**, **Street**, **Smart casual**, **Smart** and **Sporty**. A dot marks what you have on while you look at something else.
 
-**At home.** Dresser assumes a day at home. What you wear there stays on, day after day, until you change it.
+**At home.** Komoda assumes a day at home. What you wear there stays on, day after day, until you change it.
 
 - Tap a piece to change it. In the same place, **Laundry** puts it in the laundry, and a clean one of the same kind takes its place, if there is one. **Take off** leaves it out, and **Details** opens its page.
 - **Add** puts one more piece on.
@@ -42,7 +42,7 @@ Socks and underwear are not kept in Dresser. The packing list of a trip has one 
 
 ![Today on a laptop: changing a piece and coming home, beside the outfit](images/today-laptop.webp)
 
-**Coming home.** Press **Back home**. Every piece is already sorted by its kind, and you only change what is different today: **Keep** or **Laundry**. Coats, shoes and accessories just say **Keep**. When one is dirty, open it and choose **Needs cleaning**. You can also say that you were **Too cold** or **Too warm**, and Dresser dresses you a little warmer or lighter from then on. **Done** puts everything away, and your home clothes are on again.
+**Coming home.** Press **Back home**. Every piece is already sorted by its kind, and you only change what is different today: **Keep** or **Laundry**. Coats, shoes and accessories just say **Keep**. When one is dirty, open it and choose **Needs cleaning**. You can also say that you were **Too cold** or **Too warm**, and Komoda dresses you a little warmer or lighter from then on. **Done** puts everything away, and your home clothes are on again.
 
 | Kind | Goes to |
 |---|---|
@@ -50,7 +50,7 @@ Socks and underwear are not kept in Dresser. The packing list of a trip has one 
 | Jeans, trousers, jumpers, hoodies | **Keep**: not fresh, but fine to wear again |
 | Coats, jackets, leather, shoes, accessories | **Keep**, back in the wardrobe |
 
-You can set this for one piece on its own page, under **After wearing**. If you choose otherwise twice in a row, Dresser remembers that for the piece.
+You can set this for one piece on its own page, under **After wearing**. If you choose otherwise twice in a row, Komoda remembers that for the piece.
 
 **A second outfit on the same day:** press another icon and **Wear this**. The first one waits on Today with **Put away**, which asks the same as **Back home**. If you never press it, the clothes are put away by their kind at four in the morning.
 
@@ -66,19 +66,19 @@ You can set this for one piece on its own page, under **After wearing**. If you 
 
 ## Washing
 
-Dresser sorts the laundry into loads by care label, material and colour, and keeps apart what could run, felt or tear. The one that is needed first is open: beside the list on a laptop, in it on a phone. With your washing machine on file it says exactly what to set, in the order you do it: the programme by the name on your machine, temperature, spin and time, then the dryer and the detergent. Without a machine it says the same in general terms, from the labels.
+Komoda sorts the laundry into loads by care label, material and colour, and keeps apart what could run, felt or tear. The one that is needed first is open: beside the list on a laptop, in it on a phone. With your washing machine on file it says exactly what to set, in the order you do it: the programme by the name on your machine, temperature, spin and time, then the dryer and the detergent. Without a machine it says the same in general terms, from the labels.
 
 Below that is each piece, with what to turn inside out or put in a mesh bag, whether it goes in the dryer, hangs or dries flat, and how hot to iron it. The cross leaves a piece for another wash.
 
-**Start wash** when the machine runs, and Dresser says when it is ready. The other loads then say when the machine is free. Press **Emptied** when you take the wash out, and you see what to hang. **Put away** makes everything clean. If you forget, the clock does it.
+**Start wash** when the machine runs, and Komoda says when it is ready. The other loads then say when the machine is free. Press **Emptied** when you take the wash out, and you see what to hang. **Put away** makes everything clean. If you forget, the clock does it.
 
-**Dryer.** A washer-dryer and a dryer of its own both work. Only what its label allows goes in the dryer, on low heat unless the label has two dots. When the dryer holds less than the drum, Dresser splits the load.
+**Dryer.** A washer-dryer and a dryer of its own both work. Only what its label allows goes in the dryer, on low heat unless the label has two dots. When the dryer holds less than the drum, Komoda splits the load.
 
-**Wash days.** Choose one or more under **Machine**, and Dresser suggests the last one before you need something. When none is early enough, it says to wash today.
+**Wash days.** Choose one or more under **Machine**, and Komoda suggests the last one before you need something. When none is early enough, it says to wash today.
 
-**The manual.** The programmes come from the manual of your machine. Dresser looks for it on the web by the model number, or you give it a link, the PDF, or photos of the pages. This needs an AI service. It reads the manual twice, Dresser compares both readings with each other and with the page, and asks about whatever it is not sure of: **Right** or **Change**. You can open the page and correct any figure. Without an AI service you type the programmes in.
+**The manual.** The programmes come from the manual of your machine. Komoda looks for it on the web by the model number, or you give it a link, the PDF, or photos of the pages. This needs an AI service. It reads the manual twice, Komoda compares both readings with each other and with the page, and asks about whatever it is not sure of: **Right** or **Change**. You can open the page and correct any figure. Without an AI service you type the programmes in.
 
-**The care label has the last word,** so photograph the labels of anything you care about, every page that has something printed on it. Rules in words count too: "wash separately" gives a piece its own load, and "dry flat" keeps it out of the dryer. Where labels give no number, such as for the spin speed, Dresser stays on the careful side. When nothing on the machine is safe for a piece, it says so instead of guessing.
+**The care label has the last word,** so photograph the labels of anything you care about, every page that has something printed on it. Rules in words count too: "wash separately" gives a piece its own load, and "dry flat" keeps it out of the dryer. Where labels give no number, such as for the spin speed, Komoda stays on the careful side. When nothing on the machine is safe for a piece, it says so instead of guessing.
 
 ## Plans and trips
 
@@ -90,9 +90,9 @@ A trip is made by writing, the way you would to a friend. **Trip** opens the [as
 
 You get a trip with an outfit for each day, the weather there and a packing list, made from what you own and what is clean by then. Go on writing to change it: "no boots", "I'll sweat a lot on day 2", "can wash on day 3". **Change** on a trip or an event does the same. On the page of the trip you tick off what is in the bag and press **Done packing**.
 
-Dresser works out by itself what can be worn again: T-shirts for one day, trousers, jumpers and shoes for several, merino and sports clothes in between. After a very sweaty day everything but coat and shoes needs a wash.
+Komoda works out by itself what can be worn again: T-shirts for one day, trousers, jumpers and shoes for several, merino and sports clothes in between. After a very sweaty day everything but coat and shoes needs a wash.
 
-Events from Google Calendar get an outfit too, once you connect it in You, Connections. Dresser only reads the calendar.
+Events from Google Calendar get an outfit too, once you connect it in You, Connections. Komoda only reads the calendar.
 
 ## The assistant
 
@@ -109,7 +109,7 @@ Events from Google Calendar get an outfit too, once you connect it in You, Conne
 | "I threw away the white T-shirt" | It is deleted |
 | "I lent the hoodie to Tom", "got the hoodie back" | It is away, and back again |
 | "The black jeans are too small", "the chinos are smart casual" | That is noted on the garment |
-| "What am I wearing?", "What is the weather?" | The answer from what Dresser knows |
+| "What am I wearing?", "What is the weather?" | The answer from what Komoda knows |
 | "What goes with the green linen shirt?" | An outfit for each style |
 | "I bought a navy linen shirt", or a link to a shop | It is looked up, and you check it under **Add** |
 
@@ -119,7 +119,7 @@ When it does not understand something, it says so. When a date or a place is mis
 
 **In both cases:** when several garments could be meant, you see their pictures, and nothing happens until you tap one. What was done stands under the answer, with **Undo** for ten minutes.
 
-**Speaking.** There is a microphone in the sidebar when Dresser is opened over HTTPS and there is something that can listen: a service for [speech](#what-ai-adds) on the server, or else the browser itself. It stops after a pause, shows what it understood and sends it. With a service the recording goes there, with up to 80 names from your wardrobe and trips to listen for, and Dresser does not keep it. A browser that listens by itself may send the sound to its maker.
+**Speaking.** There is a microphone in the sidebar when Komoda is opened over HTTPS and there is something that can listen: a service for [speech](#what-ai-adds) on the server, or else the browser itself. It stops after a pause, shows what it understood and sends it. With a service the recording goes there, with up to 80 names from your wardrobe and trips to listen for, and Komoda does not keep it. A browser that listens by itself may send the sound to its maker.
 
 The conversation stays on your server. You clear it under **…** at the top of the sidebar.
 
@@ -145,7 +145,7 @@ It is set up on the server, for everybody who uses it. Nobody chooses, sees or p
 
 The costs are estimates from the prices of the services in December 2026. OpenAI does not publish the price of one picture, so that figure is the least certain. As an example, adding 100 pieces and making a flat lay of each comes to about $10 with fal.ai or Gemini, about $15 with OpenAI and up to $20 with FASHN, once; a flat lay is often made as two pictures to choose from. After that, a few new things and a few try-ons a month stay under about $3.
 
-Dresser stops using paid services when a month reaches $20, for everybody together. `DRESSER_MONTHLY_BUDGET_USD` on the server changes that.
+Komoda stops using paid services when a month reaches $20, for everybody together. `DRESSER_MONTHLY_BUDGET_USD` on the server changes that.
 
 **Reading** means: naming what is in a photo, difficult labels, receipts and order emails, the manual of your washing machine, a description of each garment, the assistant, clothes to buy that suit you, each with a link to the shop, and advice on your style.
 
@@ -153,15 +153,15 @@ Dresser stops using paid services when a month reaches $20, for everybody togeth
 
 **Flat lays** are pictures of a garment as a shop would lay it out, drawn by AI from your photo. They are the last resort: a shop picture of just the garment comes first and is never redrawn, then your own photo without its background, which is free. **Make flat lay** on a garment makes one. You, General, **Flat lays** makes them by itself for new clothes that have no shop picture and no good cut-out, and is off at the start.
 
-**Clothes from a shop** are shown on their own. Dresser goes through all pictures of the product and takes the one of just the garment, which needs no AI. When the shop only shows it on a model, Dresser looks for the same product at other shops, if a model that searches the web is there. Only when none of them has a picture of the garment alone, and you took no photo of your own, Dresser cuts the photo to the garment and has a picture made of the garment alone from all the views the shop has. It compares the result with the shop's photos and keeps the shop photo when it does not match. For clothes from order emails this happens once you keep them.
+**Clothes from a shop** are shown on their own. Komoda goes through all pictures of the product and takes the one of just the garment, which needs no AI. When the shop only shows it on a model, Komoda looks for the same product at other shops, if a model that searches the web is there. Only when none of them has a picture of the garment alone, and you took no photo of your own, Komoda cuts the photo to the garment and has a picture made of the garment alone from all the views the shop has. It compares the result with the shop's photos and keeps the shop photo when it does not match. For clothes from order emails this happens once you keep them.
 
 **Pictures made by AI** are always marked, and never replace your own photo unless you choose them.
 
-**Photos of you** go nowhere but your server or your bucket until you use them. A try-on sends your photo, and the one of your face if there is one, to the service for pictures, which is named when you confirm it. Dresser never does this by itself. The service that reads gets photos of you only when you press **Read my photos**, or ask for advice while **Send my photos along** is on. It is on for the first advice, with the name of the service below it, and off after that. Pictures of looks you like are read once by the same service and not kept.
+**Photos of you** go nowhere but your server or your bucket until you use them. A try-on sends your photo, and the one of your face if there is one, to the service for pictures, which is named when you confirm it. Komoda never does this by itself. The service that reads gets photos of you only when you press **Read my photos**, or ask for advice while **Send my photos along** is on. It is on for the first advice, with the name of the service below it, and off after that. Pictures of looks you like are read once by the same service and not kept.
 
 **Try on** starts from Today, a garment, a saved outfit, a day or a trip in Plan, Wanted, and You, Photos. Tap a piece to swap it, choose from which side you want to be seen, and press **Try on**. It takes about a minute, and you can leave the page. Then **Keep** the picture, or **Wear this**. All pictures stay under You, Photos.
 
-A try-on picture shows style, not fit. The fit stands beside it: from measurements when there are some, otherwise from your usual size, and when neither is known Dresser says so.
+A try-on picture shows style, not fit. The fit stands beside it: from measurements when there are some, otherwise from your usual size, and when neither is known Komoda says so.
 
 ## The tablet
 
@@ -202,14 +202,14 @@ The server also keeps a copy of its database for each of the last seven nights. 
 | Gmail stops after a week | The project at Google is still on "Testing". Publish it, then connect once more. |
 | "Too many tries" at sign-in | Wait five minutes. |
 | Signed out after moving to HTTPS | Sign in once more; the new address is a new site for the browser. |
-| No alerts on the iPhone | They need HTTPS, iOS 16.4 or later, and Dresser opened from the home screen, not from Safari. You, Alerts has a test. |
+| No alerts on the iPhone | They need HTTPS, iOS 16.4 or later, and Komoda opened from the home screen, not from Safari. You, Alerts has a test. |
 | The tablet goes dark | HTTPS again, or set the tablet's own screen lock to "Never" and keep it on power. |
 | Devices do not follow each other | The proxy in front holds back `/api/events`. See [Behind a proxy you already have](DEPLOY.md#behind-a-proxy-you-already-have). |
 | Cut-outs are rough, or the background stays | The background remover needs about 1.5 GB for a few seconds. With less, a simpler method takes over. Free some memory or raise `DRESSER_MEMORY`, and photograph on a plain sheet in daylight. |
 | "The bucket does not answer", or pictures are missing | `docker compose exec dresser node server/storage-check.ts` says why. Everything else goes on, and nothing is lost. |
 | "The bucket did not accept the key" | Copy `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` again. For an EU bucket, `S3_ENDPOINT` has `.eu.` in it. |
 | A price is not in your currency | There is no exchange rate for one of the two currencies, or the European Central Bank could not be reached. The price is shown as it was paid. |
-| There is no microphone | Open Dresser over HTTPS. It also needs a service for [speech](#what-ai-adds), or a browser that can listen by itself. |
+| There is no microphone | Open Komoda over HTTPS. It also needs a service for [speech](#what-ai-adds), or a browser that can listen by itself. |
 | Reminders come at the wrong hour | Set `TZ` in `.env`, for example `TZ=Europe/Amsterdam`. |
 
 Something else? Ask in the [discussions](https://github.com/Wiz1991/dresser/discussions), or look through the [issues](https://github.com/Wiz1991/dresser/issues) and open a new one. Leave out names, addresses, keys and photos of yourself.

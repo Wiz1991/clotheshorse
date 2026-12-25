@@ -1,4 +1,4 @@
-# Dresser. This file is all you need.
+# Komoda. This file is all you need.
 #   Start:   docker compose up -d
 #   Update:  docker compose pull && docker compose up -d
 #   Build it yourself, in a copy of the repository:  docker compose up -d --build

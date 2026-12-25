@@ -5,7 +5,7 @@
 # Needs the file Caddyfile next to it.
 services:
   dresser:
-    ports: !reset [] # only Caddy talks to Dresser
+    ports: !reset [] # only Caddy talks to Komoda
     environment:
       TRUST_PROXY: "1"
       DRESSER_URL: https://${DRESSER_DOMAIN:?Set DRESSER_DOMAIN in .env to the name that points at this server}

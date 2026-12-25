@@ -259,7 +259,7 @@ export async function findClothes(
     await tell(
       dresser,
       'Nothing to look for yet',
-      'Add a few tops, bottoms and shoes first, so Dresser can see what is missing.',
+      'Add a few tops, bottoms and shoes first, so Komoda can see what is missing.',
     );
     return 0;
   }

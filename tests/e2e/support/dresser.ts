@@ -117,7 +117,7 @@ export class Dresser {
       }
       await pause(50);
     }
-    throw new Error(`Dresser did not start:\n${await this.logs()}`);
+    throw new Error(`Komoda did not start:\n${await this.logs()}`);
   }
 
   private async isRunning() {

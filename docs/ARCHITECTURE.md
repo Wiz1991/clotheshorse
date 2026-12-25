@@ -1,8 +1,8 @@
 # Architecture
 
-For somebody who wants to change Dresser. [CONTRIBUTING.md](../CONTRIBUTING.md) says how to set it up and run it, [UI.md](UI.md) how the screens look and read.
+For somebody who wants to change Komoda. [CONTRIBUTING.md](../CONTRIBUTING.md) says how to set it up and run it, [UI.md](UI.md) how the screens look and read.
 
-Dresser is a self-hosted wardrobe for one person or a household, each with a wardrobe of their own, on a laptop, a phone and a tablet on the wall. One Node 24 process runs TypeScript directly, without a server build. Data is in one SQLite file, pictures are in a bucket or beside it. The web app is React 19, built by Vite and served by the same process. All of it ships as one Docker image.
+Komoda is a self-hosted wardrobe for one person or a household, each with a wardrobe of their own, on a laptop, a phone and a tablet on the wall. One Node 24 process runs TypeScript directly, without a server build. Data is in one SQLite file, pictures are in a bucket or beside it. The web app is React 19, built by Vite and served by the same process. All of it ships as one Docker image.
 
 **What it is meant to be like:** as little manual work as possible. Every fact is found by the app, and only doubtful ones are asked about. A day at home needs no tap at all. Without any AI service the app is still fully useful.
 
@@ -60,7 +60,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store/store.ts`
 - Try on (`#tryon-<ids>`, without ids what is worn or suggested, `#tryon-/<id>` for a picture made before): the pieces, from which photo, then the picture with the fit beside it. `web/src/features/fit/fit-note.ts` words the fit; it never comes from the picture. The person's own photo is not shown here.
 - The washing machine, dryer and wash days in Laundry.
 - An address that is no longer used gets a line in `moved()` in `web/src/lib/route.ts`. Alerts and bookmarks keep pointing at it.
-- What Google lets Dresser read is in `server/modules/session/google.ts`: one account row per person, a scope per part. Connecting one more asks for all that are in use, so none is lost and none that was taken back returns.
+- What Google lets Komoda read is in `server/modules/session/google.ts`: one account row per person, a scope per part. Connecting one more asks for all that are in use, so none is lost and none that was taken back returns.
 - A rule about clothes: the folder in `shared/` for its subject, exported through `logic.ts`, `washing.ts` or `stylist.ts`, with a unit test.
 - A new kind of request: a `<name>.routes.ts` in the module it belongs to. It exports a `Module`; add it to `server/modules/index.ts`.
 - A new table or column: `server/core/schema/` and the type in `shared/types.ts`. See [The database](#the-database).

@@ -5,7 +5,7 @@
   <img alt="" src="docs/images/logo-light.svg" width="96" height="96">
 </picture>
 
-# Dresser
+# Komoda
 
 **What you own, what is clean, what to wear and what to wash.**<br>
 A wardrobe and laundry app for your own server.
@@ -19,12 +19,12 @@ A wardrobe and laundry app for your own server.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.webp">
-  <img alt="Dresser on a laptop, a tablet and a phone: today's weather, a row of styles and an outfit for the chosen one" src="docs/images/hero-light.webp">
+  <img alt="Komoda on a laptop, a tablet and a phone: today's weather, a row of styles and an outfit for the chosen one" src="docs/images/hero-light.webp">
 </picture>
 
 </div>
 
-Most wardrobe apps stop at outfits. Dresser also does the part that decides whether you can wear them: it knows what is clean, sorts the basket into loads by care label, names the programme on **your** washing machine, and tells you when to start it so that the shirt is dry on Friday.
+Most wardrobe apps stop at outfits. Komoda also does the part that decides whether you can wear them: it knows what is clean, sorts the basket into loads by care label, names the programme on **your** washing machine, and tells you when to start it so that the shirt is dry on Friday.
 
 It runs on your own server, for you or for everybody at home with a wardrobe each. It works on a laptop, a phone and a tablet on the bathroom wall, and it does its daily job without any AI. Add a key and it can also read labels from photos, plan trips and be talked to.
 
@@ -36,7 +36,7 @@ It runs on your own server, for you or for everybody at home with a wardrobe eac
 
 ### Get dressed
 
-At home, what you wear stays on until you change it. Going out, you tap a style (casual, street, smart casual, smart or sporty) and get an outfit from what is clean, right for the weather of the next hours. Tap a piece to change it, or ask for a different outfit. Back home, Dresser has already sorted what to keep and what to wash.
+At home, what you wear stays on until you change it. Going out, you tap a style (casual, street, smart casual, smart or sporty) and get an outfit from what is clean, right for the weather of the next hours. Tap a piece to change it, or ask for a different outfit. Back home, Komoda has already sorted what to keep and what to wash.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/today-dark.webp">
@@ -153,7 +153,7 @@ Keys belong to the server. People who use the app never see or enter one.
 
 ## What leaves your server
 
-Nothing about your clothes, unless you set up a service for it. By itself Dresser asks [Open-Meteo](https://open-meteo.com/) for the weather in your town, and the European Central Bank for exchange rates if a price is in another currency. A shop whose link you paste gets a visit from your server. There is no telemetry. [Every address it calls](docs/DEPLOY.md#which-addresses-it-calls) is listed.
+Nothing about your clothes, unless you set up a service for it. By itself Komoda asks [Open-Meteo](https://open-meteo.com/) for the weather in your town, and the European Central Bank for exchange rates if a price is in another currency. A shop whose link you paste gets a visit from your server. There is no telemetry. [Every address it calls](docs/DEPLOY.md#which-addresses-it-calls) is listed.
 
 ## How finished is it?
 
@@ -169,7 +169,7 @@ Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING
 
 ## The name
 
-A dresser is where your clothes live. It is also somebody who helps you get dressed.
+Komoda is Polish for a dresser: the piece of furniture where your clothes live. Say ko-MO-da. Until version 0.2.1 the app was called Dresser, and the repository, the image and the settings in `.env` still are, so nothing changes on a server that runs it.
 
 ## Licence
 

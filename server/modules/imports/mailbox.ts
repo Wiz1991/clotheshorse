@@ -66,7 +66,7 @@ function clientFor(login: MailLogin) {
     greetingTimeout: 12_000,
     socketTimeout: 180_000,
     tls: { rejectUnauthorized: true, minVersion: 'TLSv1.2' },
-    clientInfo: { name: 'Dresser' },
+    clientInfo: { name: 'Komoda' },
   });
   // a dropped connection also rejects the command that was running
   client.on('error', () => {});

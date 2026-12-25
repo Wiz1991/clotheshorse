@@ -81,7 +81,7 @@ function CodeToScan({ content }: { content: string }) {
 function CodeToType({ address, code }: { address: string | null; code: string }) {
   return (
     <p className="text-sm text-muted-foreground">
-      {address ? 'Or open ' : 'On the tablet, open Dresser, '}
+      {address ? 'Or open ' : 'On the tablet, open Komoda, '}
       {address && (
         <span className="[overflow-wrap:anywhere] text-foreground">
           {address.replace(/^https?:\/\//, '')}

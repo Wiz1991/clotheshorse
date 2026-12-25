@@ -122,7 +122,7 @@ describe('a page made to hang the reader', () => {
   const ADDRESS = 'https://x.example/a';
   const readPage = (html: string) => apart('page', html, ADDRESS, true, false);
 
-  it('is given up, and Dresser goes on answering', async () => {
+  it('is given up, and Komoda goes on answering', async () => {
     withEnv({ DRESSER_READ_LIMIT: '1500' });
     const pauses = watchForPauses();
 

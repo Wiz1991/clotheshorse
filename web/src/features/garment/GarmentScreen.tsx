@@ -78,7 +78,7 @@ function GarmentPage({ item, part }: { item: Item; part: string }) {
   const [isMeasuring, setIsMeasuring] = useState(false);
   const [look, setLook] = useState<Look | null>(null);
   useEffect(() => {
-    document.title = `${item.name} · Dresser`;
+    document.title = `${item.name} · Komoda`;
   }, [item.name]);
   useScrollToPart(part);
 

@@ -716,7 +716,7 @@ test('OpenAI: a refusal is explained and free, a wish for a verified account too
   process.env.OPENAI_API_KEY = 'bad';
   expect((await flat(it)).error).toBe('Not available right now.');
 });
-test("a model Dresser does not know works at OpenRouter and at an address of one's own; its price is given or guessed high", async () => {
+test("a model Komoda does not know works at OpenRouter and at an address of one's own; its price is given or guessed high", async () => {
   keys();
   process.env.OPENROUTER_API_KEY = 'fake';
   const it = await add('tee');

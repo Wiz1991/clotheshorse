@@ -11,7 +11,7 @@ import { STEP_COUNT } from './welcome-progress.ts';
 export const WelcomeTop = ({ step, canClose }: { step: number; canClose: boolean }) => (
   <>
     <div className="mb-8 flex min-h-11 items-center justify-between gap-4">
-      <Logo size={32} title="Dresser" />
+      <Logo size={32} title="Komoda" />
       <span className={cn('text-sm text-muted-foreground', canClose && 'mr-9')}>
         {step} of {STEP_COUNT}
       </span>

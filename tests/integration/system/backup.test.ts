@@ -336,7 +336,7 @@ describe('a zip that is not a good backup', () => {
       /did not put there/,
       ({ json }) => zipOf(['dresser.json', json], ['run.sh', 'x']),
     ],
-    ['has no data', /not a Dresser backup/, () => zipOf(['items.csv', 'x'])],
+    ['has no data', /not a Komoda backup/, () => zipOf(['items.csv', 'x'])],
     [
       'is a bomb',
       /far too large/,

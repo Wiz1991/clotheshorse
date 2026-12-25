@@ -48,7 +48,7 @@ export async function pushTest(dresser: Dresser) {
       key: 'test',
       kind: 'setup',
       title: 'Notifications work',
-      body: 'This is how Dresser will remind you.',
+      body: 'This is how Komoda will remind you.',
       link: '#today',
     },
     300,

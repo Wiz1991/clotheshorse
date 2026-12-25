@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each version, for people who use Dresser or run it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a new minor version may change how something is set up. That is then said here.
+What changed in each version, for people who use Komoda or run it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a new minor version may change how something is set up. That is then said here.
 
 ## [Unreleased]
 
@@ -9,9 +9,13 @@ What changed in each version, for people who use Dresser or run it. The format f
 - **Shops that keep servers out**, such as Zara, H&M and Zalando: with a key of Channel3 on the server, links, price alerts and finds get the name, price, sizes and stock there. `ZARA_PICTURES=1` adds pictures of Zara products. [How to set it up](docs/DEPLOY.md#shops-that-keep-servers-out).
 - **Polish names** of products give the kind of garment, its colour and its pattern: "Czarne spodnie jeansowe w paski" are black striped jeans. Fibres and care in Polish are not read yet.
 
+### Changed
+
+- **Dresser is now called Komoda**, Polish for a dresser. Only the name you read has changed. The repository, the image, the settings in `.env` and your data keep theirs, and older backups can still be restored. On a phone where the app is installed already, the old name may stay under the icon until you remove it and add it to the home screen again.
+
 ### Fixed
 
-- The page with which Zara checks visitors is recognised. Dresser said that there is no product on it, instead of that Zara keeps servers out.
+- The page with which Zara checks visitors is recognised. Komoda said that there is no product on it, instead of that Zara keeps servers out.
 
 ## [0.2.1] - 2026-12-25
 

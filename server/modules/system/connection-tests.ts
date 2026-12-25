@@ -100,7 +100,7 @@ async function testWeather({ store }: Dresser): Promise<Result> {
   const temperature = await temperatureNow(place).catch(() => undefined);
   return typeof temperature === 'number'
     ? on(`${Math.round(temperature)}° in ${place.name} now.`)
-    : failed('The weather service did not answer. Dresser tries again by itself.');
+    : failed('The weather service did not answer. Komoda tries again by itself.');
 }
 
 async function temperatureNow({ lat, lon }: NonNullable<Settings['place']>): Promise<unknown> {
@@ -152,7 +152,7 @@ async function testNtfy({ store }: Dresser): Promise<Result> {
     const response = await fetch(address, {
       method: 'POST',
       body: 'Alerts from your wardrobe arrive here.',
-      headers: { title: 'Dresser', ...(authorization && { authorization }) },
+      headers: { title: 'Komoda', ...(authorization && { authorization }) },
       signal: AbortSignal.timeout(10_000),
       redirect: 'error',
     });

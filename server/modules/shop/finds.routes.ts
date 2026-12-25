@@ -51,7 +51,7 @@ export function findsRoutes(dresser: Dresser) {
     }
     needBudget(dresser);
     if (jobs.open('deals.run').length) {
-      throw new Fail(409, 'busy', 'Dresser is already looking.');
+      throw new Fail(409, 'busy', 'Komoda is already looking.');
     }
     const search = { manual: true, askedAt: Date.now(), ...(only && { only }) };
     jobs.add('deals.run', search, { key: 'deals.run' });

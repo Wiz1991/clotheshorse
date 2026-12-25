@@ -73,7 +73,7 @@ function describeAlerts(state: PushState, url: string | null): ReactNode {
     case 'https':
       return <HttpsNote url={url} />;
     case 'homescreen':
-      return 'In Safari: Share, Add to Home Screen, then open Dresser from there';
+      return 'In Safari: Share, Add to Home Screen, then open Komoda from there';
     case 'old':
       return 'Needs iOS 16.4 or later';
     case 'blocked':

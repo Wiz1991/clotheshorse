@@ -1,4 +1,4 @@
-# Dresser. One process, one image, any 64-bit Linux server (amd64 or arm64).
+# Komoda. One process, one image, any 64-bit Linux server (amd64 or arm64).
 #   docker compose up -d --build
 # The version of Node stands here twice and nowhere else: once for the CPU the image is for, once for the machine that builds it.
 FROM node:24-bookworm-slim AS target
@@ -41,7 +41,7 @@ RUN node scripts/fetch-models.ts
 # 4. The image that runs.
 FROM target
 ARG VERSION=dev
-LABEL org.opencontainers.image.title="Dresser" \
+LABEL org.opencontainers.image.title="Komoda" \
   org.opencontainers.image.description="Self-hosted wardrobe and laundry app: what you own, what is clean, what to wear today and how to wash it" \
   org.opencontainers.image.source="https://github.com/Wiz1991/dresser" \
   org.opencontainers.image.licenses="AGPL-3.0-only" \

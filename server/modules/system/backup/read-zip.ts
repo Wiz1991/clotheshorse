@@ -82,7 +82,7 @@ async function orRefuse<T>(reason: string, work: () => Promise<T>): Promise<T> {
 /* ---------- which files there are ---------- */
 export async function listFiles(zip: yauzl.ZipFile): Promise<BackupFiles> {
   if (zip.entryCount > LIMITS.entries) {
-    throw refusal('This zip holds far more files than a Dresser backup does.');
+    throw refusal('This zip holds far more files than a Komoda backup does.');
   }
   const pictures = new Map<string, yauzl.Entry>();
   let data: yauzl.Entry | undefined;
@@ -113,7 +113,7 @@ export async function listFiles(zip: yauzl.ZipFile): Promise<BackupFiles> {
     }
   });
   if (!data) {
-    throw refusal('There is no dresser.json in this zip, so it is not a Dresser backup.');
+    throw refusal('There is no dresser.json in this zip, so it is not a Komoda backup.');
   }
   return { data, pictures, bytes };
 }
@@ -121,7 +121,7 @@ export async function listFiles(zip: yauzl.ZipFile): Promise<BackupFiles> {
 function checkEntry(entry: yauzl.Entry, isPicture: boolean) {
   const most = isPicture ? LIMITS.picture : mostBytesOf(entry.fileName);
   if (!most) {
-    throw refusal('This zip holds files that Dresser did not put there.');
+    throw refusal('This zip holds files that Komoda did not put there.');
   }
   if (entry.isEncrypted()) {
     throw refusal('This zip is locked with a password. Unlock it first.');
@@ -156,7 +156,7 @@ export async function readData(zip: yauzl.ZipFile, entry: yauzl.Entry): Promise<
   );
   if (typeof raw?.version === 'number' && raw.version > 1) {
     throw refusal(
-      'This backup was made by a newer version of Dresser. Update this server first.',
+      'This backup was made by a newer version of Komoda. Update this server first.',
       'newer',
     );
   }

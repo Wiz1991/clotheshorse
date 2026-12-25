@@ -17,7 +17,7 @@ import { CSV_FILE, DATA_FILE, dateStamp, MB, PICTURES_FOLDER, README_FILE } from
 import { csv } from './items-csv.ts';
 import { KINDS } from './records.ts';
 
-const README = `This is a Dresser backup. Restore it from Settings, Data.
+const README = `This is a Komoda backup. Restore it from Settings, Data.
 dresser.json holds every fact, items.csv opens in a spreadsheet, pictures/ holds the originals.
 Keys, passwords and private addresses are not included.
 `;
