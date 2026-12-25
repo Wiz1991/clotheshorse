@@ -4,12 +4,16 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
 Studio photos and the new try-ons were tried with GPT Image 2.5 on an invented person: eight pictures of a T-shirt, a ribbed polo and the four poses. Not yet on anybody real.
 
 ### Added
 
 - **Studio photo.** Under You, Photos, Komoda makes one good picture of you from your front and face photos: shot like a model for a shop, in one of four poses, with the same face and build. Make as many as you like, press **Use** on the best one, and try-ons from the front start from it. Each one costs about as much as a try-on, and none is made by itself.
 - **Clothes are named in your language.** A shirt from a Polish shop gets an English name and colour, and so do the clothes that are in your wardrobe already. You choose the language in You, General, **Language**; it is English until you do. Names you typed yourself stay. This needs an AI service.
+- **The assistant keeps to clothes.** Asked for code, homework or anything else that has nothing to do with clothes, laundry, outfits or packing, it says so in one sentence. When somebody talks it into something else, Komoda ends the answer at the first block of code or after 1500 characters.
+- **Limits for each person.** The assistant can cost one person a tenth of the monthly limit in a day, and takes 120 messages in an hour. Everybody but the owner can use half of the monthly limit; `DRESSER_PERSON_BUDGET_USD` changes that.
 
 ### Changed
 
@@ -243,6 +247,7 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.8.0]: https://github.com/Wiz1991/dresser/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Wiz1991/dresser/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Wiz1991/dresser/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/Wiz1991/dresser/compare/v0.5.0...v0.5.1

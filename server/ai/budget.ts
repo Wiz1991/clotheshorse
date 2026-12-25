@@ -1,8 +1,9 @@
-// What answers cost, and the monthly limit for everybody together.
+// What answers cost, the monthly limit for everybody together, and how much of it one person can use.
 import type { ProviderMetadata } from 'ai';
 import type { Dresser } from '../core/context.ts';
 import { Fail } from '../core/store.ts';
-import { month } from '../core/time.ts';
+import { month, today } from '../core/time.ts';
+import { Each, me, OWNER } from '../core/user.ts';
 import { SPENT } from './failures.ts';
 import { atHome, type Chosen, chosen, priceOf, SEARCH, type TextProvider } from './models.ts';
 
@@ -122,24 +123,52 @@ function costOfTokens(asked: Priced, usage: Answer['usage'], raw: RawUsage): num
 /* ---------- the limit ---------- */
 /** Money set aside for what is being made at the moment. */
 let held = 0;
+/** The part of it for each person. */
+const heldFor = new Each(() => ({ usd: 0 }));
 /** Sets money aside for something that is being made, so that orders running side by side cannot pass the limit together. Call the answer to let go of it. */
 export function hold(_r: Dresser, usd: number) {
   let isHeld = true;
+  const own = heldFor.v;
   held += usd;
+  own.usd += usd;
   return () => {
     if (isHeld) {
       held = Math.max(0, held - usd);
+      own.usd = Math.max(0, own.usd - usd);
     }
     isHeld = false;
   };
 }
-/** What everybody together has cost this calendar month, and the limit from DRESSER_MONTHLY_BUDGET_USD (default 20, 0 switches paid services off). */
+const amountIn = (setting: string | undefined, usual: number) => {
+  const wanted = Number(setting?.trim() || usual);
+  return Number.isFinite(wanted) && wanted >= 0 ? wanted : usual;
+};
+/** The limit from DRESSER_MONTHLY_BUDGET_USD (default 20, 0 switches paid services off). */
+const monthlyLimit = () => amountIn(process.env.DRESSER_MONTHLY_BUDGET_USD, 20);
+/** What is left for this person of DRESSER_PERSON_BUDGET_USD, by default half of the monthly limit. The one who runs the server pays, and is only held to the limit for everybody. */
+function leftForPerson(r: Dresser, limit: number) {
+  if (me() === OWNER) {
+    return Number.POSITIVE_INFINITY;
+  }
+  const share = amountIn(process.env.DRESSER_PERSON_BUDGET_USD, limit / 2);
+  return share - r.store.spent(month()) - heldFor.v.usd;
+}
+/** What everybody together has cost this calendar month, and what is left of it for the person who asks. */
 export function budget(r: Dresser) {
-  const wanted = Number(process.env.DRESSER_MONTHLY_BUDGET_USD ?? 20);
-  const limit = Number.isFinite(wanted) && wanted >= 0 ? wanted : 20;
+  const limit = monthlyLimit();
   const spent = r.people.spent(month());
-  const taken = spent + held;
-  return { limit, spent, left: Math.max(0, limit - taken), reached: taken >= limit };
+  const left = Math.max(0, Math.min(limit - spent - held, leftForPerson(r, limit)));
+  return { limit, spent, left, reached: left <= 0 };
+}
+/** What one kind of work may cost one person in a day: a tenth of the month, and never less than this. */
+const LEAST_A_DAY = 1;
+/** Call before work that somebody could ask for all day long, so that one day cannot use up the month. */
+export function needShareOfDay(r: Dresser, what: string) {
+  const share = Math.max(LEAST_A_DAY, monthlyLimit() / 10);
+  if (r.store.spent(today(), what) >= share) {
+    r.log.warn({ what, share }, 'this person reached the limit of a day');
+    throw new Fail(429, 'day_limit', 'That was a lot for one day. Ask again tomorrow.');
+  }
 }
 /** Call before anything that costs money. People read when it goes on, the amounts are in the log. */
 export function needBudget(r: Dresser) {
@@ -165,7 +194,7 @@ export function holdForAnswer(r: Dresser, model: Chosen, usd: number) {
 export const noMoney = (r: Dresser, now: ReturnType<typeof budget>) => {
   r.log.warn(
     { spent: +now.spent.toFixed(2), limit: now.limit },
-    'DRESSER_MONTHLY_BUDGET_USD is used up',
+    'DRESSER_MONTHLY_BUDGET_USD is used up, or the share of this person',
   );
   return new Fail(402, 'budget', SPENT);
 };
