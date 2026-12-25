@@ -3,9 +3,8 @@
 import { DAY } from '../../../../shared/logic.ts';
 import type { State, Trip } from '../../../../shared/types.ts';
 import { Page } from '../../components/Page.tsx';
+import { HeaderAction, ScreenHeader } from '../../components/ScreenHeader.tsx';
 import { SIDE_COLUMN, TWO_COLUMNS } from '../../components/SidePanel.tsx';
-import { TopBar } from '../../components/TopBar.tsx';
-import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
 import { MovingList } from '../../components/ui/MovingList.tsx';
@@ -51,35 +50,13 @@ const WeekArrows = ({ week }: { week: Week }) => (
 );
 
 /** Which week it is, and what can be added to it. */
-function WeekHeader({ week, isWide }: { week: Week; isWide: boolean }) {
-  if (isWide) {
-    return (
-      <div className="mb-3 flex min-h-11 items-center gap-2">
-        <WeekArrows week={week} />
-        <Button variant="outline" onClick={startTrip}>
-          <Icon name="luggage" size={18} />
-          Trip
-        </Button>
-        <Button variant="outline" onClick={week.addPlan}>
-          <Icon name="plus" size={18} />
-          Plan
-        </Button>
-      </div>
-    );
-  }
-  return (
-    <TopBar>
-      <WeekArrows week={week} />
-      <IconButton
-        icon="luggage"
-        label="Trip"
-        className="shrink-0 max-[359px]:hidden"
-        onClick={startTrip}
-      />
-      <IconButton icon="plus" label="Plan" className="shrink-0" onClick={week.addPlan} />
-    </TopBar>
-  );
-}
+const WeekHeader = ({ week }: { week: Week }) => (
+  <ScreenHeader>
+    <WeekArrows week={week} />
+    <HeaderAction icon="luggage" label="Trip" className="max-[359px]:hidden" onClick={startTrip} />
+    <HeaderAction icon="plus" label="Plan" onClick={week.addPlan} />
+  </ScreenHeader>
+);
 
 /** How far it is with packing, or what has to be washed for it now. */
 function describeProgress(trip: Trip, state: State) {
@@ -158,7 +135,7 @@ export function PlanScreen({ id }: { id: string }) {
   return (
     <Page>
       <div className={isWide ? TWO_COLUMNS : ''}>
-        <WeekHeader week={week} isWide={isWide} />
+        <WeekHeader week={week} />
         <div className="min-w-0">
           <h2 className="sr-only">Week</h2>
           <div className="overflow-x-clip">

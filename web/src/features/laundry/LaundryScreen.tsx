@@ -6,12 +6,11 @@ import type { Item, State } from '../../../../shared/types.ts';
 import { GarmentPicture } from '../../components/GarmentPicture.tsx';
 import { LaundryButton } from '../../components/LaundryButton.tsx';
 import { Page } from '../../components/Page.tsx';
+import { HeaderAction, ScreenHeader } from '../../components/ScreenHeader.tsx';
 import { SIDE_COLUMN, TWO_COLUMNS } from '../../components/SidePanel.tsx';
-import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { IconButton } from '../../components/ui/IconButton.tsx';
 import { MovingList } from '../../components/ui/MovingList.tsx';
 import { cn } from '../../lib/cn.ts';
 import { pictureOf } from '../../lib/motion/shared-picture.ts';
@@ -37,44 +36,6 @@ function describeLoads(loads: Laundry['loads']) {
   return `${countOf(pieces, 'piece', 'pieces')}, ${countOf(loads.length, 'wash', 'washes')}`;
 }
 
-interface HeaderProps {
-  heading: string;
-  isWashDay: boolean;
-  hasClothes: boolean;
-  onAdd: () => void;
-}
-
-const WideHeader = ({ heading, isWashDay, hasClothes, onAdd }: HeaderProps) => (
-  <div className="mb-3 flex min-h-11 items-center gap-2">
-    <h1 className="text-base font-medium">{heading}</h1>
-    {isWashDay && <p className="text-sm text-muted-foreground">Wash day</p>}
-    <Button asChild variant="outline" className="ml-auto">
-      <a href="#laundry-settings">
-        <Icon name="sliders" size={18} />
-        Machine
-      </a>
-    </Button>
-    <Button variant="outline" aria-label="Add clothes" disabled={!hasClothes} onClick={onAdd}>
-      <Icon name="plus" size={18} />
-      Add
-    </Button>
-  </div>
-);
-
-const PhoneHeader = ({ heading, hasClothes, onAdd }: HeaderProps) => (
-  <TopBar>
-    <h1 className="mr-auto truncate text-base font-medium">{heading}</h1>
-    <IconButton icon="sliders" label="Machine" href="#laundry-settings" className="shrink-0" />
-    <IconButton
-      icon="plus"
-      label="Add clothes"
-      className="shrink-0"
-      disabled={!hasClothes}
-      onClick={onAdd}
-    />
-  </TopBar>
-);
-
 function LaundryHeader({
   laundry: { state, loads },
   isWide,
@@ -84,14 +45,20 @@ function LaundryHeader({
   isWide: boolean;
   onAdd: () => void;
 }) {
-  const Header = isWide ? WideHeader : PhoneHeader;
+  const isWashDay = state.settings.washDays.includes(new Date(state.now).getDay());
   return (
-    <Header
-      heading={describeLoads(loads)}
-      isWashDay={state.settings.washDays.includes(new Date(state.now).getDay())}
-      hasClothes={state.items.length > 0}
-      onAdd={onAdd}
-    />
+    <ScreenHeader>
+      <h1 className="truncate text-base font-medium">{describeLoads(loads)}</h1>
+      {isWide && isWashDay && <p className="text-sm text-muted-foreground">Wash day</p>}
+      <HeaderAction icon="sliders" label="Machine" href="#laundry-settings" className="ml-auto" />
+      <HeaderAction
+        icon="plus"
+        label="Add clothes"
+        text="Add"
+        disabled={!state.items.length}
+        onClick={onAdd}
+      />
+    </ScreenHeader>
   );
 }
 

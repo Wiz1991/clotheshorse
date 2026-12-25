@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react';
-import { TopBar } from '../../components/TopBar.tsx';
-import { Button } from '../../components/ui/button.tsx';
+import { HeaderAction, ScreenHeader } from '../../components/ScreenHeader.tsx';
 import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
-import { Icon } from '../../components/ui/Icon.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
 import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { openAssistant } from '../assistant/assistant-store.ts';
@@ -28,10 +26,6 @@ function TripMenu({ view, actions }: { view: TripView; actions: TripActions }) {
   );
 }
 
-const BackToPlan = ({ className }: { className: string }) => (
-  <IconButton icon="back" label="Plan" href="#plan" className={className} />
-);
-
 interface TripHeaderProps {
   view: TripView;
   actions: TripActions;
@@ -39,32 +33,18 @@ interface TripHeaderProps {
   /** The main button. On a phone it stands at the bottom instead. */
   nextStep: ReactNode;
 }
-export function TripHeader({ view, actions, isWide, nextStep }: TripHeaderProps) {
-  const { trip, isDone } = view;
-  const change = () => openAssistant({ about: trip.id });
-  const menu = <TripMenu view={view} actions={actions} />;
-  if (isWide) {
-    return (
-      <div className="flex min-h-11 items-center gap-2">
-        <BackToPlan className="-ml-3" />
-        <h1 className="mr-auto truncate text-lg font-medium">{trip.place}</h1>
-        {!isDone && (
-          <Button variant="outline" onClick={change}>
-            <Icon name="edit" size={18} />
-            Change
-          </Button>
-        )}
-        {nextStep}
-        {menu}
-      </div>
-    );
-  }
-  return (
-    <TopBar isAlone>
-      <BackToPlan className="-ml-3 shrink-0" />
-      <h1 className="mr-auto truncate text-base font-medium">{trip.place}</h1>
-      {!isDone && <IconButton icon="edit" label="Change" className="shrink-0" onClick={change} />}
-      {menu}
-    </TopBar>
-  );
-}
+export const TripHeader = ({ view, actions, isWide, nextStep }: TripHeaderProps) => (
+  <ScreenHeader isAlone>
+    <IconButton icon="back" label="Plan" href="#plan" className="-ml-3 shrink-0" />
+    <h1 className="mr-auto truncate text-base font-medium lg:text-lg">{view.trip.place}</h1>
+    {!view.isDone && (
+      <HeaderAction
+        icon="edit"
+        label="Change"
+        onClick={() => openAssistant({ about: view.trip.id })}
+      />
+    )}
+    {isWide && nextStep}
+    <TripMenu view={view} actions={actions} />
+  </ScreenHeader>
+);

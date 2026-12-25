@@ -4,7 +4,7 @@ import { type FormEvent, useEffect, useState } from 'react';
 import type { Programme } from '../../../../shared/types.ts';
 import { type Machine } from '../../../../shared/types.ts';
 import { Page } from '../../components/Page.tsx';
-import { TopBar } from '../../components/TopBar.tsx';
+import { ScreenHeader } from '../../components/ScreenHeader.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Chip } from '../../components/ui/Chip.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
@@ -225,7 +225,7 @@ export function MachineScreen({ of }: { of?: Which }) {
   );
   return (
     <Page>
-      <MachineHeader isWide={isWide} />
+      <MachineHeader />
       <div
         className={cn(
           'grid items-start gap-8',
@@ -256,18 +256,12 @@ export function MachineScreen({ of }: { of?: Which }) {
   );
 }
 
-function MachineHeader({ isWide }: { isWide: boolean }) {
-  const content = (
-    <>
-      <IconButton icon="back" label="Laundry" href="#laundry" className="-ml-3 shrink-0" />
-      <h1 className="text-base font-medium">Machine</h1>
-    </>
-  );
-  if (isWide) {
-    return <div className="mb-3 flex min-h-11 items-center">{content}</div>;
-  }
-  return <TopBar isAlone>{content}</TopBar>;
-}
+const MachineHeader = () => (
+  <ScreenHeader isAlone>
+    <IconButton icon="back" label="Laundry" href="#laundry" className="-ml-3 shrink-0" />
+    <h1 className="text-base font-medium">Machine</h1>
+  </ScreenHeader>
+);
 
 function MachineSheet({
   open,
