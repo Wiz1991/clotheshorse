@@ -5,9 +5,9 @@ import { Button } from '../../../components/ui/button.tsx';
 import { Icon } from '../../../components/ui/Icon.tsx';
 import { Spinner } from '../../../components/ui/Spinner.tsx';
 import { StateIcon } from '../../../components/ui/StateIcon.tsx';
-import { api } from '../../../lib/api.ts';
 import { checkFile, findAdvice, prepareUpload } from '../../../lib/photo/index.ts';
 import { useApp } from '../../../lib/store.tsx';
+import { uploadMedia } from '../../../lib/upload-media.ts';
 import { able as canDo } from '../../../lib/words.ts';
 import { isMaterialKnown } from '../drafts/known-facts.ts';
 import { describeUnreadable } from '../photo-queue/describe-problem.ts';
@@ -24,13 +24,7 @@ interface HeldPhotos {
 const countLabelPhotos = ({ item: { photos } }: Draft) =>
   (photos?.label ? 1 : 0) + (photos?.labelMore?.length ?? 0);
 
-async function uploadLabel(file: Blob) {
-  const form = new FormData();
-  form.append('kind', 'label');
-  form.append('file', await prepareUpload(file), 'label.jpg');
-  const answer = await api<{ data: { id: string } }>('POST', '/api/media', form);
-  return answer.data.id;
-}
+const uploadLabel = async (file: Blob) => uploadMedia('label', await prepareUpload(file));
 
 /** Photos of the care label for a draft, one or several parts of it. What was not used is held, for the person to decide. */
 function useLabelPhoto(draft: Draft) {
