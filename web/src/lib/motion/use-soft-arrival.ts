@@ -1,6 +1,5 @@
 import { type SyntheticEvent, useRef } from 'react';
-import { play } from './play.ts';
-import { SPRINGS } from './spring.ts';
+import { fadeIn } from './play.ts';
 
 /** Sooner than this it was there with the page. In milliseconds. */
 const SOON = 120;
@@ -16,7 +15,7 @@ export function useSoftArrival() {
     // from now on it is never empty for a moment when the box around it starts to move
     currentTarget.decoding = 'sync';
     if (isLate) {
-      play(currentTarget, [{ opacity: 0 }, {}], SPRINGS.move);
+      fadeIn(currentTarget);
     }
   };
 }

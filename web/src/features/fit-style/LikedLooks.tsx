@@ -11,8 +11,8 @@ import { DropdownMenuItem, MoreMenu } from '../../components/ui/dropdown-menu.ts
 import { Field } from '../../components/ui/field.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { Input } from '../../components/ui/input.tsx';
-import { Reveal } from '../../components/ui/Reveal.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
+import { Reveal } from '../../lib/motion/moving.tsx';
 import { makeSmallCopy } from '../../lib/photo/index.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able as canDo, n as count, date } from '../../lib/words.ts';

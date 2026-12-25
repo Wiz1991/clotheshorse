@@ -1,19 +1,19 @@
 // React takes an element away at once. This puts it back for the moment it needs to leave, where nobody can press it, so whoever is quick never waits for it.
 import { isMovedByBrowser } from './browser-swipe.ts';
 
-let isPageTurning = false;
+let isHeld = false;
 
 /** While the page changes, the change of the page is the only movement. */
-export function withoutLeaving(change: () => void) {
-  isPageTurning = true;
+export function withoutMotion(change: () => void) {
+  isHeld = true;
   try {
     change();
   } finally {
-    isPageTurning = false;
+    isHeld = false;
   }
 }
 
-export const canLeave = () => !isPageTurning && !document.hidden;
+export const canMove = () => !isHeld && !document.hidden;
 
 /** Nobody can press it, read it out or find it by its name. */
 export function makeGhost(element: HTMLElement) {
@@ -27,7 +27,7 @@ export function makeGhost(element: HTMLElement) {
 /** A `ref` for what stands in the page by itself, such as a sheet. How it goes is in theme.css under `data-leaving`. */
 export function keepForExit(element: HTMLElement | null) {
   return () => {
-    if (!element || !canLeave() || isMovedByBrowser()) {
+    if (!element || !canMove() || isMovedByBrowser()) {
       return;
     }
     // it goes on from where it is seen, also half way in

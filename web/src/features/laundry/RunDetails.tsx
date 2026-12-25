@@ -2,7 +2,7 @@
 import type { State } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { MovingList } from '../../components/ui/MovingList.tsx';
+import { MovingList } from '../../lib/motion/moving.tsx';
 import { isInMachine } from './laundry-entries.ts';
 import type { Run } from './loads.ts';
 import { PieceButton, PieceLine } from './PieceLine.tsx';

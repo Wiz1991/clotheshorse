@@ -20,7 +20,7 @@ import { SIDE_COLUMN, SidePanel } from '../../components/SidePanel.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { MovingList } from '../../components/ui/MovingList.tsx';
+import { MovingList } from '../../lib/motion/moving.tsx';
 import { go } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';

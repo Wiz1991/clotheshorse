@@ -37,7 +37,7 @@
 /* the ring of a tab in a strip that scrolls: such a strip cuts off what stands outside it, so the ring stays inside its height */
 @utility tab-ring { &:focus-visible { outline: none; } &:focus-visible::before { content: ''; position: absolute; inset: 6px -6px; outline: 2px solid var(--ring); } &:first-child:focus-visible::before { left: 0; right: -8px; } }
 
-/* ---- How things move. The rules are in docs/UI.md, the springs come from lib/motion/spring.ts ---- */
+/* ---- How things move. The rules are in docs/UI.md. A spring is a list of points and a time ---- */
 :root {
   --move: linear(0, 0.0351, 0.1163, 0.2182, 0.325, 0.4278, 0.5217, 0.6048, 0.6764, 0.737, 0.7877, 0.8296, 0.8638, 0.8917, 0.9141, 0.9322, 0.9466, 0.958, 0.9671, 0.9743, 0.9799, 0.9844, 0.9878, 0.9906, 0.9927, 0.9943, 0.9956, 0.9966, 0.9974, 0.998, 0.9984, 0.9988, 1); --move-time: 475ms;
   --snap: linear(0, 0.0309, 0.1071, 0.2084, 0.3201, 0.4323, 0.5382, 0.6339, 0.7175, 0.7883, 0.8468, 0.8937, 0.9304, 0.9584, 0.9791, 0.9937, 1.0037, 1.0099, 1.0134, 1.015, 1.0151, 1.0143, 1.0129, 1.0113, 1.0096, 1.0079, 1.0064, 1.005, 1.0038, 1.0028, 1.002, 1.0014, 1); --snap-time: 408ms;

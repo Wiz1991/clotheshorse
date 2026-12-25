@@ -4,16 +4,23 @@ import type { Item, State } from '../../../../shared/types.ts';
 import { GarmentThumb } from '../../components/GarmentThumb.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { MovingList } from '../../components/ui/MovingList.tsx';
-import { Reveal } from '../../components/ui/Reveal.tsx';
 import { cn } from '../../lib/cn.ts';
-import { measure } from '../../lib/motion/page-change.ts';
+import { MovingList, Reveal } from '../../lib/motion/moving.tsx';
 import { LoadDeadline } from '../planning/LoadDeadline.tsx';
 import type { LaundryEntry } from './laundry-entries.ts';
 import { describeRun } from './run-text.ts';
 import { describeSetting } from './wash-text.ts';
 
-/** The one that was open above it closes, which would push this one out of sight. It moves only as far as it has to: until all of it can be seen, at most to the top. The page is scrolled at once, and the list slides there with everything else (lib/motion/page-change.ts). */
+/** Without the movements that still run. */
+function measureTop(element: Element) {
+  let { y } = element.getBoundingClientRect();
+  for (let box: Element | null = element; box; box = box.parentElement) {
+    y -= new DOMMatrix(getComputedStyle(box).transform).m42;
+  }
+  return y;
+}
+
+/** The one that was open above it closes, which would push this one out of sight. It moves only as far as it has to: until all of it can be seen, at most to the top. The page is scrolled at once, and the list slides there with everything else (lib/motion/moving.tsx). */
 function useScrollOnOpen(isOpen: boolean) {
   const row = useRef<HTMLLIElement>(null);
   const wasOpen = useRef(isOpen);
@@ -26,15 +33,14 @@ function useScrollOnOpen(isOpen: boolean) {
     if (!hasOpened || !element) {
       return;
     }
-    const { y, height } = measure(element);
     const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(element);
     const highest = Number.parseFloat(scrollMarginTop);
-    const lowest = innerHeight - Number.parseFloat(scrollMarginBottom) - height;
+    const lowest = innerHeight - Number.parseFloat(scrollMarginBottom) - element.offsetHeight;
     const wanted = Math.max(highest, Math.min(top.current, lowest));
-    scrollBy({ top: y - wanted, behavior: 'instant' });
+    scrollBy({ top: measureTop(element) - wanted, behavior: 'instant' });
   }, [isOpen]);
   const noteTop = () => {
-    top.current = row.current ? measure(row.current).y : 0;
+    top.current = row.current ? measureTop(row.current) : 0;
   };
   return { row, noteTop };
 }
