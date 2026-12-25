@@ -1,8 +1,9 @@
 // Tells open screens that something has changed, so that they load again.
+
 import type { ServerResponse } from 'node:http';
 import type { Dresser } from '../../core/context.ts';
+import { ALSO_TABLETS } from '../../core/route-options.ts';
 import { me } from '../../core/user.ts';
-import { ALSO_TABLETS } from './input.ts';
 
 /** Often enough that no proxy in between takes the connection for dead. */
 const HEARTBEAT = 25_000;

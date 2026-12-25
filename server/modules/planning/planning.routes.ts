@@ -1,7 +1,9 @@
 // What the day asks for: weather, calendar, and the reminders that follow from them.
+
 import { z } from 'zod';
 import type { Dresser, Module } from '../../core/context.ts';
 import { mark } from '../../core/integrations.ts';
+import { ALSO_TABLETS, limited } from '../../core/route-options.ts';
 import { Each } from '../../core/user.ts';
 import { pushTest } from '../notifications/delivery.ts';
 import { pushKeys, subscribe, unsubscribe } from '../notifications/phones.ts';
@@ -168,8 +170,6 @@ function startTimers() {
   };
 }
 
-const FOR_TABLETS = { config: { tablet: true } };
-const atMost = (max: number) => ({ config: { rateLimit: { max, timeWindow: '1 minute' } } });
 const done = ({ store }: Dresser) => ({ ok: true as const, rev: store.rev() });
 
 export const planner: Module = dresser => {
@@ -185,7 +185,7 @@ function addWeatherRoutes(dresser: Dresser) {
   app.get('/api/places', async request => ({
     data: await places(PlaceQuery.parse(request.query).q),
   }));
-  app.post('/api/weather/refresh', FOR_TABLETS, async () => {
+  app.post('/api/weather/refresh', ALSO_TABLETS, async () => {
     queueOnce(dresser, 'weather');
     return done(dresser);
   });
@@ -234,7 +234,7 @@ function addNoticeRoutes(dresser: Dresser) {
     unsubscribe(dresser, UnsubscribeBody.parse(request.body ?? request.query).endpoint);
     return done(dresser);
   });
-  app.post('/api/push/test', atMost(10), async () => {
+  app.post('/api/push/test', limited(10), async () => {
     const before = done(dresser);
     return { ...before, data: await pushTest(dresser) };
   });

@@ -1,10 +1,11 @@
 // Pictures going out and coming in.
+
 import type { FastifyReply } from 'fastify';
 import type { Dresser, Req } from '../../core/context.ts';
+import { ALSO_TABLETS } from '../../core/route-options.ts';
 import { Fail } from '../../core/store.ts';
 import { type Served, serve } from '../../storage/serve.ts';
 import { makeTile } from '../pictures/tile-picture.ts';
-import { ALSO_TABLETS } from './input.ts';
 
 const TILE_WIDTH = 480;
 const NEVER_ON_A_TABLET = ['body', 'tryon', 'receipt'];

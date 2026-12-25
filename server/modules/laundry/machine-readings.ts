@@ -1,8 +1,7 @@
 // Reading the manual of a machine as a background job: starting it, what follows when it is done, and what is said when it fails.
 import type { Machine } from '../../../shared/types.ts';
-import { hasAI, NOT_HERE } from '../../ai/language.ts';
+import { needAI } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
-import { Fail } from '../../core/store.ts';
 import { notify, unnotify } from '../notifications/notifications.ts';
 import { machine, manualNew, patchMachine, putMachine, type Which } from './machine.ts';
 import { type ReadingJob, setUpMachine } from './machine-job.ts';
@@ -20,12 +19,6 @@ export const emptyMachine = (): Machine => ({
   state: 'ready',
   at: Date.now(),
 });
-
-export const needAI = () => {
-  if (!hasAI()) {
-    throw new Fail(409, 'no_ai', NOT_HERE);
-  }
-};
 
 /** One reading at a time. A new one replaces what waits. */
 export function startReading(

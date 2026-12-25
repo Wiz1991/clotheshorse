@@ -6,10 +6,9 @@ import { person } from '../../../../shared/stylist.ts';
 import { dayKey } from '../../../../shared/time.ts';
 import type { Advice, Deal, Forecast, Item, Settings } from '../../../../shared/types.ts';
 import { listOf } from '../../../../shared/words.ts';
-import { ask, hasSearch, NOT_HERE } from '../../../ai/language.ts';
+import { ask, needSearch } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { boardOf } from '../../../core/store/kept-board.ts';
-import { Fail } from '../../../core/store.ts';
 import { tidyUrl } from '../../imports/product/product-address.ts';
 import { notify, unnotify } from '../../notifications/notifications.ts';
 
@@ -297,9 +296,7 @@ export async function findClothes(
   { only, askedAt = Date.now() }: FindOptions = {},
 ) {
   const { store } = dresser;
-  if (!hasSearch()) {
-    throw new Fail(409, 'no_ai', NOT_HERE);
-  }
+  needSearch();
   if (isStopped(dresser, askedAt)) {
     return 0;
   }

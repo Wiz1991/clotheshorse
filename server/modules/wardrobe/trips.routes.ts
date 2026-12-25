@@ -1,4 +1,5 @@
 // Trips: packing, leaving and coming back.
+
 import { z } from 'zod';
 import { dayOf } from '../../../shared/day/day.ts';
 import { changeTrip, deleteTrip } from '../../../shared/day/trips.ts';

@@ -1,9 +1,11 @@
 // The wash basket, and loads in the machine. The machines themselves are in modules/laundry.
+
 import { z } from 'zod';
 import { dayOf } from '../../../shared/day/day.ts';
 import { emptyMachine, markClean, setBasket, startWash } from '../../../shared/day/laundry.ts';
 import type { Dresser } from '../../core/context.ts';
-import { ALSO_TABLETS, itemIds, number } from './input.ts';
+import { ALSO_TABLETS } from '../../core/route-options.ts';
+import { itemIds, number } from './input.ts';
 
 const basketChange = z.object({ ids: itemIds(200).min(1), on: z.boolean() });
 const washStart = z.object({
