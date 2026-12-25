@@ -1,12 +1,14 @@
 // Trying each connection for real, so that Settings can say in a sentence whether it works.
 
 import { DAY } from '../../../shared/time.ts';
-import type { Integration, Settings } from '../../../shared/types.ts';
-import type { Dresser, Req } from '../../core/context.ts';
+import type { Integration } from '../../../shared/types.ts';
+import type { Dresser } from '../../core/context.ts';
 import { safeFetch } from '../../core/safe-fetch.ts';
 import { Fail } from '../../core/store.ts';
 import { gmailAddress, hasGmail } from '../imports/gmail.ts';
 import { type MailLogin, testMail } from '../imports/mail.ts';
+import { pushTest } from '../notifications/delivery.ts';
+import { temperatureAt } from '../planning/open-meteo.ts';
 import { connected, googleEvents } from '../session/google.ts';
 
 export const CONNECTIONS = ['mail', 'calendar', 'weather', 'push', 'ntfy'] as const;
@@ -18,7 +20,7 @@ const failed = (detail: string): Result => ({ state: 'error', detail });
 
 export const CONNECTION_TESTS: Record<
   (typeof CONNECTIONS)[number],
-  (dresser: Dresser, request: Req) => Promise<Result>
+  (dresser: Dresser) => Promise<Result>
 > = {
   mail: testMailbox,
   calendar: testCalendars,
@@ -97,42 +99,21 @@ async function testWeather({ store }: Dresser): Promise<Result> {
   if (!place) {
     return off('Say where you live first.');
   }
-  const temperature = await temperatureNow(place).catch(() => undefined);
+  const temperature = await temperatureAt(place).catch(() => undefined);
   return typeof temperature === 'number'
     ? on(`${Math.round(temperature)}° in ${place.name} now.`)
     : failed('The weather service did not answer. Komoda tries again by itself.');
 }
 
-async function temperatureNow({ lat, lon }: NonNullable<Settings['place']>): Promise<unknown> {
-  const server = (process.env.OPEN_METEO_BASE_URL || 'https://api.open-meteo.com').replace(
-    /\/+$/,
-    '',
-  );
-  const response = await fetch(
-    `${server}/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&current=temperature_2m`,
-    { signal: AbortSignal.timeout(12_000) },
-  );
-  if (!response.ok) {
-    return undefined;
-  }
-  const forecast = (await response.json()) as { current?: { temperature_2m?: unknown } } | null;
-  return forecast?.current?.temperature_2m;
-}
-
-/** The planner module owns sending; ask it the way a screen would, as the same person. */
-async function testPush({ app }: Dresser, request: Req): Promise<Result> {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/api/push/test',
-    headers: { 'x-dresser': '1', cookie: request.headers.cookie ?? '' },
-  });
-  if (response.statusCode < 300) {
+async function testPush(dresser: Dresser): Promise<Result> {
+  try {
+    await pushTest(dresser);
     return on('A test alert is on its way.');
+  } catch (error) {
+    return error instanceof Fail && error.status < 500
+      ? off(error.message)
+      : failed('The alert could not be sent. Turn alerts off and on again on this device.');
   }
-  if (response.statusCode < 500) {
-    return off(response.json().error);
-  }
-  return failed('The alert could not be sent. Turn alerts off and on again on this device.');
 }
 
 async function testNtfy({ store }: Dresser): Promise<Result> {

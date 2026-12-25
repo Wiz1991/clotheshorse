@@ -26,6 +26,7 @@ interface FoundPlace {
 
 const withoutSlash = (address: string) => address.replace(/\/$/, '');
 const weatherAddress = (live: string) => withoutSlash(process.env.OPEN_METEO_BASE_URL || live);
+const forecastAddress = () => `${weatherAddress('https://api.open-meteo.com')}/v1/forecast`;
 /** About a kilometre: plenty for weather, too coarse for an address. */
 export const roundCoordinate = (degrees: number) => +degrees.toFixed(2);
 const coordinates = (lat: number, lon: number) =>
@@ -94,6 +95,14 @@ export async function places(query: string): Promise<Place[]> {
   });
 }
 
+/** Only how warm it is there now. */
+export async function temperatureAt({ lat, lon }: Pick<Place, 'lat' | 'lon'>) {
+  const { current } = await getJson<ForecastAnswer>(
+    `${forecastAddress()}?${coordinates(lat, lon)}&current=temperature_2m`,
+  );
+  return current?.temperature_2m;
+}
+
 const CURRENT = [
   'temperature_2m',
   'apparent_temperature',
@@ -131,7 +140,7 @@ export async function fetchForecast(
   now = Date.now(),
 ): Promise<Forecast & { tz: string }> {
   const answer = await getJson<ForecastAnswer>(
-    `${weatherAddress('https://api.open-meteo.com')}/v1/forecast?${coordinates(lat, lon)}&current=${CURRENT}&hourly=${HOURLY}&daily=${DAILY}&timezone=auto&timeformat=unixtime&forecast_days=${days}`,
+    `${forecastAddress()}?${coordinates(lat, lon)}&current=${CURRENT}&hourly=${HOURLY}&daily=${DAILY}&timezone=auto&timeformat=unixtime&forecast_days=${days}`,
   );
   const tz = typeof answer.timezone === 'string' ? answer.timezone : 'UTC';
   const hours = readHours(answer.hourly ?? {});
