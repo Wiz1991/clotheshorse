@@ -1,5 +1,5 @@
 // What to wash and by when, what is in the machine and what is worn. The first load is open: beside the list, or in it on a phone.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Item, State } from '../../../../shared/types.ts';
 import { Page } from '../../components/Page.tsx';
 import { SIDE_COLUMN, TWO_COLUMNS } from '../../components/SidePanel.tsx';
@@ -52,10 +52,17 @@ function LoadsPage({ first }: { first: string }) {
   const [isAdding, setIsAdding] = useState(false);
   const { state, entries, worn } = laundry;
   const open = findOpenEntry(entries, chosen);
+  // another piece can change which load comes first: the one that is open stays open
+  useEffect(() => {
+    if (open && open.id !== chosen) {
+      setChosen(open.id);
+    }
+  }, [open?.id, chosen]);
   const renderDetails = (entry: LaundryEntry) => (
     <EntryDetails
       entry={entry}
       laundry={laundry}
+      hasDeadline={isWide}
       onDone={() => setChosen(null)}
       onEmptied={() => setChosen(entry.id)}
     />
@@ -67,14 +74,17 @@ function LoadsPage({ first }: { first: string }) {
         <div className="grid min-w-0 gap-8">
           {!entries.length && !worn.length && <NothingToWash state={state} />}
           {entries.length > 0 && (
-            <LoadList
-              entries={entries}
-              open={open}
-              state={state}
-              isWide={isWide}
-              onChoose={setChosen}
-              renderDetails={renderDetails}
-            />
+            <div>
+              <LoadList
+                entries={entries}
+                open={open}
+                state={state}
+                isWide={isWide}
+                onChoose={setChosen}
+                renderDetails={renderDetails}
+              />
+              {!isWide && <div className="border-t" />}
+            </div>
           )}
           {worn.length > 0 && (
             <WornItems items={worn} describe={item => describeWorn(item, laundry)} />

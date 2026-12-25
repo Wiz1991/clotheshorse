@@ -3,7 +3,7 @@ import { DAY } from '../../../../shared/logic.ts';
 import type { State, Trip } from '../../../../shared/types.ts';
 import { Page } from '../../components/Page.tsx';
 import { SIDE_COLUMN, TWO_COLUMNS } from '../../components/SidePanel.tsx';
-import { useArrival } from '../../lib/motion/use-arrival.ts';
+import { Passing } from '../../components/ui/Passing.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
 import { DayPanel } from './DayPanel.tsx';
@@ -45,7 +45,6 @@ export function PlanScreen({ id }: { id: string }) {
   const isWide = useWide();
   const week = useWeek(id);
   const { state, days, open, setOpen } = week;
-  const row = useArrival<HTMLDivElement>(week.offset);
   const shown = findShownDay(days, state, open?.day, isWide);
   const chosen = shown && findChosenOutfit(shown.outfits, open?.key);
   const trips = listTrips(saved.trips, week);
@@ -56,7 +55,7 @@ export function PlanScreen({ id }: { id: string }) {
         <div className="min-w-0">
           <h2 className="sr-only">Week</h2>
           <div className="overflow-x-clip">
-            <div ref={row}>
+            <Passing position={week.offset}>
               <WeekDays
                 days={days}
                 state={state}
@@ -65,7 +64,7 @@ export function PlanScreen({ id }: { id: string }) {
                 chosen={chosen}
                 onOpen={(day, key) => setOpen({ day, key })}
               />
-            </div>
+            </Passing>
           </div>
           {trips.length > 0 && <TripLinks trips={trips} state={state} />}
         </div>

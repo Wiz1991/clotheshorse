@@ -1,6 +1,6 @@
 // The ways into the assistant, on every screen. It is always the same sidebar. The conversation behind it is loaded once the page stands.
 import { MessageCircle, Mic } from 'lucide-react';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { Button } from '../../components/ui/button.tsx';
 import { useRoute } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
@@ -24,6 +24,11 @@ export function AssistantHost() {
       stopFollowing();
     };
   }, []);
+  // on a large screen the page makes room, so that what changes can be seen: in the same moment as its columns change
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('beside', isOpen);
+    return () => document.documentElement.classList.remove('beside');
+  }, [isOpen]);
   return isOpen ? (
     <Suspense>
       <AssistantSidebar />

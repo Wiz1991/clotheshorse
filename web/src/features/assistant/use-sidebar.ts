@@ -3,14 +3,6 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../lib/store.tsx';
 import { BESIDE_PAGE, isBesidePage } from './assistant-store.ts';
 
-/** On a large screen the page makes room, so that what changes can be seen. */
-export function useRoomBeside() {
-  useEffect(() => {
-    document.documentElement.classList.add('beside');
-    return () => document.documentElement.classList.remove('beside');
-  }, []);
-}
-
 /** Whether the sidebar covers the whole screen. */
 export function useIsOverPage() {
   const [isOverPage, setIsOverPage] = useState(() => !isBesidePage());

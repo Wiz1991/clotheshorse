@@ -29,7 +29,7 @@
   :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   [hidden] { display: none !important; }
   html.locked { overflow: hidden; }
-  @media (min-width: 1280px) { #view { transition: padding var(--sheet-time) var(--sheet); } html.beside #view { padding-right: 28rem; } }
+  @media (min-width: 1280px) { html.beside #view { padding-right: 28rem; } }
 }
 /* short words that are links or tabs: the finger gets more room than the eye sees. `hit-x` only sideways, for strips that scroll */
 @utility hit { position: relative; &::after { content: ''; position: absolute; inset: -11px -15px; } }

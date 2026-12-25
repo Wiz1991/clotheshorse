@@ -21,7 +21,11 @@ const WeekArrows = ({ week }: { week: Week }) => (
     >
       <Icon name="back" />
     </Button>
-    <h1 className="shrink-0 text-base font-medium tabular-nums" aria-live="polite">
+    {/* as wide as the longest one, so that the arrow stays under the finger */}
+    <h1
+      className="min-w-32 shrink-0 text-center text-base font-medium tabular-nums"
+      aria-live="polite"
+    >
       {formatWeek(week.days.map(({ day }) => day))}
     </h1>
     <Button

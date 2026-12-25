@@ -61,6 +61,7 @@ function useLoad(load: Wash) {
 
 export interface LoadDetailsProps {
   load: Wash;
+  /** Only where nothing above it says so already. */
   due?: Due;
   /** The whole pile of worn clothes. */
   worn: Item[];
@@ -82,7 +83,7 @@ export function LoadDetails({ load, due, worn, machineFreeAt, onDone }: LoadDeta
   return (
     <div className="grid gap-4">
       {due && (
-        <p className="-mt-4 lg:mt-0">
+        <p>
           <LoadDeadline load={load} by={due.by} reason={due.for} />
         </p>
       )}

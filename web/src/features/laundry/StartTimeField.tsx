@@ -64,7 +64,8 @@ export const StartTimeField = ({
           aria-label="Started"
           className="h-11! border-0 bg-transparent! pr-0 text-[15px]"
         >
-          <SelectValue />
+          {/* written here, because the text the list lends it is gone before the row has closed */}
+          <SelectValue>{CHOICES.find(([value]) => value === choice)?.[1]}</SelectValue>
         </SelectTrigger>
         <SelectContent align="end">
           {CHOICES.map(([value, text]) => (
