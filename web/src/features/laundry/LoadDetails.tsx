@@ -1,5 +1,5 @@
 // One wash that waits, as one does it at the machine: what to set, then each piece with how to prepare and dry it.
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { dryText, isWorn, loadOf } from '../../../../shared/logic.ts';
 import type { Item, State } from '../../../../shared/types.ts';
 import { changed, type Wash, washes } from '../../../../shared/washing.ts';
@@ -12,12 +12,83 @@ import { time } from '../../lib/words.ts';
 import { LoadDeadline } from '../planning/LoadDeadline.tsx';
 import { getStartIcon, getStartWord } from '../planning/load-words.ts';
 import { type Due, startLoad } from './loads.ts';
+import { linkToManual } from './manual-link.ts';
 import { PieceButton, PieceLine } from './PieceLine.tsx';
 import { StartTimeField, useStartTime } from './StartTimeField.tsx';
 import { useLaundryActions } from './use-laundry-actions.ts';
 import { DryerFacts, Fact, MachineFacts, OtherFacts } from './WashFacts.tsx';
-import { WashWarnings } from './WashWarnings.tsx';
 import { describeCare, describeDrying } from './wash-text.ts';
+
+interface WarningProps {
+  children: ReactNode;
+  /** The pieces it is about. */
+  names?: string;
+  button?: ReactNode;
+}
+
+const Warning = ({ children, names, button }: WarningProps) => (
+  <div className="flex items-center gap-3 border-t py-2.5 text-sm">
+    <Icon name="warn" size={18} stroke="var(--warn)" />
+    <p className="min-w-0 flex-1">
+      {children}
+      {names && <span className="block text-[13px] text-muted-foreground">{names}</span>}
+    </p>
+    {button}
+  </div>
+);
+
+function CheckManual({ wash }: { wash: Wash }) {
+  const { s: state } = useApp();
+  if (!wash.check) {
+    return null;
+  }
+  const page = wash.set?.programme.page;
+  const manual = state.role === 'owner' ? linkToManual(state.machine, page) : undefined;
+  const link = manual && (
+    <Button asChild variant="outline">
+      <a href={manual} target="_blank" rel="noreferrer">
+        {page ? `Page ${page}` : 'Manual'}
+      </a>
+    </Button>
+  );
+  return <Warning button={link}>Check in the manual</Warning>;
+}
+
+const listNames = (items: Item[]) => items.map(item => item.name).join(', ');
+
+function WashWarnings({
+  wash,
+  pieceCount,
+  onLeaveOut,
+}: {
+  wash: Wash;
+  /** How many go in. Leaving out all of them makes no sense. */
+  pieceCount: number;
+  onLeaveOut: (items: Item[]) => void;
+}) {
+  const renderLeaveOut = (items: Item[]) =>
+    items.length < pieceCount && (
+      <Button variant="outline" onClick={() => onLeaveOut(items)}>
+        Leave out
+      </Button>
+    );
+  return (
+    <>
+      {wash.none && <Warning>{wash.none}</Warning>}
+      <CheckManual wash={wash} />
+      {wash.dye.length > 0 && (
+        <Warning names={listNames(wash.dye)} button={renderLeaveOut(wash.dye)}>
+          Colours may run
+        </Warning>
+      )}
+      {!!wash.cls && wash.blind.length > 0 && (
+        <Warning names={listNames(wash.blind)} button={renderLeaveOut(wash.blind)}>
+          No care label
+        </Warning>
+      )}
+    </>
+  );
+}
 
 /** Worn pieces that could go in with this load as it is. */
 function listWornThatFit(load: Wash, worn: Item[], { machine, settings, now }: State) {

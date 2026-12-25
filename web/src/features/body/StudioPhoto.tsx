@@ -1,14 +1,67 @@
 // One good picture of the person, made by AI from their own photos. Try-ons start from the one they choose.
 import type { ReactNode } from 'react';
-import { STUDIO_POSES, type StudioPose } from '../../../../shared/studio.ts';
+import { useState } from 'react';
+import {
+  chosenStudioPhoto,
+  isStudioPhoto,
+  STUDIO_POSES,
+  type StudioPose,
+} from '../../../../shared/studio.ts';
+import { type State } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { getMediaUrl } from '../../lib/garment.ts';
+import { useApp } from '../../lib/store.tsx';
 import { usePhotoConsent } from '../you/use-photo-consent.tsx';
 import { usePhotoServices } from '../you/use-photo-services.ts';
-import { useStudioPhoto } from './use-studio-photo.ts';
+import { findLatestPhoto } from './body-photos.ts';
+
+/** What has to be there first, in words for the person. */
+function findMissing({ bodyPhotos }: State): string {
+  const hasFront = !!findLatestPhoto(bodyPhotos, 'front');
+  const hasFace = !!findLatestPhoto(bodyPhotos, 'face');
+  if (!hasFront) {
+    return hasFace ? 'Add a front photo first' : 'Add a front and a face photo first';
+  }
+  return hasFace ? '' : 'Add a face photo first';
+}
+
+/** The studio photo that is used, the ones to choose from, and what can be done with them. */
+function useStudioPhoto() {
+  const { s: state, act } = useApp();
+  const [pose, setPose] = useState<StudioPose>('relaxed');
+  const [isBusy, setIsBusy] = useState(false);
+  const chosen = chosenStudioPhoto(state.bodyPhotos);
+  const orders = state.tryons
+    .filter(isStudioPhoto)
+    .sort((one, other) => other.created - one.created);
+  const latest = orders[0];
+
+  const run = async (deed: () => Promise<unknown>) => {
+    setIsBusy(true);
+    await deed();
+    setIsBusy(false);
+  };
+  return {
+    chosen,
+    /** Not the one in use: that one is shown by itself. */
+    choices: orders.filter(({ state: at, media }) => at === 'ready' && media !== chosen?.id),
+    working: orders.find(order => order.state === 'working'),
+    /** Only while it is the last thing that happened. */
+    error: latest?.state === 'failed' ? (latest.error ?? 'No picture this time') : '',
+    missing: findMissing(state),
+    isBusy,
+    pose,
+    setPose,
+    make: () => run(() => act('POST', '/api/body/studio', { pose })),
+    choose: (id: string) =>
+      run(() => act('POST', `/api/body/studio/${id}/choose`, {}, 'Used for try-ons')),
+    discard: (id: string) => run(() => act('DELETE', `/api/tryon/${id}`, undefined, 'Deleted')),
+    remove: () => run(() => act('DELETE', `/api/body/photos/${chosen?.id}`, undefined, 'Deleted')),
+  };
+}
 
 const POSE_NAMES: Record<StudioPose, string> = {
   relaxed: 'Relaxed',

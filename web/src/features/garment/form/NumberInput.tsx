@@ -1,5 +1,10 @@
-import { readNumber } from './read-number.ts';
 import { TextInput, type TextInputProps } from './TextInput.tsx';
+
+/** The number in what was typed, with a comma or a point. Undefined when there is none, or it is below zero. */
+function readNumber(text: string) {
+  const number = Number.parseFloat(text.replace(/[^\d.,-]/g, '').replace(',', '.'));
+  return Number.isFinite(number) && number >= 0 ? number : undefined;
+}
 
 interface NumberInputProps extends Omit<TextInputProps, 'value' | 'onChange' | 'isMultiline'> {
   value?: number;

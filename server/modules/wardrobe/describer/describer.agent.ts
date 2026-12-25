@@ -1,10 +1,36 @@
 // Describes garments from their pictures, in words somebody would use to point at them.
+
+import { z } from 'zod';
 import { OCCASIONS } from '../../../../shared/logic.ts';
 import type { GarmentLabels, Item, Occasion } from '../../../../shared/types.ts';
 import { defineAgent } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { DESCRIBE_PROMPT, describeQuestion } from './describer.prompt.ts';
-import { type AnsweredLabels, descriptions } from './describer.schema.ts';
+
+// What the model gives back for each picture of a garment.
+
+const words = z.array(z.string());
+const labels = z.object({
+  says: z.array(z.object({ text: z.string(), where: z.string().nullish() })),
+  logos: words,
+  shows: words,
+  shade: words,
+  surface: words,
+  wear: words,
+  details: words,
+  kinds: words,
+});
+export type AnsweredLabels = z.infer<typeof labels>;
+const descriptions = z.object({
+  garments: z.array(
+    z.object({
+      n: z.number().int(),
+      look: z.string(),
+      styles: z.array(z.enum(OCCASIONS as [Occasion, ...Occasion[]])),
+      labels: labels.nullish(),
+    }),
+  ),
+});
 
 export interface Description {
   look: string;

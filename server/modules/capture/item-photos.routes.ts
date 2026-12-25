@@ -20,12 +20,48 @@ import {
   withPages,
 } from './draft-label.ts';
 import { productOnLabel } from './draft-product.ts';
-import { HeldRequests, type ItemAnswer } from './held-requests.ts';
 import { join } from './join-facts.ts';
 import { mediaId, needPicture } from './known-picture.ts';
 import type { SayMissing } from './missing-parts.ts';
 import { dropLater } from './unused-pictures.ts';
 import { drawIfNeeded } from './which-picture.ts';
+
+// Keeps a request open while its job runs, because the page shows what is going on. The job goes on when the page is closed.
+
+interface ItemAnswer {
+  undo?: string;
+  rev: number;
+  ok: true;
+  data?: Item;
+}
+type Outcome = ItemAnswer | Fail;
+
+const LONGEST = 25_000;
+
+class HeldRequests {
+  #waiting = new Map<string, (outcome: Outcome) => void>();
+
+  /** Starts the job and waits for its answer. `late` is the answer when it takes too long. */
+  async hold(key: string, late: Outcome, start: () => void): Promise<ItemAnswer> {
+    let timer: NodeJS.Timeout | undefined;
+    const outcome = await new Promise<Outcome>(resolve => {
+      this.#waiting.set(key, resolve);
+      timer = setTimeout(() => resolve(late), LONGEST).unref();
+      start();
+    });
+    clearTimeout(timer);
+    this.#waiting.delete(key);
+    if (outcome instanceof Fail) {
+      throw outcome;
+    }
+    return outcome;
+  }
+
+  /** The way to answer the request that is open now, if there is one. */
+  find(key: string) {
+    return this.#waiting.get(key);
+  }
+}
 
 type ById = { Params: { id: string } };
 interface LabelJob {

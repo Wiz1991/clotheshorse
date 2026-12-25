@@ -1,4 +1,7 @@
 // Advice from a model: what suits the person, how their own clothes work on them, and what is worth buying.
+
+import { z } from 'zod';
+import { TYPES } from '../../../../shared/logic.ts';
 import { judge, person } from '../../../../shared/stylist.ts';
 import type { Advice, Item } from '../../../../shared/types.ts';
 import { ask, quoted } from '../../../ai/language.ts';
@@ -6,8 +9,47 @@ import type { Dresser } from '../../../core/context.ts';
 import { mostWorn, numberedSheet, readPicture } from '../../shop/finds/style-from-pictures.ts';
 import { readNewPhotos } from '../read-photos.ts';
 import { GIVE_ADVICE } from './advice.prompt.ts';
-import { AdviceReply, type SaidAboutPiece, type SaidIdea } from './advice.schema.ts';
 import { describePerson } from './describe-person.ts';
+
+const TEXTURES = [
+  'jersey',
+  'rib',
+  'cable',
+  'waffle',
+  'cord',
+  'twill',
+  'denim',
+  'oxford',
+  'knit',
+  'melange',
+  'fleece',
+  'leather',
+  'satin',
+  'linen',
+] as const;
+const Idea = z.object({
+  type: z.enum(Object.keys(TYPES) as [keyof typeof TYPES]),
+  name: z.string(),
+  colour: z.string(),
+  hex: z.string(),
+  texture: z.enum(TEXTURES),
+  pattern: z.enum(['plain', 'stripe', 'check', 'print', 'colourblock']),
+  cut: z.enum(['slim', 'straight', 'wide']).nullable(),
+  dressiness: z.number(),
+  fibre: z.string(),
+  rain: z.boolean(),
+  why: z.string(),
+});
+const AboutPiece = z.object({ number: z.number().int(), works: z.boolean(), text: z.string() });
+const AdviceReply = z.object({
+  sum: z.string(),
+  suits: z.array(z.string()).optional(),
+  avoid: z.array(z.string()).optional(),
+  pieces: z.array(AboutPiece).optional(),
+  ideas: z.array(Idea),
+});
+type SaidIdea = z.infer<typeof Idea>;
+type SaidAboutPiece = z.infer<typeof AboutPiece>;
 
 /** Asks for advice and keeps it. The rules have the last word on every idea. `photos` only when the person asked for that. */
 export async function advise(

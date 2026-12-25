@@ -1,20 +1,84 @@
 // Garments in the conversation, for a model: what is worn, where it goes, what changed about it, new ones and old ones.
 import { z } from 'zod';
+import { dayOf } from '../../../shared/day/day.ts';
 import { find } from '../../../shared/find.ts';
 import { namesUnkept } from '../../../shared/language/garment-words.ts';
-import { OCC, shortName } from '../../../shared/logic.ts';
+import { loadOf, OCC, shortName } from '../../../shared/logic.ts';
+import { settingText, type Wash, washes } from '../../../shared/washing.ts';
+import { webUrl } from '../../core/safe-fetch.ts';
 import { Fail, id } from '../../core/store.ts';
+import { newDraft } from '../imports/intake/drafts.ts';
 import { linkIn } from '../imports/intake/shared-link.ts';
-import { addNew } from './clothes/add-new.ts';
 import { changeClothesTool } from './clothes/change-clothes-tool.ts';
 import { carryOutFor, SaidPieces, tellOutcome, toPieces, UNKEPT } from './clothes/said-pieces.ts';
 import { wardrobeTool } from './clothes/wardrobe-tool.ts';
 import type { Deed } from './deeds/deed.ts';
 import { looksWith } from './deeds/looks-with.ts';
-import { startWash } from './deeds/start-wash.ts';
 import { propose } from './deeds.ts';
 import { describeItem, placeOf, weatherToday, wornNow } from './garment-facts.ts';
 import { type Kit, make, nil, state, style, type Turn, text } from './turn.ts';
+
+type LoadSaid = 'dark' | 'light' | 'delicate' | 'wool' | 'all';
+/** `how`: what to select on the machine. `which`: the names of the loads when it is not plain which one is meant. */
+type StartedWash = { wash: Wash; how: string } | { which: string[] };
+
+/** Starts one load out of the basket, sorted the way the laundry page does it. */
+function startWash(turn: Turn, said: LoadSaid): StartedWash {
+  const { items, machine, settings } = state(turn);
+  const basket = items.filter(item => item.status === 'basket');
+  const all = washes(basket, machine, settings);
+  if (!all.length) {
+    throw new Fail(409, 'empty', 'The laundry is empty.');
+  }
+  const fitting = all.filter(wash => isMeant(wash, said));
+  if (!fitting.length || (said === 'all' && fitting.length > 1)) {
+    return { which: all.map(wash => wash.name) };
+  }
+  const largest = fitting.sort((one, other) => other.items.length - one.items.length)[0];
+  putInMachine(turn, largest);
+  return { wash: largest, how: settingText(largest) };
+}
+
+const NOT_IN_MACHINE = ['hand', 'clean', 'wipe'];
+function isMeant({ k: kind, shade, items }: Wash, said: LoadSaid): boolean {
+  if (said === 'all') {
+    return !NOT_IN_MACHINE.includes(kind);
+  }
+  if (said === 'dark' || said === 'light') {
+    return shade === said && ![...NOT_IN_MACHINE, 'wool'].includes(kind);
+  }
+  return kind === said || items.every(item => loadOf(item) === said);
+}
+
+function putInMachine(turn: Turn, wash: Wash) {
+  const { store } = turn.r;
+  const day = dayOf(store);
+  const load = id('l');
+  const { undo } = store.change(() => {
+    for (const item of wash.items) {
+      day.save({
+        ...store.need('item', item.id),
+        status: 'washing',
+        washAt: Date.now(),
+        washMin: wash.set?.programme.minutes,
+        load,
+      });
+    }
+  }, 'Wash started');
+  turn.done({ id: id('e'), text: 'Washing', ids: wash.items.map(item => item.id), undo });
+}
+
+/** Something new goes the way every new thing goes: looked up in the background, then shown before it is in the wardrobe. */
+function addNew(turn: Turn, words: string) {
+  const link = linkIn(words);
+  if (link) {
+    webUrl(link); // refuses an address that must not be opened
+  }
+  const from = link || words.length > 300 ? 'link' : 'code';
+  const draft = newDraft(turn.r, { from, step: 'Starting' });
+  turn.r.jobs.add('draft.link', { id: draft.id, text: words });
+  turn.card({ kind: 'draft', id: draft.id });
+}
 
 export const clothesKit: Kit = turn => ({
   wardrobe: wardrobeTool(turn),

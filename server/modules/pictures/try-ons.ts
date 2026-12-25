@@ -1,22 +1,119 @@
 // Try-ons: ordering one, dressing the person, and checking that only the clothes changed.
+
+import sharp from 'sharp';
 import { z } from 'zod';
 import { kindOf } from '../../../shared/logic.ts';
 import { isStudioPhoto, type StudioPose } from '../../../shared/studio.ts';
 import type { BodyPhoto, TryOn } from '../../../shared/types.ts';
+import { type Item } from '../../../shared/types.ts';
 import { plainTry } from '../../ai/abilities.ts';
-import { hasPictures, make } from '../../ai/picture-models.ts';
+import { hasPictures, type Model, make } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
+import { type Media } from '../../core/media.ts';
 import { Fail, id } from '../../core/store.ts';
+import { ground, onGround } from './ground.ts';
 import { finalWords, type PictureOrders } from './picture-orders.ts';
+import { referencePhoto } from './reference-photo.ts';
 import { makeStudioPhoto } from './studio-photo.ts';
 import { bestPhoto } from './try-on/body-photo.ts';
+import { hasRelief } from './try-on/cloth-words.ts';
 import { drift } from './try-on/drift.ts';
 import { garmentPicture, refusal, wornItems } from './try-on/outfit.ts';
 import { framePhoto } from './try-on/person-photo.ts';
-import { tryRequest, type WornGarment } from './try-on/try-request.ts';
+import { tryPrompt } from './try-on/try-on.prompt.ts';
 import { NOT_YET, needAdult } from './try-on.ts';
 import { pickModel } from './try-on-model.ts';
 import { checkWornColours, inPlainSight } from './worn-colour.ts';
+
+// What is sent to the picture model for a try-on: the person, the clothes, and close-ups of cloth and face.
+
+// The cloth from close up, so that ribs and weave are still there when the garment is small in the picture.
+
+/** Below this the piece cut out of the picture shows no more than the picture itself. */
+const LEAST_WIDTH = 500;
+
+/** The person's own close-up, else a piece of the garment's picture when its cloth has relief. `plain`: only the garment is in that picture. */
+export async function clothCloseup(
+  media: Media,
+  item: Item,
+  garment: { buf: Buffer; plain: boolean },
+): Promise<Buffer | null> {
+  const { texture } = item.photos;
+  if (texture && (await media.exists(texture))) {
+    return referencePhoto(await media.read(texture));
+  }
+  return garment.plain && hasRelief(item) ? pieceOf(garment.buf, item.hex) : null;
+}
+
+/** From the middle of the body, below the collar. */
+async function pieceOf(picture: Buffer, hex: string): Promise<Buffer | null> {
+  const { data, info } = await sharp(picture).trim().png().toBuffer({ resolveWithObject: true });
+  if (info.width < LEAST_WIDTH) {
+    return null;
+  }
+  const side = Math.round(Math.min(info.width, info.height) * 0.4);
+  const top = Math.min(info.height - side, Math.round(info.height * 0.35));
+  return sharp(data)
+    .extract({ left: Math.round((info.width - side) / 2), top, width: side, height: side })
+    .flatten({ background: ground(hex) })
+    .jpeg({ quality: 93 })
+    .toBuffer();
+}
+
+interface WornGarment {
+  item: Item;
+  buf: Buffer;
+  /** nothing else is in the picture */
+  plain: boolean;
+}
+interface Dressing {
+  model: Model;
+  photo: BodyPhoto;
+  person: Buffer;
+  garments: WornGarment[];
+  /** a shop find: a quick look, so nothing extra is sent and paid for */
+  isQuick: boolean;
+}
+
+/** The person first, then the clothes, then as many close-ups as the model takes: the face before the cloth. */
+async function tryRequest(r: Dresser, dressing: Dressing) {
+  const { model, photo, person, garments, isQuick } = dressing;
+  const items = garments.map(garment => garment.item);
+  const room = model.refs - items.length - 1;
+  const face = room > 0 && photo.kind !== 'back' ? await faceCloseup(r) : null;
+  const cloths = isQuick ? [] : (await clothCloseups(r, garments)).slice(0, room - (face ? 1 : 0));
+  const clothes = await Promise.all(garments.map(({ buf, item }) => onGround(buf, item.hex)));
+  const settings = r.store.settings();
+  const firstCloth = items.length + 2;
+  return {
+    what: 'tryon' as const,
+    prompt: tryPrompt(items, settings.body ?? {}, {
+      sizes: settings.sizes,
+      cloths: cloths.map(({ item }, index) => ({ item, picture: firstCloth + index })),
+      face: face ? firstCloth + cloths.length : undefined,
+    }),
+    images: [person, ...clothes, ...cloths.map(cloth => cloth.picture), ...(face ? [face] : [])],
+  };
+}
+
+async function faceCloseup({ store, media }: Dresser) {
+  const face = store.all('bodyphoto').find(({ kind }) => kind === 'face');
+  return face ? referencePhoto(await media.read(face.id)) : null;
+}
+
+/** Only of what is not hidden under something else. */
+async function clothCloseups({ media }: Dresser, garments: WornGarment[]) {
+  const visible = inPlainSight(garments.map(garment => garment.item));
+  const closeups = await Promise.all(
+    garments
+      .filter(({ item }) => visible.includes(item))
+      .map(async garment => ({
+        item: garment.item,
+        picture: await clothCloseup(media, garment.item, garment),
+      })),
+  );
+  return closeups.flatMap(({ item, picture }) => (picture ? [{ item, picture }] : []));
+}
 
 type ById = { Params: { id: string } };
 interface Payload {

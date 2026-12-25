@@ -1,13 +1,44 @@
 // Reading and writing single things, values and days worn. What a write replaces is remembered here, so that store.ts can undo it.
 import { EventEmitter } from 'node:events';
-import { and, desc, eq, gte, inArray } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, gte, inArray } from 'drizzle-orm';
 import { Fail } from '../../../shared/fail.ts';
-import { UNKEPT } from '../../../shared/logic.ts';
+import { isKept, UNKEPT } from '../../../shared/logic.ts';
 import type { WearLog } from '../../../shared/types.ts';
 import type { Db } from '../db.ts';
 import { type AnyTable, type Kind, type Kinds, TABLES, values, wearLog } from '../schema.ts';
 import { me } from '../user.ts';
-import { isVisible, rowFrom, thingFrom } from './rows.ts';
+
+// Between the rows of the database and the things the rest of the app works with.
+
+/** A row without the user and without what is not set, which is how a thing looks everywhere else. */
+const thingFrom = (row: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(row).filter(([column, value]) => column !== 'userId' && value !== null),
+  );
+
+/** Every column, also those that are not set any more. */
+const rowFrom = (table: AnyTable, thing: object) => {
+  const fields = thing as Record<string, unknown>;
+  return Object.fromEntries(
+    Object.keys(getTableColumns(table)).map(column => [
+      column,
+      column === 'userId' ? me() : (fields[column] ?? null),
+    ]),
+  );
+};
+
+/** Socks and underwear from before they were left out: their rows stay, but nothing sees them. */
+function isVisible(kind: Kind, thing: any) {
+  switch (kind) {
+    case 'item':
+      return isKept(thing);
+    case 'draft':
+    case 'deal':
+      return isKept(thing.item);
+    default:
+      return true;
+  }
+}
 
 /** How things were before a change, as JSON. Null: it was not there. This is kept in the undo table. */
 export interface Before {

@@ -1,12 +1,36 @@
 // Reads the pictures of a board: what is worn in each, and what all of them say about somebody's taste.
-import { slot, TYPES } from '../../../../shared/logic.ts';
+
+import { z } from 'zod';
+import { OCCASIONS, slot, TYPES } from '../../../../shared/logic.ts';
 import { profileInWords } from '../../../../shared/profile.ts';
 import type { Advice, LookPiece, SavedLook } from '../../../../shared/types.ts';
+import { type Occasion } from '../../../../shared/types.ts';
 import { defineAgent, quoted } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { contactSheet } from '../../shop/finds/contact-sheet.ts';
 import { DESCRIBE_TASTE, SEE_LOOKS } from './board.prompt.ts';
-import { SeenLooks, type SeenPiece, Taste } from './board.schema.ts';
+
+const Piece = z.object({
+  type: z.enum(Object.keys(TYPES) as [keyof typeof TYPES]),
+  colour: z.string(),
+  hex: z.string(),
+  pattern: z.enum(['plain', 'stripe', 'check', 'print', 'colourblock']),
+  cut: z.enum(['slim', 'straight', 'wide']).nullable(),
+});
+type SeenPiece = z.infer<typeof Piece>;
+
+const SeenLooks = z.object({
+  looks: z.array(
+    z.object({
+      n: z.number().int(),
+      style: z.enum(OCCASIONS as [Occasion, ...Occasion[]]),
+      about: z.string(),
+      pieces: z.array(Piece),
+    }),
+  ),
+});
+
+const Taste = z.object({ words: z.string(), onYou: z.array(z.string()) });
 
 /** So few on one sheet that a collar can still be seen. */
 export const PICTURES_AT_ONCE = 6;

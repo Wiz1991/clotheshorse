@@ -1,9 +1,25 @@
 // Looks for the manual of a machine on the web. What it finds is only an address: fetch-manual.ts gets the PDF and checks that it names the model.
+
+import { z } from 'zod';
 import { defineAgent, quoted } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import type { Which } from '../machine.ts';
 import { findingRules } from './manual-finder.prompt.ts';
-import { Manuals } from './manual-finder.schema.ts';
+
+const Manuals = z.object({
+  manuals: z
+    .array(
+      z.object({
+        title: z.string().max(200),
+        url: z.string().max(2000),
+        exact: z.boolean(),
+        language: z.string().max(40).nullable(),
+      }),
+    )
+    .max(8),
+  series: z.boolean(),
+  models: z.array(z.string().max(60)).max(60),
+});
 
 interface Wanted {
   brand: string;

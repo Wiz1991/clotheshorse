@@ -1,23 +1,156 @@
 // One day of the week: a button for each outfit of it, and below that what belongs to the one that is chosen.
 import { useState } from 'react';
-import { availFor, ctxOf, outfitOf, slot, weatherAt } from '../../../../shared/logic.ts';
+import {
+  availFor,
+  ctxOf,
+  OCC,
+  OCCASIONS,
+  outfitOf,
+  slot,
+  weatherAt,
+} from '../../../../shared/logic.ts';
 import type { Item, Plan } from '../../../../shared/types.ts';
+import { type Occasion } from '../../../../shared/types.ts';
 import { SidePanel } from '../../components/SidePanel.tsx';
+import { STYLE_ICONS } from '../../components/stage/style-icons.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { MovingList } from '../../components/ui/MovingList.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
-import { wornNote } from '../../lib/words.ts';
+import { time, wornNote } from '../../lib/words.ts';
 import { LookBody } from '../wardrobe/LookPanel.tsx';
 import { LookPieces } from '../wardrobe/LookPieces.tsx';
 import { PiecePicker } from '../wardrobe/PiecePicker.tsx';
-import { HiddenPlans } from './HiddenPlans.tsx';
-import { NewOutfit } from './NewOutfit.tsx';
-import { OutfitTabs } from './OutfitTabs.tsx';
 import { PlannedOutfit } from './PlannedOutfit.tsx';
 import { formatWeather } from './plan-words.ts';
-import { type DayOutfit, isSameDay, isToday } from './week.ts';
+import { chooseTimeFor, type DayOutfit, isSameDay, isToday } from './week.ts';
+
+interface NewOutfitProps {
+  day: number;
+  /** The day has one already. */
+  hasOutfit: boolean;
+  onAdded: (planId: string) => void;
+}
+
+/** A new outfit starts with a style. The clothes for it are picked at once and can be changed after that. */
+function NewOutfit({ day, hasOutfit, onAdded }: NewOutfitProps) {
+  const { s: state, act } = useApp();
+  const addPlan = async (occasion: Occasion) => {
+    const at = chooseTimeFor(day, Date.now(), hasOutfit);
+    const plan = { title: OCC[occasion].label, occ: occasion, at };
+    const answer = await act<Plan>('POST', '/api/plans', plan, 'Planned');
+    if (answer?.data) {
+      onAdded(answer.data.id);
+    }
+  };
+  const styles = OCCASIONS.map(occasion => {
+    const StyleIcon = STYLE_ICONS[occasion];
+    return (
+      <Button
+        key={occasion}
+        variant="outline"
+        className="justify-start font-normal"
+        onClick={() => addPlan(occasion)}
+      >
+        <StyleIcon size={20} />
+        {OCC[occasion].label}
+      </Button>
+    );
+  });
+  return (
+    <div className="grid gap-2">
+      <h3 className="text-sm text-muted-foreground">What do you want to wear?</h3>
+      {state.items.length ? (
+        styles
+      ) : (
+        <Button asChild>
+          <a href="#add">
+            <Icon name="plus" />
+            Add clothes
+          </a>
+        </Button>
+      )}
+    </div>
+  );
+}
+
+interface OutfitTabsProps {
+  outfits: DayOutfit[];
+  open?: DayOutfit;
+  isAdding: boolean;
+  /** Left out where nothing can be added. */
+  onAdd?: () => void;
+  onShow: (key: string) => void;
+}
+
+/** Which outfit of the day, and a plus for one more. */
+function OutfitTabs({ outfits, open, isAdding, onAdd, onShow }: OutfitTabsProps) {
+  if (!outfits.length) {
+    return null;
+  }
+  return (
+    <div role="group" aria-label="Outfits" className="flex flex-wrap gap-1.5">
+      {outfits.map(outfit => {
+        const isShown = outfit === open && !isAdding;
+        return (
+          <Button
+            key={outfit.key}
+            variant={isShown ? 'default' : 'outline'}
+            className="max-w-full font-normal"
+            aria-pressed={isShown}
+            onClick={() => onShow(outfit.key)}
+          >
+            <span className="truncate">{outfit.title}</span>
+            {outfit.at !== undefined && <span className="opacity-75">{time(outfit.at)}</span>}
+          </Button>
+        );
+      })}
+      {onAdd && (
+        <Button
+          variant={isAdding ? 'default' : 'outline'}
+          size="icon"
+          aria-label="Add outfit"
+          title="Add outfit"
+          aria-pressed={isAdding}
+          onClick={onAdd}
+        >
+          <Icon name="plus" size={18} />
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Events from the calendar that somebody hid on this day, to bring back. */
+function HiddenPlans({ plans }: { plans: Plan[] }) {
+  const { act } = useApp();
+  const show = (plan: Plan) =>
+    act('PATCH', `/api/plans/${encodeURIComponent(plan.id)}`, { hidden: false }, 'Shown');
+  return (
+    <section aria-label="Hidden" className="border-t pt-3">
+      <h3 className="text-sm text-muted-foreground">Hidden</h3>
+      <MovingList>
+        {plans.map(plan => (
+          <li key={plan.id} className="flex min-h-11 items-center justify-between gap-3 text-sm">
+            <span className="truncate">
+              {plan.title} {time(plan.at)}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={`Show ${plan.title}`}
+              onClick={() => show(plan)}
+            >
+              Show
+            </Button>
+          </li>
+        ))}
+      </MovingList>
+    </section>
+  );
+}
 
 /** What is on now is changed on Today, and a day away on the page of the trip. */
 function OutfitElsewhere({ outfit }: { outfit: DayOutfit }) {

@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, test 
 import { voice as choose } from '../../../server/ai/models.ts';
 import type { Dresser } from '../../../server/core/context.ts';
 import { soundKind } from '../../../server/modules/assistant/voice.ts';
-import { SpeechDetector } from '../../../web/src/features/assistant/speech-detector.ts';
+import { SpeechDetector } from '../../../web/src/features/assistant/record-speech.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
 import { signIn } from '../../fixtures/session.ts';
 

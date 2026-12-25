@@ -1,6 +1,8 @@
 // Everything owned: the list on the left, and beside it the piece that was tapped. On a phone that piece is a sheet. Several can be changed at once.
-import { useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { slot } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
+import { GarmentPicture } from '../../components/GarmentPicture.tsx';
 import { SIDE_COLUMN } from '../../components/SidePanel.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
@@ -8,21 +10,176 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { MovingGrid } from '../../components/ui/MovingList.tsx';
 import { Reveal } from '../../components/ui/Reveal.tsx';
 import { cn } from '../../lib/cn.ts';
+import { family } from '../../lib/colour.ts';
+import { pictureOf } from '../../lib/motion/shared-picture.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
 import { n as count } from '../../lib/words.ts';
-import { ClothesCard } from './ClothesCard.tsx';
 import { ClothesFilters } from './ClothesFilters.tsx';
 import { ClothesToolbar } from './ClothesToolbar.tsx';
-import { type ClothesView, describeInList, FRESH_VIEW } from './clothes-view.ts';
+import {
+  type ClothesView,
+  describeInList,
+  FRESH_VIEW,
+  filterClothes,
+  listSearchWords,
+  sortClothes,
+} from './clothes-view.ts';
+import { KIND_ORDER } from './kinds.ts';
 import { findNotReady } from './looks.ts';
 import { PiecePanel } from './PiecePanel.tsx';
 import { SelectionBar } from './SelectionBar.tsx';
 import { TagSheet } from './TagSheet.tsx';
+import { TickMark } from './TickMark.tsx';
 import { useBulkActions } from './use-bulk-actions.ts';
-import { useClothesList } from './use-clothes-list.ts';
 import { getKeptPlace, useKeptPlace } from './use-kept-place.ts';
-import { useSelection } from './use-selection.ts';
+
+// Several pieces at once: a tap ticks one, a tap with shift everything from the last one on.
+
+const OPEN_LAYER = '[role=dialog],[role=menu],[role=listbox]';
+
+function toggleId(selected: Set<string>, id: string) {
+  const next = new Set(selected);
+  if (!next.delete(id)) {
+    next.add(id);
+  }
+  return next;
+}
+
+function addRange(selected: Set<string>, range: Item[]) {
+  return new Set([...selected, ...range.map(item => item.id)]);
+}
+
+function useEscape(isActive: boolean, stop: () => void) {
+  useEffect(() => {
+    if (!isActive) {
+      return;
+    }
+    const stopOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.querySelector(OPEN_LAYER)) {
+        stop();
+      }
+    };
+    addEventListener('keydown', stopOnEscape);
+    return () => removeEventListener('keydown', stopOnEscape);
+  }, [isActive]);
+}
+
+/** `items`: the list in the order on screen. While nothing is being selected a tap opens the piece. */
+function useSelection(items: Item[], open: (id: string) => void) {
+  const [isPicking, setIsPicking] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const lastId = useRef<string | null>(null);
+  const latest = useRef({ items, isPicking });
+  latest.current = { items, isPicking };
+
+  const stop = () => {
+    setIsPicking(false);
+    setSelected(new Set());
+    lastId.current = null;
+  };
+  useEscape(isPicking, stop);
+
+  // stays the same function, so that a tap does not redraw every card
+  const tap = useCallback((item: Item, isRange: boolean) => {
+    if (!latest.current.isPicking) {
+      open(item.id);
+      return;
+    }
+    const fromId = lastId.current;
+    lastId.current = item.id;
+    setSelected(before => {
+      const list = latest.current.items;
+      const from = list.findIndex(other => other.id === fromId);
+      const to = list.findIndex(other => other.id === item.id);
+      return isRange && from >= 0
+        ? addRange(before, list.slice(Math.min(from, to), Math.max(from, to) + 1))
+        : toggleId(before, item.id);
+    });
+  }, []);
+
+  return { isPicking, selected, setSelected, start: () => setIsPicking(true), stop, tap };
+}
+
+interface ClothesCardProps {
+  item: Item;
+  /** A plain string, so scrolling and selecting redraw only the boxes that change. */
+  line: string;
+  isPicking: boolean;
+  isOn: boolean;
+  /** In the laundry or away: it steps back. */
+  isFaded: boolean;
+  isEager: boolean;
+  onTap: (item: Item, isRange: boolean) => void;
+}
+
+/** A piece in the list of everything owned. */
+const ClothesCard = memo(function ClothesCard({
+  item,
+  line,
+  isPicking,
+  isOn,
+  isFaded,
+  isEager,
+  onTap,
+}: ClothesCardProps) {
+  return (
+    <button
+      type="button"
+      data-id={item.id}
+      aria-pressed={isOn}
+      onClick={event => onTap(item, event.shiftKey)}
+      className="group press-picture -m-1 block self-start p-1 text-left [content-visibility:auto] [contain-intrinsic-size:auto_220px]"
+    >
+      <span
+        {...pictureOf(item.id)}
+        className={cn(
+          'relative mb-2 grid aspect-[8/9] place-items-center bg-tile',
+          isOn && !isPicking && 'outline-2 outline-offset-1 outline-foreground',
+        )}
+      >
+        <GarmentPicture
+          item={item}
+          width={480}
+          alt=""
+          isEager={isEager}
+          isTile
+          className={cn('transition-opacity duration-300', isFaded && 'opacity-40')}
+        />
+        {isPicking && <TickMark isOn={isOn} />}
+      </span>
+      <span className="block truncate text-sm">{item.name}</span>
+      <span className="block min-h-5 truncate text-[13px] text-muted-foreground">{line}</span>
+    </button>
+  );
+});
+
+/** The pieces to show, in order, and the kinds and colours there are to choose from. */
+function useClothesList(view: ClothesView) {
+  const { s: state } = useApp();
+  const { items } = state;
+  const { kind, statuses, colours, sort } = view;
+  const query = useDeferredValue(view.query.trim().toLowerCase());
+
+  const searchWords = useMemo(
+    () => new Map(items.map(item => [item.id, listSearchWords(item)])),
+    [items],
+  );
+  const found = useMemo(
+    () => filterClothes(state, { query, statuses, colours }, searchWords),
+    [items, searchWords, query, statuses, colours, state.now, state.settings],
+  );
+  const shown = useMemo(() => {
+    const ofKind = kind ? found.filter(item => slot(item) === kind) : found;
+    return sortClothes(ofKind, sort, state);
+  }, [found, kind, sort]);
+  const kindsOwned = useMemo(
+    () => KIND_ORDER.filter(other => items.some(item => slot(item) === other)),
+    [items],
+  );
+  const coloursOwned = useMemo(() => new Set(items.map(item => family(item.hex))), [items]);
+  return { shown, kindsOwned, coloursOwned };
+}
 
 /** About what is on the screen at once. */
 const EAGER_PICTURES = 12;

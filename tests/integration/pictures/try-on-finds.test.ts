@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
 import type { Dresser } from '../../../server/core/context.ts';
-import { tidyPictures } from '../../../server/modules/pictures/tidy-pictures.ts';
+import { tidyPictures } from '../../../server/modules/pictures/pictures.routes.ts';
 import type { Deal, Item, State, TryOn } from '../../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
 import { figure, shirt } from '../../fakes/drawn.ts';

@@ -9,6 +9,7 @@ import {
 } from '../../components/ui/dropdown-menu.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
+import { type ApiFail } from '../../lib/api.ts';
 import { cn } from '../../lib/cn.ts';
 import { getMediaUrl } from '../../lib/garment.ts';
 import type { Kind } from '../../lib/pose/index.ts';
@@ -18,7 +19,38 @@ import { findLatestPhoto, PHOTO_KINDS, PHOTO_NAMES } from './body-photos.ts';
 import { BodyCamera } from './camera/BodyCamera.tsx';
 import { PhotoBusy } from './PhotoBusy.tsx';
 import { PosePicture } from './PoseOutline.tsx';
-import { type DoubtfulPhoto, useAddPhoto } from './use-add-photo.ts';
+import { saveBodyPhoto } from './save-body-photo.ts';
+
+/** A photo the server is not sure about, and why. */
+interface DoubtfulPhoto {
+  kind: Kind;
+  file: File;
+  reason: string;
+}
+
+function useAddPhoto() {
+  const { say, refresh } = useApp();
+  const [sending, setSending] = useState<Kind | null>(null);
+  const [doubt, setDoubt] = useState<DoubtfulPhoto | null>(null);
+  const add = async (kind: Kind, file: File, isAccepted = false) => {
+    setDoubt(null);
+    setSending(kind);
+    try {
+      await saveBodyPhoto(kind, file, isAccepted);
+      await refresh();
+      say('Added');
+    } catch (error) {
+      const failure = error as ApiFail;
+      if (failure.code === 'photo_check') {
+        setDoubt({ kind, file, reason: failure.message });
+      } else {
+        say(failure.message, { bad: true });
+      }
+    }
+    setSending(null);
+  };
+  return { sending, doubt, dropDoubt: () => setDoubt(null), add };
+}
 
 interface BodyPhotosProps {
   kinds?: Kind[];

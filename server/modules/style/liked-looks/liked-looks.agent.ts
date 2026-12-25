@@ -1,14 +1,28 @@
 // Pictures of looks somebody likes, turned into words and likes for their profile. The pictures are read once and not kept.
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { TYPES } from '../../../../shared/logic.ts';
 import { profileInWords } from '../../../../shared/profile.ts';
-import { ruleName } from '../../../../shared/stylist.ts';
+import { ruleName, TONES } from '../../../../shared/stylist.ts';
 import type { Advice, StyleRule } from '../../../../shared/types.ts';
 import { ask, quoted } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { Fail } from '../../../core/store.ts';
 import { contactSheet } from '../../shop/finds/contact-sheet.ts';
 import { READ_LOOKS } from './liked-looks.prompt.ts';
-import { LikedReply, type Love } from './liked-looks.schema.ts';
+
+const Love = z.object({
+  type: z.enum(Object.keys(TYPES) as [keyof typeof TYPES]).nullable(),
+  tone: z.enum(Object.keys(TONES) as [keyof typeof TONES]).nullable(),
+  cut: z.enum(['slim', 'straight', 'wide']).nullable(),
+  pattern: z.enum(['stripe', 'check', 'print', 'colourblock']).nullable(),
+});
+const LikedReply = z.object({
+  words: z.string(),
+  onYou: z.array(z.string()),
+  loves: z.array(Love),
+});
+type Love = z.infer<typeof Love>;
 
 export const MOST_PICTURES = 9;
 const MOST_LOVES = 5;
