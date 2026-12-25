@@ -183,7 +183,7 @@ test('a faithful product picture is shown at once, and the photo stays and can c
   const picture = await sharp(await r.media.read(made.media)).metadata();
   expect([picture.width, picture.height, picture.hasAlpha]).toEqual([1000, 1200, true]);
   const kept = await call('POST', `/api/flatlays/${flatLay.id}/choose`, { media: null });
-  expect(kept.body.data.photos).toEqual({ ...tee.photos, shown: 'cut' });
+  expect(kept.body.data.photos).toEqual({ ...tee.photos, shown: 'front' });
 });
 test('one picture is ordered, in private, and counted', async () => {
   const flatLay = await flat(await add('tee'));

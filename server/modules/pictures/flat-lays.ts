@@ -250,8 +250,5 @@ function choosePicture({ store }: Dresser, flatLay: FlatLay, chosen: string | nu
 }
 
 function withoutFlatLay({ flat: _, ...photos }: Item['photos']): Item['photos'] {
-  if (photos.cut) {
-    return { ...photos, shown: 'cut' };
-  }
-  return { ...photos, shown: photos.front ? 'front' : 'shop' };
+  return { ...photos, shown: photos.front ? 'front' : undefined };
 }

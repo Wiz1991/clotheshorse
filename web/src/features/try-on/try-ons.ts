@@ -17,8 +17,7 @@ export const listOwnTryOns = (state: State) =>
   state.tryons.filter(tryOn => !tryOn.deal).sort((one, other) => other.created - one.created);
 
 /** A drawing is not enough to try something on. */
-export const hasPhoto = ({ photos }: Item) =>
-  !!(photos?.cut || photos?.shop || photos?.flat || photos?.front);
+export const hasPhoto = ({ photos }: Item) => !!(photos?.shop || photos?.flat || photos?.front);
 
 /** What is worn, or what would be for today. */
 export function listClothesOfToday(state: State): string[] {

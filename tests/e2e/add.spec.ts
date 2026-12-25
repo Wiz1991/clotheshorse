@@ -89,7 +89,7 @@ test.describe('starting from nothing', () => {
         state => state.drafts.find(draft => draft.state === 'ready'),
         90_000,
       );
-      expect(draft.item.photos!.cut, 'the background is gone').toBeTruthy();
+      expect(draft.item.photos!.cut, 'the colour can be measured').toBeTruthy();
     });
 
     await test.step('review it', async () => {
@@ -115,10 +115,8 @@ test.describe('starting from nothing', () => {
 
     await test.step('it is in the wardrobe with its picture', async () => {
       await openScreen(page, 'wardrobe');
-      // a doubtful cut-out is kept, but the photo is shown
-      const { shown, front, cut } = item.photos;
-      const shownId = shown === 'front' ? front : cut;
-      const picture = mainView(page).locator(`img[src*="${shownId}"]`).first();
+      // the plain photo, never the cut-out
+      const picture = mainView(page).locator(`img[src*="${item.photos.front}"]`).first();
       await expect(picture).toBeVisible();
       expect(await widthOfPicture(picture)).toBeGreaterThan(50);
     });

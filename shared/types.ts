@@ -134,11 +134,11 @@ export interface ItemPhotos {
   label?: string;
   labelMore?: string[]; // the other pages of the same label
   more?: string[]; // originals, never altered
-  cut?: string; // real pixels, background removed
-  flat?: string; // AI recreated flat lay the person approved
+  cut?: string; // real pixels, background removed; never shown, only to measure the colour and to draw from
+  flat?: string; // product picture made by AI
   shop?: string; // picture from the shop page
   worn?: 'busy' | 'later' | 'done'; // the shop only has pictures of somebody wearing it. shop is then cut to the garment, more has the shop's other pictures, and flat the garment taken off that person by AI. busy: that is being made; later: once it is in the wardrobe
-  shown?: 'flat' | 'cut' | 'shop' | 'front'; // which one the wardrobe shows; default: flat, else cut, else shop, else front
+  shown?: 'flat' | 'cut' | 'shop' | 'front'; // which one the wardrobe shows; default: flat, else shop, else front. 'cut' is from before and counts as none
 }
 export type After = 'laundry' | 'worn' | 'wardrobe';
 export interface Item {

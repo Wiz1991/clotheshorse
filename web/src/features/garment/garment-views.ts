@@ -2,7 +2,7 @@ import type { Item, ItemPhotos } from '../../../../shared/types.ts';
 
 /** One of the pictures of a garment. */
 export interface GarmentView {
-  /** `flat`, `cut`, `front`, `back`, `texture`, `label`, `shop`, or `more0` and on. */
+  /** `flat`, `front`, `back`, `texture`, `label`, `shop`, or `more0` and on. */
   kind: string;
   /** Of the picture on the server. */
   id: string;
@@ -23,7 +23,6 @@ export function listViews({ photos }: Pick<Item, 'photos'>): GarmentView[] {
       hasBackground: false,
       shownAs: 'flat',
     },
-    { kind: 'cut', id: photos.cut, name: 'Cut-out', hasBackground: false, shownAs: 'cut' },
     { kind: 'front', id: photos.front, name: 'Photo', hasBackground: true, shownAs: 'front' },
     { kind: 'back', id: photos.back, name: 'Back', hasBackground: true },
     { kind: 'texture', id: photos.texture, name: 'Close-up', hasBackground: true },

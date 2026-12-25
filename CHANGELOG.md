@@ -7,13 +7,13 @@ What changed in each version, for people who use Komoda or run it. The format fo
 ### Changed
 
 - **Clothes without a shop picture get a proper product picture**, made by AI from your photo: smooth, straight, evenly lit, with a soft shadow, instead of the photo cut out. Its colours are put back to the ones in the photo. A faithful one is shown at once, a doubtful one is only offered, and your photo stays. It costs about 3 cents for a new garment on OpenRouter, about 6 when it takes two tries. You, General, **Product pictures** switches it off. For clothes you already have, use **Make product picture**.
-- A picture from the shop still comes first and is never redrawn.
+- **Cut-outs are gone.** Until there is a product picture you see your photo as you took it, also for clothes you already have. A picture from the shop still comes first and is shown as the shop made it.
 - Flat lays are now called product pictures.
 - **Garments are about as large in every product box**, also when the shop's picture has a wide white edge or is very tall. The box itself no longer turns white under a shop picture.
 
 ### Fixed
 
-- White prints on dark clothes no longer get grey spots in a cut-out, and black clothes no longer turn brown in a made picture.
+- White prints on dark clothes no longer get grey spots, and black clothes no longer turn brown in a made picture.
 - In Wardrobe a tall picture made its box taller than the others. All boxes have one size now.
 
 ## [0.6.0] - 2026-12-25

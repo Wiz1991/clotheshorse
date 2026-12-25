@@ -2,7 +2,7 @@
 import type { Item } from '../../../../shared/types.ts';
 import { Icon, type IconName } from '../../components/ui/Icon.tsx';
 import { cn } from '../../lib/cn.ts';
-import { drawGarment, getMediaUrl } from '../../lib/garment.ts';
+import { drawGarment, findShownPhoto, getMediaUrl } from '../../lib/garment.ts';
 
 const PLAIN: Partial<Item> = {
   hex: '#8d9096',
@@ -12,21 +12,13 @@ const PLAIN: Partial<Item> = {
   photos: {},
 };
 
-/** The picture that stands for it: the one that was chosen, otherwise the neatest there is. */
-function findPictureId({ photos = {} }: Partial<Item>) {
-  const own = photos.front ?? photos.back;
-  if (photos.shown === 'front' && own) {
-    return own;
-  }
-  if (photos.shown === 'shop' && photos.shop) {
-    return photos.shop;
-  }
-  return photos.flat ?? photos.cut ?? photos.shop ?? own ?? photos.texture ?? photos.label;
-}
+/** The picture that stands for it. Before there is one of the whole garment, any other has to do. */
+export const findPictureId = (item: Partial<Item>) =>
+  findShownPhoto(item)?.id ?? item.photos?.texture ?? item.photos?.label;
 
-/** Cut out: it floats on the tile. Other photos fill it. */
-export const isCutOut = ({ photos = {} }: Partial<Item>, pictureId: string) =>
-  pictureId === photos.cut || pictureId === photos.flat;
+/** A product picture has nothing around it, so it floats on the tile. Photos fill it. */
+export const isFloatingPicture = ({ photos }: Partial<Item>, pictureId: string) =>
+  pictureId === photos?.flat;
 
 export interface DraftPictureProps {
   item: Partial<Item>;
@@ -46,7 +38,7 @@ export function DraftPicture({ item, width = 480, icon, isSmall }: DraftPictureP
       </span>
     );
   }
-  const isFloating = !pictureId || isCutOut(item, pictureId);
+  const isFloating = !pictureId || isFloatingPicture(item, pictureId);
   return (
     <img
       src={pictureId ? getMediaUrl(pictureId, width) : drawGarment({ ...PLAIN, ...item } as Item)}

@@ -84,13 +84,10 @@ async function readPhotos(r: Dresser, id: string, sayMissing: SayMissing) {
 
 /** Undefined when the draft is gone by the time it is cut out. */
 async function cutOut(r: Dresser, id: string, photo: string, sayMissing: SayMissing) {
-  sayStep(r, id, 'Cutting out the garment');
+  sayStep(r, id, 'Reading the colour');
   const { item: found, why } = await cutGarment(r, photo, sayMissing);
   const draft = changeDraft(r, id, now => {
     const item = join(now.item, found);
-    if (found.photos?.shown) {
-      item.photos = { ...item.photos, shown: 'front' };
-    }
     return {
       item,
       unsure: [...now.unsure, ...(item.src?.colour === 'guess' ? ['colour'] : [])],

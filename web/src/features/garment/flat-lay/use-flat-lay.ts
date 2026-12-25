@@ -26,7 +26,7 @@ function scrollToPicture() {
 export function useFlatLay(item: Item) {
   const { s: state, act } = useApp();
   const [isBusy, setIsBusy] = useState(false);
-  const photo = listViews(item).find(({ kind }) => kind === 'cut' || kind === 'front');
+  const photo = listViews(item).find(({ kind }) => kind === 'front' || kind === 'back');
   const flatLay = state.flatlays
     .filter(({ itemId }) => itemId === item.id)
     .sort((one, other) => other.created - one.created)[0] as FlatLay | undefined;

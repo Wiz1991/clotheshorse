@@ -195,7 +195,7 @@ A good start: `shared/types.ts`, `shared/logic.ts`, `server/core/store/store.ts`
 ### Pictures from shops
 
 - `server/modules/imports/gallery.ts` finds every picture of a product on its page and picks the garment alone: first by image maths, and by asking a model only when that is not certain (never for order emails, `free`). A picture that the shop does not give for this colour must share its colour with the first one.
-- Which picture a garment gets, first to last: a shop's picture of it alone, also from another shop with the same product number and colour (`other-shops.ts`), the cut-out of the person's own photo, a made one (`needsDrawing()` in `which-picture.ts`, job `draft.lift`).
+- Which picture a garment gets, first to last: a shop's picture of it alone, also from another shop with the same product number and colour (`other-shops.ts`), a made one from the person's own photo (`needsDrawing()` in `which-picture.ts`, job `draft.lift`).
 - When there is only somebody wearing it: `photos.shop` is cut to the garment, `photos.more` has the shop's other pictures, `photos.worn` says how far it is, and `server/modules/pictures/lift.ts` has the garment drawn alone (job `draft.lift`), two tries at most, checked for the colour measured on the shop's photo, for traces of the person and part by part. It becomes `photos.flat`, marked as made by AI. A person is never cut out as if they were a garment.
 
 ### The assistant
@@ -287,7 +287,7 @@ For tests only: `ANTHROPIC_BASE_URL` `OPENAI_BASE_URL` `OPENROUTER_BASE_URL` `DR
 These were weighed before the first version. Open an issue before you change one.
 
 - Whether a photo is good enough is judged by image maths, not by a language model.
-- Which picture stands for a garment: the shop's picture of it alone, else a product picture made by AI from the person's photo (`flatlay`), else the cut-out with the real pixels. A made picture has to pass checks before it is shown.
+- Which picture stands for a garment: the shop's picture of it alone, else a product picture made by AI from the person's photo (`flatlay`), else the plain photo (`findShownPhoto()` in `web/src/lib/garment.ts`). A made picture has to pass checks before it is shown. The cut-out (`photos.cut`) is never shown: the colour is measured on it and pictures are drawn from it.
 - A flat lay (`modules/pictures/product-picture.ts`) is drawn, cut out, brought back to the colours measured in the photo (`cloth-colour.ts`) and compared by a model that sees both (`same-garment.ts`). One that got something wrong is drawn once more with the mistake named. A soft shadow (`soft-shadow.ts`) puts the garment back on a ground. One that is faithful is shown at once, any other is only offered. No picture model keeps a colour by itself, so the colour is measured and never described to it.
 - Uneven light is taken out of a cut-out only where the garment and the ground around it show the same slope (`modules/capture/even-light.ts`), so a garment that fades by design keeps its fade.
 - A try-on picture shows style, not fit. The fit is calculated in centimetres and stands beside it.

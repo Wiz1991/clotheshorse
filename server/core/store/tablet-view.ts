@@ -3,7 +3,7 @@ import { dressAge, person } from '../../../shared/stylist.ts';
 import type { Item, Look, Notice, Settings } from '../../../shared/types.ts';
 
 /** The pictures of a garment that the screen on the wall shows. */
-export const WALL_PHOTOS = ['front', 'cut', 'flat', 'shop'];
+export const WALL_PHOTOS = ['front', 'back', 'flat', 'shop'];
 /** Ages between which the stylist judges the same way. A tablet gets the band, never the age. */
 const AGE_BANDS = [16, 21, 27, 31, 33];
 const WALL_NOTICES: Notice['kind'][] = ['wash', 'plan', 'trip'];
@@ -14,7 +14,7 @@ export const itemForTablet = (item: Item): Item => ({
   src: {},
   photos: Object.fromEntries(
     Object.entries(item.photos ?? {}).filter(
-      ([name]) => WALL_PHOTOS.includes(name) || name === 'shown',
+      ([name]) => WALL_PHOTOS.includes(name) || name === 'shown' || name === 'worn',
     ),
   ),
 });
