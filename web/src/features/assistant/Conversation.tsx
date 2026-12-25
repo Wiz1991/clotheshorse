@@ -2,13 +2,12 @@
 import { ArrowDown, LoaderCircle } from 'lucide-react';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../../components/ui/button.tsx';
+import { isCalm } from '../../lib/motion/play.ts';
 
 /** Space over the question at the top. */
 const TOP_MARGIN = 20;
 /** Further from the end than this, there is a button back to it. */
 const NEAR_END = 48;
-
-const isMotionReduced = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /** To the end, but never past the last question of the person. */
 function followAnswer(box: HTMLElement) {
@@ -21,7 +20,7 @@ function followAnswer(box: HTMLElement) {
 const scrollToEnd = (box: HTMLElement) =>
   box.scrollTo({
     top: box.scrollHeight - box.clientHeight,
-    behavior: isMotionReduced() ? 'auto' : 'smooth',
+    behavior: isCalm() ? 'auto' : 'smooth',
   });
 
 /** Follows an answer while it grows, but never pushes the question off the top: a trip is taller than the screen, and it is read from its beginning. Stops when somebody scrolls. */

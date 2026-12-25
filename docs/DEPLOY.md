@@ -377,12 +377,12 @@ docker compose up -d
 
 Your data stays in the volume, and the database is brought up to date at the start. Going back to an older version afterwards is not supported. [CHANGELOG.md](../CHANGELOG.md) says what is new, and whether `compose.yaml` has to be fetched again.
 
-To stay on one version, name it in `.env`, for example `DRESSER_IMAGE=ghcr.io/wiz1991/dresser:0.2.1`.
+To stay on one version, name it in `.env`, for example `DRESSER_IMAGE=ghcr.io/wiz1991/dresser:0.3.0`.
 
 The images are built by GitHub from this repository. With the GitHub command line you can check that:
 
 ```sh
-gh attestation verify oci://ghcr.io/wiz1991/dresser:0.2.1 --repo Wiz1991/dresser
+gh attestation verify oci://ghcr.io/wiz1991/dresser:0.3.0 --repo Wiz1991/dresser
 ```
 
 ## Building it yourself
@@ -429,6 +429,7 @@ The server makes these connections, and only in the cases named. This helps if y
 | `www.ecb.europa.eu` | Exchange rates, only while a garment, a find or a price alert has a price in another currency than the one chosen, about twice a day at most |
 | `oauth2.googleapis.com` `www.googleapis.com` `gmail.googleapis.com` | Google sign-in, and Gmail and Google Calendar for those who connected them |
 | The push service of a browser, for example of Apple, Google or Mozilla | Alerts, for devices that switched them on |
+| `widgets.pinterest.com` `i.pinimg.com` `pin.it` `www.pinterest.com` | Only for those who follow a Pinterest board: new pins once a day, their pictures when a screen shows them, and the last two to open a short link |
 | Shops and other web pages | Links you add or check, price alerts, finds, garments from order emails, the manual of a washing machine |
 | `api.trychannel3.com` | The address of a product, when its shop keeps servers out and there is a key for it |
 | `www.zara.com` `static.zara.net` | The lists of Zara and pictures from them, with `ZARA_PICTURES=1` |

@@ -20,7 +20,7 @@ export function OutfitView({ wall, isFit }: { wall: Wall; isFit: boolean }) {
   return (
     <>
       <h1 className="sr-only">{trip ? trip.place : tab.label}</h1>
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 animate-fade flex-col">
         <Clothes wall={wall} isFit={isFit} />
       </div>
       {!trip && state.items.length > 0 && (

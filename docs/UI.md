@@ -31,6 +31,18 @@ Words: Wear, Keep (worn, but fine to wear again, and all coats and shoes), Laund
 8. Content starts at the top. No heroes. Rare actions go in a "…" menu.
 9. Use `components/ui/*` and Tailwind classes. No new CSS files.
 
+## Motion
+Something moves to show where it comes from, where it goes and what a finger has done. Nothing moves only to look good, and nobody waits for it: what is new can be used while it still arrives.
+- **Springs:** everything uses one of the four in `lib/motion/spring.ts`. `move`: a mark, a row, something small. `snap`: a switch or a tick, the only one that overshoots a little. `page`: a page. `sheet`: what comes from an edge. `theme.css` has the same ones as `--move` and `--move-time` and so on; `tests/unit/screens/motion.test.ts` checks that they agree.
+- **Pages** (`app/choose-turn.ts` says which, `app/turn-page.ts` moves them): the four tabs fade, a page further in comes from the right and leaves to the right. On a laptop pages only fade. The picture of a garment grows into its page and shrinks back: put `{...pictureOf(item.id)}` on the box around a picture that opens it. When the browser has moved the page itself, as Safari does with a swipe, nothing moves a second time.
+- **Sheets** come from the bottom of a phone and are pulled down to close; in the middle of a larger screen they grow a little. `Sheet` does all of it.
+- **What goes:** React takes it out at once and `useLeaving` puts a copy that nobody can press in its place for the way out. Never keep something in the state only to animate it.
+- **Lists** that change while somebody looks: `<MovingList>` instead of `ul`, or `useMoves()` on a grid. Rows need keys. What opens in the middle of a page goes in `<Reveal>`. One of a row, such as a week: `useArrival()`.
+- **Choices:** the mark slides from one to the next, `<SlidingMark>`.
+- **Under the finger:** `press` for buttons, `press-picture` for a card, `press-row` for a row of a list. `Button` has it already.
+- **Less motion:** whoever asks their device for it gets short fades. CSS does that by itself; code asks `isCalm()`.
+- Move only `transform`, `translate`, `scale` and `opacity`. `<Reveal>` and the room beside the assistant are the two exceptions.
+
 ## Talking
 - Answers are one to three short sentences of plain text; everything that can be seen is on the card under them, and a card stands only once, under the last answer about it. While it works it says with what ("Checking the weather in Lisbon"). No name, no face, no greeting.
 - What was done is a row with the pictures, one or two words ("At home", "Deleted") and Undo. When it is not certain which garment is meant: "Which one?" ("This one?" for a single picture) and pictures to tap.

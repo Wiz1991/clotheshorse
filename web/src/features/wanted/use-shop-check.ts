@@ -3,6 +3,7 @@ import { TYPES } from '../../../../shared/logic.ts';
 import type { GarmentType } from '../../../../shared/types.ts';
 import type { ApiFail } from '../../lib/api.ts';
 import { pickSizes, type Sized } from '../../lib/fitcheck/index.ts';
+import { isCalm } from '../../lib/motion/play.ts';
 import { completeLink, looksLikeLink } from '../../lib/shop-link.ts';
 import { useApp } from '../../lib/store.tsx';
 import {
@@ -38,8 +39,7 @@ function getCheckedPage({ mode, url, page }: CheckDraft): CheckedPage | null {
 
 /** The result stands under the form, out of sight on a phone. */
 function scrollTo(element: HTMLElement | null) {
-  const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  element?.scrollIntoView({ behavior: isCalm ? 'auto' : 'smooth', block: 'nearest' });
+  element?.scrollIntoView({ behavior: isCalm() ? 'auto' : 'smooth', block: 'nearest' });
 }
 
 function useCheckDraft() {

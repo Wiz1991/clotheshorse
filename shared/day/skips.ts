@@ -1,20 +1,20 @@
 // Outfits that were suggested and passed over.
-import { DAY, look, outfitOf, wday } from '../../../../shared/logic.ts';
-import type { Store } from '../../../core/store.ts';
+import { DAY, look, outfitOf, wday } from '../logic.ts';
+import type { DayStore } from './day-store.ts';
 
 const REMEMBERED = 60 * DAY;
 
 /** When each outfit was passed over, by the ids of its pieces with commas between them. */
 type Skips = Record<string, number[]>;
 
-export function skipsOf(store: Store) {
+export function skipsOf(store: DayStore) {
   const all = () => store.kv<Skips>('skips') ?? {};
   const saveAll = (skips: Skips) => store.setKv('skips', Object.keys(skips).length ? skips : null);
   const keyOf = (ids: string[]) =>
     look(outfitOf(ids.flatMap(itemId => store.get('item', itemId) ?? [])));
 
   /** Passed over. The same outfit counts once a day, however often it comes round. */
-  const skip = (ids: string[], now = Date.now()) => {
+  const skip = (ids: string[], now = store.now()) => {
     const key = keyOf(ids);
     const recent = Object.fromEntries(
       Object.entries(all()).filter(([, times]) => now - times.at(-1)! < REMEMBERED),

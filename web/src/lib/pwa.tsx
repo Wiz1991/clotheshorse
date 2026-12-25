@@ -105,8 +105,12 @@ function listenToWorker(workers: ServiceWorkerContainer) {
   workers.addEventListener('controllerchange', () => {
     if (hadController) {
       location.reload();
+      return;
     }
     hadController = true;
+    // what was loaded before it was there has not been stored: once more, or the first start without a connection shows nothing
+    fetch('/api/session').catch(() => {});
+    dispatchEvent(new Event('dresser:fresh'));
   });
   workers.addEventListener('message', ({ data }) => {
     if (data?.type === 'go' && typeof data.hash === 'string') {
@@ -191,6 +195,10 @@ export function startPwa() {
   }
   listenToWorker(workers);
   noteTouches();
+  if (standalone()) {
+    // or the browser may clear what is stored when the device runs out of space
+    navigator.storage?.persist?.().catch(() => {});
+  }
   workers
     .register('/sw.js', { updateViaCache: 'none' })
     .then(registration => {

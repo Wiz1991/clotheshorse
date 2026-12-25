@@ -1,7 +1,8 @@
 import { cva } from 'class-variance-authority';
+import { SlidingMark } from './SlidingMark.tsx';
 
 const segment = cva(
-  'whitespace-nowrap not-first:border-l aria-pressed:bg-primary aria-pressed:text-primary-foreground',
+  'whitespace-nowrap transition-colors duration-200 [-webkit-tap-highlight-color:transparent] not-first:border-l aria-pressed:text-primary-foreground',
   {
     variants: {
       size: { default: 'h-11 px-4 text-sm pointer-fine:h-9', big: 'h-14 px-5 text-base' },
@@ -29,7 +30,7 @@ export const SegmentedControl = <Value extends string>({
   size,
 }: SegmentedControlProps<Value>) => (
   <div
-    className="inline-flex max-w-full justify-self-start overflow-x-auto rounded-md border"
+    className="relative isolate inline-flex max-w-full justify-self-start overflow-x-auto rounded-md border"
     role="group"
     aria-label={label}
   >
@@ -44,5 +45,6 @@ export const SegmentedControl = <Value extends string>({
         {text}
       </button>
     ))}
+    <SlidingMark chosen="[aria-pressed=true]" className="bg-primary" />
   </div>
 );

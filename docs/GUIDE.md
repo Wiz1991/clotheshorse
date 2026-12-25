@@ -20,7 +20,7 @@ Komoda is a young project. Version 0.1.0 is the first public one. The daily part
 1. **The first screens** ask for photos of you, your sizes, what you like to wear, your town and your first clothes. You can skip any of them. The weather needs the town.
 2. **Add clothes.** Press the plus at the top. You can take photos, scan a barcode or the QR code on a care label, paste a link to a shop, add a receipt or read your order emails. Order emails need [Google sign-in](DEPLOY.md#google-sign-in-and-gmail) on the server. On a laptop you can also drop photos, receipts and saved emails on the page. What was found waits under **To review**: **Save** takes a piece as it is, a tap on it opens it to check first, and **Save all** takes everything that is clear.
 3. **Or look around first.** The sample wardrobe has made-up clothes and an example washer-dryer. Add and remove it under **You**, the person at the top right, in **Data**.
-4. **Install it.** You, Account, **Install app**. On the iPhone, open the page in Safari for that, then Share, Add to Home Screen. Open it from there and switch on alerts: You, Alerts, **This device**. Both need [HTTPS](DEPLOY.md#why-https).
+4. **Install it.** You, Account, **Install app**, and [here](#on-your-phone-and-computer) for each device. Open it from there and switch on alerts: You, Alerts, **This device**. Both need [HTTPS](DEPLOY.md#why-https).
 5. **Add your washing machine.** Laundry, **Machine**. Take a photo of the plate inside the door or type the model. The tumble dryer and your wash days are in the same place.
 
 Somebody else at home can have a wardrobe of their own on the same server. [Several people](DEPLOY.md#several-people) says how to let them in.
@@ -61,6 +61,8 @@ You can set this for one piece on its own page, under **After wearing**. If you 
 **Clothes, in Wardrobe.** Tap a piece to see it, on a laptop beside the list. **Wear today** puts it on over what you have on, **Laundry** puts it in the basket. **Goes with** has up to four outfits: first what you really wore it with, then new ones. Tap one to wear it or save it. **Details** has the materials, the care label, the fit if you measured it, what it cost and your notes. You change its styles under **Edit**, **More**.
 
 **Saved outfits.** **Save outfit** on Today, or on an outfit under **Goes with**, keeps it under a name in Wardrobe, **Outfits**. There you see which are all clean and wear one with a tap. If you press **Different outfit** past the same outfit on two days, it is not offered again for a month.
+
+**Looks from Pinterest** are below them when you follow a board (You, Style, **Looks you like**). Tap one: Komoda puts it together from your own clean clothes, says what stands in for what, and lists what is missing. **Find** looks for that piece in shops.
 
 **Prices** are shown in the currency you choose in You, General. One in another currency is converted with the daily reference rates of the European Central Bank, and the page of the garment also says what you paid.
 
@@ -123,6 +125,29 @@ When it does not understand something, it says so. When a date or a place is mis
 
 The conversation stays on your server. You clear it under **…** at the top of the sidebar.
 
+## On your phone and computer
+
+Komoda is a web app that installs like any other app, with an icon of its own and without the bars of the browser. It needs [HTTPS](DEPLOY.md#why-https).
+
+| Device | How |
+|---|---|
+| iPhone and iPad | Share, **Add to Home Screen**. |
+| Android, Chrome, Edge or Samsung Internet | **Install** in Komoda, or the menu of the browser, **Install app** or **Add to Home screen**. |
+| Android, Firefox | Menu, **Install**. |
+| Windows, Linux, Mac and Chromebook, Chrome or Edge | **Install** in Komoda, or the button at the end of the address bar. |
+| Windows, Firefox 143 or later | The **Web apps** button in the address bar. |
+| Mac, Safari 17 or later | File, **Add to Dock**. |
+
+Updates come by themselves. A line in the app says when one is ready.
+
+**Without a connection** Komoda still opens and shows everything as it was last: your clothes with their pictures and care labels, outfits, laundry, plans and trips. That is also so when the server is off, or the VPN it is behind. Under the bar at the top stands **Offline**.
+
+- **What you do every day goes on:** putting an outfit on, Back home, sorting into laundry or worn, starting and emptying a wash, ticking off the packing list, plans and saved outfits. It is kept on the device, "2 to send", and sent when the server is there again, with the time at which you did it. Undo works too.
+- **New photos of clothes** wait on the device as well, under Add, and are read later.
+- **What needs the server waits for it:** the assistant, trying on, shop links, prices, receipts, settings and changes to a garment.
+
+The pictures are fetched a few seconds after you open Komoda with a connection, so leave it open for a moment the first time. With the data saver of the phone on, only pictures you have looked at are kept. Signing out removes all of it from the device.
+
 ## What works without AI
 
 Everything you do daily: outfits for the weather and the style, laundry, loads, drying times, plans, trips and packing, the assistant for the usual sentences, the calendar, fit in centimetres, colours and shapes that suit you, price alerts, reminders, backup.
@@ -154,6 +179,8 @@ Komoda stops using paid services when a month reaches $20, for everybody togethe
 **Flat lays** are pictures of a garment as a shop would lay it out, drawn by AI from your photo. They are the last resort: a shop picture of just the garment comes first and is never redrawn, then your own photo without its background, which is free. **Make flat lay** on a garment makes one. You, General, **Flat lays** makes them by itself for new clothes that have no shop picture and no good cut-out, and is off at the start.
 
 **Clothes from a shop** are shown on their own. Komoda goes through all pictures of the product and takes the one of just the garment, which needs no AI. When the shop only shows it on a model, Komoda looks for the same product at other shops, if a model that searches the web is there. Only when none of them has a picture of the garment alone, and you took no photo of your own, Komoda cuts the photo to the garment and has a picture made of the garment alone from all the views the shop has. It compares the result with the shop's photos and keeps the shop photo when it does not match. For clothes from order emails this happens once you keep them.
+
+**A Pinterest board** becomes part of your taste when you paste its link under You, Style, **Looks you like**. It has to be public. Once a day Komoda looks for new pins, and only those go to the service that reads. It writes down the clothes in them. What repeats shows up under **Likes and dislikes**, where you can remove it for good. Komoda keeps the words and colours, not the pictures. Of a large board it reads the newest 50 pins to begin with.
 
 **Pictures made by AI** are always marked, and never replace your own photo unless you choose them.
 
@@ -202,6 +229,9 @@ The server also keeps a copy of its database for each of the last seven nights. 
 | Gmail stops after a week | The project at Google is still on "Testing". Publish it, then connect once more. |
 | "Too many tries" at sign-in | Wait five minutes. |
 | Signed out after moving to HTTPS | Sign in once more; the new address is a new site for the browser. |
+| "Offline", but the internet works | The device does not reach your server. Look whether the VPN is on, such as Tailscale, and whether the server runs. |
+| "2 to send" does not go away | It goes once the server answers. Keep Komoda open for a moment; it looks every eight seconds. |
+| No **Install** | It needs HTTPS and is not offered in a private window. Firefox on a Mac or on Linux can't install web apps; Chrome and Edge can. |
 | No alerts on the iPhone | They need HTTPS, iOS 16.4 or later, and Komoda opened from the home screen, not from Safari. You, Alerts has a test. |
 | The tablet goes dark | HTTPS again, or set the tablet's own screen lock to "Never" and keep it on power. |
 | Devices do not follow each other | The proxy in front holds back `/api/events`. See [Behind a proxy you already have](DEPLOY.md#behind-a-proxy-you-already-have). |

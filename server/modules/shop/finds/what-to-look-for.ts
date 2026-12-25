@@ -3,6 +3,7 @@ import {
   gaps,
   type Idea,
   isShoe,
+  lookPieceName,
   offSeason,
   outfits,
   pieces,
@@ -12,7 +13,7 @@ import {
 } from '../../../../shared/logic.ts';
 import { ideasFor } from '../../../../shared/sample.ts';
 import { judge, person, toneOf } from '../../../../shared/stylist.ts';
-import type { Advice, Item, Settings } from '../../../../shared/types.ts';
+import type { Advice, Item, SavedLook, Settings } from '../../../../shared/types.ts';
 import { called } from '../../planning/reminders.ts';
 import { tidySize } from '../../wardrobe/garment-words.ts';
 
@@ -156,6 +157,44 @@ function wantFromIdea(idea: Idea, items: Item[], settings: Settings, advice?: Ad
   };
 }
 
+/* ---------- a piece of a look they saved ---------- */
+/** `key`: look-<id of the look>-<type of the piece>. */
+function wantFromLook(key: string, looks: SavedLook[], items: Item[], settings: Settings): Want[] {
+  const look = looks.find(({ id }) => key.startsWith(`look-${id}-`));
+  const piece = look?.pieces.find(({ type }) => key === `look-${look.id}-${type}`);
+  if (!piece) {
+    return [];
+  }
+  const { cut, ...seen } = piece;
+  const item: Item = {
+    ...seen,
+    id: key,
+    name: lookPieceName({ ...piece, colour: cut ?? '' }),
+    brand: '',
+    texture: 'jersey',
+    size: '',
+    comp: [],
+    tags: [],
+    status: 'ready',
+    wears: 0,
+    total: 0,
+    photos: {},
+    src: {},
+    created: 0,
+    updated: 0,
+  };
+  return [
+    {
+      item,
+      size: sizeFor(items, settings.sizes, item),
+      why: 'For a look you saved.',
+      gap: key,
+      reasons: ['From a look you saved'],
+      with: [],
+    },
+  ];
+}
+
 /** The two best ideas every time, the others in turn. */
 function ideasInTurn(ideas: Idea[], turn: number): Idea[] {
   const others = ideas.slice(2, 12);
@@ -168,15 +207,20 @@ export interface LookOptions {
   turn?: number;
   /** How the coming days feel, in °C. */
   feels?: number;
-  /** Only this one: the key of an idea, or again-<item id>. */
+  /** Only this one: the key of an idea, again-<item id>, or look-<look id>-<type>. */
   only?: string;
+  /** The looks on the board they follow. */
+  looks?: SavedLook[];
   advice?: Advice;
 }
 export function whatToLookFor(
   items: Item[],
   settings: Settings,
-  { turn = 0, feels, only, advice }: LookOptions = {},
+  { turn = 0, feels, only, looks = [], advice }: LookOptions = {},
 ): Want[] {
+  if (only?.startsWith('look-')) {
+    return wantFromLook(only, looks, items, settings);
+  }
   const toReplace = items
     .filter(item => isMarked(item) && (!only || only === `again-${item.id}`))
     .slice(0, 3)

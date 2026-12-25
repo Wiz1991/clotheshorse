@@ -44,5 +44,5 @@ export default defineConfig({
   cacheDir: process.env.VITE_CACHE ?? '../node_modules/.vite', // a second dev server needs its own
   plugins: [react(), tailwind(), shell()],
   build: { outDir: '../dist', emptyOutDir: true, target: 'es2022', assetsInlineLimit: 0 }, // nothing inline: the server's content policy refuses data: fonts
-  server: { port: 5173, proxy: { '/api': api, '/media': api, '/healthz': api } },
+  server: { port: 5173, proxy: { '/api': api, '/media': api, '/looks': api, '/healthz': api } },
 });

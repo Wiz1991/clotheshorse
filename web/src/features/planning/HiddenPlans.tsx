@@ -1,5 +1,6 @@
 import type { Plan } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
+import { MovingList } from '../../components/ui/MovingList.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { time } from '../../lib/words.ts';
 
@@ -11,7 +12,7 @@ export function HiddenPlans({ plans }: { plans: Plan[] }) {
   return (
     <section aria-label="Hidden" className="border-t pt-3">
       <h3 className="text-sm text-muted-foreground">Hidden</h3>
-      <ul>
+      <MovingList>
         {plans.map(plan => (
           <li key={plan.id} className="flex min-h-11 items-center justify-between gap-3 text-sm">
             <span className="truncate">
@@ -27,7 +28,7 @@ export function HiddenPlans({ plans }: { plans: Plan[] }) {
             </Button>
           </li>
         ))}
-      </ul>
+      </MovingList>
     </section>
   );
 }

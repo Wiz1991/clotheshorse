@@ -2,13 +2,20 @@
 import type { ReactNode } from 'react';
 import type { Item } from '../../../../shared/types.ts';
 import { cn } from '../../lib/cn.ts';
+import { pictureOf } from '../../lib/motion/shared-picture.ts';
+import { useMoves } from '../../lib/motion/use-moves.ts';
 import { GarmentPicture } from '../GarmentPicture.tsx';
 import { Icon } from '../ui/Icon.tsx';
 
 /** For the tiles, and an `AddTile` after them. */
-export const OutfitGrid = ({ children }: { children: ReactNode }) => (
-  <div className="grid grid-cols-6 items-start gap-x-2 gap-y-2.5 sm:gap-y-4">{children}</div>
-);
+export function OutfitGrid({ children }: { children: ReactNode }) {
+  const grid = useMoves<HTMLDivElement>();
+  return (
+    <div ref={grid} className="grid grid-cols-6 items-start gap-x-2 gap-y-2.5 sm:gap-y-4">
+      {children}
+    </div>
+  );
+}
 
 const HALF_WIDTH = 'col-span-3 [--h:186px]';
 const HALF_WIDTH_OF_FIVE = 'col-span-3 [--h:176px]';
@@ -48,7 +55,7 @@ export function OutfitTile(props: OutfitTileProps) {
   return (
     <button
       type="button"
-      className={className}
+      className={`press-picture ${className}`}
       aria-label={`Change ${item.name}`}
       aria-expanded={isOpen}
       onClick={onOpen}
@@ -61,6 +68,7 @@ export function OutfitTile(props: OutfitTileProps) {
 const TileContent = ({ item, note, isFaded, isOpen }: OutfitTileProps) => (
   <>
     <span
+      {...pictureOf(item.id)}
       className={cn(
         'block h-(--h) bg-tile p-2.5 sm:p-4 [&:has(.photo)]:p-0',
         isOpen && 'outline-2 outline-offset-2 outline-foreground',
@@ -71,7 +79,10 @@ const TileContent = ({ item, note, isFaded, isOpen }: OutfitTileProps) => (
         width={640}
         alt=""
         isEager
-        className={cn('size-full object-contain [&.photo]:object-cover', isFaded && 'opacity-40')}
+        className={cn(
+          'size-full object-contain transition-opacity duration-300 [&.photo]:object-cover',
+          isFaded && 'opacity-40',
+        )}
       />
     </span>
     <span className="mt-2 block truncate text-sm leading-[18px] sm:text-[15px] sm:leading-5">
@@ -88,7 +99,7 @@ export const AddTile = ({ onOpen }: { onOpen: () => void }) => (
   <button
     type="button"
     onClick={onOpen}
-    className="col-span-6 flex min-h-12 items-center justify-center gap-2 rounded-md border text-sm font-medium hover:bg-accent sm:col-span-2 sm:min-h-[clamp(220px,30vw,306px)] sm:rounded-none sm:border-dashed sm:font-normal sm:text-muted-foreground"
+    className="col-span-6 flex min-h-12 press items-center justify-center gap-2 rounded-md border text-sm font-medium hover:bg-accent sm:col-span-2 sm:min-h-[clamp(220px,30vw,306px)] sm:rounded-none sm:border-dashed sm:font-normal sm:text-muted-foreground"
   >
     <Icon name="plus" size={18} />
     Add

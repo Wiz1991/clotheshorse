@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Item } from '../../../../shared/types.ts';
 import { findShownPhoto } from '../../lib/garment.ts';
+import { isCalm } from '../../lib/motion/play.ts';
 import { type GarmentView, listViews } from './garment-views.ts';
 
 /** How long a smooth scroll to a picked view may take. */
@@ -8,7 +9,7 @@ const SCROLL_TIME = 900;
 /** Without scroll events for this long, the scrolling is over. */
 const STANDS_STILL_AFTER = 60;
 
-const wantsSmoothScroll = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wantsSmoothScroll = () => !isCalm();
 
 function putFirst(views: GarmentView[], kind?: string) {
   const first = views.find(view => view.kind === kind);

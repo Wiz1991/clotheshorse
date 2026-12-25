@@ -2,6 +2,7 @@ import { OCC } from '../../../../shared/logic.ts';
 import type { Outing } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { MovingList } from '../../components/ui/MovingList.tsx';
 import { cn } from '../../lib/cn.ts';
 import { useApp } from '../../lib/store.tsx';
 import { time } from '../../lib/words.ts';
@@ -13,13 +14,16 @@ import type { Today } from './use-today.ts';
 
 /** What comes next: clothes to put away, one load and one plan. */
 export const NextList = ({ today, isWide }: { today: Today; isWide?: boolean }) => (
-  <ul className={cn('divide-y border-b empty:hidden', !isWide && 'border-t')} aria-label="Next">
+  <MovingList
+    className={cn('divide-y border-b empty:hidden', !isWide && 'border-t')}
+    aria-label="Next"
+  >
     {today.left.map(outing => (
       <OutfitToPutAway key={outing.id} outing={outing} onOpen={() => today.openBackHome(outing)} />
     ))}
     <NextWash coming={today.suggestion.coming} />
     <NextPlan coming={today.suggestion.coming} />
-  </ul>
+  </MovingList>
 );
 
 /** An outfit that was changed for another one outside: it waits for one tap, or for the night. */

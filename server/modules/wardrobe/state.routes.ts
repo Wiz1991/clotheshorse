@@ -21,4 +21,7 @@ export function addStateRoutes({ app, store, people }: Dresser) {
   app.post<{ Params: { token: string } }>('/api/undo/:token', ALSO_TABLETS, async request =>
     store.undo(request.params.token),
   );
+  app.post<{ Params: { key: string } }>('/api/undo/change/:key', ALSO_TABLETS, async request =>
+    store.undoSent(request.params.key),
+  );
 }

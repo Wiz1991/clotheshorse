@@ -1,16 +1,16 @@
 // The clothes for at home. Nobody dresses up for a day at home, so they stay on, day after day, until somebody changes them or goes out.
-import { DAY, slot } from '../../../../shared/logic.ts';
-import type { Item, Outing, Slot } from '../../../../shared/types.ts';
-import type { Store } from '../../../core/store.ts';
+import { DAY, slot } from '../logic.ts';
+import type { Item, Outing, Slot } from '../types.ts';
+import type { DayStore } from './day-store.ts';
 import { type Outings, without } from './outings.ts';
 import type { Pieces } from './pieces.ts';
 
-export function atHomeOf(store: Store, pieces: Pieces, outings: Outings) {
+export function atHomeOf(store: DayStore, pieces: Pieces, outings: Outings) {
   /** On a trip that is not over yet, whether or not somebody said that they are back. The screens see it the same way. */
   const away = () =>
     store
       .all('trip')
-      .some(trip => trip.state === 'away' && Date.now() < trip.from + (trip.days + 1) * DAY);
+      .some(trip => trip.state === 'away' && store.now() < trip.from + (trip.days + 1) * DAY);
 
   /** At home. With `ids` that is what is worn there from now on, until somebody says something else; without, the usual clothes go on again, as far as they are clean. `set`: what belongs to the home outfit, when some of it is in the laundry. */
   const home = (ids?: string[], set = ids) => {
@@ -24,7 +24,11 @@ export function atHomeOf(store: Store, pieces: Pieces, outings: Outings) {
       }
       store.setSettings({ homeSet: set! });
     }
-    store.setKv('homeAt', Date.now());
+    if (outings.isOvertaken(outings.today())) {
+      // since then somebody has put on something else
+      return;
+    }
+    store.setKv('homeAt', store.now());
     const clothes = ids ?? store.settings().homeSet.filter(pieces.isClean);
     const today = outings.today();
     const earlier = today.findLast(outing => outing.home);

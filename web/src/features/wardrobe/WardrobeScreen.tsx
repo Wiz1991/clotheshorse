@@ -5,6 +5,7 @@ import { TWO_COLUMNS } from '../../components/SidePanel.tsx';
 import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { SlidingMark } from '../../components/ui/SlidingMark.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs.tsx';
 import { go } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
@@ -24,7 +25,7 @@ const TABS = [
 type TabName = (typeof TABS)[number][0];
 
 const TAB =
-  'h-11 flex-none px-3 text-[15px] font-normal data-[state=active]:bg-foreground! data-[state=active]:text-background! after:hidden';
+  'h-11 flex-none px-3 max-[359px]:px-2 text-[15px] font-normal bg-transparent! duration-200 data-[state=active]:text-background! after:hidden';
 
 const chooseTab = (id: string): TabName => (id === 'wanted' || id === 'outfits' ? id : 'clothes');
 const openTab = (name: string) => go(name === 'clothes' ? 'wardrobe' : `wardrobe-${name}`);
@@ -37,13 +38,14 @@ function WardrobeTabs({ hasCounts }: { hasCounts: boolean }) {
     wanted: state.deals.filter(deal => deal.state === 'saved').length,
   };
   return (
-    <TabsList className="h-auto! shrink-0 gap-1 rounded-none bg-transparent p-0">
+    <TabsList className="relative isolate h-auto! shrink-0 gap-1 max-[359px]:gap-0 rounded-none bg-transparent p-0">
       {TABS.map(([name, label]) => (
         <TabsTrigger key={name} value={name} className={TAB}>
           {label}
           {hasCounts && counts[name] > 0 && <span className="text-[13px]">{counts[name]}</span>}
         </TabsTrigger>
       ))}
+      <SlidingMark chosen="[data-state=active]" className="rounded-md bg-foreground" />
     </TabsList>
   );
 }

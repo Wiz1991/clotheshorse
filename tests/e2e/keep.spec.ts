@@ -101,12 +101,12 @@ test('download a backup, then restore it on a new server', async ({ page, dresse
   });
 });
 
+const ONLY_CHROMIUM = 'Playwright can only cut the connection of a service worker in Chromium';
+const canCutConnection = (project: string) => project === 'laptop' || !!process.env.E2E_OFFLINE_ALL;
+
 test('opens without a connection and says so', async ({ page, dresser, problems }, testInfo) => {
   problems.allow(/.*/);
-  test.skip(
-    testInfo.project.name !== 'laptop' && !process.env.E2E_OFFLINE_ALL,
-    'Playwright can only cut the connection of a service worker in Chromium',
-  );
+  test.skip(!canCutConnection(testInfo.project.name), ONLY_CHROMIUM);
   await openScreen(page, 'wardrobe');
   await waitForServiceWorker(page);
   await page.reload();
@@ -117,11 +117,65 @@ test('opens without a connection and says so', async ({ page, dresser, problems 
   await page.reload();
 
   await expect(mainView(page)).toBeVisible({ timeout: 15_000 });
-  const notice = page
-    .locator('.offline')
-    .or(page.getByText(/no connection|offline/i))
-    .first();
-  await expect(notice).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/^Offline/)).toBeVisible({ timeout: 15_000 });
   await page.goto('/#wardrobe');
   await expect(page.getByText('Cable jumper').first()).toBeVisible();
+});
+
+test('pictures nobody has opened yet can be seen without a connection', async ({
+  page,
+  dresser,
+  problems,
+}, testInfo) => {
+  problems.allow(/.*/);
+  test.skip(!canCutConnection(testInfo.project.name), ONLY_CHROMIUM);
+  const { data: photo } = await dresser.call(
+    'POST',
+    '/api/media',
+    await asForm(garment(), { kind: 'front' }),
+  );
+  await dresser.call('PATCH', `/api/items/${CLOTHES.whiteTee}`, { photos: { front: photo.id } });
+  await openScreen(page, 'plan');
+  await waitForServiceWorker(page);
+  await expect
+    .poll(() => page.evaluate(id => caches.match(`/media/${id}?w=480`).then(Boolean), photo.id), {
+      timeout: 20_000,
+    })
+    .toBe(true);
+
+  await dresser.stop();
+  await openScreen(page, `item-${CLOTHES.whiteTee}`);
+
+  const picture = page.locator(`img[src*="${photo.id}"]`).first();
+  await expect(picture).toBeVisible();
+  await expect
+    .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
+});
+
+test('a change made without a connection is kept and sent later', async ({
+  page,
+  dresser,
+  problems,
+}, testInfo) => {
+  test.slow();
+  problems.allow(/.*/);
+  test.skip(!canCutConnection(testInfo.project.name), ONLY_CHROMIUM);
+  const isInLaundry = async () =>
+    itemIn(await dresser.state(), CLOTHES.whiteTee)?.status === 'basket';
+  await dresser.call('POST', '/api/laundry/basket', { ids: [CLOTHES.whiteTee], on: false });
+  await openScreen(page, `item-${CLOTHES.whiteTee}`);
+  await waitForServiceWorker(page);
+
+  await dresser.stop();
+  // the other button of that name chooses what happens after wearing, and is pressed or not
+  await page.locator('button:not([aria-pressed])', { hasText: /^Laundry$/ }).click();
+  await expect(page.getByText('Offline · 1 to send')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText('Offline · 1 to send'), 'after closing the app').toBeVisible();
+
+  await dresser.restart();
+  await expect(page.getByText(/^Offline/)).toHaveCount(0, { timeout: 30_000 });
+  await expect.poll(isInLaundry).toBe(true);
 });

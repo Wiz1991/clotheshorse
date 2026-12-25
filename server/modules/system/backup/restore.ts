@@ -5,6 +5,7 @@ import type * as yauzl from 'yauzl';
 import type { Settings, WearLog } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { jobs, seen, spend, undo, wearLog } from '../../../core/schema.ts';
+import { keepBoard } from '../../../core/store/kept-board.ts';
 import { id, type Kinds, type Store } from '../../../core/store.ts';
 import { me } from '../../../core/user.ts';
 import { each, home } from '../../../storage/storage.ts';
@@ -160,12 +161,19 @@ function replaceSettings(store: Store, settings: Backup['settings']) {
 }
 
 /** A backup from before they were in it says nothing about them. */
-function replaceWhatWasLearned(dresser: Dresser, { findsStyle, forgotten, memories }: Backup) {
+function replaceWhatWasLearned(
+  dresser: Dresser,
+  { findsStyle, forgotten, board, memories }: Backup,
+) {
   if (findsStyle !== undefined) {
     dresser.store.setKv(STYLE, findsStyle);
   }
   if (forgotten !== undefined) {
     dresser.store.setKv(FORGOTTEN, forgotten);
+  }
+  if (board !== undefined) {
+    // read again when it is next due, and only what is new
+    keepBoard(dresser.store, board && { ...board, reading: undefined });
   }
   if (memories) {
     restoreMemories(dresser, memories);

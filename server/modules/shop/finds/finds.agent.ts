@@ -5,6 +5,7 @@ import { person } from '../../../../shared/stylist.ts';
 import type { Advice, Deal, Forecast, Item, Settings } from '../../../../shared/types.ts';
 import { ask, hasSearch, NOT_HERE } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
+import { boardOf } from '../../../core/store/kept-board.ts';
 import { Fail } from '../../../core/store.ts';
 import { tidyUrl } from '../../imports/product/product-address.ts';
 import { notify, unnotify } from '../../notifications/notifications.ts';
@@ -63,6 +64,7 @@ function decideWhatToLookFor(dresser: Dresser, items: Item[], settings: Settings
     turn: dresser.store.kv<number>(TURN) ?? 0,
     feels: comingWeather(dresser),
     only,
+    looks: boardOf(dresser.store)?.looks,
     advice: dresser.store.kv<Advice>('advice') ?? undefined,
   });
 }
@@ -236,7 +238,7 @@ async function lookThroughShops(
 }
 
 export interface FindOptions {
-  /** The key of one idea, or again-<item id>. */
+  /** The key of one idea, again-<item id>, or look-<look id>-<type>. */
   only?: string;
   /** When the person pressed Find. A second try keeps this moment, so a Stop after it still counts. */
   askedAt?: number;

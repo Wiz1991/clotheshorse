@@ -3,6 +3,8 @@ import type { Item } from '../../../../shared/types.ts';
 import { GarmentPicture } from '../../components/GarmentPicture.tsx';
 import { LaundryButton } from '../../components/LaundryButton.tsx';
 import { Button } from '../../components/ui/button.tsx';
+import { MovingList } from '../../components/ui/MovingList.tsx';
+import { pictureOf } from '../../lib/motion/shared-picture.ts';
 
 const FEW = 6;
 
@@ -19,11 +21,11 @@ export function WornItems({
   return (
     <section aria-label="Worn, not in the laundry">
       <h2 className="mb-3 text-base font-medium">Worn, not in the laundry</h2>
-      <ul className="grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-4 lg:grid-cols-[repeat(auto-fill,minmax(140px,1fr))]">
+      <MovingList className="grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-4 lg:grid-cols-[repeat(auto-fill,minmax(140px,1fr))]">
         {shown.map(item => (
           <WornItem key={item.id} item={item} note={describe(item)} />
         ))}
-      </ul>
+      </MovingList>
       {items.length > FEW && !showsAll && (
         <Button variant="outline" className="mt-5" onClick={() => setShowsAll(true)}>
           Show all
@@ -35,8 +37,8 @@ export function WornItems({
 
 const WornItem = ({ item, note }: { item: Item; note: string }) => (
   <li className="min-w-0 text-[13px] leading-[18px]">
-    <a href={`#item-${encodeURIComponent(item.id)}`} className="block no-underline">
-      <span className="mb-2 block h-32 bg-tile p-2.5 lg:h-[150px]">
+    <a href={`#item-${encodeURIComponent(item.id)}`} className="block press-picture no-underline">
+      <span {...pictureOf(item.id)} className="mb-2 block h-32 bg-tile p-2.5 lg:h-[150px]">
         <GarmentPicture
           item={item}
           width={480}

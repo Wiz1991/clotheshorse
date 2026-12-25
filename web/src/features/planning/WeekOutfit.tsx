@@ -44,7 +44,7 @@ export function ColumnOutfit({ outfit, outfitCount, state, isOpen, onOpen }: Col
       type="button"
       aria-pressed={isOpen}
       onClick={onOpen}
-      className="group block w-full text-left"
+      className="group block w-full press-row text-left"
     >
       <span
         className={cn(
@@ -75,7 +75,7 @@ export type RowOutfitProps = Pick<ColumnOutfitProps, 'outfit' | 'state' | 'onOpe
 export function RowOutfit({ outfit, state, onOpen }: RowOutfitProps) {
   const note = getOutfitNote(outfit, state);
   return (
-    <button type="button" onClick={onOpen} className="block w-full text-left">
+    <button type="button" onClick={onOpen} className="block w-full press-row text-left">
       <span className="mb-1.5 flex items-baseline justify-between gap-3">
         <span
           className={cn('truncate text-[15px]', outfit.kind === 'past' && 'text-muted-foreground')}

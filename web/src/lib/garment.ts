@@ -45,6 +45,9 @@ export function findShownPhoto(item: Item): ShownPhoto | null {
 export const getMediaUrl = (id: string, width?: number) =>
   `/media/${encodeURIComponent(id)}${width ? `?w=${width}` : ''}`;
 
+/** A picture on the board somebody follows. The server fetches it from Pinterest. */
+export const getLookPictureUrl = (id: string) => `/looks/${encodeURIComponent(id)}`;
+
 export const linkToGarment = (item: Item) => `#item-${encodeURIComponent(item.id)}`;
 
 export function describeGarment(item: Item, state: Pick<State, 'again' | 'settings' | 'now'>) {

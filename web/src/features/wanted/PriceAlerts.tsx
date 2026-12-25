@@ -4,6 +4,7 @@ import { SectionHeading } from '../../components/SectionHeading.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { MovingList } from '../../components/ui/MovingList.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { usePrice } from '../../lib/price.ts';
 import { useApp } from '../../lib/store.tsx';
@@ -37,11 +38,11 @@ export function PriceAlerts() {
         </Button>
       </SectionHeading>
       {watches.length > 0 && (
-        <ul className="divide-y border-y">
+        <MovingList className="divide-y border-y">
           {watches.map(watch => (
             <WatchRow key={watch.id} watch={watch} onEdit={() => setOpened(watch)} />
           ))}
-        </ul>
+        </MovingList>
       )}
       {opened && (
         <PriceAlertSheet

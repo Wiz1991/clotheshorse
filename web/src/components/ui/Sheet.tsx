@@ -48,7 +48,7 @@ function InPageSheet({ title, close, children }: SheetProps) {
           close();
         }
       }}
-      className="grid gap-4 outline-none"
+      className="grid animate-fade gap-4 outline-none"
     >
       <div className="flex min-h-11 items-center justify-between gap-3">
         <h2 className="text-base font-medium">{title}</h2>
@@ -87,6 +87,7 @@ function DialogSheet({ title, close, children, isWide }: SheetProps) {
         ref={box}
         tabIndex={-1}
         aria-describedby={undefined}
+        onPullDown={close}
         onInteractOutside={event => {
           if (isInToast(event.detail.originalEvent.target)) {
             event.preventDefault();
@@ -98,7 +99,7 @@ function DialogSheet({ title, close, children, isWide }: SheetProps) {
           returnFocus();
         }}
         className={cn(
-          'max-h-[92dvh] gap-5 overflow-y-auto rounded-lg p-5 outline-none max-sm:top-auto max-sm:bottom-0 max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]',
+          'max-h-[92dvh] gap-5 overflow-y-auto overscroll-contain rounded-lg p-5 outline-none max-sm:top-auto max-sm:bottom-0 max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]',
           isWide ? 'sm:max-w-4xl' : 'sm:max-w-lg',
         )}
       >

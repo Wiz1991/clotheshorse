@@ -1,4 +1,4 @@
-// Putting Dresser on a phone's home screen or in a computer's dock. Chrome and Edge can ask; Safari cannot, so there the two steps are shown.
+// Putting Dresser on a phone's home screen or in a computer's dock. Chrome and Edge can ask; Safari and Firefox cannot, so there the steps are shown.
 import { useState, useSyncExternalStore } from 'react';
 import { Button } from '../components/ui/button.tsx';
 import { Icon, type IconName } from '../components/ui/Icon.tsx';
@@ -10,8 +10,9 @@ type InstallPrompt = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 };
 /** How it goes on this device. */
-export type How = 'ask' | 'ios' | 'mac' | 'https' | null;
-type ManualHow = 'ios' | 'mac';
+export type How = 'ask' | ManualHow | 'https' | null;
+/** The browser cannot ask, so its own steps are shown. */
+type ManualHow = 'ios' | 'mac' | 'android' | 'windows';
 
 let installPrompt: InstallPrompt | null = null;
 let isInstalled = false;
@@ -39,6 +40,23 @@ function canAddToDock() {
   return isMac && /Version\/\d+.*Safari/.test(userAgent) && findSafariVersion() >= 17;
 }
 
+const isAndroid = () => /Android/.test(navigator.userAgent);
+const findFirefoxVersion = () => Number(/Firefox\/(\d+)/.exec(navigator.userAgent)?.[1] ?? 0);
+
+/** Without the browser asking. Firefox can do it on Windows since version 143, and not at all on a Mac or on Linux. */
+function findManualHow(): ManualHow | null {
+  if (isIos()) {
+    return 'ios';
+  }
+  if (isAndroid()) {
+    return 'android';
+  }
+  if (canAddToDock()) {
+    return 'mac';
+  }
+  return /Windows/.test(navigator.userAgent) && findFirefoxVersion() >= 143 ? 'windows' : null;
+}
+
 /** Nothing when Dresser runs as an app already, or this browser has no way: Chrome stays silent when Dresser is installed. */
 function findHow(): How {
   if (isInstalled || standalone()) {
@@ -47,13 +65,7 @@ function findHow(): How {
   if (!isSecureContext) {
     return 'https';
   }
-  if (installPrompt) {
-    return 'ask';
-  }
-  if (isIos()) {
-    return 'ios';
-  }
-  return canAddToDock() ? 'mac' : null;
+  return installPrompt ? 'ask' : findManualHow();
 }
 
 export const useInstall = () => useSyncExternalStore(subscribe, findHow);
@@ -119,12 +131,20 @@ export function offerInstall() {
   }
 }
 
-/* ---- the steps in Safari ---- */
+/* ---- the steps where the browser cannot ask ---- */
 type Step = [icon: IconName, text: string];
 
 const MAC_STEPS: Step[] = [
   ['share', 'Share'],
   ['dock', 'Add to Dock'],
+];
+
+const WINDOWS_STEPS: Step[] = [['apps', 'Web apps button in the address bar']];
+
+/** Every browser there has it in the menu. */
+const listAndroidSteps = (): Step[] => [
+  ['menu', 'Menu'],
+  ['addhome', findFirefoxVersion() ? 'Install' : 'Add to Home screen'],
 ];
 
 /** An iPhone keeps Share in a menu since version 26, under another name in each. An iPad never does. */
@@ -139,6 +159,12 @@ function findShareMenu(version: number): Step[] {
 function listSteps(how: ManualHow): Step[] {
   if (how === 'mac') {
     return MAC_STEPS;
+  }
+  if (how === 'windows') {
+    return WINDOWS_STEPS;
+  }
+  if (how === 'android') {
+    return listAndroidSteps();
   }
   const version = findSafariVersion();
   const viewMore: Step[] = version < 26 ? [] : [['chevron', 'View More']];
@@ -167,7 +193,7 @@ const InstallSteps = ({ how, close }: { how: ManualHow; close: () => void }) => 
 export function useInstallButton() {
   const how = useInstall();
   const [isOpen, setIsOpen] = useState(false);
-  const manualHow = how === 'ios' || how === 'mac' ? how : null;
+  const manualHow = how === 'ask' || how === 'https' ? null : how;
   const press = () => {
     if (how === 'ask') {
       askToInstall();
@@ -185,7 +211,7 @@ export function InstallBar() {
   const isOnOffer = useSyncExternalStore(subscribe, isOffered);
   const hasUpdate = useUpdate();
   const { how, press, sheet } = useInstallButton();
-  const isShown = isOnOffer && !hasUpdate && (how === 'ask' || how === 'ios');
+  const isShown = isOnOffer && !hasUpdate && (how === 'ask' || how === 'ios' || how === 'android');
   const accept = () => {
     press();
     endOffer();

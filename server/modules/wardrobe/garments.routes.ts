@@ -1,9 +1,9 @@
 // Garments: adding, changing, copying and deleting them, one or many at once.
 import { z } from 'zod';
+import { type Day, dayOf } from '../../../shared/day/day.ts';
 import type { Item } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id, type Store } from '../../core/store.ts';
-import { type Day, dayOf } from './day.ts';
 import { blank, type ItemPatch, itemPatch } from './garment-fields.ts';
 import { type ById, text, withoutEmpty } from './input.ts';
 
