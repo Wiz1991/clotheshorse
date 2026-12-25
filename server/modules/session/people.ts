@@ -2,7 +2,7 @@
 import { asc, eq, gte, sql } from 'drizzle-orm';
 import type { State } from '../../../shared/types.ts';
 import type { Db } from '../../core/db.ts';
-import { accounts, sessions, spend, users } from '../../core/schema.ts';
+import { accounts, sessions, spend, users, values } from '../../core/schema.ts';
 import type { Store } from '../../core/store.ts';
 import { as, me, OWNER } from '../../core/user.ts';
 import { isAllowed, ownerMail, plainMail } from './addresses.ts';
@@ -165,6 +165,16 @@ export class People {
       .where(eq(users.id, who))
       .get();
     return { who, me: { name: user?.name ?? '', email: user?.email ?? '', admin: who === OWNER } };
+  }
+
+  /** What is kept under this key, of everybody who has it. */
+  stored<T>(key: string): T[] {
+    return this.db
+      .select({ value: values.value })
+      .from(values)
+      .where(eq(values.key, key))
+      .all()
+      .map(({ value }) => JSON.parse(value) as T);
   }
 
   /** What everybody together has cost. */

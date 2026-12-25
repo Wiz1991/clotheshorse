@@ -226,6 +226,21 @@ VOICE_PROVIDER=openai
 
 `.env.example` lists all keys and names, and the variables for a server of your own that speaks like OpenAI. Without a name Dresser uses a key that is there. A service you name is the only one used for that part.
 
+## Shops that keep servers out
+
+Zara, H&M, Zalando, COS and some others do not let a server open their pages. With a key of [Channel3](https://channel3.ai/), a product search service, Dresser asks there instead. That gives the name, price, sizes and stock, for links you add, prices you follow and finds. Put this in `.env`:
+
+```sh
+CHANNEL3_API_KEY=...
+```
+
+- **What it costs.** On 25 December 2026 the first 1,000 lookups a month were free, then $0.007 each. Dresser stops at 1,000 a month for everybody together, and `CHANNEL3_MONTHLY_LOOKUPS` changes that. A price that is followed takes one lookup a day, so do up to 15 finds that wait in Wanted, but only for shops that stay closed.
+- **What it gets.** The address of the product, nothing about you or your clothes. Its links that earn a commission are not used.
+- **How well it works.** With links of Polish shops it knew the price of 31 of 31 products at Zara, 3 of 3 each at H&M and Zalando, 2 of 4 at COS and none of 2 at Mango. This was tried with its free search. The lookup with a key has only been tested against a stand-in.
+- Fabric is marked to be checked, because it is often missing or shortened. Read it from the care label.
+
+**Pictures of Zara.** Channel3 often has none. `ZARA_PICTURES=1` takes them from the lists of products that Zara publishes for search engines, about 8 MB that are kept in the data folder and fetched again after a week. It is off unless you switch it on. Zara's terms are written for customers, so use it for your own wardrobe, not for a service you offer to others.
+
 ## Pictures in a bucket (Cloudflare R2)
 
 Pictures and other files belong in a storage bucket of your own. Dresser works with Cloudflare R2 and with any other service that speaks S3. Without a bucket they stay in the data volume, which is fine for a look around.
@@ -415,6 +430,8 @@ The server makes these connections, and only in the cases named. This helps if y
 | `oauth2.googleapis.com` `www.googleapis.com` `gmail.googleapis.com` | Google sign-in, and Gmail and Google Calendar for those who connected them |
 | The push service of a browser, for example of Apple, Google or Mozilla | Alerts, for devices that switched them on |
 | Shops and other web pages | Links you add or check, price alerts, finds, garments from order emails, the manual of a washing machine |
+| `api.trychannel3.com` | The address of a product, when its shop keeps servers out and there is a key for it |
+| `www.zara.com` `static.zara.net` | The lists of Zara and pictures from them, with `ZARA_PICTURES=1` |
 | The address in `S3_ENDPOINT` | Pictures and other files, when a bucket is set |
 | `openrouter.ai` `api.openai.com` `api.anthropic.com` `generativelanguage.googleapis.com` `vertexaisearch.cloud.google.com` `queue.fal.run` `rest.fal.ai` `api.fashn.ai`, or the ones in `AI_BASE_URL` and `IMAGE_BASE_URL` | Only the services with a key or address in `.env`. Finished pictures are fetched from the address the service gives |
 | An ntfy server, a mail server or a calendar link | Only when one was set through the [API](ARCHITECTURE.md#api). No screen offers these yet |

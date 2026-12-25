@@ -137,6 +137,7 @@ Everything is set on the server, in `.env`. Only the first one is needed. [.env.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign-in with Google, Gmail and Google Calendar |
 | `S3_ENDPOINT`, `S3_BUCKET`, … | Keep pictures in a bucket, such as Cloudflare R2, instead of on the disk |
 | `OPENROUTER_API_KEY` | One key for everything AI: reading, pictures and voice. OpenAI, Gemini, Anthropic, fal, FASHN and a model of your own work too |
+| `CHANNEL3_API_KEY` | Prices and sizes from shops that keep servers out, such as Zara, H&M and Zalando. [How it works](docs/DEPLOY.md#shops-that-keep-servers-out) |
 | `DRESSER_MONTHLY_BUDGET_USD` | The most all AI together may cost in a month. 20 unless you change it |
 
 ## With and without AI
