@@ -13,7 +13,7 @@ A wardrobe and laundry app for your own server.
 [![CI](https://github.com/Wiz1991/dresser/actions/workflows/ci.yml/badge.svg)](https://github.com/Wiz1991/dresser/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Wiz1991/dresser?color=111)](https://github.com/Wiz1991/dresser/releases)
 [![Docker image](https://img.shields.io/badge/ghcr.io-dresser-111?logo=docker&logoColor=white)](https://github.com/Wiz1991/dresser/pkgs/container/dresser)
-[![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-111)](LICENSE)
+[![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm_Noncommercial-111)](LICENSE)
 
 [Quick start](#quick-start) · [What it does](#what-it-does) · [Guide](docs/GUIDE.md) · [Deploying](docs/DEPLOY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
@@ -174,4 +174,4 @@ Komoda is Polish for a dresser: the piece of furniture where your clothes live. 
 
 ## Licence
 
-[AGPL-3.0](LICENSE). You may use, change and share it. If you run a changed version for others, share your changes too. The names and logos of shops and services in the pictures belong to their owners.
+[PolyForm Noncommercial 1.0.0](LICENSE). You may use, change and share it for anything that is not commercial, such as at home. Making money with it is not allowed. Versions up to 0.8.2 were published under AGPL-3.0 and stay under it. Parts made by others keep their own licences, such as the controls from [shadcn/ui](web/src/components/ui/LICENSE.md) (MIT). The names and logos of shops and services in the pictures belong to their owners.

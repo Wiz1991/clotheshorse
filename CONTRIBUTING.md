@@ -85,4 +85,4 @@ For maintainers. Start `gh workflow run browsers.yml` and wait for it: it runs e
 
 ## Licence
 
-Komoda is under the [GNU Affero General Public License, version 3](LICENSE). What you contribute is published under the same licence.
+Komoda is under the [PolyForm Noncommercial License 1.0.0](LICENSE), which does not allow commercial use. What you contribute is published under the same licence.

@@ -44,7 +44,7 @@ ARG VERSION=dev
 LABEL org.opencontainers.image.title="Komoda" \
   org.opencontainers.image.description="Self-hosted wardrobe and laundry app: what you own, what is clean, what to wear today and how to wash it" \
   org.opencontainers.image.source="https://github.com/Wiz1991/dresser" \
-  org.opencontainers.image.licenses="AGPL-3.0-only" \
+  org.opencontainers.image.licenses="PolyForm-Noncommercial-1.0.0" \
   org.opencontainers.image.version=$VERSION
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080 DATA_DIR=/data MODELS_DIR=/app/models HOME=/tmp ORT_DISABLE_TELEMETRY=1
