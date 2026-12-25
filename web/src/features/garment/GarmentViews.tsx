@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Item } from '../../../../shared/types.ts';
 import { DeletePhotoButton } from '../../components/DeletePhotoButton.tsx';
-import { Button } from '../../components/ui/button.tsx';
+import { FileButton } from '../../components/FileButton.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
@@ -9,7 +9,6 @@ import { cn } from '../../lib/cn.ts';
 import { drawGarment, getMediaUrl } from '../../lib/garment.ts';
 import { pictureOf } from '../../lib/motion/shared-picture.ts';
 import type { GarmentView } from './garment-views.ts';
-import { PhotoInput } from './PhotoInput.tsx';
 import { PictureZoom } from './PictureZoom.tsx';
 import type { GarmentPictures } from './use-garment-views.ts';
 import { labelPhotos, type PhotoKind, usePhotoUpload } from './use-photo-upload.ts';
@@ -61,27 +60,26 @@ function AddPhotosSheet({ item, onPick, onPickMore, onDeleteLabel, close }: AddP
                 <p className="text-[13px] text-muted-foreground">{tip}</p>
               </div>
               <span className="flex gap-2">
-                <Button asChild variant="outline" size="sm" className="relative">
-                  <label>
-                    {verb}
-                    <PhotoInput
-                      isMultiple={isLabel}
-                      label={`${verb} ${name}`}
-                      onPick={closeAnd(onPick, kind)}
-                    />
-                  </label>
-                </Button>
+                <FileButton
+                  variant="outline"
+                  size="sm"
+                  isMultiple={isLabel}
+                  label={`${verb} ${name}`}
+                  onFiles={closeAnd(onPick, kind)}
+                >
+                  {verb}
+                </FileButton>
                 {photo && !isLabel && (
-                  <Button asChild variant="outline" size="sm" className="relative">
-                    <label title="Add another">
-                      <Icon name="plus" size={16} />
-                      <PhotoInput
-                        isMultiple
-                        label={`Add another ${name}`}
-                        onPick={closeAnd(onPickMore, kind)}
-                      />
-                    </label>
-                  </Button>
+                  <FileButton
+                    variant="outline"
+                    size="sm"
+                    isMultiple
+                    title="Add another"
+                    label={`Add another ${name}`}
+                    onFiles={closeAnd(onPickMore, kind)}
+                  >
+                    <Icon name="plus" size={16} />
+                  </FileButton>
                 )}
               </span>
               {isLabel && photo && (

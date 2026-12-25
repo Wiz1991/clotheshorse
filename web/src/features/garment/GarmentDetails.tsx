@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { compare, fit, OCC, similar } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
+import { FileButton } from '../../components/FileButton.tsx';
 import { GarmentPicture } from '../../components/GarmentPicture.tsx';
 import { GarmentThumbnails } from '../../components/GarmentThumbnails.tsx';
 import { Button } from '../../components/ui/button.tsx';
@@ -26,7 +27,6 @@ import { GarmentSection } from './GarmentSection.tsx';
 import { GarmentTags } from './GarmentTags.tsx';
 import { GarmentViews } from './GarmentViews.tsx';
 import { canMeasure, listMeasurements } from './measurements.ts';
-import { PhotoInput } from './PhotoInput.tsx';
 import { PurchaseSection } from './PurchaseSection.tsx';
 import type { GarmentPictures } from './use-garment-views.ts';
 import { usePhotoUpload } from './use-photo-upload.ts';
@@ -159,13 +159,17 @@ function ScanLabelButton({ item }: { item: Item }) {
     return null;
   }
   return (
-    <Button asChild variant="outline" size="sm" className="relative justify-self-start">
-      <label>
-        <Icon name="camera" size={16} />
-        Scan label
-        <PhotoInput isMultiple label="Scan label" onPick={files => upload('label', files)} />
-      </label>
-    </Button>
+    <FileButton
+      variant="outline"
+      size="sm"
+      className="justify-self-start"
+      isMultiple
+      label="Scan label"
+      onFiles={files => upload('label', files)}
+    >
+      <Icon name="camera" size={16} />
+      Scan label
+    </FileButton>
   );
 }
 
