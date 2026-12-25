@@ -1,8 +1,10 @@
 // What somebody plans to do, and what to wear for it.
+
 import { z } from 'zod';
-import { withPatch } from '../../../shared/day/patch.ts';
+import { withoutEmpty, withPatch } from '../../../shared/day/patch.ts';
 import type { Dresser } from '../../core/context.ts';
-import { ALSO_TABLETS, type ById, itemIds, number, occasion, text, withoutEmpty } from './input.ts';
+import { ALSO_TABLETS } from '../../core/route-options.ts';
+import { type ById, itemIds, number, occasion, text } from './input.ts';
 
 const planPatch = z
   .object({

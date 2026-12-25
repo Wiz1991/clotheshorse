@@ -1,10 +1,10 @@
 // The kinds of clothes there are and what is usual for each.
-import type { After, GarmentType, Item, Slot } from '../types.ts';
+import type { After, Item, Slot } from '../types.ts';
 
 type TypeInfo = { slot: Slot; label: string; after: After; clo: number; dry: number; f: number };
 // Wears before a wash, warmth (clo), hours to dry on an indoor rack, dressiness 1-5.
 // Wear limits sit between cleaning-industry advice and what UK adults report doing (WRAP 2022). Drying times are cautious estimates.
-export const TYPES: Record<GarmentType, TypeInfo> = {
+export const TYPES = {
   tee: { slot: 'top', label: 'T-shirt', after: 'laundry', clo: 0.09, dry: 12, f: 2 },
   shirt: { slot: 'top', label: 'Shirt', after: 'laundry', clo: 0.22, dry: 20, f: 3.6 },
   polo: { slot: 'top', label: 'Polo', after: 'laundry', clo: 0.14, dry: 14, f: 2.8 },
@@ -40,7 +40,7 @@ export const TYPES: Record<GarmentType, TypeInfo> = {
   bag: { slot: 'extra', label: 'Bag', after: 'wardrobe', clo: 0, dry: 0, f: 3 },
   sleepwear: { slot: 'base', label: 'Pyjamas', after: 'worn', clo: 0.4, dry: 20, f: 1 },
   swimwear: { slot: 'base', label: 'Swimwear', after: 'laundry', clo: 0.02, dry: 8, f: 1.4 },
-};
+} satisfies Record<string, TypeInfo>;
 /** Two kinds there once were. People wash and count their own socks and underwear, so they are not kept here: what is in the database from before stays there and is never read. Only a packing list says how many to take. */
 export const UNKEPT = ['socks', 'underwear'];
 export const NOT_KEPT = 'Socks and underwear are not kept here.';

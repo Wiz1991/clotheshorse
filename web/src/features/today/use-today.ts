@@ -17,9 +17,9 @@ import {
 } from '../../components/stage/style-tabs.ts';
 import { useApp } from '../../lib/store.tsx';
 import { findHomeOutfit } from './home-outfit.ts';
-import { showWhatIsOn } from './suggestion-session.ts';
+import { useOutfitActions } from './use-outfit-actions.ts';
 import { listToPutAway } from './use-sorting.ts';
-import { passOver, showAnotherOutfit, swapPiece, useSuggestion } from './use-suggestion.ts';
+import { swapPiece, useSuggestion } from './use-suggestion.ts';
 
 /** What was opened, instead of the wash and the plan in the second column, or over the page on a phone. */
 type Opened =
@@ -71,10 +71,11 @@ const chooseView = (outside: Outing | undefined, tab: string, currentTab: string
 
 /** Everything that Today shows, and what can be done there. */
 export function useToday() {
-  const { s: state, act, say, byId } = useApp();
+  const { s: state, byId } = useApp();
   const suggestion = useSuggestion(state);
   const [opened, setOpened] = useState<Opened | null>(null);
   const close = () => setOpened(null);
+  const actions = useOutfitActions(suggestion, close);
   const { day, outside, left } = useOutings();
 
   const tabs = listStyleTabs(state, suggestion, outside);
@@ -86,37 +87,12 @@ export function useToday() {
   const worn = view === 'worn' ? outside!.ids.map(byId).filter(item => !!item) : [];
   const wornOutfit: Outfit = Object.fromEntries(worn.map(item => [slot(item), item]));
 
-  const wear = async () => {
-    const { session, context, planned } = suggestion;
-    const body = {
-      ids: pieces(outfit!).map(item => item.id),
-      occ: context.occ,
-      ...(planned && { planId: planned.plan.id }),
-    };
-    if (await act('POST', '/api/wear', body, 'Wearing')) {
-      close();
-      showWhatIsOn(session);
-    }
-  };
-  const changeWorn = (place: Slot, id: string | null) => {
-    const changed = { ...wornOutfit, [place]: id ? byId(id) : undefined };
-    const { occ, planId } = outside!;
-    const ids = pieces(changed).map(item => item.id);
-    act('POST', '/api/wear', { ids, occ, change: true, ...(planId && { planId }) }, 'Changed');
-  };
-  const takeAnother = () => {
-    close();
-    passOver(outfit!);
-    const message = showAnotherOutfit(suggestion);
-    if (message) {
-      say(message);
-    }
-  };
-
   const describeSwap = (place: Slot): OpenPanel | null => {
     if (view === 'worn') {
       const context = { ...suggestion.context, occ: outside!.occ, at: undefined };
-      const onPick = (id: string | null) => changeWorn(place, id);
+      const onPick = (id: string | null) => {
+        actions.changeWorn(outside!, wornOutfit, place, id);
+      };
       return { kind: 'swap', place, outfit: wornOutfit, context, onPick };
     }
     return (
@@ -175,11 +151,14 @@ export function useToday() {
     openHomeClothes: () => setOpened({ kind: 'home-clothes' }),
     openBackHome: (outing: Outing) => setOpened({ kind: 'back-home', outingId: outing.id }),
     close,
-    wear,
-    takeAnother,
+    wear: () => actions.wear(pieces(outfit!)),
+    takeAnother: () => {
+      close();
+      actions.showAnother();
+    },
     cancelWearing: () => {
       close();
-      act('POST', '/api/wear/cancel', undefined, 'Cancelled');
+      actions.cancelWearing();
     },
   };
 }

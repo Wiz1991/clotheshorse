@@ -1,10 +1,15 @@
 // The conversation with the assistant. One for each person, kept on the server; an answer goes on being made when the page is closed, and can be picked up again.
+
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { cap, type Packing, pack, shortName } from '../../../shared/logic.ts';
 import type { ChatMessage } from '../../../shared/types.ts';
+import { listOf } from '../../../shared/words.ts';
 import type { Module } from '../../core/context.ts';
+import { type Dresser } from '../../core/context.ts';
 import { Fail, id, type Store } from '../../core/store.ts';
 import { Each } from '../../core/user.ts';
+import { modelTurn } from './assistant.ts';
 import { PAGE } from './context.ts';
 import { AnswerStream, STREAM_HEADERS } from './conversation/answer-stream.ts';
 import {
@@ -15,10 +20,114 @@ import {
   loadConversation,
   saveConversation,
 } from './conversation/kept-conversation.ts';
-import { makeAnswer, type Question } from './conversation/make-answer.ts';
 import { ReplyWriter } from './conversation/reply-writer.ts';
 import { fulfil } from './deeds.ts';
-import { wordsOf } from './turn.ts';
+import { short, type Turn, wd, wordsOf } from './turn.ts';
+
+/** The facts about a trip that nobody sees at once: what is not fresh, what has to be washed first, what is missing. */
+function remarks(packing: Packing): string[] {
+  return [notFresh(packing), toWash(packing), daysWithoutOutfit(packing)].filter(Boolean);
+}
+
+function notFresh({ stale }: Packing): string {
+  const names = [...new Set(stale.map(({ item }) => item))].map(shortName);
+  if (!names.length) {
+    return '';
+  }
+  const verb = names.length > 1 || names[0].endsWith('s') ? 'are' : 'is';
+  return `${cap(listOf(names))} ${verb} worn again unwashed, nothing else is left.`;
+}
+function toWash({ wash, by }: Packing): string {
+  const names = wash.slice(0, 4).map(({ i: item }) => shortName(item));
+  return names.length ? `To wash first: ${listOf(names)}, by ${short(by!)}.` : '';
+}
+function daysWithoutOutfit({ days }: Packing): string {
+  const without = days.filter(day => !day.outfit);
+  if (!without.length) {
+    return '';
+  }
+  return without.length === days.length
+    ? 'Nothing suitable in the wardrobe.'
+    : `Nothing suitable for ${listOf(without.map(day => wd(day.at)))}.`;
+}
+
+// Makes one answer. Neither the question nor the answer is logged.
+
+interface Question {
+  text: string;
+  about?: string;
+  page?: string;
+}
+interface Making {
+  dresser: Dresser;
+  conversation: Conversation;
+  question: Question;
+  stream: AnswerStream;
+  writer: ReplyWriter;
+}
+
+/** What goes wrong is said in the stream. */
+async function makeAnswer(making: Making): Promise<void> {
+  const { dresser, conversation, stream, writer } = making;
+  stream.say({ type: 'start', messageId: writer.message.id });
+  writer.step('Working');
+  try {
+    const words = modelTurn(turnFor(making), conversation.messages, stream.stop.signal);
+    for await (const { id, text } of words) {
+      writer.write(id, text);
+    }
+    if (!writer.hasText && !stream.isStopped) {
+      writer.write('rest', sayWhatWasMade(dresser, writer));
+    }
+    writer.closeText();
+    stream.say(stream.isStopped ? { type: 'abort' } : { type: 'finish' });
+  } catch (error) {
+    writer.closeText();
+    if (stream.isStopped) {
+      stream.say({ type: 'abort' });
+    } else {
+      if (!(error instanceof Fail)) {
+        dresser.log.error({ err: (error as Error).name }, 'chat');
+      }
+      stream.say({ type: 'error', errorText: sayError(error) });
+    }
+  }
+}
+
+function turnFor({ dresser, conversation, question, writer }: Making): Turn {
+  return {
+    r: dresser,
+    step: text => writer.step(text),
+    card: data => writer.put({ type: 'data-card', data }),
+    done: data => writer.put({ type: 'data-done', data: { ...data, at: Date.now() } }),
+    ask: (data, deed) => {
+      conversation.asks = { ...conversation.asks, [data.id]: deed };
+      writer.put({ type: 'data-ask', data });
+    },
+    about: question.about,
+    page: question.page,
+    message: question.text,
+    found: new Map(),
+    deleted: 0,
+  };
+}
+
+/** For a model that made something and then said nothing about it. */
+function sayWhatWasMade({ store }: Dresser, { message }: ReplyWriter): string {
+  const card = message.parts.findLast(part => part.type === 'data-card')?.data;
+  const now = store.state('owner');
+  const trip = card && now.trips.find(one => one.id === card.id);
+  return ['Done.', ...(trip ? remarks(pack(now, trip)) : [])].join(' ');
+}
+
+/** A button to try again stands next to it. */
+const DOWN = 'Not available right now.';
+function sayError(error: unknown): string {
+  if (!(error instanceof Fail) || error.code === 'ai_down') {
+    return DOWN;
+  }
+  return error.code === 'unreadable' ? 'No answer to that. Try other words.' : error.message;
+}
 
 const NewMessage = z.object({
   text: z.string().trim().max(2000, 'That is too long for one message.').optional(),

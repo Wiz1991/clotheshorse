@@ -1,10 +1,14 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import type { Media } from '../../../server/core/media.ts';
-import { clothCloseup } from '../../../server/modules/pictures/try-on/cloth-closeup.ts';
-import { cutOf, cutWords, sizeWords } from '../../../server/modules/pictures/try-on/cut-words.ts';
 import { studioPrompt } from '../../../server/modules/pictures/try-on/studio.prompt.ts';
-import { tryPrompt } from '../../../server/modules/pictures/try-on/try-on.prompt.ts';
+import {
+  cutOf,
+  cutWords,
+  sizeWords,
+  tryPrompt,
+} from '../../../server/modules/pictures/try-on/try-on.prompt.ts';
+import { clothCloseup } from '../../../server/modules/pictures/try-ons.ts';
 import { blank } from '../../../server/modules/wardrobe/garment-fields.ts';
 import { STUDIO_POSES } from '../../../shared/studio.ts';
 import type { Item } from '../../../shared/types.ts';

@@ -1,11 +1,11 @@
 // What went back to a shop or was cancelled: drafts get a note, things already in the wardrobe get a notice, and orders read later skip those lines.
+import { DAY } from '../../../shared/time.ts';
 import type { Dresser } from '../../core/context.ts';
 import { notify } from '../notifications/notifications.ts';
 import { changeDraft } from './intake/drafts.ts';
 import { lineKey, matching } from './intake/order-drafts.ts';
 import type { Line, Order } from './orders.ts';
 
-const DAY = 864e5;
 const MOST_ORDERS_KEPT = 400;
 
 interface OrderSentBack {

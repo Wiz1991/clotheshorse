@@ -1,42 +1,10 @@
 // The one description of the data that server and web both use. Times are epoch milliseconds, lengths are centimetres, temperatures are °C.
+import type { CARE_RULES } from './care-rules.ts';
+import type { TYPES } from './clothes/kinds.ts';
 import type { Language } from './languages.ts';
+import type { TONES } from './stylist/tones.ts';
 
-export type GarmentType =
-  | 'tee'
-  | 'shirt'
-  | 'polo'
-  | 'roll'
-  | 'knit'
-  | 'cardigan'
-  | 'hoodie'
-  | 'overshirt'
-  | 'blazer'
-  | 'coat'
-  | 'jacket'
-  | 'shell'
-  | 'gilet'
-  | 'jeans'
-  | 'chinos'
-  | 'trousers'
-  | 'sweats'
-  | 'leggings'
-  | 'shorts'
-  | 'skirt'
-  | 'dress'
-  | 'jumpsuit'
-  | 'sneaker'
-  | 'boot'
-  | 'loafer'
-  | 'sandal'
-  | 'heel'
-  | 'beanie'
-  | 'cap'
-  | 'scarf'
-  | 'gloves'
-  | 'belt'
-  | 'bag'
-  | 'sleepwear'
-  | 'swimwear';
+export type GarmentType = keyof typeof TYPES;
 export type Slot = 'outer' | 'mid' | 'top' | 'bottom' | 'full' | 'shoes' | 'extra' | 'base';
 /** The style of an outfit. The name is from the time when people chose an occasion. */
 export type Occasion = 'casual' | 'street' | 'smartcasual' | 'smart' | 'sporty';
@@ -71,19 +39,7 @@ export interface Care {
   bleach: boolean;
 }
 /** What a care label says in words, beside its symbols. The words for each are in care-rules.ts. */
-export type CareRule =
-  | 'inside-out'
-  | 'like-colours'
-  | 'alone'
-  | 'dye-runs'
-  | 'fasten'
-  | 'wash-bag'
-  | 'no-softener'
-  | 'dry-flat'
-  | 'line-dry'
-  | 'dry-inside-out'
-  | 'shade'
-  | 'reshape';
+export type CareRule = keyof typeof CARE_RULES;
 /** What somebody could say to point at a garment, sorted by what it is about. Written from its pictures, for finding it again. Never what it is made of: that is comp. */
 export interface GarmentLabels {
   /** lettering that can be read in full, as printed */
@@ -400,26 +356,7 @@ export interface Body {
   refs?: { top?: string; mid?: string; outer?: string; bottom?: string; full?: string };
 }
 /** Colour families, coarse enough to say aloud. */
-export type Tone =
-  | 'white'
-  | 'cream'
-  | 'beige'
-  | 'brown'
-  | 'grey'
-  | 'charcoal'
-  | 'black'
-  | 'navy'
-  | 'blue'
-  | 'sky'
-  | 'teal'
-  | 'green'
-  | 'olive'
-  | 'yellow'
-  | 'orange'
-  | 'red'
-  | 'burgundy'
-  | 'pink'
-  | 'purple';
+export type Tone = keyof typeof TONES;
 export type Cut = 'slim' | 'straight' | 'wide';
 export type Build = 'slim' | 'average' | 'athletic' | 'broad' | 'full';
 /** One thing the person said about their own clothes. Every field that is set has to match. */

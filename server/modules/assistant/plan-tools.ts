@@ -1,31 +1,158 @@
 // Trips and events in the conversation, for a model: looking up places, the weather and what is planned. Outfits always keep to shared/logic.ts, whoever chose them.
+
 import { z } from 'zod';
-import { DAY, OCC, pack, pieces, upcoming } from '../../../shared/logic.ts';
+import {
+  DAY,
+  type Event,
+  eventIn,
+  OCC,
+  pack,
+  pieces,
+  styleIn,
+  upcoming,
+  weatherAt,
+} from '../../../shared/logic.ts';
+import { clock, dayKey } from '../../../shared/time.ts';
 import type { State } from '../../../shared/types.ts';
+import { type Plan } from '../../../shared/types.ts';
+import { type Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { daily } from '../planning/trip-weather.ts';
 import { places, tripWeather } from '../planning/weather.ts';
-import { deleteTripOrEvent } from './plans/delete-plan.ts';
 import { describeTrip } from './plans/describe-trip.ts';
 import { lookUpPlace } from './plans/find-town.ts';
-import { saveEventTool } from './plans/save-event-tool.ts';
+import { type SavedEvent, saveEvent } from './plans/save-event.ts';
 import { saveTripTool } from './plans/save-trip-tool.ts';
 import { plusDays } from './plans/trip-dates.ts';
 import {
   at,
-  clock,
   day,
-  iso,
+  hour,
   type Kit,
   long,
   make,
   nil,
   short,
   state,
+  style,
   type Turn,
   text,
   usable,
 } from './turn.ts';
+
+// The tool a model makes and changes events with.
+
+const Request = z.object({
+  id: nil(text(60)).describe('Only for an event that exists'),
+  title: nil(text(80)).describe('Short, without the date: "Dinner with Anna"'),
+  date: nil(day),
+  time: nil(hour),
+  style: nil(style),
+  place: nil(text(80)),
+  pieces: nil(z.array(text(60)).max(12)).describe(
+    'Ids from the wardrobe. Leave out to let the app choose',
+  ),
+  leave_at_home: nil(z.array(text(60)).max(40)).describe('Kinds or ids it must not contain'),
+  another_outfit: nil(z.boolean()),
+});
+type Request = z.output<typeof Request>;
+
+const saveEventTool = (turn: Turn) =>
+  make(
+    turn,
+    'Make an event such as a dinner or a meeting, or change one when id is given. The app answers with the outfit for it.',
+    Request,
+    request => {
+      turn.step('Choosing an outfit');
+      const { store } = turn.r;
+      const before = request.id ? store.need('plan', request.id) : null;
+      if (!before && (!request.title || !request.date)) {
+        throw new Fail(400, 'invalid', 'A new event needs title and date.');
+      }
+      const time = timeFor(request, before);
+      const unknown = (request.pieces ?? []).filter(id => !store.get('item', id));
+      const saved = saveEvent(turn.r, {
+        id: before?.id,
+        title: request.title ?? undefined,
+        occ: request.style ?? styleIn(request.title ?? '') ?? undefined,
+        at: time,
+        place: request.place ?? undefined,
+        ids: request.pieces?.filter(id => !unknown.includes(id)),
+        not: request.leave_at_home ?? undefined,
+        another: request.another_outfit ?? undefined,
+      });
+      turn.card({ kind: 'plan', id: saved.plan.id });
+      return describeSaved(turn, saved, unknown);
+    },
+  );
+
+const USUAL_TIME: Record<Event, string> = {
+  work: '09:00',
+  sport: '10:00',
+  day: '11:00',
+  formal: '12:00',
+  date: '19:30',
+  evening: '19:30',
+};
+/** When only the date or only the time is given, the other half stays as it was. */
+function timeFor({ title, date, time }: Request, before: Plan | null): number | undefined {
+  if (!date && !time) {
+    return undefined;
+  }
+  const usual = before ? clock(before.at) : USUAL_TIME[eventIn(title ?? '') ?? 'day'];
+  return usable(at(date ?? dayKey(before!.at), time ?? usual), Date.now(), 'date');
+}
+
+function describeSaved(turn: Turn, { plan, items, toWash, fixes }: SavedEvent, unknown: string[]) {
+  const weather = weatherAt(state(turn), Math.max(plan.at, Date.now()), plan);
+  const outfit = items.map(item => item.name);
+  return {
+    id: plan.id,
+    title: plan.title,
+    when: `${short(plan.at)} ${clock(plan.at)}`,
+    style: OCC[plan.occ].label,
+    outfit: outfit.length ? outfit : 'nothing suitable in the wardrobe',
+    ...(weather.known && {
+      weather: `${Math.round(weather.temp)} °C${weather.rain ? ', rain' : ''}`,
+    }),
+    changed_by_the_rules: [
+      ...fixes,
+      ...unknown.map(id => `${id.slice(0, 60)} is not in the wardrobe`),
+    ],
+    wash_before: toWash.map(({ item, by }) => `${item.name} by ${short(by)}`),
+  };
+}
+
+/** Takes a trip or an event away, with a way back. An event out of a calendar is only hidden. */
+function deleteTripOrEvent(turn: Turn, wantedId: string): { title: string } {
+  const { store } = turn.r;
+  const trip = store.get('trip', wantedId);
+  const plan = trip ? undefined : store.need('plan', wantedId);
+  const { undo } = store.change(() => {
+    if (trip) {
+      if (trip.state === 'away') {
+        unpack(turn.r, trip.packed);
+      }
+      store.del('trip', trip.id);
+    } else if (plan!.source === 'calendar') {
+      store.put('plan', { ...plan!, hidden: true });
+    } else {
+      store.del('plan', plan!.id);
+    }
+  }, 'Deleted');
+  const title = trip?.place ?? plan!.title;
+  turn.done({ id: wantedId, title, text: 'Deleted', undo });
+  return { title };
+}
+
+function unpack({ store }: Dresser, packed: string[]) {
+  for (const itemId of packed) {
+    const item = store.get('item', itemId);
+    if (item?.status === 'packed') {
+      store.put('item', { ...item, status: 'ready', updated: Date.now() });
+    }
+  }
+}
 
 export const planKit: Kit = turn => ({
   find_place: findPlaceTool(turn),
@@ -124,7 +251,7 @@ const describeEvent = ({ plan, pick }: ReturnType<typeof upcoming>[number]) => (
   id: plan.id,
   title: plan.title.slice(0, 80),
   when: `${short(plan.at)} ${clock(plan.at)}`,
-  date: iso(plan.at),
+  date: dayKey(plan.at),
   style: OCC[plan.occ].label,
   ...(plan.place && { place: plan.place.slice(0, 80) }),
   ...(plan.source === 'calendar' && { from_calendar: true }),
@@ -144,7 +271,7 @@ const describeSuggestions = (now: State) =>
     .slice(0, 5)
     .map(notice => ({
       text: (notice.body ?? '').split('. ')[0].slice(0, 120),
-      date: notice.due && iso(notice.due),
+      date: notice.due && dayKey(notice.due),
     }));
 
 /* ---------- deleting ---------- */

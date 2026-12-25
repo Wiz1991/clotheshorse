@@ -1,15 +1,92 @@
 import type { ReactNode } from 'react';
-import { SLOT_NAMES, slot, TYPES } from '../../../../../shared/logic.ts';
+import { useState } from 'react';
+import { slot } from '../../../../../shared/logic.ts';
 import type { GarmentType, Item, Slot, State } from '../../../../../shared/types.ts';
+import { ChoiceSelect } from '../../../components/ui/ChoiceSelect.tsx';
+import { hexOf } from '../../../lib/colour.ts';
+import { groupTypes } from '../../../lib/group-types.ts';
 import { useApp } from '../../../lib/store.tsx';
-import { ChoiceSelect } from './ChoiceSelect.tsx';
-import { ColourInput } from './ColourInput.tsx';
-import { FIELD_GRID, FormField } from './FormField.tsx';
+import { FIELD_GRID, type FieldTie, FormField } from './FormField.tsx';
 import { MaterialField } from './MaterialField.tsx';
 import { NumberInput } from './NumberInput.tsx';
-import { SizePicker } from './SizePicker.tsx';
+import { OptionButton } from './OptionButton.tsx';
 import { TextInput } from './TextInput.tsx';
 import type { GarmentFormState } from './use-garment-form.ts';
+
+interface SizePickerProps {
+  value: string;
+  onChange: (size: string) => void;
+  sizes: string[];
+  /** Goes to the first size, or to the text field when that is open. */
+  tie: FieldTie;
+}
+
+/** Sizes a shop sells, as the size boxes on a product page. Anything else can still be typed. */
+function SizePicker({ value, onChange, sizes, tie }: SizePickerProps) {
+  const [isOther, setIsOther] = useState(!!value && !sizes.includes(value));
+  const pick = (size: string) => {
+    setIsOther(false);
+    onChange(size);
+  };
+  return (
+    <div className="flex flex-wrap gap-2">
+      {sizes.map((size, index) => (
+        <OptionButton
+          key={size}
+          {...(index === 0 && !isOther ? tie : {})}
+          isSquare
+          isOn={!isOther && size === value}
+          aria-label={`Size ${size}`}
+          onClick={() => pick(size)}
+        >
+          {size}
+        </OptionButton>
+      ))}
+      <OptionButton isSquare isOn={isOther} onClick={() => setIsOther(true)}>
+        Other
+      </OptionButton>
+      {isOther && (
+        <TextInput {...tie} className="w-28" maxLength={40} value={value} onChange={onChange} />
+      )}
+    </div>
+  );
+}
+
+const PLAIN_GREY = '#8a8d94';
+
+interface ColourInputProps {
+  tie: FieldTie;
+  colour: string;
+  hex: string;
+  onChange: (change: Pick<Partial<Item>, 'colour' | 'hex'>) => void;
+}
+
+/** The name of a colour, with the colour itself at its end. A name that is known sets the colour too. */
+function ColourInput({ tie, colour, hex, onChange }: ColourInputProps) {
+  const rename = (name: string) => {
+    const known = hexOf(name);
+    onChange({ colour: name, ...(known && { hex: known }) });
+  };
+  return (
+    <span className="relative">
+      <TextInput
+        {...tie}
+        className="pr-11"
+        value={colour}
+        onChange={rename}
+        maxLength={60}
+        placeholder="Navy"
+      />
+      <input
+        type="color"
+        aria-label="Exact colour"
+        className="absolute top-0 right-0 size-11 min-h-0 cursor-pointer appearance-none rounded-md border-0 bg-transparent p-3 pointer-fine:size-9 pointer-fine:p-2.5 [&::-moz-color-swatch]:rounded-full [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-foreground/25 [&::-webkit-color-swatch-wrapper]:p-0"
+        value={/^#[0-9a-f]{6}$/i.test(hex) ? hex : PLAIN_GREY}
+        onChange={event => onChange({ hex: event.target.value })}
+      />
+    </span>
+  );
+}
 
 const BRANDS_ID = 'dresser-brands';
 const SIZES_ID = 'dresser-sizes';
@@ -18,10 +95,7 @@ const MOST_KNOWN_SIZES = 8;
 const SLOT_ORDER: Slot[] = ['top', 'mid', 'outer', 'bottom', 'full', 'shoes', 'extra', 'base'];
 const CURRENCIES = ['GBP', 'EUR', 'USD', 'SEK', 'DKK', 'NOK', 'CHF', 'PLN', 'CAD', 'AUD', 'JPY'];
 
-const TYPE_GROUPS = SLOT_ORDER.map((group): [string, [string, string][]] => {
-  const types = (Object.keys(TYPES) as GarmentType[]).filter(type => TYPES[type].slot === group);
-  return [SLOT_NAMES[group], types.map(type => [type, TYPES[type].label])];
-});
+const TYPE_GROUPS = groupTypes(SLOT_ORDER);
 
 const listBrands = (items: Item[]) =>
   [...new Set(items.map(item => item.brand).filter(Boolean))].sort();

@@ -1,7 +1,9 @@
 // Small copies of the photo and the result, and the person in them.
+
 import sharp from 'sharp';
 import { type Bounds, standing } from '../../../../shared/pose.ts';
 import { type Lab, lab } from '../../capture/colour-space.ts';
+import { rgbaOf } from '../../capture/pixels.ts';
 
 /** A small RGBA copy, upright, quick to compare. */
 export interface SmallPicture {
@@ -10,19 +12,16 @@ export interface SmallPicture {
   height: number;
 }
 /** With a width it is stretched to fit, else the proportions stay. */
-export async function smallPicture(
+export const smallPicture = (
   picture: Buffer,
   height: number,
   width?: number,
-): Promise<SmallPicture> {
-  const { data, info } = await sharp(picture)
-    .rotate()
-    .resize(width ? { width, height, fit: 'fill' } : { height })
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  return { data, width: info.width, height: info.height };
-}
+): Promise<SmallPicture> =>
+  rgbaOf(
+    sharp(picture)
+      .rotate()
+      .resize(width ? { width, height, fit: 'fill' } : { height }),
+  );
 
 export function colourAt({ data, width }: SmallPicture, x: number, y: number): Lab {
   const i = (y * width + x) * 4;

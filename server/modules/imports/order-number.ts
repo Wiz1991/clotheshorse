@@ -1,4 +1,5 @@
 // The number and the date of an order, as they stand in its text.
+import { DAY } from '../../../shared/time.ts';
 
 const NUMBER_AFTER_WORD =
   /(?:order|bestell(?:ung|nummer|-?nr)?|auftrag(?:snummer)?|commande|pedido|ordine|bestelling|beställning|receipt|zamówieni[ea]|paragon|faktur[ay]|beleg|rechnung|invoice|transaction)\s*(?:confirmation|bestätigung)?\s*(?:no|nr|number|nummer|numer|num(?:éro|ero)?|n[°º]|id|ref(?:erence)?|#)?\.?\s*[:#]*\s*#?([A-Z0-9][A-Z0-9-]{4,24})\b/gi;
@@ -19,7 +20,6 @@ export function orderId(text: string): string | undefined {
 }
 const hasFourDigits = (text: string) => (text.match(/\d/g)?.length ?? 0) >= 4;
 
-const DAY = 864e5;
 const LONGEST_AGO = 15 * 365 * DAY;
 const MONTHS: [RegExp, number][] = [
   [/^(?:jan|sty)/, 0],

@@ -1,4 +1,6 @@
 // Reading the photos of a draft, step by step: cut out, label, product, what it is.
+
+import { cap, shortName } from '../../../shared/logic.ts';
 import type { Draft, Item } from '../../../shared/types.ts';
 import { hasAI } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
@@ -9,12 +11,64 @@ import { canSearchBy, type LabelClues } from '../imports/product-finder/product-
 import { wordDraft } from '../wardrobe/wording.ts';
 import { isEmpty, type LabelRead } from './care-label/check-label.ts';
 import { cutGarment } from './cut-garment.ts';
-import { changeDraft, failDraft, finishDraft, identifyOrFinish, sayStep } from './draft-changes.ts';
 import { addLabel, hasPages, labelPages, readLabelPhotos } from './draft-label.ts';
 import { NOT_FOUND, searchProduct } from './draft-product.ts';
 import { join } from './join-facts.ts';
-import type { SayMissing } from './missing-parts.ts';
 import { dropLater } from './unused-pictures.ts';
+
+// Changing a draft while jobs work on it and the person may be typing.
+
+/** Changes a draft, or does nothing when it has been thrown away or added in the meantime. */
+const changeDraft = (
+  { store }: Dresser,
+  id: string,
+  change: (draft: Draft) => Partial<Draft>,
+): Draft | undefined =>
+  store.change(() => {
+    const draft = store.get('draft', id);
+    return draft && store.put('draft', { ...draft, ...change(draft) });
+  }).data;
+
+/** Says what is happening now, or nothing any more. */
+const sayStep = (r: Dresser, id: string, step: string | undefined) =>
+  changeDraft(r, id, () => ({ step }));
+
+/** Without any other name it is called what it is: "Navy shirt". */
+const named = (item: Partial<Item>): Partial<Item> =>
+  item.name || !item.type
+    ? item
+    : { ...item, name: cap(shortName(item as Item)), src: { ...item.src, name: 'guess' } };
+
+const finishDraft = (r: Dresser, id: string, note?: string) =>
+  changeDraft(r, id, draft => {
+    const missing = (['type', 'name'] as const).filter(fact => !draft.item[fact]);
+    return {
+      item: named(draft.item),
+      state: 'ready',
+      step: undefined,
+      error: undefined,
+      unsure: [...new Set([...draft.unsure, ...missing])],
+      ...(note && { notes: [...(draft.notes ?? []), note] }),
+    };
+  });
+
+const failDraft = (r: Dresser, id: string) =>
+  changeDraft(r, id, draft =>
+    draft.state === 'working'
+      ? { state: 'failed', step: undefined, error: 'Photos could not be read' }
+      : { step: undefined },
+  );
+
+/** A label alone has no picture to look at. */
+function identifyOrFinish(r: Dresser, id: string) {
+  const { front, back, shop } = r.store.get('draft', id)?.item.photos ?? {};
+  if ((front || back || shop) && hasAI()) {
+    sayStep(r, id, 'Working out what it is');
+    r.jobs.add('draft.identify', { id }, { key: 'identify:' + id });
+  } else {
+    finishDraft(r, id);
+  }
+}
 
 export const RETAKE_LABEL = 'Retake the label, flat and close';
 export const NO_LABEL_READER = 'Labels are not read on this server. Enter fibres and care by hand.';
@@ -23,12 +77,12 @@ interface ById {
   id: string;
 }
 
-export function draftJobs(r: Dresser, sayMissing: SayMissing) {
+export function draftJobs(r: Dresser) {
   const { jobs } = r;
   const failed = ({ id }: ById) => {
     failDraft(r, id);
   };
-  jobs.on('draft.photos', ({ id }: ById) => readPhotos(r, id, sayMissing), {
+  jobs.on('draft.photos', ({ id }: ById) => readPhotos(r, id), {
     lane: 'cpu',
     tries: 2,
     dead: failed,
@@ -55,7 +109,7 @@ export function draftJobs(r: Dresser, sayMissing: SayMissing) {
 
 /* ---------- photos ---------- */
 /** Every part is stored as soon as it is known, so a restart goes on where it stopped. */
-async function readPhotos(r: Dresser, id: string, sayMissing: SayMissing) {
+async function readPhotos(r: Dresser, id: string) {
   let draft = r.store.get('draft', id);
   if (draft?.state !== 'working') {
     return;
@@ -63,7 +117,7 @@ async function readPhotos(r: Dresser, id: string, sayMissing: SayMissing) {
   const { front, back, cut } = draft.item.photos ?? {};
   const photo = front ?? back;
   if (photo && !cut) {
-    draft = await cutOut(r, id, photo, sayMissing);
+    draft = await cutOut(r, id, photo);
     if (!draft) {
       return;
     }
@@ -84,9 +138,9 @@ async function readPhotos(r: Dresser, id: string, sayMissing: SayMissing) {
 }
 
 /** Undefined when the draft is gone by the time it is cut out. */
-async function cutOut(r: Dresser, id: string, photo: string, sayMissing: SayMissing) {
+async function cutOut(r: Dresser, id: string, photo: string) {
   sayStep(r, id, 'Reading the colour');
-  const { item: found, why } = await cutGarment(r, photo, sayMissing);
+  const { item: found, why } = await cutGarment(r, photo);
   const draft = changeDraft(r, id, now => {
     const item = join(now.item, found);
     return {

@@ -1,7 +1,16 @@
 // The settings under You, a page for each section. Only what belongs to the person or this device: connections, alerts, tablets, backup. The washing machine is in Laundry, and everything about the server in its .env.
 // Every choice is saved as it is made. #you-weather opens that sheet straight away.
-import { useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { type State, type Tablet } from '../../../../../shared/types.ts';
+import { Button } from '../../../components/ui/button.tsx';
+import { Sheet } from '../../../components/ui/Sheet.tsx';
+import { api } from '../../../lib/api.ts';
+import { copyText } from '../../../lib/copy-text.ts';
+import { disablePush } from '../../../lib/push.ts';
+import { isIos } from '../../../lib/pwa.tsx';
 import { useApp } from '../../../lib/store.tsx';
+import { leaving } from '../../../lib/who.ts';
+import { date, time } from '../../../lib/words.ts';
 import { AccountSettings } from './AccountSettings.tsx';
 import { AlertSettings } from './AlertSettings.tsx';
 import { ConnectionSettings } from './ConnectionSettings.tsx';
@@ -10,17 +19,196 @@ import { DataSettings } from './DataSettings.tsx';
 import { GeneralSettings } from './GeneralSettings.tsx';
 import { GmailSheet } from './GmailSheet.tsx';
 import { RestoreSheet } from './RestoreSheet.tsx';
-import { ShareSheet } from './ShareSheet.tsx';
+import { SettingButton } from './SettingControls.tsx';
+import { SettingRow, SettingRows } from './SettingRow.tsx';
+import { SheetButtons, SheetNote, SheetProblem } from './SheetParts.tsx';
 import type {
   Connections,
   ServerInfo,
   SettingsSectionName,
   SettingsSheetName,
 } from './setting-types.ts';
-import { TabletSettings } from './TabletSettings.tsx';
+import { type Sharing } from './setting-types.ts';
+import { TabletNameField } from './TabletNameField.tsx';
 import { TownSheet } from './TownSheet.tsx';
-import { UseAsTabletSheet } from './UseAsTabletSheet.tsx';
 import { useFetched } from './use-fetched.ts';
+
+/** The address that the Shortcut sends to. Made straight away when there is none yet, so that one tap copies it: Safari only lets a page copy during the tap. */
+function useShareAddress() {
+  const [address, setAddress] = useState('');
+  /** There is one already, on some phone. It can't be shown, and a new one would end it. */
+  const [isInUse, setIsInUse] = useState(false);
+  const [error, setError] = useState('');
+  const make = async () => {
+    setError('');
+    try {
+      const { data } = await api<{ data: { key: string } }>('POST', '/api/share-key');
+      setAddress(`${location.origin}/api/share/${data.key}`);
+      setIsInUse(false);
+    } catch (problem) {
+      setError((problem as Error).message);
+    }
+  };
+  useEffect(() => {
+    api<{ data: Sharing }>('GET', '/api/share-key').then(
+      ({ data }) => (data.key ? setIsInUse(true) : make()),
+      problem => setError(problem.message),
+    );
+  }, []);
+  return { address, isInUse, error, make };
+}
+
+const SHORTCUT_FILE = '/api/shortcut/Komoda.shortcut';
+
+/** Puts Komoda in the share menu of an iPhone, or takes it out again. */
+function ShareSheet({ close }: { close: () => void }) {
+  const { act } = useApp();
+  const { address, isInUse, error, make } = useShareAddress();
+  const turnOff = async () => {
+    if (await act('DELETE', '/api/share-key', undefined, 'Sharing turned off')) {
+      close();
+    }
+  };
+  return (
+    <Sheet title="iPhone share menu" close={close}>
+      {isInUse && (
+        <SettingRows>
+          <SettingRow title="New address" note="The one in use stops working">
+            <SettingButton label="Make a new address" onClick={make}>
+              Make
+            </SettingButton>
+          </SettingRow>
+          <SettingRow title="Sharing" note="The Shortcut stops working">
+            <SettingButton label="Turn off sharing" onClick={turnOff}>
+              Turn off
+            </SettingButton>
+          </SettingRow>
+        </SettingRows>
+      )}
+      {address && <SetupSteps address={address} />}
+      <SheetProblem text={error} />
+    </Sheet>
+  );
+}
+
+function SetupSteps({ address }: { address: string }) {
+  const { say } = useApp();
+  const copy = async () => {
+    const isCopied = await copyText(address);
+    say(isCopied ? 'Copied' : 'Could not copy', { bad: !isCopied });
+  };
+  return (
+    <>
+      {!isIos() && <SheetNote>Open this page on your iPhone.</SheetNote>}
+      <ol className="divide-y border-y">
+        <Step title="1. Copy the address" note="Like a password, and it can only add">
+          <Button type="button" size="sm" onClick={copy}>
+            Copy
+          </Button>
+        </Step>
+        <Step title="2. Add the Shortcut" note="Paste the address when it asks">
+          <Button asChild variant="outline" size="sm">
+            <a href={SHORTCUT_FILE} target="_blank" rel="noreferrer" aria-label="Get the Shortcut">
+              Get
+            </a>
+          </Button>
+        </Step>
+        <Step title="3. Share from any app" note="Share, then Komoda" />
+      </ol>
+    </>
+  );
+}
+
+const Step = (props: { title: string; note: string; children?: ReactNode }) => (
+  <li>
+    <SettingRow {...props} />
+  </li>
+);
+
+/** A tablet that asked something this recently is still on. */
+const ONLINE_WITHIN = 15 * 60_000;
+
+function describeLastSeen({ seen }: Tablet, now: State['now']) {
+  if (!seen) {
+    return 'Never used';
+  }
+  return now - seen < ONLINE_WITHIN ? 'Online' : `Last seen ${date(seen)} ${time(seen)}`;
+}
+
+function TabletSettings({ onOpen }: { onOpen: (sheet: SettingsSheetName) => void }) {
+  const { s: state, act } = useApp();
+  return (
+    <SettingRows>
+      <SettingRow title="Tablet view" note="Today and laundry in large">
+        <Button asChild variant="outline" size="sm">
+          <a href="#wall" aria-label="Preview the tablet view">
+            Preview
+          </a>
+        </Button>
+      </SettingRow>
+      <SettingRow title="This device" note="Turns it into the tablet">
+        <SettingButton label="Use this device as the tablet" onClick={() => onOpen('here')}>
+          Use
+        </SettingButton>
+      </SettingRow>
+      <SettingRow title="Another device" note="Scan a code with it">
+        <SettingButton label="Connect another device" onClick={() => onOpen('tablet')}>
+          Connect
+        </SettingButton>
+      </SettingRow>
+      {state.tablets.map(tablet => (
+        <SettingRow key={tablet.id} title={tablet.name} note={describeLastSeen(tablet, state.now)}>
+          <SettingButton
+            label={`Remove ${tablet.name}`}
+            onClick={() => act('DELETE', `/api/tablets/${tablet.id}`, undefined, 'Tablet removed')}
+          >
+            Remove
+          </SettingButton>
+        </SettingRow>
+      ))}
+    </SettingRows>
+  );
+}
+
+/** This browser stops being somebody's own and only shows the tablet view. The way back is signing in again. */
+function UseAsTabletSheet({ close }: { close: () => void }) {
+  const { say } = useApp();
+  const [name, setName] = useState('');
+  const [isBusy, setIsBusy] = useState(false);
+  const turnIntoTablet = async (event: FormEvent) => {
+    event.preventDefault();
+    setIsBusy(true);
+    const stay = leaving();
+    try {
+      await disablePush().catch(() => {});
+      const { code } = await api<{ code: string }>('POST', '/api/tablets/code');
+      await api('POST', '/api/tablets/pair', { code, name: name.trim() || 'Tablet' });
+      await api('POST', '/api/logout');
+      location.hash = '#wall';
+      dispatchEvent(new Event('dresser:signed-out'));
+    } catch (error) {
+      stay();
+      say((error as Error).message, { bad: true });
+      setIsBusy(false);
+    }
+  };
+  return (
+    <Sheet title="Use as tablet" close={close}>
+      <form className="grid gap-5" onSubmit={turnIntoTablet}>
+        <p className="text-sm">
+          This device will only show today's outfit and the laundry. To leave, tap the clock.
+        </p>
+        <TabletNameField value={name} onChange={setName} placeholder="Bathroom" />
+        <SheetButtons>
+          <Button type="button" variant="outline" onClick={close}>
+            Cancel
+          </Button>
+          <Button disabled={isBusy}>Use as tablet</Button>
+        </SheetButtons>
+      </form>
+    </Sheet>
+  );
+}
 
 interface SettingsSectionProps {
   name: SettingsSectionName;

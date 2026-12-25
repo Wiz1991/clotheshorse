@@ -1,5 +1,5 @@
 import type { Item, TryOn } from '../../../../shared/types.ts';
-import { GarmentPicture } from '../../components/GarmentPicture.tsx';
+import { GarmentThumb } from '../../components/GarmentThumb.tsx';
 import { StateIcon } from '../../components/ui/StateIcon.tsx';
 import { linkToGarment } from '../../lib/garment.ts';
 import { useApp } from '../../lib/store.tsx';
@@ -16,14 +16,7 @@ function FitOfPiece({ item }: { item: Item }) {
         href={`${linkToGarment(item)}/fit`}
         className="flex min-h-[67px] items-center gap-3 py-1.5 no-underline"
       >
-        <span className="block h-[54px] w-11 shrink-0 bg-tile p-0.5">
-          <GarmentPicture
-            item={item}
-            width={160}
-            alt=""
-            className="size-full object-contain [&.photo]:object-cover"
-          />
-        </span>
+        <GarmentThumb item={item} className="h-[54px] w-11 p-0.5" />
         <span className="min-w-0">
           <span className="block truncate text-[15px]">{item.name}</span>
           <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">

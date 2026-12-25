@@ -1,6 +1,8 @@
 // A picture as a product box shows it: the garment is as large, and as far from the edges, as in every other box, however the shop or the camera framed it.
+
 import sharp from 'sharp';
 import { boundsOf } from '../../../shared/pose.ts';
+import { rgbaOf } from '../capture/pixels.ts';
 import { maskOf } from './plain-ground.ts';
 
 /** The shape of the cut-outs and the drawings. */
@@ -26,25 +28,28 @@ export async function makeTile(picture: Buffer, width: number): Promise<Buffer> 
 
 /** The part of the picture to show, which can reach beyond its edges. */
 async function findFrame(picture: Buffer): Promise<Box | null> {
-  const { width, hasAlpha } = await sharp(picture).metadata();
+  const { width: fullWidth, hasAlpha } = await sharp(picture).metadata();
   if (hasAlpha) {
     return null;
   }
-  const { data, info } = await sharp(picture)
-    .resize({ width: LOOK_AT, height: LOOK_AT, fit: 'inside', withoutEnlargement: true })
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const garment = boundsOf(maskOf(data, info.width, info.height), info.width, info.height);
+  const { data, width, height } = await rgbaOf(
+    sharp(picture).resize({
+      width: LOOK_AT,
+      height: LOOK_AT,
+      fit: 'inside',
+      withoutEnlargement: true,
+    }),
+  );
+  const garment = boundsOf(maskOf(data, width, height), width, height);
   if (!garment) {
     return null;
   }
   const { x, y, w, h } = garment;
-  const isCutOff = x <= 1 || y <= 1 || x + w >= info.width - 1 || y + h >= info.height - 1;
+  const isCutOff = x <= 1 || y <= 1 || x + w >= width - 1 || y + h >= height - 1;
   if (isCutOff) {
     return null;
   }
-  const scale = width / info.width;
+  const scale = fullWidth / width;
   const frameWidth = Math.max(w, h * SHAPE) / GARMENT_SHARE;
   const frameHeight = frameWidth / SHAPE;
   const left = Math.round((x + w / 2 - frameWidth / 2) * scale);

@@ -1,8 +1,8 @@
 import type { Slot } from '../../../../shared/types.ts';
+import { SearchField } from '../../components/SearchField.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { type ClothesView, toggleIn } from './clothes-view.ts';
 import { KIND_NAMES } from './kinds.ts';
-import { SearchField } from './SearchField.tsx';
 
 const SMALL = 'h-11 shrink-0 font-normal pointer-fine:h-9';
 

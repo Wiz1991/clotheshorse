@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Dresser } from '../../../server/core/context.ts';
 import { drawIfNeeded } from '../../../server/modules/capture/which-picture.ts';
-import { tidyPictures } from '../../../server/modules/pictures/tidy-pictures.ts';
+import { tidyPictures } from '../../../server/modules/pictures/pictures.routes.ts';
 import type { FlatLay, Item, PictureCall, State, TryOn } from '../../../shared/types.ts';
 import { type FakeAI, startFakeAI } from '../../fakes/ai.ts';
 import { figure, type Look, posed, shirt } from '../../fakes/drawn.ts';

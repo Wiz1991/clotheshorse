@@ -3,7 +3,6 @@ import { checkFile } from '../../../lib/photo/index.ts';
 import { deletePictures, saveGarment } from './browser-store.ts';
 import { describeUnreadable } from './describe-problem.ts';
 import {
-  announceChange,
   findGarment,
   findOpenGarment,
   findPhoto,
@@ -98,7 +97,6 @@ export function addMany(files: File[]): number {
     checkLater(garment.id, 'front', front.id);
   }
   finishedCount += taken.length;
-  announceChange();
   return files.length - taken.length;
 }
 

@@ -1,13 +1,15 @@
 // The manual of a machine: sending it as an address, a PDF or photos of its pages, and opening it.
+
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { needAI } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import type { Media } from '../../core/media.ts';
 import { webUrl } from '../../core/safe-fetch.ts';
 import { Fail } from '../../core/store.ts';
 import { serve } from '../../storage/serve.ts';
 import { machine, manualFile, manualNew } from './machine.ts';
-import { needAI, startReading } from './machine-readings.ts';
+import { startReading } from './machine-readings.ts';
 import { noMachine, SLOW_ROUTE, whichOf } from './which-machine.ts';
 
 const Address = z.object({ url: z.string().max(2000), title: z.string().max(200).optional() });

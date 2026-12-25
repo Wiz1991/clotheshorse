@@ -1,8 +1,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useRef } from 'react';
 import { cn } from '../../lib/cn.ts';
-import { Button } from './button.tsx';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './dialog.tsx';
-import { Icon } from './Icon.tsx';
+import { IconButton } from './IconButton.tsx';
 
 interface SheetProps {
   title: string;
@@ -52,17 +51,7 @@ function InPageSheet({ title, close, children }: SheetProps) {
     >
       <div className="flex min-h-11 items-center justify-between gap-3">
         <h2 className="text-base font-medium">{title}</h2>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="-mr-2.5"
-          aria-label="Close"
-          title="Close"
-          onClick={close}
-        >
-          <Icon name="close" />
-        </Button>
+        <IconButton icon="close" label="Close" className="-mr-2.5" onClick={close} />
       </div>
       {children}
     </section>

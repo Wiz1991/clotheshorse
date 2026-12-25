@@ -1,40 +1,28 @@
 import { useRef } from 'react';
 import { SIDE_COLUMN } from '../../components/SidePanel.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '../../components/ui/dropdown-menu.tsx';
+import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { MoreMenu } from '../../components/ui/MoreMenu.tsx';
 import { cn } from '../../lib/cn.ts';
 import { slideDown } from '../../lib/motion/leave.ts';
 import { useLeaving } from '../../lib/motion/use-leaving.ts';
 import type { BulkAction } from './use-bulk-actions.ts';
 
 const MoreActions = ({ actions, isDisabled }: { actions: BulkAction[]; isDisabled: boolean }) => (
-  <DropdownMenu>
-    <DropdownMenuTrigger asChild>
-      <Button variant="ghost" size="icon" aria-label="More" title="More" disabled={isDisabled}>
-        <Icon name="more" />
-      </Button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end">
-      {actions.map(({ icon, label, isPossible, run }) => (
-        <DropdownMenuItem
-          key={label}
-          disabled={!isPossible}
-          variant={icon === 'trash' ? 'destructive' : 'default'}
-          className="min-h-11 pointer-fine:min-h-9"
-          onSelect={run}
-        >
-          <Icon name={icon} size={18} />
-          {label}
-        </DropdownMenuItem>
-      ))}
-    </DropdownMenuContent>
-  </DropdownMenu>
+  <MoreMenu disabled={isDisabled}>
+    {actions.map(({ icon, label, isPossible, run }) => (
+      <DropdownMenuItem
+        key={label}
+        disabled={!isPossible}
+        variant={icon === 'trash' ? 'destructive' : 'default'}
+        onSelect={run}
+      >
+        <Icon name={icon} size={18} />
+        {label}
+      </DropdownMenuItem>
+    ))}
+  </MoreMenu>
 );
 
 interface SelectionBarProps {

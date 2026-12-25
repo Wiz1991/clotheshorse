@@ -1,10 +1,37 @@
 // Describes garments from their pictures, in words somebody would use to point at them.
+
+import { z } from 'zod';
 import { OCCASIONS } from '../../../../shared/logic.ts';
 import type { GarmentLabels, Item, Occasion } from '../../../../shared/types.ts';
+import { oneLine } from '../../../../shared/words.ts';
 import { defineAgent } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { DESCRIBE_PROMPT, describeQuestion } from './describer.prompt.ts';
-import { type AnsweredLabels, descriptions } from './describer.schema.ts';
+
+// What the model gives back for each picture of a garment.
+
+const words = z.array(z.string());
+const labels = z.object({
+  says: z.array(z.object({ text: z.string(), where: z.string().nullish() })),
+  logos: words,
+  shows: words,
+  shade: words,
+  surface: words,
+  wear: words,
+  details: words,
+  kinds: words,
+});
+export type AnsweredLabels = z.infer<typeof labels>;
+const descriptions = z.object({
+  garments: z.array(
+    z.object({
+      n: z.number().int(),
+      look: z.string(),
+      styles: z.array(z.enum(OCCASIONS as [Occasion, ...Occasion[]])),
+      labels: labels.nullish(),
+    }),
+  ),
+});
 
 export interface Description {
   look: string;
@@ -42,20 +69,19 @@ export async function describeGarments(
       return NOTHING_SEEN;
     }
     return {
-      look: tidy(seen.look).slice(0, 220),
+      look: oneLine(seen.look).slice(0, 220),
       styles: OCCASIONS.filter(style => seen.styles.includes(style)),
       labels: tidyLabels(seen.labels),
     };
   });
 }
 
-/* ---------- tidy labels ---------- */
+/* ---------- oneLine labels ---------- */
 const MOST = 8;
 const LISTS = ['logos', 'shows', 'shade', 'surface', 'wear', 'details', 'kinds'] as const;
 /** What it is made of comes from a label or a shop, never from a picture. */
 const MATERIAL =
   /\b(?:cotton|wool(?:len)?|merino|cashmere|silk|linen|polyester|nylon|viscose|acrylic|alpaca|mohair|leather|suede)\b/i;
-const tidy = (text: string) => text.replace(/\s+/g, ' ').trim();
 /** "Crew neck" becomes "crew neck"; "The North Face" and "NYC" stay names. */
 const lowered = (text: string) =>
   /^\p{Lu}[^\p{Lu}]*$/u.test(text) ? text[0].toLowerCase() + text.slice(1) : text;
@@ -63,7 +89,7 @@ const lowered = (text: string) =>
 export function tidyLabels(answer: AnsweredLabels | null | undefined): GarmentLabels {
   const labels: GarmentLabels = {};
   const says = (answer?.says ?? [])
-    .map(({ text, where }) => ({ text: tidy(text).slice(0, 80), where: tidy(where ?? '') }))
+    .map(({ text, where }) => ({ text: oneLine(text).slice(0, 80), where: oneLine(where ?? '') }))
     .filter(({ text }) => text)
     .slice(0, MOST);
   if (says.length) {
@@ -71,7 +97,7 @@ export function tidyLabels(answer: AnsweredLabels | null | undefined): GarmentLa
   }
   for (const list of LISTS) {
     const words = (answer?.[list] ?? [])
-      .map(word => (list === 'logos' ? tidy(word) : lowered(tidy(word))).slice(0, 60))
+      .map(word => (list === 'logos' ? oneLine(word) : lowered(oneLine(word))).slice(0, 60))
       .filter(word => word && (list === 'logos' || !MATERIAL.test(word)));
     if (words.length) {
       labels[list] = [...new Set(words)].slice(0, MOST);

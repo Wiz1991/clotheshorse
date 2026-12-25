@@ -3,7 +3,7 @@ import {
   LONGEST_ANSWER,
   OFF_TOPIC,
   onlyShortWords,
-} from '../../../server/modules/assistant/conversation/only-short-words.ts';
+} from '../../../server/modules/assistant/assistant.ts';
 
 /** What gets through, and how many pieces were taken from the model for it. */
 async function pass(...pieces: string[]) {

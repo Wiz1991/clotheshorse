@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { itemFrom } from '../../../../../shared/clothes/item-from.ts';
 import type { Item, Source } from '../../../../../shared/types.ts';
 
 type SourcedField = keyof Item['src'];
@@ -21,29 +22,6 @@ const SOURCED_FIELDS: SourcedField[] = [
 
 const isSourced = (field: string): field is SourcedField =>
   SOURCED_FIELDS.includes(field as SourcedField);
-
-/** So that the rules for a whole garment can say something about one that is half filled in. */
-const fillGaps = (value: Partial<Item>): Item => ({
-  id: '',
-  type: 'tee',
-  name: '',
-  brand: '',
-  colour: '',
-  hex: '#8a8d94',
-  pattern: 'plain',
-  texture: 'jersey',
-  size: '',
-  comp: [],
-  tags: [],
-  status: 'ready',
-  wears: 0,
-  total: 0,
-  photos: {},
-  src: {},
-  created: 0,
-  updated: 0,
-  ...value,
-});
 
 export interface GarmentFormOptions {
   value: Partial<Item>;
@@ -71,7 +49,7 @@ export function useGarmentForm({ value, onChange, unsure = [], missing = [] }: G
     onChange({ ...patch, src: { ...value.src, ...fromPerson } });
   };
   return {
-    item: fillGaps(value),
+    item: itemFrom(value),
     /** Undefined until it is known. `item.type` is then only a stand-in. */
     type: value.type,
     change,

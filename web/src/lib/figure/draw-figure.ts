@@ -3,6 +3,7 @@
 // The markup only ever contains numbers, checked #rrggbb colours and the fixed words below, never text from an item.
 import { type FitRow, slot } from '../../../../shared/logic.ts';
 import type { Body, Item } from '../../../../shared/types.ts';
+import { type GarmentType, type Slot } from '../../../../shared/types.ts';
 import { lightness, shadeColour } from '../art/colour.ts';
 import { drawWeaveTile } from '../art/index.ts';
 import {
@@ -17,10 +18,169 @@ import {
 } from './body.ts';
 import { drawNotes, drawRuler, layOutPage, type Page } from './figure-notes.ts';
 import type { DrawnGarment } from './garment.ts';
-import { drawGarment } from './garments.ts';
-import { arrangeOutfit, findWornFit, isWornOpen } from './outfit.ts';
-import { cleanHex, drawPath, drawWhole, format, mirror, RIB_PLACEHOLDER } from './paths.ts';
+import { type GarmentInput, stretchTo } from './garment.ts';
+import { drawLegs } from './legs.ts';
+import {
+  cleanHex,
+  drawBothSides,
+  drawLine,
+  drawPath,
+  drawWhole,
+  format,
+  mirror,
+  mix,
+  type Point,
+  RIB_PLACEHOLDER,
+  STITCHES,
+} from './paths.ts';
+import { drawShoes } from './shoes.ts';
+import { type FullFit, guessFit } from './typical-fit.ts';
 import type { Unit } from './units.ts';
+import { drawUpper } from './upper.ts';
+
+// Which clothes of an outfit are drawn, in what order, and how they are worn over each other.
+
+/** From the first thing drawn to the last. */
+const DRAWING_ORDER: Slot[] = ['shoes', 'bottom', 'top', 'full', 'mid', 'outer'];
+/** From the skin outwards. */
+const UPPER_LAYERS: Slot[] = ['top', 'full', 'mid', 'outer'];
+const OPENS_AT_THE_FRONT: GarmentType[] = [
+  'coat',
+  'jacket',
+  'shell',
+  'overshirt',
+  'cardigan',
+  'gilet',
+];
+/** Worn over a tucked-in shirt without hiding that it is tucked in. */
+const SHOWS_THE_WAIST: GarmentType[] = ['blazer', 'cardigan', 'overshirt'];
+
+/** One piece for each part of the body, tops first drawn below the waistband when they are tucked in. */
+function arrangeOutfit(items: Item[], focusId?: string): Item[] {
+  const worn = DRAWING_ORDER.map(part => items.find(item => slot(item) === part)).filter(
+    item => item !== undefined,
+  );
+  if (!isTuckedIn(worn, focusId)) {
+    return worn;
+  }
+  const shoes = worn.filter(item => slot(item) === 'shoes');
+  const tops = worn.filter(item => slot(item) === 'top');
+  return [...shoes, ...tops, ...worn.filter(item => !shoes.includes(item) && !tops.includes(item))];
+}
+
+/** Shirts and roll necks go into anything but jeans. The piece that is looked at stays out, so its length can be seen. */
+function isTuckedIn(worn: Item[], focusId?: string): boolean {
+  const hasSmartBottom = worn.some(item => slot(item) === 'bottom' && item.type !== 'jeans');
+  const isCovered = worn.some(item => slot(item) === 'mid' && !SHOWS_THE_WAIST.includes(item.type));
+  const hasTuckableTop = worn.some(
+    item =>
+      slot(item) === 'top' &&
+      item.id !== focusId &&
+      (item.type === 'roll' || item.type === 'shirt'),
+  );
+  return hasSmartBottom && hasTuckableTop && !isCovered;
+}
+
+/** The measurements of a piece as it is worn: whatever is over it holds it in. */
+function findWornFit(item: Item, worn: Item[], body: FullBody): FullFit {
+  const fit = completeFit(item, body);
+  const layer = UPPER_LAYERS.indexOf(slot(item));
+  if (layer < 0) {
+    return fit;
+  }
+  for (const over of worn.filter(other => UPPER_LAYERS.indexOf(slot(other)) > layer)) {
+    const overFit = completeFit(over, body);
+    fit.chest = Math.min(fit.chest, overFit.chest - 1.5);
+    fit.shoulder = Math.min(fit.shoulder, overFit.shoulder - 0.6);
+    if (overFit.sleeve > 4) {
+      fit.sleeve = 0;
+    }
+  }
+  return fit;
+}
+
+const completeFit = (item: Item, body: FullBody) =>
+  ({ ...guessFit(item, body), ...item.fit }) as FullFit;
+
+/** A coat over something is worn open, so both can be seen. */
+const isWornOpen = (item: Item, worn: Item[]) =>
+  OPENS_AT_THE_FRONT.includes(item.type) &&
+  worn.some(other => other !== item && ['top', 'full', 'mid'].includes(slot(other)));
+
+function drawSkirt({ fit, body, marks, colour }: GarmentInput): DrawnGarment {
+  const top = marks.waist - 1;
+  const hem = Math.max(1, top - fit.length);
+  const waistHalf = stretchTo(marks.waistHalf, fit.waist, body.waist) + 0.35;
+  const hipHalf = stretchTo(marks.hipHalf, fit.hip, body.hip) + 0.2;
+  const narrowestHem = hem > marks.hip ? 0 : marks.torsoAt(marks.crotch) * 0.96;
+  const hemHalf = Math.max(narrowestHem, fit.hem * 0.47);
+  const upperHip = marks.torsoAt(mix(top, hem, 0.18)) + 0.2;
+
+  const outline: Point[] = [
+    [0, top - 0.8],
+    [waistHalf, top, 1],
+    [Math.max(mix(waistHalf, hipHalf, 0.72), upperHip), mix(top, marks.hip, 0.6)],
+    [hipHalf, marks.hip],
+    [hemHalf, hem + 0.6, 1],
+    [hemHalf - 0.2, hem, 1],
+    [0, hem - 0.9],
+  ];
+  const band = drawWhole([
+    [0, top - 0.8],
+    [waistHalf, top, 1],
+    [mix(waistHalf, hipHalf, 0.12), top - 3.4, 1],
+    [0, top - 4.2],
+  ]);
+  const pleatAt = (share: number): Point[] => [
+    [waistHalf * share, top - 5],
+    [hipHalf * share, marks.hip],
+    [hemHalf * share * 1.02, hem + 2.6],
+  ];
+  const pleats = [0.2, 0.5, 0.8]
+    .map(share => drawBothSides(drawLine(pleatAt(share), 0.55, 0.17)))
+    .join('');
+  const hemLine: Point[] = [
+    [-hemHalf, hem + 2],
+    [0, hem + 1.4],
+    [hemHalf, hem + 2],
+  ];
+  return {
+    cloth: [drawWhole(outline)],
+    details: `${pleats}<path d="${band}" fill="${shadeColour(colour, 0.05)}" stroke="#000" stroke-opacity=".38" stroke-width=".3"/>${drawLine(hemLine, 0.24, 0.4, '#000', STITCHES)}`,
+    notes: { Waist: [waistHalf, top - 1.5], Hips: [hipHalf, marks.hip] },
+  };
+}
+
+function drawGarment(input: GarmentInput): DrawnGarment {
+  const { type } = input.item;
+  const worn = slot(input.item);
+  if (worn === 'shoes') {
+    return drawShoes(input);
+  }
+  if (type === 'skirt') {
+    return drawSkirt(input);
+  }
+  if (worn === 'bottom') {
+    return drawLegs(input);
+  }
+  return type === 'jumpsuit' ? drawJumpsuit(input) : drawUpper(input);
+}
+
+function drawJumpsuit(input: GarmentInput): DrawnGarment {
+  const { waist, waistHalf } = input.marks;
+  const upper = drawUpper({ ...input, isOpen: false });
+  const legs = drawLegs(input);
+  const waistSeam: Point[] = [
+    [-waistHalf - 1, waist - 1.4],
+    [0, waist - 2.2],
+    [waistHalf + 1, waist - 1.4],
+  ];
+  return {
+    cloth: [...legs.cloth, ...upper.cloth],
+    details: legs.details + upper.details + drawLine(waistSeam, 0.5, 0.5),
+    notes: { ...upper.notes, ...legs.notes },
+  };
+}
 
 interface FigureOpts {
   /** makes ids unique on the page */

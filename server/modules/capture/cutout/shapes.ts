@@ -129,48 +129,34 @@ export function blobs(on: Uint8Array, width: number, height: number): Blobs {
     const blob: Blob = { n: 0, x0: width, y0: height, x1: 0, y1: 0 };
     list.push(blob);
     let waiting = 0;
-    stack[waiting++] = start;
-    id[start] = own;
+    const visit = (pixel: number) => {
+      if (on[pixel] && !id[pixel]) {
+        id[pixel] = own;
+        stack[waiting++] = pixel;
+      }
+    };
+    visit(start);
     while (waiting) {
       const pixel = stack[--waiting];
       const x = pixel % width;
       const y = (pixel / width) | 0;
-      addToBlob(blob, x, y);
-      if (x > 0 && on[pixel - 1] && !id[pixel - 1]) {
-        id[pixel - 1] = own;
-        stack[waiting++] = pixel - 1;
+      blob.n++;
+      blob.x0 = Math.min(blob.x0, x);
+      blob.x1 = Math.max(blob.x1, x);
+      blob.y0 = Math.min(blob.y0, y);
+      blob.y1 = Math.max(blob.y1, y);
+      if (x > 0) {
+        visit(pixel - 1);
       }
-      if (x < width - 1 && on[pixel + 1] && !id[pixel + 1]) {
-        id[pixel + 1] = own;
-        stack[waiting++] = pixel + 1;
+      if (x < width - 1) {
+        visit(pixel + 1);
       }
-      if (y > 0 && on[pixel - width] && !id[pixel - width]) {
-        id[pixel - width] = own;
-        stack[waiting++] = pixel - width;
-      }
-      if (y < height - 1 && on[pixel + width] && !id[pixel + width]) {
-        id[pixel + width] = own;
-        stack[waiting++] = pixel + width;
-      }
+      // there is nothing above the first row and below the last
+      visit(pixel - width);
+      visit(pixel + width);
     }
   }
   return { id, list };
-}
-
-function addToBlob(blob: Blob, x: number, y: number) {
-  blob.n++;
-  if (x < blob.x0) {
-    blob.x0 = x;
-  }
-  if (x > blob.x1) {
-    blob.x1 = x;
-  }
-  if (y < blob.y0) {
-    blob.y0 = y;
-  }
-  if (y > blob.y1) {
-    blob.y1 = y;
-  }
 }
 
 /** Share of the box around it that a blob covers. */
@@ -184,22 +170,23 @@ export const sidesTouched = (blob: Blob, width: number, height: number) =>
 export const isEnclosed = (blob: Blob, width: number, height: number) =>
   blob.x0 > 0 && blob.y0 > 0 && blob.x1 < width - 1 && blob.y1 < height - 1;
 
+const where = (values: Float32Array, isOn: (value: number) => boolean) =>
+  Uint8Array.from(values, value => (isOn(value) ? 1 : 0));
 /** 1 where a value is more than a half. */
-export function solid(values: Float32Array): Uint8Array {
-  const out = new Uint8Array(values.length);
-  for (let i = 0; i < out.length; i++) {
-    out[i] = values[i] > 0.5 ? 1 : 0;
-  }
-  return out;
-}
-
+export const solid = (values: Float32Array) => where(values, value => value > 0.5);
 /** 1 where a value is a half or less. */
-export function hollow(values: Float32Array): Uint8Array {
-  const out = new Uint8Array(values.length);
-  for (let i = 0; i < out.length; i++) {
-    out[i] = values[i] > 0.5 ? 0 : 1;
+export const hollow = (values: Float32Array) => where(values, value => value <= 0.5);
+
+/** How many pixels at the edge of the picture are on. */
+export function countAtEdge(shape: Uint8Array, width: number, height: number) {
+  let count = 0;
+  for (let x = 0; x < width; x++) {
+    count += shape[x] + shape[(height - 1) * width + x];
   }
-  return out;
+  for (let y = 0; y < height; y++) {
+    count += shape[y * width] + shape[y * width + width - 1];
+  }
+  return count;
 }
 
 export function countOn(shape: Uint8Array) {
@@ -222,21 +209,9 @@ export function overlap(one: Uint8Array, other: Uint8Array) {
 }
 
 /** The shape made larger by about `reach` pixels. */
-export function grow(shape: Uint8Array, width: number, height: number, reach: number) {
-  const near = boxBlur(Float32Array.from(shape), width, height, reach);
-  const out = new Uint8Array(shape.length);
-  for (let i = 0; i < out.length; i++) {
-    out[i] = near[i] > 1e-4 ? 1 : 0;
-  }
-  return out;
-}
+export const grow = (shape: Uint8Array, width: number, height: number, reach: number) =>
+  where(boxBlur(Float32Array.from(shape), width, height, reach), near => near > 1e-4);
 
 /** The shape made smaller by about `reach` pixels. */
-export function shrink(shape: Uint8Array, width: number, height: number, reach: number) {
-  const near = boxBlur(Float32Array.from(shape), width, height, reach);
-  const out = new Uint8Array(shape.length);
-  for (let i = 0; i < out.length; i++) {
-    out[i] = near[i] > 1 - 1e-4 ? 1 : 0;
-  }
-  return out;
-}
+export const shrink = (shape: Uint8Array, width: number, height: number, reach: number) =>
+  where(boxBlur(Float32Array.from(shape), width, height, reach), near => near > 1 - 1e-4);

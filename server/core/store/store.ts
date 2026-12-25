@@ -1,17 +1,80 @@
-import { and, eq, gt, lt, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, lt, notLike, sql } from 'drizzle-orm';
 import { changeId } from '../../../shared/day/change-id.ts';
 import { Fail } from '../../../shared/fail.ts';
 import type { Changed, Machine, Settings, State } from '../../../shared/types.ts';
-import { seen, undo, values } from '../schema.ts';
+import { type Programme } from '../../../shared/types.ts';
+import { type Db } from '../db.ts';
+import { type AnyTable, jobs, seen, TABLES, undo, values, wearLog } from '../schema.ts';
 import { isChangeKey, sentChange, undoTokenOf } from '../sent-change.ts';
 import { Each, me } from '../user.ts';
 import { DEFAULT_SETTINGS } from './default-settings.ts';
-import { dryingProgrammes } from './drying-programmes.ts';
 import { id } from './id.ts';
-import { mentionsIn } from './mentions.ts';
 import { type Before, Records } from './records.ts';
 import { stateOf } from './state.ts';
 import { WALL_PHOTOS } from './tablet-view.ts';
+
+/** A minute longer than something can be undone. */
+const UNDO_COUNTS_FOR = 11 * 60_000;
+
+/** Everything of this person that can mention a picture, as one text: things, days worn, settings, work that waits (except these kinds of job), and what undo can still bring back. */
+function mentionsIn(db: Db, exceptJobs: string[], now: number) {
+  const user = me();
+  const things = Object.values(TABLES).map(each => {
+    const table = each as AnyTable;
+    return db.select().from(table).where(eq(table.userId, user)).all();
+  });
+  const daysWorn = db.select().from(wearLog).where(eq(wearLog.userId, user)).all();
+  const openJobs = db
+    .select()
+    .from(jobs)
+    .where(and(eq(jobs.userId, user), inArray(jobs.state, ['queued', 'running'])))
+    .all()
+    .filter(job => !exceptJobs.includes(job.kind));
+  const singleValues = db
+    .select({ text: values.value })
+    .from(values)
+    .where(and(eq(values.userId, user), notLike(values.key, 'secret:%')))
+    .all();
+  const undoable = db
+    .select({ text: undo.data })
+    .from(undo)
+    .where(and(eq(undo.userId, user), gt(undo.at, now - UNDO_COUNTS_FOR)))
+    .all();
+  return JSON.stringify([...things, daysWorn, openJobs]) + joined(singleValues) + joined(undoable);
+}
+
+const joined = (rows: { text: string }[]) => rows.map(row => row.text).join();
+
+/** A washer-dryer dries less than it washes. This is a careful share of it. */
+const WASHER_DRYER_SHARE = 0.6;
+/** Anything gentler than a normal programme takes about half. */
+const GENTLE_SHARE = 0.5;
+
+/** The drying programmes of the dryer and the washer-dryer. Where the manual gives no load, a careful share of what the machine takes. */
+const dryingProgrammes = (machines: {
+  dryer: Machine | null;
+  washer: Machine | null;
+}): Programme[] => [
+  // the prefix is the name under which the machine is stored
+  ...programmesOf(machines.dryer, 'dryer', 1),
+  ...programmesOf(machines.washer, 'machine', WASHER_DRYER_SHARE),
+];
+
+function programmesOf(machine: Machine | null, prefix: string, driesShare: number): Programme[] {
+  const most = machine?.dryKg ?? (machine?.kg && machine.kg * driesShare);
+  const drying = (machine?.programmes ?? []).filter(programme => programme.use === 'dry');
+  return drying.map(programme => {
+    const share = programme.action === 'normal' ? 1 : GENTLE_SHARE;
+    const load = programme.kg ?? (most && most * share);
+    return {
+      ...programme,
+      id: `${prefix}:${programme.id}`,
+      ...(load && { kg: toTenths(Math.min(load, machine?.dryKg ?? load)) }),
+    };
+  });
+}
+
+const toTenths = (kg: number) => Math.round(kg * 10) / 10;
 
 const UNDO_FOR = 10 * 60_000;
 

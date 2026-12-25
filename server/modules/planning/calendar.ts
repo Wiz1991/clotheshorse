@@ -1,5 +1,7 @@
 // Events in somebody's calendars become plans, and long ones a suggestion to pack.
+
 import { DAY, eventIn } from '../../../shared/logic.ts';
+import { dayKey } from '../../../shared/time.ts';
 import type { Occasion, Plan } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { mark } from '../../core/integrations.ts';
@@ -14,10 +16,8 @@ import {
 } from './calendar-sources.ts';
 import { learnTitles, occasionOf, titleKey } from './calendar-titles.ts';
 import { tripTo } from './calendar-trips.ts';
-import { dayKey } from './dates.ts';
 
 export { readCalendar } from './calendar-events.ts';
-export { dayKey } from './dates.ts';
 
 const AHEAD = 21 * DAY;
 /** How long a plan that is over stays, as history. */

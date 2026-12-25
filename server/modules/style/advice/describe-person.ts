@@ -1,4 +1,5 @@
 // Everything about the person and the wardrobe that goes with a question about style: no name, no brands, no prices.
+
 import { DAY, kindOf, slot } from '../../../../shared/logic.ts';
 import {
   contrastOf,
@@ -22,6 +23,7 @@ import type {
   Settings,
   WearLog,
 } from '../../../../shared/types.ts';
+import { plainWords } from '../../../../shared/words.ts';
 import { quoted } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 
@@ -39,7 +41,7 @@ export function describePerson({ store }: Dresser): string {
     ...sayRules(look),
     look.liked && `Pictures of looks they like show: ${quoted('liked', sayTaste(look.liked))}`,
     look.board && `The board they save looks on shows: ${quoted('board', sayTaste(look.board))}`,
-    look.note && `In their own words: ${quoted('note', tidy(look.note, 400))}`,
+    look.note && `In their own words: ${quoted('note', plainWords(look.note, 400))}`,
     sayOccasions(store.log(Date.now() - 90 * DAY)),
     sayWardrobe(items),
   ]
@@ -48,12 +50,6 @@ export function describePerson({ store }: Dresser): string {
 }
 
 /** Words that somebody typed or a shop wrote, without anything that is not a word. */
-const tidy = (text: string, length: number) =>
-  text
-    .replace(/[^\p{L}\p{N} .,&'/-]/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, length);
 
 /* ---------- the person ---------- */
 const DEPARTMENTS: Record<Settings['dept'], string> = {
@@ -135,7 +131,7 @@ function sayTones({ tones }: Look): string[] {
     disliked && `Not liked next to the face: ${disliked}.`,
   ].filter(line => !!line) as string[];
 }
-const sayTaste = ({ words, onYou }: LikedLooks) => tidy([words, ...onYou].join('. '), 700);
+const sayTaste = ({ words, onYou }: LikedLooks) => plainWords([words, ...onYou].join('. '), 700);
 function sayRules({ rules = [] }: Look): string[] {
   const namesOf = (say: 'never' | 'love') =>
     rules
@@ -168,7 +164,7 @@ function sayWardrobe(items: Item[]): string {
   return `Wardrobe, most worn first:\n${quoted('wardrobe', mostWorn.map(sayItem).join('\n'))}`;
 }
 function sayItem(item: Item): string {
-  const colour = tidy(item.colour, 30) || TONES[toneOf(item.hex)].name;
+  const colour = plainWords(item.colour, 30) || TONES[toneOf(item.hex)].name;
   const facts = [
     kindOf(item),
     `${colour.toLowerCase()} ${item.hex}`,

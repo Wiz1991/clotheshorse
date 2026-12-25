@@ -1,5 +1,7 @@
 // Several people can use one browser, one after the other. Whoever comes next must find nothing of the one before: no last known state, no pictures, no half-typed forms, no photos that were still waiting to be sent, no alerts.
+
 import { setWho } from './api.ts';
+import { findSubscription } from './push.ts';
 import { forget } from './pwa.tsx';
 
 const WHO_KEY = 'dresser.who';
@@ -77,17 +79,13 @@ function clearStorage() {
 }
 
 /** Or the alerts of the one before would go on arriving here. */
-async function stopAlerts() {
-  const registration = await navigator.serviceWorker?.getRegistration();
-  const subscription = await registration?.pushManager?.getSubscription();
-  await subscription?.unsubscribe();
-}
-
 /** Remove everything of the person who was here. The page still holds some of it in memory, so reload afterwards. */
 async function wipe() {
   tryStorage(clearStorage);
   await emptyDatabases();
-  await stopAlerts().catch(() => {});
+  await findSubscription()
+    .then(subscription => subscription?.unsubscribe())
+    .catch(() => {});
   await forget();
 }
 

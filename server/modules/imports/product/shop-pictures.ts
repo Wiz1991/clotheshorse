@@ -1,8 +1,10 @@
 // Pictures of shops: which addresses are worth a download, and which picture of several shows a garment best.
+
 import sharp from 'sharp';
 import type { Dresser } from '../../../core/context.ts';
 import { safeFetch } from '../../../core/safe-fetch.ts';
 import { isAway } from '../../../storage/storage.ts';
+import { isSkin } from '../gallery-look.ts';
 
 const MOST_PIXELS = 80e6;
 const LARGEST_FILE = 15 * 2 ** 20;
@@ -141,7 +143,7 @@ async function plainnessOf(picture: Buffer) {
     for (let x = 0; x < WIDTH; x++) {
       const at = (y * WIDTH + x) * 3;
       const colour = [pixels[at], pixels[at + 1], pixels[at + 2]];
-      if (y < TOP && isSkin(colour)) {
+      if (y < TOP && isSkin(colour[0], colour[1], colour[2])) {
         skin++;
       }
       if (x < 2 || y < 2 || x > WIDTH - 3 || y > HEIGHT - 3) {
@@ -151,14 +153,6 @@ async function plainnessOf(picture: Buffer) {
   }
   const unevenness = edge.reduce((sum, values) => sum + deviationOf(values), 0) / 3;
   return -(skin / (WIDTH * TOP)) * 4 - unevenness / 40;
-}
-
-function isSkin([red, green, blue]: number[]) {
-  const blueness = 128 - 0.169 * red - 0.331 * green + 0.5 * blue;
-  const redness = 128 + 0.5 * red - 0.419 * green - 0.081 * blue;
-  return (
-    red > 80 && redness > 138 && redness < 172 && blueness > 85 && blueness < 125 && red - blue > 25
-  );
 }
 
 function deviationOf(values: number[]) {

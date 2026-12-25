@@ -1,7 +1,8 @@
 // What the web app loads after every change, and taking a change back.
+
 import { abilities, plainFlat, plainTry } from '../../ai/abilities.ts';
 import type { Dresser } from '../../core/context.ts';
-import { ALSO_TABLETS } from './input.ts';
+import { ALSO_TABLETS } from '../../core/route-options.ts';
 
 export function addStateRoutes({ app, store, people }: Dresser) {
   app.get('/healthz', { config: { open: true } }, async () => {

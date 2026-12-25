@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Draft, Item } from '../../../../../shared/types.ts';
+import { useBusy } from '../../../lib/use-busy.ts';
 import { hasValue, listDoubts } from '../drafts/draft-doubts.ts';
 import { linkToReview, suggestName } from '../drafts/draft-words.ts';
 import { findTwin } from '../drafts/find-twin.ts';
@@ -41,7 +42,7 @@ export function useReviewForm({ draft, drafts, goOnAfter }: Options) {
   const twin = useMemo(() => findTwin(item, owned), [item, owned]);
   /** Fields that Save cannot do without. */
   const [missing, setMissing] = useState<string[]>([]);
-  const [isBusy, setIsBusy] = useState(false);
+  const [isBusy, run] = useBusy();
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (missing.length) {
@@ -60,25 +61,15 @@ export function useReviewForm({ draft, drafts, goOnAfter }: Options) {
       setMissing(empty);
       return;
     }
-    setIsBusy(true);
     const checked = listCheckedGuesses(item, doubts);
     const extra: Partial<Item> = {
       ...(!item.name && name && { name }),
       ...(checked.length && { src: Object.fromEntries(checked.map(field => [field, 'you'])) }),
     };
-    await goOnAfter(() => drafts.accept(draft, { extra }));
-    setIsBusy(false);
+    await run(() => goOnAfter(() => drafts.accept(draft, { extra })));
   };
-  const mergeInto = async (into: string) => {
-    setIsBusy(true);
-    await goOnAfter(() => drafts.accept(draft, { into }));
-    setIsBusy(false);
-  };
-  const readAgain = async () => {
-    setIsBusy(true);
-    await startOver(draft, item, drafts);
-    setIsBusy(false);
-  };
+  const mergeInto = (into: string) => run(() => goOnAfter(() => drafts.accept(draft, { into })));
+  const readAgain = () => run(() => startOver(draft, item, drafts));
   return { item, name, doubts, twin, missing, isBusy, formRef, change, save, mergeInto, readAgain };
 }
 

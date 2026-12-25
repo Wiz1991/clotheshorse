@@ -1,4 +1,5 @@
 // The measurements of the person, as one compact form.
+
 import { useMemo, useState } from 'react';
 import {
   Accordion,
@@ -11,6 +12,7 @@ import { FIELD_BOX } from '../../components/ui/field-classes.ts';
 import { cn } from '../../lib/cn.ts';
 import { BODY_PARTS, type BodyKey, drawBodyGuide } from '../../lib/figure/index.ts';
 import { useApp } from '../../lib/store.tsx';
+import { useBusy } from '../../lib/use-busy.ts';
 import { useUnit } from '../fit/use-unit.ts';
 import { NumberInput } from '../garment/form/NumberInput.tsx';
 import {
@@ -28,16 +30,13 @@ function useBodyForm(onSaved?: () => void) {
   const unit = useUnit();
   const saved = state.settings.body;
   const [changes, setChanges] = useState<BodyChanges>({});
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSaving, run] = useBusy();
   const body = useMemo(() => applyChanges(saved, changes), [saved, changes]);
   const impossible = listImpossibleParts(body);
   const change = (next: BodyChanges) => setChanges(old => ({ ...old, ...next }));
   const save = async () => {
-    setIsSaving(true);
     // the whole body, because the server replaces it
-    const isSaved = await act('PATCH', '/api/settings', { body }, 'Saved');
-    setIsSaving(false);
-    if (isSaved) {
+    if (await run(() => act('PATCH', '/api/settings', { body }, 'Saved'))) {
       setChanges({});
       onSaved?.();
     }

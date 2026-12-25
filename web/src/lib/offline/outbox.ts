@@ -1,5 +1,7 @@
 // Changes that wait for a connection. They are in the browser's own storage, so closing the app loses none. The name begins with "dresser", so they go when somebody else signs in.
+import { create } from 'zustand';
 import { ApiFail, api } from '../api.ts';
+import { readStored, writeStored } from '../stored.ts';
 import type { SentChange } from './everyday-changes.ts';
 
 export interface WaitingChange extends SentChange {
@@ -27,55 +29,33 @@ const TRY_AGAIN_AFTER = 8000;
 /** The server may be full or in trouble for a while. One it always fails on must not hold up the rest for ever. */
 const MOST_FAILURES = 10;
 
-let changes = read();
-const listeners = new Set<(changes: WaitingChange[]) => void>();
+/** Everything that waits, in the order it was made. */
+export const useOutbox = create<WaitingChange[]>(read);
+export const listWaiting = useOutbox.getState;
 /** The way back for changes that were sent after their toast had come up. */
 const undoTokens = new Map<string, string>();
 
 function read(): WaitingChange[] {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
+    return JSON.parse(readStored(STORAGE_KEY) ?? '[]');
   } catch {
     return [];
   }
 }
 
-function announce() {
-  for (const listener of listeners) {
-    listener(changes);
-  }
-}
-
-function update(next: WaitingChange[]) {
-  changes = next;
-  try {
-    if (changes.length) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(changes));
-    } else {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-  } catch {
-    // storage is switched off or full: they last as long as the page
-  }
-  announce();
+function update(changes: WaitingChange[]) {
+  useOutbox.setState(changes, true);
+  writeStored(STORAGE_KEY, changes.length ? JSON.stringify(changes) : null);
 }
 
 // another window of the app
 addEventListener('storage', ({ key }) => {
   if (key === STORAGE_KEY || key === null) {
-    changes = read();
-    announce();
+    useOutbox.setState(read(), true);
   }
 });
 
-export function watchOutbox(listener: (changes: WaitingChange[]) => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-export const listWaiting = () => changes;
-export const hasUnsent = () => changes.some(change => !change.isSent);
+export const hasUnsent = () => listWaiting().some(change => !change.isSent);
 
 export const createKey = () =>
   btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(12))))
@@ -97,17 +77,20 @@ function withoutCancelled(waiting: WaitingChange[]) {
 }
 
 export function addToOutbox(change: WaitingChange) {
-  const cancelled = change.url === '/api/wear/cancel' ? withoutCancelled(changes) : null;
-  update(cancelled ?? [...changes, change]);
+  const cancelled = change.url === '/api/wear/cancel' ? withoutCancelled(listWaiting()) : null;
+  update(cancelled ?? [...listWaiting(), change]);
 }
 
 /** Call it when a state from the server is there that was asked for after these were sent. */
 export function dropFromOutbox(keys: string[]) {
   if (keys.length) {
-    update(changes.filter(({ key }) => !keys.includes(key)));
+    update(listWaiting().filter(({ key }) => !keys.includes(key)));
   }
 }
-export const listSentKeys = () => changes.filter(change => change.isSent).map(({ key }) => key);
+export const listSentKeys = () =>
+  listWaiting()
+    .filter(change => change.isSent)
+    .map(({ key }) => key);
 
 /** Nobody answered, or something that is not Dresser did. */
 export const isUnreachable = (error: unknown) =>
@@ -129,7 +112,7 @@ export const sendChange = <T>(
   });
 
 const edit = (key: string, edits: Partial<WaitingChange>) =>
-  update(changes.map(change => (change.key === key ? { ...change, ...edits } : change)));
+  update(listWaiting().map(change => (change.key === key ? { ...change, ...edits } : change)));
 
 /** Whether the server stumbled over it, which may be over the next time. */
 function isWorthAnotherTry({ key, failures = 0 }: WaitingChange, error: unknown) {
@@ -164,7 +147,7 @@ async function sendOne(change: WaitingChange, onRefused: (change: WaitingChange)
 
 async function sendInOrder(onRefused: (change: WaitingChange) => void) {
   for (;;) {
-    const next = changes.find(change => !change.isSent);
+    const next = listWaiting().find(change => !change.isSent);
     if (!next || !(await sendOne(next, onRefused))) {
       return;
     }
@@ -216,12 +199,12 @@ const toUndo = ({ key }: WaitingChange): WaitingChange => ({
 /** Takes a change back. When it has been sent already, this gives what the server needs for that. */
 export async function takeBack(key: string): Promise<string | undefined> {
   await sending;
-  const change = changes.find(waiting => waiting.key === key && !waiting.isSent);
+  const change = listWaiting().find(waiting => waiting.key === key && !waiting.isSent);
   if (!change) {
     return undoTokens.get(key);
   }
   if (change.isMaybeSent) {
-    update(changes.map(waiting => (waiting === change ? toUndo(change) : waiting)));
+    update(listWaiting().map(waiting => (waiting === change ? toUndo(change) : waiting)));
   } else {
     dropFromOutbox([key]);
   }

@@ -1,4 +1,5 @@
 // Which manual: one that was found, a link, a PDF or photos of its pages.
+
 import { type FormEvent, useState } from 'react';
 import type { Machine } from '../../../../shared/types.ts';
 import { FileButton } from '../../components/FileButton.tsx';
@@ -8,6 +9,7 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { prepareUpload } from '../../lib/photo/index.ts';
 import { useApp } from '../../lib/store.tsx';
+import { useBusy } from '../../lib/use-busy.ts';
 import { FormButtons } from './FormButtons.tsx';
 import { FIELD_HEIGHT } from './machine-styles.ts';
 import { getMachineUrl, type Which } from './machine-text.ts';
@@ -27,21 +29,15 @@ async function packFiles(files: File[]) {
 
 function useManual(of: Which, { brand }: Machine, onDone?: () => void) {
   const { act } = useApp();
-  const [isBusy, setIsBusy] = useState(false);
+  const [isBusy, run] = useBusy();
   const send = async (manual: FormData | { url: string; title?: string }) => {
-    setIsBusy(true);
-    const isSent = await act('POST', getMachineUrl(of, '/manual'), manual);
-    setIsBusy(false);
-    if (isSent) {
+    if (await run(() => act('POST', getMachineUrl(of, '/manual'), manual))) {
       onDone?.();
     }
   };
   const sendFiles = async (files: File[]) => send(await packFiles(files));
-  const chooseModel = async (model: string) => {
-    setIsBusy(true);
-    await act('POST', getMachineUrl(of), { brand, model });
-    setIsBusy(false);
-  };
+  const chooseModel = (model: string) =>
+    run(() => act('POST', getMachineUrl(of), { brand, model }));
   return { isBusy, send, sendFiles, chooseModel };
 }
 

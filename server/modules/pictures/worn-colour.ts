@@ -1,10 +1,11 @@
 // Does each garment still have its own colour in the try-on? Lightness counts little: the light of the room falls on it there.
-import sharp from 'sharp';
+
 import { slot } from '../../../shared/logic.ts';
 import type { Item } from '../../../shared/types.ts';
 import { type Lab, palette, toLab } from '../capture/colour.ts';
 import type { Check } from './check.ts';
 import { maskOf } from './plain-ground.ts';
+import { smallPicture } from './try-on/small-picture.ts';
 
 interface Pixels {
   data: Buffer;
@@ -35,14 +36,8 @@ const SAME_CLOTH = 12;
 const FARTHEST = 7.5;
 
 async function readPixels(picture: Buffer, width?: number): Promise<Pixels> {
-  const { data, info } = await sharp(picture)
-    .rotate()
-    .resize({ height: HEIGHT, ...(width && { width, fit: 'fill' as const }) })
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const { width: w, height } = info;
-  return { data, width: w, height, lab: toLab(data, w * height, 4) };
+  const pixels = await smallPicture(picture, HEIGHT, width);
+  return { ...pixels, lab: toLab(pixels.data, pixels.width * pixels.height, 4) };
 }
 
 const colourAt = ({ lab }: Pixels, pixel: number): Lab => [

@@ -1,7 +1,9 @@
 // What was typed in Check, and what the shop said about it.
-import { SLOT_NAMES, slot, TYPES } from '../../../../shared/logic.ts';
+
+import { slot, TYPES } from '../../../../shared/logic.ts';
 import type { GarmentFit, GarmentType, ShopPage, State } from '../../../../shared/types.ts';
 import { FIT_SLOTS, listNeighbours, type Sized } from '../../lib/fitcheck/index.ts';
+import { groupTypes } from '../../lib/group-types.ts';
 
 /** Where the measurements come from: the page of a shop, a pasted size chart, or typed numbers. */
 export type CheckMode = 'link' | 'chart' | 'numbers';
@@ -33,13 +35,7 @@ export interface CheckDraft {
   name: string;
 }
 
-export const TYPE_GROUPS = FIT_SLOTS.map(
-  group =>
-    [
-      SLOT_NAMES[group],
-      (Object.keys(TYPES) as GarmentType[]).filter(type => TYPES[type].slot === group),
-    ] as const,
-);
+export const TYPE_GROUPS = groupTypes(FIT_SLOTS);
 
 /** The size this person takes: from the settings, otherwise what most owned pieces are. The same kind of garment counts more. */
 export function findUsualSize({ items, settings }: State, type: GarmentType): string | undefined {

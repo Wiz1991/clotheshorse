@@ -1,8 +1,10 @@
 // Puts a backup in the place of everything this person has. All or nothing: check every byte, copy the database, add the pictures, then switch over in one transaction.
+
 import { statfs } from 'node:fs/promises';
 import { and, eq, inArray, like, or } from 'drizzle-orm';
 import pLimit from 'p-limit';
 import type * as yauzl from 'yauzl';
+import { dayKey } from '../../../../shared/time.ts';
 import type { Settings, WearLog } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { jobs, seen, undo, wearLog } from '../../../core/schema.ts';
@@ -13,7 +15,7 @@ import { home } from '../../../storage/storage.ts';
 import { restoreMemories } from '../../assistant/memory.ts';
 import { FORGOTTEN } from '../../shop/finds/lessons.ts';
 import { STYLE } from '../../shop/finds/style-from-pictures.ts';
-import { dateStamp, MB, noSpace } from './common.ts';
+import { MB, noSpace } from './common.ts';
 import { copyDatabase } from './database-copies.ts';
 import type { Backup } from './format.ts';
 import {
@@ -60,7 +62,7 @@ export async function restoreZip(dresser: Dresser, path: string): Promise<Restor
 }
 
 const safetyCopyName = () =>
-  `before-restore-${dateStamp()}-${id().replace(/[-_]/g, 'x').slice(0, 5)}.db`;
+  `before-restore-${dayKey()}-${id().replace(/[-_]/g, 'x').slice(0, 5)}.db`;
 
 async function checkRoom({ media: { files } }: Dresser, bytes: number) {
   if (files.kind !== 'disk') {

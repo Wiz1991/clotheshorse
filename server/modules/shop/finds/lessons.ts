@@ -1,4 +1,5 @@
 // What "Not this" teaches. One no only hides that product. Two for the same reason make Dresser look a little less for such things, and the person can take that back.
+import { cap } from '../../../../shared/clothes/names.ts';
 import { slot, TYPES } from '../../../../shared/logic.ts';
 import { cutOf, ruleName, toneOf } from '../../../../shared/stylist.ts';
 import type { Cut, Deal, GarmentType, Item, Refusal, Tone } from '../../../../shared/types.ts';
@@ -23,8 +24,6 @@ export interface Lesson {
 /** When a lesson was taken back. Answers from before that no longer count. */
 export type Forgotten = Record<string, number>;
 
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
 /** What one answer is about, or null when it says nothing about other clothes. */
 function lessonIn(deal: Deal): Lesson | null {
   const item = deal.item as Item | undefined;
@@ -37,7 +36,7 @@ function lessonIn(deal: Deal): Lesson | null {
       return { key: `style:${type}`, refusal: 'style', type, words: ruleName({ type }) };
     case 'colour': {
       const tone = toneOf(item.hex);
-      return { key: `colour:${tone}`, refusal: 'colour', tone, words: capital(tone) };
+      return { key: `colour:${tone}`, refusal: 'colour', tone, words: cap(tone) };
     }
     case 'fit': {
       const cut = cutOf(item);

@@ -1,12 +1,38 @@
-import { type FormEvent, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { renderSVG } from 'uqr';
 import type { Tablet } from '../../../../../shared/types.ts';
 import { Button } from '../../../components/ui/button.tsx';
 import { Sheet } from '../../../components/ui/Sheet.tsx';
+import { api } from '../../../lib/api.ts';
 import { useApp } from '../../../lib/store.tsx';
 import { SheetButtons, SheetProblem } from './SheetParts.tsx';
 import { TabletNameField } from './TabletNameField.tsx';
-import { useTabletCode } from './use-tablet-code.ts';
+
+/** A code of six digits that lets another device in. Made straight away, and again with `makeCode` once it has run out. */
+function useTabletCode() {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const [endsAt, setEndsAt] = useState(0);
+  const [, setTick] = useState(0);
+  const makeCode = () => {
+    setError('');
+    api<{ code: string; minutes: number }>('POST', '/api/tablets/code').then(
+      answer => {
+        setCode(answer.code);
+        setEndsAt(Date.now() + answer.minutes * 60_000);
+      },
+      problem => setError(problem.message),
+    );
+  };
+  useEffect(makeCode, []);
+  // draws again every second, so that the code goes away when it has run out
+  useEffect(() => {
+    const timer = setInterval(() => setTick(tick => tick + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const isValid = Math.round((endsAt - Date.now()) / 1000) > 0;
+  return { code, isValid, error, makeCode };
+}
 
 /** Where another device finds this server. Null when only this computer can: it knows no other address of itself. */
 function findServerAddress(url: string | null) {

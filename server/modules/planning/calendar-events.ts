@@ -1,8 +1,9 @@
 // Reads events, from an iCal file and from Google's calendar, into one shape.
+
 import { createHash } from 'node:crypto';
 import ical, { type VEvent } from 'node-ical';
+import { dayKey } from '../../../shared/time.ts';
 import type { GoogleEvent } from '../session/google.ts';
-import { dayKey } from './dates.ts';
 
 export interface CalendarEvent {
   uid: string;

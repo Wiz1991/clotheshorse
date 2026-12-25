@@ -1,6 +1,7 @@
 // Which kind of garment a name means, in English, German, Dutch, French, Spanish and Italian, and what is not clothing at all. Polish has a file of its own.
 
 import type { GarmentType } from '../../../shared/types.ts';
+import { bestMatch } from './best-match.ts';
 import { polishKind } from './polish-words.ts';
 
 /** 'unkept': socks and underwear, which Dresser does not keep. They are known, so that they are left out and not taken for something else. */
@@ -229,35 +230,13 @@ const mainPart = (name: string) =>
     )
     .filter(part => part.trim())[0] ?? name;
 
+const LAST_WORDS = KINDS.map(([kind, words]) => [kind, words] as const);
+const FIRST_WORDS = KINDS.map(([kind, , words]) => [kind, words] as const);
 /** The word that ends last names the thing. Of two that end together, the longer one. */
-function kindByLastWord(text: string): Kind | null {
-  let best: { kind: Kind; end: number; length: number } | null = null;
-  for (const [kind, words] of KINDS) {
-    for (const match of text.matchAll(words)) {
-      const { length } = match[0];
-      const end = match.index + length;
-      if (!best || end > best.end || (end === best.end && length > best.length)) {
-        best = { kind, end, length };
-      }
-    }
-  }
-  return best && best.kind;
-}
+const kindByLastWord = (text: string) => bestMatch(LAST_WORDS, text, 'last');
 
 /** The word that starts first names the thing. Of two that start together, the longer one. */
-function kindByFirstWord(text: string): Kind | null {
-  let best: { kind: Kind; start: number; length: number } | null = null;
-  for (const [kind, , words] of KINDS) {
-    for (const match of words ? text.matchAll(words) : []) {
-      const start = match.index;
-      const { length } = match[0];
-      if (!best || start < best.start || (start === best.start && length > best.length)) {
-        best = { kind, start, length };
-      }
-    }
-  }
-  return best && best.kind;
-}
+const kindByFirstWord = (text: string) => bestMatch(FIRST_WORDS, text, 'first');
 
 const MORE_EXACT_SHOES: Kind[] = ['sandal', 'heel', 'boot', 'sneaker'];
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Compared, chooseFinds } from '../../../server/modules/shop/finds/choose-finds.ts';
+import { type Compared, chooseFinds } from '../../../server/modules/shop/finds/finds.agent.ts';
 import type { Verdict } from '../../../server/modules/shop/finds/finds.schema.ts';
 import type { Deal, GarmentType } from '../../../shared/types.ts';
 import { aFind } from '../../fixtures/shop.ts';

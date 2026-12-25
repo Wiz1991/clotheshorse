@@ -5,7 +5,7 @@ import type { Module } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { unnotify } from '../notifications/notifications.ts';
 import { machine as current, FABRICS, putMachine } from './machine.ts';
-import { identify } from './machine-identifier/machine-identifier.agent.ts';
+import { identify } from './machine-identifier.agent.ts';
 import { cancelReading, emptyMachine, handleReadings, startReading } from './machine-readings.ts';
 import { manualRoutes } from './manual.routes.ts';
 import { sharedMachineRoutes } from './shared-machines.routes.ts';

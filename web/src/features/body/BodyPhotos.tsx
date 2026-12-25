@@ -1,4 +1,5 @@
 // The photos of the person that try-ons and the stylist work from. They stay on this server until one of the two is asked for.
+
 import { useRef, useState } from 'react';
 import { Button } from '../../components/ui/button.tsx';
 import {
@@ -8,7 +9,9 @@ import {
   DropdownMenuTrigger,
 } from '../../components/ui/dropdown-menu.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
+import { type ApiFail } from '../../lib/api.ts';
 import { cn } from '../../lib/cn.ts';
 import { getMediaUrl } from '../../lib/garment.ts';
 import type { Kind } from '../../lib/pose/index.ts';
@@ -18,7 +21,38 @@ import { findLatestPhoto, PHOTO_KINDS, PHOTO_NAMES } from './body-photos.ts';
 import { BodyCamera } from './camera/BodyCamera.tsx';
 import { PhotoBusy } from './PhotoBusy.tsx';
 import { PosePicture } from './PoseOutline.tsx';
-import { type DoubtfulPhoto, useAddPhoto } from './use-add-photo.ts';
+import { saveBodyPhoto } from './save-body-photo.ts';
+
+/** A photo the server is not sure about, and why. */
+interface DoubtfulPhoto {
+  kind: Kind;
+  file: File;
+  reason: string;
+}
+
+function useAddPhoto() {
+  const { say, refresh } = useApp();
+  const [sending, setSending] = useState<Kind | null>(null);
+  const [doubt, setDoubt] = useState<DoubtfulPhoto | null>(null);
+  const add = async (kind: Kind, file: File, isAccepted = false) => {
+    setDoubt(null);
+    setSending(kind);
+    try {
+      await saveBodyPhoto(kind, file, isAccepted);
+      await refresh();
+      say('Added');
+    } catch (error) {
+      const failure = error as ApiFail;
+      if (failure.code === 'photo_check') {
+        setDoubt({ kind, file, reason: failure.message });
+      } else {
+        say(failure.message, { bad: true });
+      }
+    }
+    setSending(null);
+  };
+  return { sending, doubt, dropDoubt: () => setDoubt(null), add };
+}
 
 interface BodyPhotosProps {
   kinds?: Kind[];
@@ -94,12 +128,8 @@ function PhotoBox({ kind, isBusy, isLocked, onAdd, onOpenCamera }: PhotoBoxProps
           {isBusy && <PhotoBusy />}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <DropdownMenuItem className="min-h-11" onSelect={onOpenCamera}>
-            Take photo
-          </DropdownMenuItem>
-          <DropdownMenuItem className="min-h-11" onSelect={() => input.current?.click()}>
-            Choose photo
-          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={onOpenCamera}>Take photo</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => input.current?.click()}>Choose photo</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <input
@@ -120,16 +150,14 @@ function PhotoBox({ kind, isBusy, isLocked, onAdd, onOpenCamera }: PhotoBoxProps
       <div className="flex min-h-11 items-center justify-between gap-1 text-[13px]">
         <span className="truncate">{name}</span>
         {photo && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="-mr-2 shrink-0"
-            aria-label={`Delete ${name.toLowerCase()} photo`}
+          <IconButton
+            icon="trash"
+            label={`Delete ${name.toLowerCase()} photo`}
             title="Delete"
+            iconSize={16}
+            className="-mr-2 shrink-0"
             onClick={() => remove(photo.id)}
-          >
-            <Icon name="trash" size={16} />
-          </Button>
+          />
         )}
       </div>
     </li>

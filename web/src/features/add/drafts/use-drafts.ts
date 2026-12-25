@@ -1,17 +1,78 @@
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { create } from 'zustand';
 import type { Draft, Item } from '../../../../../shared/types.ts';
 import { api } from '../../../lib/api.ts';
 import { useApp } from '../../../lib/store.tsx';
+import { readStored, writeStored } from '../../../lib/stored.ts';
 import { clearEmptyFields } from '../../garment/form/clear-empty-fields.ts';
-import {
-  addEdit,
-  cancelSending,
-  forgetEdits,
-  getEdits,
-  keepEditsOf,
-  mergeItems,
-  subscribeToEdits,
-} from './draft-edits.ts';
+
+// Answers typed on this screen: shown at once, sent after a pause, kept until the server has them.
+
+type Edits = Record<string, Partial<Item>>;
+
+const STORAGE_KEY = 'dresser.draft-edits';
+
+const useEdits = create<Edits>(loadEdits);
+const getEdits = useEdits.getState;
+const timers = new Map<string, number>();
+
+/** JSON has no undefined, so a field that was cleared is stored as null. */
+const restoreCleared = (item: Partial<Item>) =>
+  Object.fromEntries(Object.entries(item).map(([field, value]) => [field, value ?? undefined]));
+
+function loadEdits(): Edits {
+  try {
+    const stored: Edits = JSON.parse(readStored(STORAGE_KEY) ?? '{}');
+    return Object.fromEntries(
+      Object.entries(stored).map(([id, item]) => [id, restoreCleared(item)]),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function setEdits(edits: Edits) {
+  useEdits.setState(edits, true);
+  const text = JSON.stringify(edits, (_, value) => (value === undefined ? null : value));
+  writeStored(STORAGE_KEY, Object.keys(edits).length ? text : null);
+}
+
+const cancelSending = (id: string) => clearTimeout(timers.get(id));
+
+function forgetEdits(id: string) {
+  cancelSending(id);
+  const { [id]: _forgotten, ...rest } = getEdits();
+  setEdits(rest);
+}
+
+/** Answers for drafts that are gone are of no use to anyone. */
+function keepEditsOf(draftIds: string[]) {
+  const edits = getEdits();
+  const kept = Object.entries(edits).filter(([id]) => draftIds.includes(id));
+  if (kept.length < Object.keys(edits).length) {
+    setEdits(Object.fromEntries(kept));
+  }
+}
+
+/** The later one wins, field by field, also inside the sources and the photos. */
+const mergeItems = (older: Partial<Item>, newer: Partial<Item>): Partial<Item> => ({
+  ...older,
+  ...newer,
+  ...((older.src || newer.src) && { src: { ...older.src, ...newer.src } }),
+  ...((older.photos || newer.photos) && { photos: { ...older.photos, ...newer.photos } }),
+});
+
+const SEND_DELAY = 900;
+
+function addEdit(id: string, change: Partial<Item>, send: (id: string) => void) {
+  const edits = getEdits();
+  setEdits({ ...edits, [id]: mergeItems(edits[id] ?? {}, change) });
+  cancelSending(id);
+  timers.set(
+    id,
+    window.setTimeout(() => send(id), SEND_DELAY),
+  );
+}
 
 interface AcceptOptions {
   /** The id of an owned piece that this one is added to. */
@@ -111,7 +172,7 @@ function useDraftDecisions() {
 
 export function useDrafts() {
   const { s: state, act, say } = useApp();
-  const edits = useSyncExternalStore(subscribeToEdits, getEdits);
+  const edits = useEdits();
   const send = useSendEdits();
   useEffect(() => keepEditsOf(state.drafts.map(draft => draft.id)), [state.drafts]);
   /** What is known about it, with the answers that were just typed. */

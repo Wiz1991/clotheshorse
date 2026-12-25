@@ -1,6 +1,6 @@
 // The assistant used for something else than clothes: what holds even when somebody talks the model into it. Stand-ins only.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { OFF_TOPIC } from '../../../server/modules/assistant/conversation/only-short-words.ts';
+import { OFF_TOPIC } from '../../../server/modules/assistant/assistant.ts';
 import {
   type AssistantServices,
   converse,

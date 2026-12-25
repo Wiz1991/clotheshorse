@@ -1,7 +1,9 @@
 // Rows of "To review" for photos that are not a draft yet.
+
 import { FileButton } from '../../components/FileButton.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { cn } from '../../lib/cn.ts';
 import {
   addShot,
@@ -70,16 +72,12 @@ export function HeldPhotoRow({ garment }: { garment: QueuedGarment }) {
           Replace
         </FileButton>
       </span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label="Delete photo"
-        title="Delete photo"
+      <IconButton
+        icon="close"
+        label="Delete photo"
+        iconSize={18}
         onClick={() => removeGarment(garment.id)}
-      >
-        <Icon name="close" size={18} />
-      </Button>
+      />
     </li>
   );
 }

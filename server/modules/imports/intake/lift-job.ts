@@ -4,7 +4,7 @@ import { hasSearch } from '../../../ai/language.ts';
 import { hasPictures } from '../../../ai/picture-models.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { isAway } from '../../../storage/storage.ts';
-import { rgb } from '../../capture/colour-space.ts';
+import { labHex } from '../../capture/colour-space.ts';
 import { shade } from '../../capture/shade.ts';
 import { lift } from '../../pictures/lift.ts';
 import { aloneElsewhere, findElsewhere } from '../other-shops.ts';
@@ -38,7 +38,7 @@ export function showWorn(
   const canMake = hasPictures();
   const { shop } = pictures.photos;
   const { views, tint } = pictures.lift!;
-  const hex = tint && hexOf(tint);
+  const hex = tint && labHex(tint);
   changeDraft(dresser, draftId, ({ item }) => ({
     ...READY,
     item: {
@@ -51,11 +51,6 @@ export function showWorn(
     dresser.jobs.add('draft.lift', { shop, views, tint, searched }, { key: 'lift:' + shop });
   }
 }
-const hexOf = (tint: [number, number, number]) =>
-  '#' +
-  rgb(tint)
-    .map(channel => channel.toString(16).padStart(2, '0'))
-    .join('');
 
 /** Whoever has this shop picture now: the draft, or the garment it has become. */
 interface Holder {

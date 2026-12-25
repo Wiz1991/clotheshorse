@@ -1,14 +1,9 @@
 // The controls that stand in a row of the settings.
+
 import { type ComponentProps, type KeyboardEvent, useEffect, useState } from 'react';
 import { Button } from '../../../components/ui/button.tsx';
+import { ChoiceSelect } from '../../../components/ui/ChoiceSelect.tsx';
 import { Input } from '../../../components/ui/input.tsx';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../../../components/ui/select.tsx';
 import { Switch } from '../../../components/ui/switch.tsx';
 import { cn } from '../../../lib/cn.ts';
 
@@ -38,29 +33,11 @@ export const SettingSwitch = ({ label, isOn, onChange }: SettingSwitchProps) => 
   </label>
 );
 
-interface SettingSelectProps {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: [value: string, text: string][];
-}
-
-export const SettingSelect = ({ label, value, onChange, options }: SettingSelectProps) => (
-  <Select value={value} onValueChange={onChange}>
-    <SelectTrigger
-      aria-label={label}
-      className="h-11! pointer-fine:h-9! max-w-[11.5rem] sm:max-w-64"
-    >
-      <SelectValue />
-    </SelectTrigger>
-    <SelectContent position="popper" align="end" className="max-h-80">
-      {options.map(([option, text]) => (
-        <SelectItem key={option} value={option} className="min-h-11 pointer-fine:min-h-8">
-          {text}
-        </SelectItem>
-      ))}
-    </SelectContent>
-  </Select>
+export const SettingSelect = ({
+  label,
+  ...props
+}: { label: string } & ComponentProps<typeof ChoiceSelect>) => (
+  <ChoiceSelect aria-label={label} align="end" className="max-w-[11.5rem] sm:max-w-64" {...props} />
 );
 
 interface SettingInputProps extends Omit<ComponentProps<'input'>, 'value'> {

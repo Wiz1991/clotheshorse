@@ -1,6 +1,7 @@
 // Polish words for garments and colours. In Polish the garment comes before most of what describes it, and nearly every word has several endings, so these have rules of their own.
 
 import type { GarmentType } from '../../../shared/types.ts';
+import { bestMatch } from './best-match.ts';
 
 /** 'unkept': socks and underwear. 'thing': no clothing at all, such as a mug. */
 type PolishKind = GarmentType | 'unkept' | 'thing';
@@ -252,20 +253,8 @@ const withoutPolishLetters = (text: string) =>
   text.toLowerCase().replaceAll('ł', 'l').normalize('NFD').replace(/\p{M}/gu, '');
 
 /** The garment, or other thing, that a Polish name mentions first. Of two that start together, the longer one. */
-export function polishKind(name: string): PolishKind | null {
-  const text = withoutPolishLetters(name).trim();
-  let best: { kind: PolishKind; start: number; length: number } | null = null;
-  for (const [kind, words] of GARMENTS) {
-    for (const match of text.matchAll(words)) {
-      const start = match.index;
-      const { length } = match[0];
-      if (!best || start < best.start || (start === best.start && length > best.length)) {
-        best = { kind, start, length };
-      }
-    }
-  }
-  return best && best.kind;
-}
+export const polishKind = (name: string): PolishKind | null =>
+  bestMatch(GARMENTS, withoutPolishLetters(name).trim(), 'first');
 
 /** A colour word with the endings of an adjective: "czarn" also finds "czarny", "czarna", "czarne" and "czarno-". */
 const adjectives = (...stems: string[]) =>

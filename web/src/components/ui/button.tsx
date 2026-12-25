@@ -19,13 +19,9 @@ const buttonVariants = cva(
       },
       size: {
         default: 'h-11 px-5 has-[>svg]:px-4 pointer-fine:h-10',
-        xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: 'h-11 px-4 pointer-fine:h-9 has-[>svg]:px-3',
         lg: 'h-12 px-6 text-[15px]',
         icon: 'size-11 active:scale-90 pointer-fine:size-9',
-        'icon-xs': "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
-        'icon-sm': 'size-8',
-        'icon-lg': 'size-10',
       },
     },
     defaultVariants: {

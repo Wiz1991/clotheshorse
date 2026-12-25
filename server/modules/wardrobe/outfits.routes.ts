@@ -1,8 +1,10 @@
 // Outfits somebody saved, and the ones they passed over.
+
 import { z } from 'zod';
 import { dayOf } from '../../../shared/day/day.ts';
 import { changeOutfit, saveOutfit } from '../../../shared/day/outfits.ts';
 import type { Module } from '../../core/context.ts';
+import { ALSO_TABLETS } from '../../core/route-options.ts';
 
 const itemIds = z.array(z.string()).max(12);
 const savedOutfit = z.object({
@@ -29,7 +31,7 @@ export const outfits: Module = ({ app, store }) => {
     }, 'Deleted'),
   );
 
-  app.post('/api/skip', { config: { tablet: true } }, async request => {
+  app.post('/api/skip', ALSO_TABLETS, async request => {
     const { ids } = z.object({ ids: itemIds.min(1) }).parse(request.body);
     return store.change(() => day.skip(ids));
   });

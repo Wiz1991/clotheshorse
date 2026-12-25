@@ -1,7 +1,9 @@
 // What the models are told, and everything that leaves this server for a search.
+
 import { slot, styleOf, TYPES } from '../../../../shared/logic.ts';
 import { cutOf, ruleName } from '../../../../shared/stylist.ts';
 import type { Item, Settings } from '../../../../shared/types.ts';
+import { plainWords } from '../../../../shared/words.ts';
 import { money } from '../product-page.ts';
 import type { Lesson } from './lessons.ts';
 import type { SeenStyle } from './style-from-pictures.ts';
@@ -25,12 +27,6 @@ When something is said about the person, it counts too: a piece that belongs but
 reason is at most 12 words, written to the person, and names something visible that it shares with their clothes, or what is foreign.`;
 
 /** Words of a person or a model, made safe to put into a search. */
-const tidy = (text: string, longest = 60) =>
-  text
-    .replace(/[^\p{L}\p{N} .,&'/-]/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, longest);
 
 const CUT_IN_NAME = {
   slim: /\b(slim|skinny|tapered)\b/i,
@@ -55,10 +51,10 @@ function describeWant(want: Want, department: string): string {
   const cloth = item.texture === 'jersey' ? '' : `, ${item.texture}`;
   const name = want.isLikeOwn ? kind + cloth : item.name.toLowerCase();
   return [
-    `${department}${tidy(name)}`,
+    `${department}${plainWords(name)}`,
     cutWords(item, name),
-    tidy(item.colour.toLowerCase()),
-    want.size && `size ${tidy(want.size)}`,
+    plainWords(item.colour.toLowerCase()),
+    want.size && `size ${plainWords(want.size)}`,
   ]
     .filter(Boolean)
     .join(', ');
@@ -67,7 +63,7 @@ function describeWant(want: Want, department: string): string {
 function rulesOf(settings: Settings, say: 'never' | 'love'): string {
   return (settings.look?.rules ?? [])
     .filter(rule => rule.say === say)
-    .map(rule => tidy(ruleName(rule).toLowerCase()))
+    .map(rule => plainWords(ruleName(rule).toLowerCase()))
     .filter(Boolean)
     .slice(0, 20)
     .join(', ');
@@ -75,7 +71,7 @@ function rulesOf(settings: Settings, say: 'never' | 'love'): string {
 
 function tasteOf(items: Item[], style?: SeenStyle | null): string {
   if (style) {
-    return tidy(style.corrected ?? [style.summary, ...style.likes].join(', '), 600);
+    return plainWords(style.corrected ?? [style.summary, ...style.likes].join(', '), 600);
   }
   return styleOf(items)?.words.join(', ').toLowerCase() ?? '';
 }
@@ -95,13 +91,13 @@ export function searchText(wants: Want[], context: SearchContext): string {
     new Intl.DisplayNames(['en'], { type: 'region' }).of(settings.country) ?? settings.country;
   const shops = settings.shops
     .slice(0, 12)
-    .map(shop => tidy(shop))
+    .map(shop => plainWords(shop))
     .filter(Boolean);
   const taste = tasteOf(items, style);
-  const unlike = style && !style.corrected ? style.avoids.map(words => tidy(words)) : [];
+  const unlike = style && !style.corrected ? style.avoids.map(words => plainWords(words)) : [];
   const loves = rulesOf(settings, 'love');
   const never = rulesOf(settings, 'never');
-  const ratherNot = lessons.map(lesson => tidy(lesson.words.toLowerCase()));
+  const ratherNot = lessons.map(lesson => plainWords(lesson.words.toLowerCase()));
   return [
     `Find offers that can be bought online right now and delivered in ${country}, priced in ${settings.currency}:`,
     ...wants.map((want, index) => `${index}. ${describeWant(want, DEPARTMENT[settings.dept])}`),

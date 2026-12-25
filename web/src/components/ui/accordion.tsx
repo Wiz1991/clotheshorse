@@ -5,9 +5,7 @@ import { Accordion as AccordionPrimitive } from 'radix-ui';
 import * as React from 'react';
 import { cn } from '../../lib/cn.ts';
 
-function Accordion({ ...props }: React.ComponentProps<typeof AccordionPrimitive.Root>) {
-  return <AccordionPrimitive.Root data-slot="accordion" {...props} />;
-}
+const Accordion = AccordionPrimitive.Root;
 
 function AccordionItem({
   className,

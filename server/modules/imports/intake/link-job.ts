@@ -1,5 +1,5 @@
 // Job draft.link: a product link, a code from a tag, words, or the text of a shop page.
-import { namesUnkept } from '../../../../shared/language/garment-words.ts';
+import { namesUnkept } from '../../../../shared/clothes/garment-words.ts';
 import { cap, NOT_KEPT } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
 import { hasSearch } from '../../../ai/language.ts';

@@ -1,4 +1,5 @@
 // Job draft.shop: picture and facts for an order line. Never pays: only pages the shop lets a server read.
+import { DAY } from '../../../../shared/time.ts';
 import type { Draft, Item } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { webUrl } from '../../../core/safe-fetch.ts';
@@ -15,8 +16,6 @@ import { codeOf } from '../product-code.ts';
 import { fitOnPage } from './apply-product.ts';
 import { changeDraft, orNullWhenNotKept, READY } from './drafts.ts';
 import { showWorn } from './lift-job.ts';
-
-const DAY = 864e5;
 
 export async function runShop(
   dresser: Dresser,

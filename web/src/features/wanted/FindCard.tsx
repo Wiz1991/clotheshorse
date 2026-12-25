@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Deal, Refusal } from '../../../../shared/types.ts';
-import { ShopPicture } from '../../components/ShopPicture.tsx';
+import { ShopPicture } from '../../components/RemotePicture.tsx';
+
 import { Button } from '../../components/ui/button.tsx';
 import { dropFullStop } from '../../lib/drop-full-stop.ts';
 import { usePrice } from '../../lib/price.ts';

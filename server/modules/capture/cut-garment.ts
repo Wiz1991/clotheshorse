@@ -6,7 +6,6 @@ import { type GarmentColour, garmentColour } from './colour.ts';
 import { EMPTY } from './cutout/find-garment.ts';
 import { hasModel } from './cutout/model.ts';
 import { cutout } from './cutout.ts';
-import type { SayMissing } from './missing-parts.ts';
 
 interface CutGarment {
   item: Partial<Item>;
@@ -15,12 +14,20 @@ interface CutGarment {
   why?: string;
 }
 
+const NOT_INSTALLED = 'Background removal is not installed';
+let isLogged = false;
+/** Taking the photo again would not help then. The person hears what is missing, the log how to get it. */
+export function sayNotInstalled({ log }: Dresser) {
+  if (!isLogged) {
+    isLogged = true;
+    log.warn(`${NOT_INSTALLED}. Run: npm run models`);
+  }
+  return NOT_INSTALLED;
+}
+
 /** Only to measure the colour and to draw from: nobody sees it. */
-export async function cutGarment(
-  { media }: Dresser,
-  photo: string,
-  sayMissing: SayMissing,
-): Promise<CutGarment> {
+export async function cutGarment(dresser: Dresser, photo: string): Promise<CutGarment> {
+  const { media } = dresser;
   const file = await media.read(photo);
   const cut = await cutout(file).catch(error => {
     if ((error as Error)?.message !== EMPTY) {
@@ -29,7 +36,7 @@ export async function cutGarment(
     return null; // the rest of the draft is still good
   });
   if (!cut) {
-    const why = hasModel() ? 'Use a plain background' : sayMissing('cut');
+    const why = hasModel() ? 'Use a plain background' : sayNotInstalled(dresser);
     return { item: {}, ok: false, why };
   }
   const { image, confident } = cut;
@@ -42,7 +49,7 @@ export async function cutGarment(
   if (confident) {
     return { item, ok: true };
   }
-  return { item, ok: false, why: hasModel() ? cut.why : sayMissing('cut') };
+  return { item, ok: false, why: hasModel() ? cut.why : sayNotInstalled(dresser) };
 }
 
 function colourFacts(colour: GarmentColour, isSure: boolean): Partial<Item> {

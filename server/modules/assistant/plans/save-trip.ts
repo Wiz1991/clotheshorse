@@ -1,11 +1,11 @@
 // Making and changing a trip.
+import { withoutEmpty } from '../../../../shared/day/patch.ts';
 import { asStyle, type Fix, mend, type Packing, pack, skyKey } from '../../../../shared/logic.ts';
 import type { Occasion, State, Trip, TripHow } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { Fail, id } from '../../../core/store.ts';
 import { daily } from '../../planning/trip-weather.ts';
 import { adopt, type TripWeather, tripWeather } from '../../planning/weather.ts';
-import { withoutUnset } from './without-unset.ts';
 
 type ByDay<T> = Record<number, T>;
 
@@ -72,7 +72,7 @@ export async function saveTrip(dresser: Dresser, change: TripChange): Promise<Sa
   const mended = mend({ ...state, trips: others }, wanted);
   const keepsOutfits = change.hold || wanted.swaps;
   store.change(() =>
-    store.put('trip', withoutUnset({ ...wanted, swaps: keepsOutfits ? mended.swaps : undefined })),
+    store.put('trip', withoutEmpty({ ...wanted, swaps: keepsOutfits ? mended.swaps : undefined })),
   );
   adopt(dresser);
 
@@ -114,7 +114,7 @@ function howAfter(before: Trip | null, change: TripChange, { days, isSame }: Sta
   const old = before?.how ?? {};
   const given = change.how ?? {};
   const notPacked = given.not ?? old.not;
-  return withoutUnset({
+  return withoutEmpty({
     what: insideTrip(given.what ?? old.what, days),
     sweat: insideTrip(given.sweat ?? old.sweat, days),
     wash: (given.wash ?? old.wash)?.filter(day => day < days),

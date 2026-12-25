@@ -1,7 +1,9 @@
 // Sending the photos, and then asking for a draft of the garment.
+
 import type { Changed, Draft, State } from '../../../../../shared/types.ts';
 import { ApiFail, api } from '../../../lib/api.ts';
 import { BadPicture, prepareUpload } from '../../../lib/photo/index.ts';
+import { uploadMedia } from '../../../lib/upload-media.ts';
 import { deleteOriginal } from './browser-store.ts';
 import { describeUnreadable } from './describe-problem.ts';
 import {
@@ -100,11 +102,7 @@ function isReadyForDraft(garment: QueuedGarment) {
 
 async function uploadPhoto(kind: ShotKind, photo: QueuedPhoto) {
   const file = await prepareUpload(photo.file!);
-  const form = new FormData();
-  form.append('kind', kind);
-  form.append('file', file, `${kind}.${file.type.split('/')[1] ?? 'jpg'}`);
-  const answer = await api<{ data: { id: string } }>('POST', '/api/media', form);
-  return answer.data.id;
+  return uploadMedia(kind, file, `${kind}.${file.type.split('/')[1] ?? 'jpg'}`);
 }
 
 async function sendPhoto(garmentId: string, kind: ShotKind, photo: QueuedPhoto) {

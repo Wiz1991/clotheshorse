@@ -8,7 +8,6 @@ type TextPart = Extract<ChatPart, { type: 'text' }>;
 export class ReplyWriter {
   readonly message: ChatMessage = { id: id('c'), role: 'assistant', parts: [] };
   /** Whether it did something, or showed a card. */
-  hasCards = false;
   #stream: AnswerStream;
   #texts = new Map<string, TextPart>();
   #openText = '';
@@ -56,7 +55,6 @@ export class ReplyWriter {
   }
   put(part: Exclude<ChatPart, TextPart>) {
     const key = part.type + part.data.id;
-    this.hasCards = true;
     if (!this.message.parts.some(known => known.type !== 'text' && known.id === key)) {
       this.message.parts.push({ ...part, id: key } as ChatPart);
     }

@@ -1,10 +1,12 @@
 // What the assistant is told with every message: where the person is in the app and how things stand, in a few lines. Everything else it looks up when it needs it.
+
 import { DAY, upcoming } from '../../../shared/logic.ts';
+import { clock } from '../../../shared/time.ts';
 import type { ChatMessage, Item, Plan, State, Trip } from '../../../shared/types.ts';
 import { weatherToday, wornNow } from './garment-facts.ts';
 import { runningLoads, washDeadlines } from './laundry-facts.ts';
 import { listMemories } from './memory.ts';
-import { clock, long, short, state, type Turn } from './turn.ts';
+import { long, short, state, type Turn } from './turn.ts';
 
 /** The page that is open: "laundry". A word, so that nothing else can come in this way. */
 export const PAGE = /^[a-z][a-z-]{0,29}$/;
