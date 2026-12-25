@@ -3,7 +3,7 @@ import { hsl } from '../clothes/colour.ts';
 import { hexLab } from '../clothes/lab.ts';
 import type { Tone } from '../types.ts';
 
-export const TONES: Record<Tone, { name: string; hex: string; warm: -1 | 0 | 1 }> = {
+export const TONES = {
   white: { name: 'White', hex: '#f7f7f5', warm: 0 },
   cream: { name: 'Cream', hex: '#e9e2d0', warm: 1 },
   beige: { name: 'Beige', hex: '#bfa67f', warm: 1 },
@@ -23,7 +23,7 @@ export const TONES: Record<Tone, { name: string; hex: string; warm: -1 | 0 | 1 }
   burgundy: { name: 'Burgundy', hex: '#642331', warm: 0 },
   pink: { name: 'Pink', hex: '#dba7ac', warm: 0 },
   purple: { name: 'Purple', hex: '#553a68', warm: -1 },
-};
+} satisfies Record<string, { name: string; hex: string; warm: -1 | 0 | 1 }>;
 
 /** The family a colour belongs to, as people would call it. */
 export function toneOf(hex: string): Tone {
