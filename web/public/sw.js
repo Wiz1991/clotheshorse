@@ -2,7 +2,7 @@
 // Each version of the app is stored whole. An open page keeps getting its own version until it asks for the new one, so old and new files never mix.
 const VERSION = 'dev', FILES = []; // both filled in by the build (vite.config.ts)
 FILES.push('/theme.js');
-const SHELL = 'dresser-shell-' + VERSION, DATA = 'dresser-data', MEDIA = 'dresser-media', EXTRA = 'dresser-assets';
+const SHELL = 'dresser-shell-' + VERSION, DATA = 'dresser-data', MEDIA = 'dresser-media', SHARED = 'dresser-shared', EXTRA = 'dresser-assets';
 const MAX = { [MEDIA]: 180e6, [EXTRA]: 60e6 }, WAIT = 5000, GIVE_UP = 25000; // bytes; milliseconds before showing what was last loaded
 
 self.addEventListener('install', e => e.waitUntil((async () => {
@@ -17,6 +17,7 @@ const TURNS = ['/api/logout', '/api/tablets/pair', '/api/wall'];
 self.addEventListener('fetch', e => {
   const q = e.request, u = new URL(q.url); if (u.origin !== location.origin) return;
   if (q.method === 'POST' && TURNS.includes(u.pathname)) return e.respondWith(fetch(q).then(async r => { if (r.ok) await forget(); return r; }));
+  if (q.method === 'POST' && u.pathname === '/share') return e.respondWith(takeShared(q));
   if (q.method !== 'GET') return;
   if (u.pathname === '/api/state' || u.pathname === '/api/session') return e.respondWith(latest(e, u.pathname));
   if (/^\/(api\/|healthz)/.test(u.pathname)) return;
@@ -28,10 +29,18 @@ self.addEventListener('fetch', e => {
 });
 const shell = async q => (await caches.open(SHELL)).match(q, { ignoreVary: true, ignoreSearch: true });
 
+/* ---- what Android's share menu sends (share_target in the manifest): kept until the page has read it, see lib/shared.ts ---- */
+async function takeShared(q) {
+  const form = await q.formData(), text = ['title', 'text', 'url'].map(n => form.get(n)).filter(Boolean).join('\n'), files = form.getAll('files').filter(f => f.size);
+  await caches.delete(SHARED); const c = await caches.open(SHARED);
+  await Promise.all([c.put('/share/text', new Response(text)), ...files.map((f, i) => c.put('/share/' + i, new Response(f, { headers: { 'content-type': f.type || 'image/jpeg' } })))]);
+  return Response.redirect('/#add-shared', 303);
+}
+
 /* ---- what you own: newest first, last known when the server cannot be reached ---- */
 let isAway = false; // the server did not answer the last time
 let epoch = 0; // goes up when the person changes, so an answer that was already on its way is not kept
-async function forget() { epoch++; await Promise.all([caches.delete(DATA), caches.delete(MEDIA)]); }
+async function forget() { epoch++; await Promise.all([DATA, MEDIA, SHARED].map(n => caches.delete(n))); }
 async function latest(e, path) {
   const c = await caches.open(DATA), had = await c.match(path), at = epoch; let late = false;
   // no-store: or else the browser holds back the next question while an earlier one still waits for its answer

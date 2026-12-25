@@ -19,12 +19,17 @@ const SharedText = z.object({
 });
 
 export const share: Module = dresser => {
-  const { app, people } = dresser;
+  const { app, store, people } = dresser;
 
   app.get('/api/share-key', async () => ({ data: people.shareKeys.view(me()) }));
-  app.post('/api/share-key', async () => ({ data: { key: people.shareKeys.create(me()) } }));
+  app.post('/api/share-key', async () => {
+    const key = people.shareKeys.create(me());
+    store.nudge();
+    return { data: { key } };
+  });
   app.delete('/api/share-key', async () => {
     people.shareKeys.remove(me());
+    store.nudge();
     return { ok: true };
   });
 

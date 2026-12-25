@@ -229,6 +229,14 @@ export const WORDS = {
     removeSample: 'Remove sample wardrobe',
     signOut: 'Sign out',
   },
+  sharing: {
+    setUp: 'Set up share menu',
+    options: 'Share menu options',
+    copy: 'Copy',
+    turnOff: 'Turn off sharing',
+    mine: 'Mine',
+    wanted: 'Wanted',
+  },
   signIn: {
     google: 'Continue with Google',
     noGoogle: 'Google sign-in is not set up',

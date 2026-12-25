@@ -8,13 +8,15 @@ import { useDrafts } from './drafts/use-drafts.ts';
 import { AddHome, ReviewPage, WayPage } from './NarrowPages.tsx';
 import { dropListed, sendWaiting } from './photo-queue/index.ts';
 import { type TakeFiles, useArrivals } from './photos/use-arrivals.tsx';
+import { SharedLinkSheet } from './SharedLinkSheet.tsx';
 import { TwoColumns } from './TwoColumns.tsx';
 import { useDroppedFiles } from './use-dropped-files.ts';
+import { useShared } from './use-shared.ts';
 import { addPapers, isPaper } from './ways/receipt-papers.ts';
 
 const REVIEW = 'review-';
 
-/** `id`: what the address says after `#add-`. A way in, or a draft to check. */
+/** `id`: what the address says after `#add-`. A way in, a draft to check, or `shared` for what came from the share menu of the phone. */
 export function AddScreen({ id }: { id: string }) {
   const drafts = useDrafts();
   const listed = drafts.state.drafts;
@@ -24,6 +26,7 @@ export function AddScreen({ id }: { id: string }) {
   const { take, sheet } = useArrivals(drafts.say);
   const receive = (files: File[]) => sortFiles(files, way, take);
   const isDragging = useDroppedFiles(receive);
+  const [sharedLink, closeShared] = useShared(id === 'shared', receive);
   useEffect(() => sendWaiting(), []);
   useEffect(() => dropListed(listed), [listed]);
 
@@ -37,6 +40,7 @@ export function AddScreen({ id }: { id: string }) {
     <Page>
       {isDragging && way?.id !== 'photos' && <DropVeil />}
       {sheet}
+      {sharedLink && <SharedLinkSheet link={sharedLink} close={closeShared} />}
       {isWide ? (
         <TwoColumns drafts={drafts} way={way} reviewId={reviewId} onFiles={receive} />
       ) : (

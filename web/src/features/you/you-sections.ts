@@ -41,6 +41,7 @@ const SHORTCUTS: Record<string, SectionAddress> = {
   weather: { section: 'connections', sheet: 'weather' },
   place: { section: 'connections', sheet: 'weather' },
   mail: { section: 'connections', sheet: 'mail' },
+  share: { section: 'connections', sheet: 'share' },
   here: { section: 'tablet', sheet: 'here' },
   restore: { section: 'data', sheet: 'restore' },
 };

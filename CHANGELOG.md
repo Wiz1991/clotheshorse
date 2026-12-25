@@ -4,6 +4,13 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+The Shortcut for iPhones has not been tried on a real iPhone yet, and the Android share menu not on a real phone.
+
+### Added
+
+- **Share into Komoda.** Pick Komoda in the share menu of a shop, a browser or your photos. A link goes to **Add** when it is yours, or to **Wanted**, where its price is followed. A photo goes to **Add**. On Android it is there once the app is installed. On an iPhone you add a Shortcut once: You, Connections, **iPhone share menu**. It gets an address of its own that can only add things, and you can turn it off. [How to set it up](docs/GUIDE.md#from-the-share-menu).
+- **Polish fabric and care**, on the pages of shops, on care labels and on receipts: "80% wełna, 20% poliamid", "Prać ręcznie", "Nie suszyć w suszarce". Fabric, care and colour are now also read on the pages of Reserved, where they were missing.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

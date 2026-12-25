@@ -140,7 +140,25 @@ Komoda is a web app that installs like any other app, with an icon of its own an
 
 Updates come by themselves. A line in the app says when one is ready.
 
-**Without a connection** Komoda still opens and shows everything as it was last: your clothes with their pictures and care labels, outfits, laundry, plans and trips. That is also so when the server is off, or the VPN it is behind. Under the bar at the top stands **Offline**.
+### From the share menu
+
+See something in a shop, or have a photo of it? Press **Share** there and pick **Komoda**. With a link you choose **Mine**, and it waits under Add, or **Wanted**, and its price is followed. Photos wait under Add.
+
+**Android:** Komoda is in the share menu once it is installed from Chrome, Edge or Samsung Internet. An app that was installed before may need a day to get there.
+
+**iPhone and iPad:** Apple does not let web apps into the share menu, so a Shortcut does it. On the iPhone, open You, Connections, **iPhone share menu**, **Set up**:
+
+1. **Copy** the address.
+2. **Get** the Shortcut and add it. Paste the address when it asks.
+3. Share something and pick **Komoda**. If it is not in sight, scroll down to it, or put it at the top with **Edit Actions**. The first time, the iPhone asks whether it may send to your server.
+
+The address works like a password for one thing: whoever has it can add clothes and prices to follow, and can't see or change anything. **Options**, **Turn off** ends it. The iPhone has to reach your server, so with a VPN the VPN has to be on.
+
+If the Shortcut can't be added, make it by hand in the Shortcuts app. Create one called Komoda, switch on **Show in Share Sheet** for URLs, text and images, and add **Get Contents of URL** with your address, method **POST**, body **JSON** and two text fields: `text` with **Shortcut Input**, and `to` with `own` or `want`. Then add **Show Notification** with **Contents of URL**. For photos use body **Form** with a file field called `file`, after **Convert Image** to JPEG.
+
+### Without a connection
+
+Komoda still opens and shows everything as it was last: your clothes with their pictures and care labels, outfits, laundry, plans and trips. That is also so when the server is off, or the VPN it is behind. Under the bar at the top stands **Offline**.
 
 - **What you do every day goes on:** putting an outfit on, Back home, sorting into laundry or worn, starting and emptying a wash, ticking off the packing list, plans and saved outfits. It is kept on the device, "2 to send", and sent when the server is there again, with the time at which you did it. Undo works too.
 - **New photos of clothes** wait on the device as well, under Add, and are read later.
