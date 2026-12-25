@@ -9,21 +9,70 @@ import { FACTS, join } from './join-facts.ts';
 import { productLinkIn } from './product-link.ts';
 
 /* ---------- pages ---------- */
-/** Labels are little books. The newest page comes first. */
+/** Labels are little books, and a garment often has more than one. */
+const MOST_PAGES = 6;
+/** The newest page comes first. */
 export const labelPages = (photos?: ItemPhotos): string[] =>
   [photos?.label, ...(photos?.labelMore ?? [])].filter(page => !!page) as string[];
 
-/** Puts a new label photo in. While the pages so far lack the fibres or the washing, it is another page of the same label; otherwise it takes the place of the old one. */
-export function withPage(item: Partial<Item>, photo: string): ItemPhotos {
-  const { labelMore: _, ...photos } = item.photos ?? {};
-  const before = labelPages(item.photos).filter(page => page !== photo);
-  const isUnfinished = !item.comp?.length || !item.care;
+/** Puts new label photos before the ones that are there. All of them are read together. */
+export function withPages({ photos = {} }: Partial<Item>, added: string[]): ItemPhotos {
+  const { labelMore: _, ...others } = photos;
+  const pages = [...new Set([...added, ...labelPages(photos)])].slice(0, MOST_PAGES);
+  const [label, ...labelMore] = pages;
+  return { ...others, label, ...(labelMore.length && { labelMore }) };
+}
+
+/** Facts that only the label gives. The name and the colour stay: they can be seen on the garment too. */
+const ONLY_ON_LABEL = {
+  brand: '',
+  comp: [],
+  care: undefined,
+  careRules: undefined,
+  origin: undefined,
+  size: '',
+  code: undefined,
+} satisfies Partial<Item>;
+
+/** Takes one photo of the label away, with everything the label said: it may have been the label of something else. The photos that are left are to be read again. */
+export function withoutPage<T extends Partial<Item>>(item: T, page: string): T {
+  const { label: _, labelMore: __, ...others } = item.photos ?? {};
+  const [label, ...labelMore] = labelPages(item.photos).filter(other => other !== page);
+  const src = { ...item.src };
+  // a doubtful reading is kept as a guess, and so is what a search found at a shop
+  const fromLabel = (Object.keys(ONLY_ON_LABEL) as (keyof typeof ONLY_ON_LABEL)[]).filter(
+    fact => src[fact] === 'label' || (src[fact] === 'guess' && !item.url),
+  );
+  for (const fact of fromLabel) {
+    delete src[fact];
+  }
   return {
-    ...photos,
-    label: photo,
-    ...(isUnfinished && before.length && { labelMore: before.slice(0, 3) }),
+    ...item,
+    ...Object.fromEntries(fromLabel.map(fact => [fact, ONLY_ON_LABEL[fact]])),
+    src,
+    photos: { ...others, ...(label && { label }), ...(labelMore.length && { labelMore }) },
   };
 }
+/** What a reading says beside the facts. */
+const LABEL_NOTE =
+  /^(?:Check the fibres|Check .* on the label|Fibres add up|Lining:|Filling:|Trim:|Another part:|Retake the label)/;
+
+export function draftWithoutPage(draft: Draft, page: string): Draft {
+  const item = withoutPage(draft.item, page);
+  const isGone = (fact: string) =>
+    !!draft.item.src?.[fact as 'comp'] && !item.src?.[fact as 'comp'];
+  const either = draft.either?.filter(({ k }) => !isGone(k));
+  return {
+    ...draft,
+    item,
+    unsure: draft.unsure.filter(fact => !isGone(fact)),
+    notes: draft.notes?.filter(note => !LABEL_NOTE.test(note)),
+    either: either?.length ? either : undefined,
+  };
+}
+/** Whether a reading of these pages still counts, or one of them was deleted while it was read. */
+export const hasPages = (photos: ItemPhotos | undefined, pages: string[]) =>
+  pages.every(page => labelPages(photos).includes(page));
 
 /* ---------- reading ---------- */
 /** What the label says, and what it gives to look the product up with. */
@@ -53,6 +102,7 @@ export async function readLabelPhotos(
       ...(code && { style: code }),
       ...(numbers.length && { numbers }),
       ...(ean && { ean }),
+      ...(label.maker && { maker: label.maker }),
       ...(colour && { colour }),
       ...(size && { size }),
     },

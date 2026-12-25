@@ -84,7 +84,7 @@ export function join<T extends Partial<Item>>(had: T, add: Partial<Item>): T {
     if (q[k]) {
       if (!p[k]) {
         p[k] = q[k];
-      } else if (p[k] !== q[k]) {
+      } else if (p[k] !== q[k] && k !== 'label') {
         more.push(q[k]!);
       }
     }
@@ -104,8 +104,11 @@ export function join<T extends Partial<Item>>(had: T, add: Partial<Item>): T {
       p.flat = q.flat;
     }
   }
-  if (q.labelMore?.length && !p.labelMore) {
-    p.labelMore = q.labelMore;
+  // the parts of a label stay together
+  const pages = new Set([p.label, ...(p.labelMore ?? []), q.label, ...(q.labelMore ?? [])]);
+  const others = [...pages].filter(page => !!page && page !== p.label) as string[];
+  if (others.length) {
+    p.labelMore = others.slice(0, 5);
   }
   if (more.length) {
     p.more = [...new Set(more)].slice(0, 12);

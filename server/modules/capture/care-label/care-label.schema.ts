@@ -24,6 +24,7 @@ export const labelAnswer = z.object({
   code: z.string().max(60).nullable(),
   numbers: z.array(z.string().max(40)).nullish(),
   brand: z.string().max(60).nullable(),
+  maker: z.string().max(200).nullish(),
   product: z.string().max(80).nullish(),
   colour: z.string().max(60).nullish(),
   origin: z.string().max(60).nullish(),

@@ -61,14 +61,15 @@ test('every picture has a box of the same size, whatever its shape', async ({ pa
   await openScreen(page, 'wardrobe');
   await expect(garments(page)).toHaveCount(items.length);
   await expect(garments(page).locator('img.photo')).toHaveCount(shapes.length);
-  // the pictures have arrived
-  await expect
-    .poll(() =>
-      garments(page)
-        .locator('img.photo')
-        .evaluateAll(all => all.every(img => (img as HTMLImageElement).naturalWidth > 0)),
-    )
-    .toBe(true);
+  // a picture loads once its card is near the screen; before that there is nothing in the card to scroll to
+  for (const card of await garments(page)
+    .filter({ has: page.locator('img.photo') })
+    .all()) {
+    await card.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => card.locator('img.photo').evaluate(img => (img as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
+  }
 
   const sizes = await garments(page)
     .locator('.bg-tile')

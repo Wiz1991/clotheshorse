@@ -1,10 +1,10 @@
-// The pictures of a Zara product, from the lists that Zara publishes for search engines. Its pages stay closed to a server, these lists are open. Off unless the server asks for it: they are meant for finding products, not for a service built on them.
+// The pictures and the address of a Zara product, from the lists that Zara publishes for search engines. Its pages stay closed to a server, these lists are open. Off unless the server asks for it: they are meant for finding products, not for a service built on them.
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { gunzip } from 'node:zlib';
-import { DAY } from '../../../../shared/logic.ts';
+import { cap, DAY } from '../../../../shared/logic.ts';
 import { dataDir } from '../../../core/paths.ts';
 import { safeFetch } from '../../../core/safe-fetch.ts';
 import { shopOf } from './shops.ts';
@@ -45,6 +45,74 @@ async function findIn(lists: string[], page: string): Promise<string[] | undefin
       return picturesIn(entry);
     }
   }
+}
+
+/* ---------- by the number on a label ---------- */
+export interface ListedAtZara {
+  url: string;
+  /** made from its address */
+  name: string;
+  /** In the colour of the label only. Empty when that colour is no longer sold. */
+  pictures: string[];
+  isColourShownFirst: boolean;
+}
+
+/** The product with the number "5755/403", or "5755/403/717" with its colour. Null when it is no longer sold, or when this is off. */
+export async function findInZaraLists(
+  number: string,
+  country: string,
+): Promise<ListedAtZara | null> {
+  const [article, colour] = [number.slice(0, 8).replace('/', ''), number.split('/')[2]];
+  if (!isOn() || !/^\d{7}$/.test(article)) {
+    return null;
+  }
+  const place = country === 'GB' ? 'uk' : country.toLowerCase();
+  try {
+    const kept = await entriesOf(await listsFor(place, KEEP), article);
+    const entries = kept.length
+      ? kept
+      : await entriesOf(await listsFor(place, KEEP_WHEN_MISSING), article);
+    return listedAs(entries, colour);
+  } catch {
+    return null; // the web can still be searched
+  }
+}
+
+/** A digit in front of the article tells clothes from shoes, bags and things for the home. */
+async function entriesOf(lists: string[], article: string): Promise<string[]> {
+  const page = new RegExp(`<loc>[^<]*-p\\d${article}\\.html</loc>[^]*?</url>`, 'g');
+  const found: string[] = [];
+  for (const list of lists) {
+    found.push(...((await readList(list)).match(page) ?? []));
+  }
+  return found;
+}
+
+function listedAs(entries: string[], colour: string | undefined): ListedAtZara | null {
+  const inColour = (entry: string) =>
+    picturesIn(entry).filter(picture => !colour || partsOf(picture).colour?.endsWith(colour));
+  const fitting = entries.length > 1 ? entries.filter(entry => inColour(entry).length) : entries;
+  const url = /<loc>([^<]+)<\/loc>/.exec(fitting[0] ?? '')?.[1];
+  // two articles with one number: a guess is worse than a search
+  if (fitting.length !== 1 || !url) {
+    return null;
+  }
+  const pictures = inColour(fitting[0]);
+  return {
+    url,
+    name: nameIn(url),
+    pictures,
+    isColourShownFirst: pictures.length > 0 && pictures[0] === picturesIn(fitting[0])[0],
+  };
+}
+
+/** ".../sweter-z-we%C5%82ny-p05755403.html" is called "Sweter z wełny". */
+function nameIn(url: string): string {
+  const slug = new URL(url).pathname.split('/').at(-1)!;
+  const words = decodeURIComponent(slug)
+    .replace(/-p\d{8}\.html$/, '')
+    .replace(/-+/g, ' ');
+  return cap(words);
 }
 
 /* ---------- one product in a list ---------- */
