@@ -1,12 +1,11 @@
 // Who is here: the owner, everybody else who may come in, and what a screen may know about them.
-import { asc, eq, gte, sql } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import type { State } from '../../../shared/types.ts';
 import type { Db } from '../../core/db.ts';
 import {
   accounts,
   sessions,
   shareKeys,
-  spend,
   users,
   values,
   verifications,
@@ -233,14 +232,5 @@ export class People {
       .where(eq(values.key, key))
       .all()
       .map(({ value }) => JSON.parse(value) as T);
-  }
-
-  /** What everybody together has cost. */
-  spent(since: number): number {
-    return this.db
-      .select({ total: sql<number>`coalesce(sum(${spend.usd}),0)` })
-      .from(spend)
-      .where(gte(spend.at, since))
-      .get()!.total;
   }
 }

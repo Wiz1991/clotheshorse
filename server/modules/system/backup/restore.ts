@@ -4,7 +4,7 @@ import { and, eq, inArray, like, or } from 'drizzle-orm';
 import type * as yauzl from 'yauzl';
 import type { Settings, WearLog } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
-import { jobs, seen, spend, undo, wearLog } from '../../../core/schema.ts';
+import { jobs, seen, undo, wearLog } from '../../../core/schema.ts';
 import { keepBoard } from '../../../core/store/kept-board.ts';
 import { id, type Kinds, type Store } from '../../../core/store.ts';
 import { me } from '../../../core/user.ts';
@@ -132,7 +132,6 @@ function replaceEverything(dresser: Dresser, backup: Backup) {
     media.add(row);
   }
   addSeen(store, backup.seen);
-  addSpending(store, backup.spend);
   dropWhatWaits(store);
 }
 
@@ -207,20 +206,6 @@ function replaceWearLog(store: Store, log: Backup['log']) {
 function addSeen({ db }: Store, handled: Backup['seen']) {
   for (const [key, at] of handled) {
     db.insert(seen).values({ userId: me(), key, at }).onConflictDoNothing().run();
-  }
-}
-
-/** Money already spent here still counts, so restoring never resets the monthly limit. */
-function addSpending({ db }: Store, spending: Backup['spend']) {
-  const keyOf = ({ at, what, usd }: Backup['spend'][number]) => `${at} ${what} ${usd}`;
-  const before = db.select().from(spend).where(eq(spend.userId, me())).all();
-  const known = new Set(before.map(keyOf));
-  for (const entry of spending) {
-    if (!known.has(keyOf(entry))) {
-      db.insert(spend)
-        .values({ ...entry, userId: me() })
-        .run();
-    }
   }
 }
 

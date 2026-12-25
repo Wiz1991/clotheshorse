@@ -91,16 +91,3 @@ export const seen = sqliteTable(
   },
   table => [primaryKey({ columns: [table.userId, table.key] })],
 );
-
-/** Money, for the one monthly limit. Stays when a user goes. */
-export const spend = sqliteTable(
-  'spend',
-  {
-    n: integer('n').primaryKey({ autoIncrement: true }),
-    userId: text('user_id').notNull(),
-    at: time('at').notNull(),
-    what: text('what').notNull(),
-    usd: real('usd').notNull(),
-  },
-  table => [index('spend_at').on(table.at)],
-);

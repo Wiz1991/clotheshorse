@@ -1,4 +1,4 @@
-// One door to every service that makes pictures. An order is written down before it is sent, so a restart picks it up again and nothing is paid for twice.
+// One door to every service that makes pictures. An order is written down before it is sent, so a restart picks it up again and nothing is ordered twice.
 import { createOpenAI } from '@ai-sdk/openai';
 import { generateImage, type ImageModel, NoImageGeneratedError } from 'ai';
 import type { PictureCall } from '../../shared/types.ts';
@@ -6,11 +6,9 @@ import type { Dresser } from '../core/context.ts';
 import { Retry } from '../core/jobs.ts';
 import { safeFetch } from '../core/safe-fetch.ts';
 import { Fail } from '../core/store.ts';
-import { budget, hold, NOT_HERE, noMoney, ownServer, refusal } from './language.ts';
+import { isInFlight, isOutOfCredit, NOT_HERE, ownServer, refusal, USED_UP } from './language.ts';
 import {
   own as address,
-  atHome,
-  env,
   keyOf,
   modern,
   PROVIDERS,
@@ -42,15 +40,14 @@ export interface Model {
   refs: number /** reads the written instructions */;
   text: boolean /** pictures per order */;
   batch: number;
-  price: (s: Shot, n: number) => number;
   body: (s: Shot, uri: string[], n: number) => Record<string, unknown>;
 }
 
 /* ---------- what exists, checked 22 Dec 2026 ----------
    fal:    https://fal.ai/models/<id>/llms.txt and the OpenAPI file it links. Queue: https://fal.ai/docs/documentation/model-apis/inference/queue
-   Gemini: https://aistudio.google.com/docs/image-generation and /docs/pricing, Interactions API
-   FASHN:  https://docs.fashn.ai/api-reference/tryon-max and /edit, https://help.fashn.ai/plans-and-pricing/api-pricing ($0.075 a credit)
-   OpenAI: https://developers.openai.com/api/docs/guides/image-generation and /docs/pricing
+   Gemini: https://aistudio.google.com/docs/image-generation, Interactions API
+   FASHN:  https://docs.fashn.ai/api-reference/tryon-max and /edit
+   OpenAI: https://developers.openai.com/api/docs/guides/image-generation
    OpenRouter: https://openrouter.ai/docs/guides/overview/multimodal/image-generation (its jobs that can be asked about later refuse pictures sent along, so it is one long call) */
 const RATIOS = ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9'];
 const num = (r: string) => {
@@ -66,7 +63,6 @@ const box = (ratio: number, area: number) => ({
   width: Math.floor(Math.sqrt(area * ratio) / 32) * 32,
   height: Math.floor(Math.sqrt(area / ratio) / 32) * 32,
 });
-const CREDIT = 0.075;
 const PRO = 1536 * 1536;
 const MP = 1024 * 1024;
 const seedream = (s: Shot, uri: string[], n: number) => ({
@@ -79,7 +75,7 @@ const seedream = (s: Shot, uri: string[], n: number) => ({
 /** OpenAI: sides in steps of 16, 0.65 to 8.3 megapixels, 1:3 to 3:1. The ones before 2 know three sizes only, which is also what a server of one's own is most likely to take. */
 const side = (v: number) => Math.round(v / 16) * 16;
 const three = (r: number) => (r > 1.2 ? '1536x1024' : r < 0.83 ? '1024x1536' : '1024x1024');
-/** The short side of a picture with a person in it: at 1024 the ribs of a jumper and the face got soft. Measured on 25 December 2026, 1360 x 2048 costs 1.4 cents more than 1024 x 1536. */
+/** The short side of a picture with a person in it: at 1024 the ribs of a jumper and the face got soft. Measured on 25 December 2026, 1360 x 2048 against 1024 x 1536. */
 const PERSON_SIDE = 1360;
 const sized = (name: string, s: Shot) => {
   const short = s.what === 'tryon' ? PERSON_SIDE : 1024;
@@ -91,11 +87,6 @@ const sized = (name: string, s: Shot) => {
       : `${short}x${side(short / r)}`;
 };
 const quality = (s: Shot) => (s.what === 'flatlay' ? 'medium' : 'high');
-/** USD: $30 per million picture tokens out, $8 in, $5 for text. OpenAI does not publish how many a picture takes; 1,450 (medium) and 1,800 (high) a megapixel are what others measured. The bill that comes back is what counts. */
-const gptPrice = (s: Shot, n: number) =>
-  ((1.024 * 1.024) / Math.min(1, s.ratio)) * (s.what === 'flatlay' ? 1450 : 1800) * 3e-5 * n +
-  s.images.length * 1500 * 8e-6 +
-  0.003;
 const gpt = (name: string, label: string): Bare => ({
   name,
   label,
@@ -104,18 +95,16 @@ const gpt = (name: string, label: string): Bare => ({
   refs: 16,
   text: true,
   batch: 4,
-  price: gptPrice,
   body: (s, _uri, n) => ({ n, size: sized(name, s), quality: quality(s) }),
 });
-/** What OpenRouter says about one of its picture models: what is charged for, how many pictures it takes along, and in which sizes it draws. */
+/** What OpenRouter says about one of its picture models: how many pictures it takes along, and in which sizes it draws. */
 interface Facts {
   until: number;
-  lines: { billable: string; unit: string; cost_usd: number; variant?: string }[];
   refs?: number;
   sizes?: string[];
 }
 const facts = new Map<string, Facts>();
-/** Asked once a day for a model that is in use. Nothing personal. Without an answer the model is counted as an unknown one. */
+/** Asked once a day for a model that is in use. Nothing personal. Without an answer the usual figures are used. */
 export async function learnPictures(name: string) {
   const had = facts.get(name);
   if (had && had.until > Date.now()) {
@@ -137,16 +126,12 @@ export async function learnPictures(name: string) {
     const sizes = all[0].supported_parameters?.resolution?.values;
     facts.set(name, {
       until: Date.now() + 864e5,
-      lines: all
-        .flatMap(e => e.pricing ?? [])
-        .filter(l => typeof l?.cost_usd === 'number' && l.cost_usd >= 0),
       ...(ranges.length && { refs: Math.min(...ranges) }),
       sizes: Array.isArray(sizes) ? sizes.map(String) : [],
     });
   } catch {
     facts.set(name, {
       until: Date.now() + 3e5,
-      lines: had?.lines ?? [],
       ...(had?.refs !== undefined && { refs: had.refs }),
       ...(had?.sizes && { sizes: had.sizes }),
     });
@@ -168,25 +153,6 @@ const wantedSize = (s: Shot, sizes?: string[]) => {
           ? '1K'
           : sizes[0];
 };
-/** USD for one picture from the price list: per picture, per megapixel or per token (1,120 for a small one and 1,680 for a large one, as Google counts them). Of several places the dearest. */
-function listed(lines: Facts['lines'], s: Shot, size = '1K') {
-  const at = size.toLowerCase();
-  const out = lines.filter(l => l.billable === 'output_image');
-  const exact = out.filter(l => l.variant?.toLowerCase().split('_').includes(at));
-  const high = at === '2k' ? out.filter(l => l.variant === 'high_resolution') : [];
-  const plain = out.filter(l => !l.variant);
-  const use = [exact, high, plain, out].find(l => l.length) ?? [];
-  const cost = (l: Facts['lines'][number], token: number, mp: number) =>
-    l.cost_usd * (l.unit === 'image' ? 1 : l.unit === 'megapixel' ? mp : token);
-  const take = lines.filter(l => ['input_image', 'input_reference'].includes(l.billable));
-  return (
-    Math.max(...use.map(l => cost(l, at === '2k' ? 1680 : 1120, at === '2k' ? 4 : 1))) +
-    s.images.length * Math.max(0.002, ...take.map(l => cost(l, 1500, 1))) +
-    0.005
-  );
-}
-const priced = (name: string) =>
-  facts.get(name)?.lines.some(l => l.billable === 'output_image') ?? false;
 const routed = (name: string, label: string): Bare => {
   const f = facts.get(name);
   const gpt = /gpt-image/.test(name);
@@ -198,11 +164,6 @@ const routed = (name: string, label: string): Bare => {
     refs: f?.refs ?? (gpt ? 16 : 10),
     text: true,
     batch: 1,
-    price: gpt
-      ? gptPrice
-      : priced(name)
-        ? (s, n) => listed(f!.lines, s, wantedSize(s, f!.sizes)) * n
-        : (_s, n) => GUESS * n,
     body: (s, uri) => {
       const size = wantedSize(s, f?.sizes);
       return {
@@ -216,8 +177,6 @@ const routed = (name: string, label: string): Bare => {
     },
   };
 };
-/** What a picture of an unknown model is counted as until the bill comes. */
-const GUESS = 0.2;
 type Bare = Omit<Model, 'id'>;
 const google = (name: string, label: string): Bare => ({
   name,
@@ -227,7 +186,6 @@ const google = (name: string, label: string): Bare => ({
   refs: 14,
   text: true,
   batch: 1,
-  price: s => (s.what === 'flatlay' ? 0.0336 : 0.0504) + 0.002 * s.images.length + 0.005,
   body: s => ({
     generation_config: { thinking_level: 'medium' },
     response_format: {
@@ -252,7 +210,6 @@ export const MODELS: Record<string, Model> = Object.fromEntries(
         refs: 10,
         text: true,
         batch: 6,
-        price: (_s, n) => 0.027 * n,
         body: seedream,
       },
       {
@@ -263,7 +220,6 @@ export const MODELS: Record<string, Model> = Object.fromEntries(
         refs: 10,
         text: true,
         batch: 6,
-        price: (s, n) => (0.0675 + 0.0045 * (s.images.length - 1)) * n,
         body: seedream,
       },
       {
@@ -274,7 +230,6 @@ export const MODELS: Record<string, Model> = Object.fromEntries(
         refs: 10,
         text: true,
         batch: 4,
-        price: (s, n) => (0.036667 + 0.018333 * s.images.length) * n,
         body: (s, uri, n) => ({
           prompt: s.prompt,
           image_urls: uri,
@@ -284,7 +239,6 @@ export const MODELS: Record<string, Model> = Object.fromEntries(
           prompt_expander: 'none',
         }),
       },
-      // token prices on fal: $35.294 per million image tokens out (1,680 for 2K), $1.764 in, plus some thinking
       {
         name: 'google/nano-banana-3/edit',
         label: 'Nano Banana 3 on fal',
@@ -293,8 +247,6 @@ export const MODELS: Record<string, Model> = Object.fromEntries(
         refs: 14,
         text: true,
         batch: 4,
-        price: (s, n) =>
-          ((s.what === 'flatlay' ? 0.0395 : 0.0593) + 0.002 * s.images.length + 0.005) * n,
         body: (s, uri, n) => ({
           prompt: s.prompt,
           image_urls: uri,
@@ -312,7 +264,6 @@ export const MODELS: Record<string, Model> = Object.fromEntries(
         refs: 2,
         text: false,
         batch: 4,
-        price: (_s, n) => CREDIT * n,
         body: (s, uri, n) => ({
           model_image: uri[0],
           garment_image: uri[1],
@@ -334,7 +285,6 @@ export const MODELS: Record<string, Model> = Object.fromEntries(
         refs: 2,
         text: true,
         batch: 4,
-        price: (_s, n) => CREDIT * n,
         body: (s, uri, n) => ({
           model_name: 'tryon-max',
           inputs: {
@@ -357,7 +307,6 @@ export const MODELS: Record<string, Model> = Object.fromEntries(
         refs: 2,
         text: true,
         batch: 4,
-        price: (_s, n) => CREDIT * n,
         body: (s, uri, n) => ({
           model_name: 'edit',
           inputs: {
@@ -431,47 +380,37 @@ export function modelOf(v: string): Model | undefined {
   const all = { name, label: name, use: ['flat', 'one', 'outfit'] as Use[], text: true };
   // what OpenRouter says about a model is learned later, so its models are made anew each time
   const fixed = from === 'openrouter' ? undefined : known;
-  const m: Model = fixed ?? {
-    id,
-    ...(from === 'openai'
-      ? gpt(name, name)
-      : from === 'gemini'
-        ? google(name, name)
-        : from === 'openrouter'
-          ? routed(name, known?.label ?? name)
-          : from === 'fal'
-            ? {
-                ...all,
-                from,
-                refs: 10,
-                batch: 1,
-                price: () => GUESS,
-                body: (s: Shot, uri: string[]) => ({
-                  prompt: s.prompt,
-                  image_urls: uri,
-                  num_images: 1,
-                  output_format: 'png',
+  return (
+    fixed ?? {
+      id,
+      ...(from === 'openai'
+        ? gpt(name, name)
+        : from === 'gemini'
+          ? google(name, name)
+          : from === 'openrouter'
+            ? routed(name, known?.label ?? name)
+            : from === 'fal'
+              ? {
+                  ...all,
+                  from,
+                  refs: 10,
+                  batch: 1,
+                  body: (s: Shot, uri: string[]) => ({
+                    prompt: s.prompt,
+                    image_urls: uri,
+                    num_images: 1,
+                    output_format: 'png',
+                  }),
+                }
+              : {
+                  ...all,
+                  from: 'other' as const,
+                  refs: 10,
+                  batch: 1,
+                  body: (s: Shot) => ({ n: 1, size: three(s.ratio) }),
                 }),
-              }
-            : {
-                ...all,
-                from: 'other' as const,
-                refs: 10,
-                batch: 1,
-                price: () => GUESS,
-                body: (s: Shot) => ({ n: 1, size: three(s.ratio) }),
-              }),
-  };
-  const w = wanted('IMAGE');
-  const home = from === 'other' && address('IMAGE');
-  const said = w.from === from && w.model === name ? Number(env('IMAGE_PRICE_USD') ?? NaN) : NaN;
-  const typed = said >= 0 ? said : home && atHome(home.url) ? 0 : undefined;
-  const guess = !known && !/gpt-image-2/.test(name) && !(from === 'openrouter' && priced(name));
-  return typed !== undefined
-    ? { ...m, price: (_s, n) => typed * n }
-    : guess
-      ? { ...m, price: (s, n) => Math.max(GUESS * n, m.price(s, n)) }
-      : m;
+    }
+  );
 }
 export const NO_KEY = NOT_HERE;
 /** The model for a job. IMAGE_PROVIDER and IMAGE_MODEL decide; what that model cannot do goes to another one of the same service, never to a second service. Without them the best one whose key is there. `fits` leaves out models that cannot take this case. `quick` puts the cheap one first, and `avoid` is taken only when there is no other; both stay with the service of the usual model. */
@@ -496,7 +435,7 @@ export function choose(
   const agreed = [...(quick ? usable(QUICK) : []), ...usual].filter(m => m.from === usual[0]?.from);
   return agreed.find(m => m.id !== avoid) ?? agreed[0] ?? null;
 }
-/** What is asked before the first order: the prices of the picture models in use. */
+/** What is asked before the first order: what OpenRouter says about the picture models in use. */
 export async function learnChosen() {
   await Promise.all(
     [
@@ -554,17 +493,6 @@ export const waitingAt = (calls?: PictureCall[]): Model | undefined => {
   const c = calls?.findLast(x => x.state === 'sent' || x.state === 'sending');
   return c && modelOf(c.model);
 };
-/** Room left this month for one more order. Shared with everything else that costs money. `keep` also sets the money aside until the answer is called. */
-export async function afford(r: Dresser, usd: number, keep = false) {
-  if (!usd) {
-    return () => {};
-  }
-  const b = budget(r);
-  if (b.left < usd) {
-    throw Object.assign(noMoney(r, b), { final: true });
-  }
-  return keep ? hold(r, usd) : () => {};
-}
 /** Make `s.n` pictures and return the media ids. Calling it again with the same book and key continues where it stopped. */
 export async function make(
   r: Dresser,
@@ -591,39 +519,26 @@ export async function make(
   }
   return out;
 }
-async function order(r: Dresser, m: Model, s: Shot, n: number, book: Book, key: string) {
-  const kept = { free: () => {} };
-  try {
-    return await placed(r, m, s, n, book, key, kept);
-  } finally {
-    kept.free();
-  }
-}
-async function placed(
+async function order(
   r: Dresser,
   m: Model,
   s: Shot,
   n: number,
   book: Book,
   key: string,
-  kept: { free: () => void },
 ): Promise<string[]> {
   let c = book.calls().find(x => x.key === key && x.state !== 'failed');
-  const usd = m.price(s, n);
   const secret = m.from === 'other' ? address('IMAGE') && 'none' : keyOf(m.from);
   const who = { from: m.from, model: m.name };
   if (c?.state === 'done') {
     return c.media ?? [];
   }
+  const drop = () => r.store.change(() => book.save({ ...c!, state: 'failed' }));
   const lost = (text: string) => {
-    r.store.change(() => {
-      book.save({ ...c!, state: 'failed', usd });
-      r.store.spend(s.what, usd);
-    });
-    r.log.warn(who, 'a picture was paid for and lost');
+    drop();
+    r.log.warn(who, 'a picture was ordered and lost');
     return final(502, 'images_lost', text);
   };
-  const drop = () => r.store.change(() => book.save({ ...c!, state: 'failed' }));
   if (!secret) {
     throw c
       ? lost('This picture could not be collected any more.')
@@ -634,17 +549,13 @@ async function placed(
       'The server stopped just as this picture was ordered. It was not ordered again. Try again when you like.',
     );
   }
-  const keep = async (got: Got) => {
-    if (!got.images.length) {
-      if (got.usd) {
-        lost('');
-      } else {
-        drop();
-      }
+  const keep = async (images: Buffer[]) => {
+    if (!images.length) {
+      drop();
       throw final(422, 'images_empty', 'No picture came back. Try again, or keep the photo.');
     }
     const media: string[] = [];
-    for (const b of got.images.slice(0, n)) {
+    for (const b of images.slice(0, n)) {
       media.push(
         (
           await r.media.save(b, s.what === 'tryon' ? 'tryon' : 'raw', {
@@ -653,21 +564,16 @@ async function placed(
         ).id,
       );
     }
-    const paid = got.usd ?? (usd / n) * media.length;
-    r.store.change(() => {
-      book.save({ ...c!, state: 'done', media, usd: paid });
-      r.store.spend(s.what, paid);
-    });
+    r.store.change(() => book.save({ ...c!, state: 'done', media }));
     return media;
   };
   if (!c) {
     if (!book.alive()) {
       throw new Gone();
     }
-    kept.free = await afford(r, usd, true);
     c = { key, model: m.id, at: Date.now(), state: 'sending' };
     r.store.change(() => book.save(c!));
-    let res: Got | string;
+    let res: Buffer[] | string;
     try {
       res = await WIRE[m.from].send(m, m.body(s, s.images.map(uri), n), s, secret);
     } catch (e) {
@@ -686,21 +592,16 @@ async function placed(
     }
     c = { ...c, id: res, state: 'sent' };
     r.store.change(() => book.save(c!));
-  } else {
-    kept.free = hold(r, usd); // ordered before a restart
   }
   const wire = WIRE[m.from];
   const end = Date.now() + PATIENCE;
   let wait = 350;
   for (;;) {
     if (!book.alive()) {
-      const free = await wire.cancel(m, c.id!, secret).catch(() => false);
-      if (!free) {
-        r.store.change(() => r.store.spend(s.what, usd));
-      }
+      await wire.cancel(m, c.id!, secret).catch(() => {});
       throw new Gone();
     }
-    let got: Got | null = null;
+    let got: Buffer[] | null = null;
     try {
       got = await wire.look(m, c.id!, secret);
     } catch (e) {
@@ -716,7 +617,7 @@ async function placed(
             drop();
           }
           throw e.say(r, m);
-        } // the order itself was taken, so without access to it it still counts as paid
+        } // the order itself was taken, so without access to it it may still be charged
         wait = Math.max(wait, 3000);
       } else {
         r.log.warn(
@@ -745,10 +646,6 @@ async function placed(
 }
 
 /* ---------- the services ---------- */
-interface Got {
-  images: Buffer[];
-  usd?: number;
-}
 type Kind = 'key' | 'verify' | 'credit' | 'content' | 'input' | 'busy' | 'model';
 /** The service said no. Nothing was made and nothing is charged. */
 class Refused extends Error {
@@ -762,7 +659,7 @@ class Refused extends Error {
     const off = {
       key: 'the key was not accepted',
       verify: 'the organization has to be verified at the service before it makes pictures',
-      credit: 'the account has no credit left',
+      credit: 'the account has no credit left, or its key reached the limit set there',
       model: 'this model is not offered to this key, see IMAGE_MODEL',
     } as Partial<Record<Kind, string>>;
     const why = off[this.kind];
@@ -770,6 +667,9 @@ class Refused extends Error {
       { from: m.from, model: m.name, err: this.message },
       why ? `no pictures: ${why}` : 'picture refused',
     );
+    if (this.kind === 'credit') {
+      return final(402, 'ai_used_up', USED_UP);
+    }
     if (why) {
       return final(409, 'images_off', 'Not available right now.');
     }
@@ -797,13 +697,9 @@ interface Wire {
     body: Record<string, unknown>,
     s: Shot,
     key: string,
-  ) => Promise<Got | string> /** null: not ready yet */;
-  look: (
-    m: Model,
-    id: string,
-    key: string,
-  ) => Promise<Got | null> /** true: it will not be charged */;
-  cancel: (m: Model, id: string, key: string) => Promise<boolean>;
+  ) => Promise<Buffer[] | string> /** null: not ready yet */;
+  look: (m: Model, id: string, key: string) => Promise<Buffer[] | null>;
+  cancel: (m: Model, id: string, key: string) => Promise<void>;
 }
 async function http(
   url: string,
@@ -829,7 +725,7 @@ async function http(
   } catch {
     /* an error page */
   }
-  return { status: x.status, j, headers: x.headers };
+  return { status: x.status, j };
 }
 const fromUri = (u: string) => {
   const m = /^data:image\/[\w.+-]+;base64,(.+)$/s.exec(u);
@@ -899,7 +795,7 @@ async function atOnce(
   s: Shot,
   o: Record<string, unknown>,
   options?: any,
-): Promise<Got> {
+): Promise<Buffer[]> {
   try {
     const x = await generateImage({
       model,
@@ -910,10 +806,10 @@ async function atOnce(
       abortSignal: AbortSignal.timeout(290_000),
       providerOptions: options,
     });
-    return { images: x.images.map(i => Buffer.from(i.uint8Array)), usd: bill(x.calls) };
+    return x.images.map(i => Buffer.from(i.uint8Array));
   } catch (e) {
     if (NoImageGeneratedError.isInstance(e)) {
-      return { images: [], usd: bill(e.calls ?? []) };
+      return [];
     }
     const no = refusal(e);
     if (!no || no.status < 300) {
@@ -927,43 +823,27 @@ async function atOnce(
   }
 }
 const sdkNo = ({ status, text }: { status: number; text: string }): Kind =>
-  /insufficient_quota|billing|credit/i.test(text) || status === 402
-    ? 'credit'
-    : /must be verified|verify (your )?organization/i.test(text)
-      ? 'verify'
-      : /moderation|safety|content.?policy/i.test(text)
-        ? 'content'
-        : status === 401 || status === 403
-          ? 'key'
-          : status === 404 ||
-              /model_not_found|model .{0,80}does not exist|invalid_model/i.test(text)
-            ? 'model'
-            : status === 429 || status >= 500
-              ? 'busy'
-              : 'input';
-/** Tokens at OpenAI's prices for pictures. Other servers send none, or some that mean something else. */
-const bill = (
-  calls: { usage?: { inputTokens?: number; outputTokens?: number }; providerMetadata?: any }[],
-) => {
-  const usd = calls.reduce((a, c) => {
-    const of: any[] = c.providerMetadata?.openai?.images ?? [];
-    const text = of.reduce((n, i) => n + (i.textTokens ?? 0), 0);
-    return of.length
-      ? a +
-          text * 5e-6 +
-          Math.max(0, (c.usage?.inputTokens ?? 0) - text) * 8e-6 +
-          (c.usage?.outputTokens ?? 0) * 3e-5
-      : a;
-  }, 0);
-  return usd || undefined;
-};
+  isInFlight({ status, text })
+    ? 'busy'
+    : isOutOfCredit({ status, text }) || /credit/i.test(text)
+      ? 'credit'
+      : /must be verified|verify (your )?organization/i.test(text)
+        ? 'verify'
+        : /moderation|safety|content.?policy/i.test(text)
+          ? 'content'
+          : status === 401 || status === 403
+            ? 'key'
+            : status === 404 ||
+                /model_not_found|model .{0,80}does not exist|invalid_model/i.test(text)
+              ? 'model'
+              : status === 429 || status >= 500
+                ? 'busy'
+                : 'input';
 const never = {
   async look(): Promise<null> {
     throw new Refused('input', 'nothing to ask about');
   },
-  async cancel() {
-    return false;
-  },
+  async cancel() {},
 };
 const WIRE: Record<Provider, Wire> = {
   openai: {
@@ -992,18 +872,14 @@ const WIRE: Record<Provider, Wire> = {
         throw new Refused(
           sdkNo({
             status: x.status,
-            text: `${x.j?.error?.code ?? ''} ${x.j?.error?.message ?? ''}`,
+            text: JSON.stringify(x.j?.error ?? ''),
           }),
           String(x.status),
         );
       }
-      const usd = x.j?.usage?.cost;
-      return {
-        images: (x.j?.data ?? []).flatMap((d: any) =>
-          d.b64_json ? [Buffer.from(d.b64_json, 'base64')] : [],
-        ),
-        usd: typeof usd === 'number' && usd > 0 ? usd : undefined,
-      };
+      return (x.j?.data ?? []).flatMap((d: any) =>
+        d.b64_json ? [Buffer.from(d.b64_json, 'base64')] : [],
+      );
     },
     ...never,
   },
@@ -1060,20 +936,15 @@ const WIRE: Record<Provider, Wire> = {
       if (x.j?.has_nsfw_concepts?.length && x.j.has_nsfw_concepts.every(Boolean)) {
         throw new Refused('content', 'blanked');
       }
-      return {
-        images: await Promise.all(
-          (x.j?.images ?? []).map((i: { url: string }) => collect(i.url, key)),
-        ),
-      };
+      return Promise.all((x.j?.images ?? []).map((i: { url: string }) => collect(i.url, key)));
     },
     async cancel(m, id, key) {
-      const x = await http(
+      await http(
         `${base('fal')}/${app(m.name)}/requests/${encodeURIComponent(id)}/cancel`,
         falKey(key),
         undefined,
         { method: 'PUT', ms: 10_000 },
       );
-      return x.status === 200;
     },
   },
   gemini: {
@@ -1102,7 +973,7 @@ const WIRE: Record<Provider, Wire> = {
         throw new Refused(
           x.status === 401 || x.status === 403 || /API.?key/i.test(e?.message ?? '')
             ? 'key'
-            : x.status === 402
+            : isOutOfCredit({ status: x.status, text: e?.message ?? '' })
               ? 'credit'
               : x.status === 404
                 ? 'model'
@@ -1123,20 +994,7 @@ const WIRE: Record<Provider, Wire> = {
       if (!images.length) {
         throw new Refused('content', x.j?.status);
       }
-      // $1.50 per million in, $7.50 for text and thinking, $30 for picture tokens
-      const u = x.j.usage;
-      const pic = (u?.output_tokens_by_modality ?? [])
-        .filter((t: any) => /image/i.test(t.modality))
-        .reduce((a: number, t: any) => a + (t.tokens ?? t.token_count ?? 0), 0);
-      return {
-        images,
-        usd: pic
-          ? (u.total_input_tokens ?? 0) * 1.5e-6 +
-            pic * 3e-5 +
-            (Math.max(0, (u.total_output_tokens ?? 0) - pic) + (u.total_thought_tokens ?? 0)) *
-              7.5e-6
-          : undefined,
-      };
+      return images;
     },
     ...never,
   },
@@ -1183,18 +1041,12 @@ const WIRE: Record<Provider, Wire> = {
       if (x.j?.status !== 'completed') {
         return null;
       }
-      const credits = Number(x.headers.get('x-fashn-credits-used'));
-      return {
-        images: await Promise.all(
-          (x.j.output ?? [])
-            .filter((u: unknown) => typeof u === 'string' && u !== '_expired')
-            .map((u: string) => collect(u)),
-        ),
-        usd: credits > 0 ? credits * CREDIT : undefined,
-      };
+      return Promise.all(
+        (x.j.output ?? [])
+          .filter((u: unknown) => typeof u === 'string' && u !== '_expired')
+          .map((u: string) => collect(u)),
+      );
     },
-    async cancel() {
-      return false;
-    },
+    async cancel() {},
   },
 };

@@ -30,7 +30,6 @@ const VARS = [
   'ANTHROPIC_BASE_URL',
   'ANTHROPIC_API_KEY',
   'DRESSER_ALLOW_PRIVATE_FETCH',
-  'DRESSER_MONTHLY_BUDGET_USD',
 ];
 const call = async (method: any, url: string, body?: unknown) => {
   const x = await r.app.inject({
@@ -86,7 +85,6 @@ beforeEach(async () => {
     ANTHROPIC_BASE_URL: claude.url,
     DRESSER_ALLOW_PRIVATE_FETCH: '1',
   });
-  delete process.env.DRESSER_MONTHLY_BUDGET_USD;
   key('GEMINI_API_KEY');
   await start();
   cookie = await signIn(r);
@@ -157,12 +155,6 @@ const find = async () => {
   return (await state()).deals;
 };
 const tries = () => r.store.all('tryon');
-const pics = () =>
-  (
-    r.store.db.$client
-      .prepare("select coalesce(sum(usd),0) s from spend where what='tryon'")
-      .get() as { s: number }
-  ).s;
 const shown = (d: Deal) => r.store.get('tryon', d.tryon!) as TryOn;
 const upload = (buf: Buffer, kind = 'front', extra: Record<string, string> = {}) => {
   const b = '----x';
@@ -203,7 +195,6 @@ test('a new find is shown on the person with their own clothes around it, and pa
   expect(f.orders[0].prompt).toMatch(/charcoal tailored trousers|charcoal trousers/i);
   expect(d[1].image, 'the shop did not let us in, so there is nothing to try on').toBeUndefined();
   expect(d[1].tryon).toBeUndefined();
-  const paid = pics();
   // the job once more, as after a restart, and another search: nothing is ordered again
   r.store.db.$client
     .prepare("update jobs set state='queued', tries=1, run_at=1 where kind='tryon'")
@@ -212,8 +203,6 @@ test('a new find is shown on the person with their own clothes around it, and pa
   await r.jobs.idle();
   await find();
   expect(f.orders).toHaveLength(1);
-  expect(paid).toBeGreaterThan(0);
-  expect(pics()).toBe(paid);
   expect(tries()).toHaveLength(1);
 });
 test('a drawing cannot be worn: with one piece missing a photo the find is shown alone', async () => {
@@ -255,11 +244,8 @@ test('nothing is made, and nothing is reported as wrong, while something is miss
   key();
   expect((await ask()).body.code).toBe('no_images');
   key('GEMINI_API_KEY');
-  process.env.DRESSER_MONTHLY_BUDGET_USD = '0.01';
-  expect((await ask()).body.code).toBe('budget');
   quiet([d]);
   // with everything there, one tap makes it, and two taps make one
-  delete process.env.DRESSER_MONTHLY_BUDGET_USD;
   const [a, b] = await Promise.all([ask(), ask()]);
   expect(a.status).toBe(200);
   expect(b.body.data.id).toBe(a.body.data.id);
@@ -343,7 +329,7 @@ test('a discarded find keeps its record and shop picture, its try-on goes once u
   expect(kept.tryon).toBeUndefined();
   expect(await r.media.exists(d.image!)).toBe(true);
 });
-test('a find discarded before its turn came costs nothing', async () => {
+test('a find discarded before its turn came is never ordered', async () => {
   await me();
   await r.jobs.stop();
   await findClothes(r);
@@ -358,7 +344,6 @@ test('a find discarded before its turn came costs nothing', async () => {
   await r.jobs.idle();
   expect(f.orders).toEqual([]);
   expect(tries()).toEqual([]);
-  expect(pics()).toBe(0);
 });
 test('the picture of the person goes with nothing but the clothes, and no words from the shop get into the instruction', async () => {
   await me();

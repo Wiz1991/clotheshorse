@@ -35,11 +35,10 @@ function createMeter(sound: AudioContext, microphone: MediaStream) {
 
 const toButtonLevel = (decibels: number) => Math.max(0, Math.min(1, (decibels + 60) / 50));
 
-async function readSpeech(parts: Blob[], type: string, seconds: number) {
+async function readSpeech(parts: Blob[], type: string) {
   const mime = type.split(';')[0];
   const extension = mime === 'audio/mp4' ? 'm4a' : mime.split('/')[1];
   const form = new FormData();
-  form.append('seconds', String(seconds));
   form.append('sound', new Blob(parts, { type: mime }), `speech.${extension}`);
   const { data } = await api<{ data: { text: string } }>('POST', '/api/voice', form);
   return data.text;
@@ -118,7 +117,7 @@ function recordUntilPause(sound: AudioContext, microphone: MediaStream, events: 
     const type = recorder.mimeType || mimeType || 'audio/webm';
     const seconds = Math.round((performance.now() - startedAt) / 1000);
     try {
-      events.onHeard(await readSpeech(parts, type, seconds));
+      events.onHeard(await readSpeech(parts, type));
     } catch (error) {
       events.onProblem((error as Error).message);
     }

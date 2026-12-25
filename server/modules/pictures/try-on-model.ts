@@ -1,4 +1,4 @@
-// Which picture model makes a try-on, and what it costs.
+// Which picture model makes a try-on.
 import { info, slot } from '../../../shared/logic.ts';
 import type { Item, TryOn } from '../../../shared/types.ts';
 import { choose, type Model } from '../../ai/picture-models.ts';
@@ -33,15 +33,3 @@ export function pickModel(r: Dresser, items: Item[], order: Pick<TryOn, 'deal' |
     avoid: lostColour ? last.model : undefined,
   });
 }
-
-export const priceOf = (model: Model, items: Item[]) =>
-  model.price(
-    {
-      what: 'tryon',
-      prompt: '',
-      images: Array.from({ length: Math.min(model.refs, items.length + 1) }, () => Buffer.alloc(0)),
-      n: 1,
-      ratio: 2 / 3,
-    },
-    1,
-  );

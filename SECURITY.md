@@ -31,7 +31,7 @@ The newest release. Komoda is at 0.x, so fixes come in a new release and not for
 - **Connections.** Permissions from Google and other saved logins are encrypted, with a key that is not in the database.
 - **Your network.** Links from people, emails and web pages cannot lead to addresses on your own network or on the server.
 - **Content from outside.** Emails, web pages, PDFs and calendars are read apart, with a limit on time and memory. What they say is treated as data, also by the assistant.
-- **The AI you pay for.** The assistant is for clothes only. That is checked outside the model too: code and long texts are cut off, and there are limits for each answer, hour, day and month and for each person. The other questions to a model return fixed fields, and no address of the app passes a text on to a model as it is. A short off-topic answer can still get through when somebody tries hard.
+- **The AI you pay for.** The assistant is for clothes only. That is checked outside the model too: code and long texts are cut off, and there are limits for each answer and for each person in an hour. What all of it may cost is a limit you set on the key at the service. The other questions to a model return fixed fields, and no address of the app passes a text on to a model as it is. A short off-topic answer can still get through when somebody tries hard.
 - **The server around it.** The container runs without special rights as an ordinary user and can write only to `/data` and `/tmp`.
 
 ## What you have to do as the operator

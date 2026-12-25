@@ -32,7 +32,6 @@ beforeEach(() =>
     TRUST_PROXY: undefined,
     DRESSER_ALLOW_PRIVATE_FETCH: undefined,
     ANTHROPIC_API_KEY: undefined,
-    DRESSER_MONTHLY_BUDGET_USD: undefined,
     DRESSER_READ_LIMIT: undefined,
     WEB_DIR: '/nonexistent/web',
     MODELS_DIR: '/nonexistent/models',

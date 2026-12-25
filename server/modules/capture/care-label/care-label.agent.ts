@@ -18,7 +18,7 @@ const labelReader = defineAgent({
   output: labelAnswer,
   // with little thinking it missed the line under the tub and the dots in the iron once in four tries
   effort: 'medium',
-  limits: { usd: 0.5, steps: 2 },
+  mostSteps: 2,
 });
 
 export async function readLabel(dresser: Dresser, pages: Buffer[]): Promise<LabelRead> {

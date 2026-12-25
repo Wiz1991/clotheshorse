@@ -295,16 +295,6 @@ export class Dresser {
   untilState(isSo: (state: State) => unknown, milliseconds?: number) {
     return this.until(state => (isSo(state) ? state : null), milliseconds);
   }
-
-  /** How often something was paid for. Nobody sees that in the app, so it is read from the database. */
-  async countPaid(what: string) {
-    const count = await this.runInside(`
-      const Database = require('better-sqlite3');
-      const database = new Database('/data/dresser.db', { readonly: true });
-      const { n } = database.prepare('select count(*) n from spend where what=?').get('${what}');
-      console.log(n)`);
-    return Number(count);
-  }
 }
 
 /** A cookie as a browser sends it back. */

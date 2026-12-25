@@ -37,7 +37,6 @@ export const flatLays = sqliteTable(
     error: text('error'),
     candidates: json<FlatLay['candidates']>('candidates').notNull(),
     created: time('created').notNull(),
-    cost: real('cost'),
   },
   ownedKey,
 );
@@ -53,7 +52,6 @@ export const tryOns = sqliteTable(
     media: text('media'),
     model: text('model'),
     created: time('created').notNull(),
-    cost: real('cost'),
     keep: flag('keep'),
     step: text('step'),
     checks: json<NonNullable<TryOn['checks']>>('checks'),

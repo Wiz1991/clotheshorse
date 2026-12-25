@@ -40,7 +40,7 @@ interface OpenedMatch {
 }
 
 /** Pauses of a long search count as steps too. */
-const limits = { usd: 0.75, steps: 6 };
+const mostSteps = 6;
 
 const byWords = defineAgent({
   name: 'link:search',
@@ -55,7 +55,7 @@ const byWords = defineAgent({
     country: settings.country,
     domains: code ? code.domains : sitesIn(text),
   }),
-  limits,
+  mostSteps,
 });
 const byLabel = defineAgent({
   name: 'find',
@@ -66,7 +66,7 @@ const byLabel = defineAgent({
   }),
   output: matches,
   web: ({ settings }) => ({ maxUses: 4, country: settings.country }),
-  limits,
+  mostSteps,
 });
 
 /** Shop pages that may be the garment, best first, each checked and with its picture stored here. */

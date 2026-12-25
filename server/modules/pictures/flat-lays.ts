@@ -4,7 +4,6 @@ import { hasShopPicture } from '../../../shared/logic.ts';
 import type { FlatLay, Item } from '../../../shared/types.ts';
 import { plainFlat } from '../../ai/abilities.ts';
 import {
-  afford,
   CANCELLED,
   choose,
   hasPictures,
@@ -220,8 +219,6 @@ async function orderFlatLay(r: Dresser, item: Item): Promise<FlatLay> {
   if (!model) {
     throw new Fail(409, 'no_images', NO_KEY);
   }
-  const images = [Buffer.alloc(0)];
-  await afford(r, model.price({ what: 'flatlay', prompt: '', images, n: 1, ratio: 5 / 6 }, 1));
   const flatLay = begin(r, item.id);
   r.jobs.add('flatlay', { itemId: item.id }, { key: 'flatlay:' + item.id });
   return flatLay;

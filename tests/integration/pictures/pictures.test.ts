@@ -24,7 +24,6 @@ const VARS = [
   'IMAGE_MODEL',
   'IMAGE_BASE_URL',
   'IMAGE_API_KEY',
-  'IMAGE_PRICE_USD',
   'OPENAI_BASE_URL',
   'OPENAI_API_KEY',
   'OPENROUTER_BASE_URL',
@@ -38,7 +37,6 @@ const VARS = [
   'FASHN_API_KEY',
   'ANTHROPIC_BASE_URL',
   'ANTHROPIC_API_KEY',
-  'DRESSER_MONTHLY_BUDGET_USD',
 ];
 const keys = (...k: ('FAL_KEY' | 'GEMINI_API_KEY' | 'FASHN_API_KEY')[]) => {
   for (const v of ['FAL_KEY', 'GEMINI_API_KEY', 'FASHN_API_KEY'] as const) {
@@ -186,7 +184,7 @@ test('a faithful product picture is shown at once, and the photo stays and can c
   const kept = await call('POST', `/api/flatlays/${flatLay.id}/choose`, { media: null });
   expect(kept.body.data.photos).toEqual({ ...tee.photos, shown: 'front' });
 });
-test('one picture is ordered, in private, and counted', async () => {
+test('one picture is ordered, in private', async () => {
   const flatLay = await flat(await add('tee'));
 
   expect(f.orders).toHaveLength(1);
@@ -194,8 +192,6 @@ test('one picture is ordered, in private, and counted', async () => {
   expect(order.model).toBe('bytedance/seedream/v5/flash/edit');
   expect(order.headers['x-fal-store-io']).toBe('0');
   expect(JSON.stringify(order.body)).not.toMatch(/https?:/);
-  expect(flatLay.cost).toBeCloseTo(0.027);
-  expect(r.store.spent(0)).toBeCloseTo(0.027);
 });
 /** Claude looks at both pictures and answers with these, one after the other; the last one stays. */
 const judgedAs = async (...answers: { differences: object[]; overall: string }[]) => {
@@ -339,7 +335,6 @@ test('a better one that was ordered before a restart is collected, not judged aw
   expect(flatLay).toMatchObject({ state: 'ready', candidates: [{ score: 1 }] });
   expect(looks).toBe(2);
   expect(f.orders).toHaveLength(2);
-  expect(flatLay.cost).toBeCloseTo(0.054); // two pictures, each paid once
 }, 60000);
 test('a garment with a shop picture is never redrawn', async () => {
   const tee = await add('tee');
@@ -422,7 +417,7 @@ test('pictures of a different garment are never offered', async () => {
     r.store.db.$client.prepare("select count(*) n from media where kind='flat'").get(),
   ).toEqual({ n: 0 });
 });
-test('a restart picks up the same order and pays once', async () => {
+test('a restart picks up the same order', async () => {
   f.polls = 1e9;
   const it = await add('tee');
   await call('POST', `/api/items/${it.id}/flatlay`);
@@ -441,23 +436,21 @@ test('a restart picks up the same order and pays once', async () => {
   const l = r.store.get('flatlay', saved.id)!;
   expect(l.state).toBe('ready');
   expect(f.orders).toHaveLength(1);
-  expect(r.store.spent(0)).toBeCloseTo(0.027);
   // finished, but the server stopped before the queue knew: nothing is ordered again
   r.store.db.$client.prepare("update jobs set state='queued', tries=1, run_at=1").run();
   await r.jobs.idle();
   expect(f.orders).toHaveLength(1);
   expect(r.store.all('flatlay')).toHaveLength(1);
 }, 30000);
-test('an order that broke off half way is counted and not sent twice', async () => {
+test('an order that broke off half way is not sent twice', async () => {
   f.odd.push('cut');
   const l = await flat(await add('tee'));
   expect(l.state).toBe('failed');
   expect(l.error).toMatch(/not ordered again/);
   expect(l.error).not.toMatch(/fal|pay/i);
   expect(f.orders).toHaveLength(1);
-  expect(r.store.spent(0)).toBeCloseTo(0.027);
 });
-test('an order that can no longer be collected counts as paid', async () => {
+test('an order that can no longer be collected is not sent again', async () => {
   const it = await add('tee');
   process.env.FAL_KEY = 'bad';
   r.store.change(() =>
@@ -484,16 +477,14 @@ test('an order that can no longer be collected counts as paid', async () => {
     state: 'failed',
     error: 'Not available right now.',
   });
-  expect(r.store.spent(0)).toBeCloseTo(0.027);
   expect(f.orders).toHaveLength(0);
 });
-test('refusals are explained and not charged, a busy service is tried again', async () => {
+test('refusals are explained, a busy service is tried again', async () => {
   const it = await add('tee');
   f.odd.push('content');
   expect((await flat(it)).error).toMatch(/was turned down/);
   f.odd.push({ status: 402, body: { detail: 'Exhausted balance.' } });
-  expect((await flat(it)).error).toBe('Not available right now.');
-  expect(r.store.spent(0)).toBe(0);
+  expect((await flat(it)).error).toBe('The AI credit or limit of this server is used up.');
   f.odd.push({ status: 503 });
   await call('POST', `/api/items/${it.id}/flatlay`);
   await expect.poll(() => r.store.all('flatlay')[0].step, { timeout: 30000 }).toMatch(/^Busy/);
@@ -506,14 +497,11 @@ test('refusals are explained and not charged, a busy service is tried again', as
   queued();
   (r.jobs as any).add('noop');
   await expect.poll(() => r.store.all('flatlay')[0].state, { timeout: 45000 }).toBe('ready');
-  expect(r.store.spent(0)).toBeCloseTo(0.054);
 }, 60000);
-test('no key, no photo or no budget is said before anything is ordered', async () => {
+test('no key or no photo is said before anything is ordered', async () => {
   const it = await add('tee');
   const bare = await add('tee', {}, { photos: {} });
   expect((await call('POST', `/api/items/${bare.id}/flatlay`)).body.code).toBe('no_picture');
-  process.env.DRESSER_MONTHLY_BUDGET_USD = '0.01';
-  expect((await call('POST', `/api/items/${it.id}/flatlay`)).body.code).toBe('budget');
   keys();
   expect((await call('POST', `/api/items/${it.id}/flatlay`)).body.code).toBe('no_images');
   r.store.change(() => r.store.put('item', it));
@@ -535,7 +523,6 @@ test('throwing a running job away cancels it at the service', async () => {
   await call('DELETE', '/api/flatlays/' + x.body.data.id);
   await r.jobs.idle();
   expect(f.orders[0].cancelled).toBe(true);
-  expect(r.store.spent(0)).toBe(0);
   expect(r.store.all('flatlay')).toHaveLength(0);
 });
 test.each([
@@ -548,7 +535,6 @@ test.each([
   expect(l.candidates[0].score).toBeGreaterThan(0.9);
   expect(f.orders).toHaveLength(1);
   expect(f.orders[0].model).toBe(model);
-  expect(l.cost).toBeGreaterThan(least);
 });
 
 test('try-on asks for confirmation first, and refuses what it should', async () => {
@@ -598,7 +584,7 @@ test('one garment goes to a try-on model, and the result says what changed besid
   const photo = await me();
   const t = await wear([(await add('tee')).id]);
   expect(t.state, t.error).toBe('ready');
-  expect(t).toMatchObject({ photo, model: 'fal:fal-ai/fashn/tryon/v1.6', cost: 0.075 });
+  expect(t).toMatchObject({ photo, model: 'fal:fal-ai/fashn/tryon/v1.6' });
   expect(t.checks!.map(c => [c.name, c.ok])).toEqual([
     ['Colour', true],
     ['Face', true],
@@ -678,7 +664,6 @@ test('a studio photo is made from the front and the face, and try-ons start from
   const made = await makeStudio('walking');
 
   expect(made).toMatchObject({ state: 'ready', ids: [], photo: front });
-  expect(made.cost).toBeGreaterThan(0);
   expect(f.orders[0].images).toHaveLength(2);
   expect(f.orders[0].prompt).toMatch(/fashion photo.*Picture 2 is a close-up/);
   expect(f.orders[0].prompt).toMatch(/Pose: walking/);
@@ -766,7 +751,7 @@ test('pictures of the person are private and really go after deletion', async ()
 });
 const pick = (provider: string, model = '') =>
   Object.assign(process.env, { IMAGE_PROVIDER: provider, IMAGE_MODEL: model });
-test('OpenAI makes flat lays and try-ons, from several pictures at once, and its bill is what counts', async () => {
+test('OpenAI makes flat lays and try-ons, from several pictures at once', async () => {
   keys();
   process.env.OPENAI_API_KEY = 'fake';
   const it = await add('tee');
@@ -780,8 +765,6 @@ test('OpenAI makes flat lays and try-ons, from several pictures at once, and its
     n: 1,
     body: { size: '1024x1232', quality: 'medium' },
   });
-  expect(l.cost).toBeCloseTo((400 * 5 + 1000 * 8 + 600 * 30) / 1e6, 5);
-  expect(r.store.spent(0)).toBeCloseTo(l.cost!, 5);
   const s = await state();
   expect(s.can).toEqual({ read: true, search: true, pictures: true, tryon: true, hear: true });
   expect(JSON.stringify(s), 'screens never hear who made it or what it cost').not.toMatch(
@@ -796,7 +779,7 @@ test('OpenAI makes flat lays and try-ons, from several pictures at once, and its
   const [w, h] = f.orders[1].body.size.split('x').map(Number);
   expect(w / h).toBeLessThan(0.7);
 });
-test('OpenAI: a refusal is explained and free, a wish for a verified account too, and a broken line is never ordered twice', async () => {
+test('OpenAI: a refusal is explained, a wish for a verified account too, and a broken line is never ordered twice', async () => {
   keys();
   process.env.OPENAI_API_KEY = 'fake';
   const it = await add('tee');
@@ -807,18 +790,16 @@ test('OpenAI: a refusal is explained and free, a wish for a verified account too
     body: { error: { code: 'x', message: 'Your organization must be verified to use the model' } },
   });
   expect((await flat(it)).error).toBe('Not available right now.');
-  expect(r.store.spent(0)).toBe(0);
   f.odd.push('cut');
   expect((await flat(it)).error).toMatch(/not ordered again/);
   expect(f.orders).toHaveLength(1);
-  expect(r.store.spent(0)).toBeGreaterThan(0.05);
   f.odd.push({ status: 504 });
   expect((await flat(it)).error).toMatch(/not ordered again/);
   expect(f.orders).toHaveLength(1);
   process.env.OPENAI_API_KEY = 'bad';
   expect((await flat(it)).error).toBe('Not available right now.');
 });
-test("a model Komoda does not know works at OpenRouter and at an address of one's own; its price is given or guessed high", async () => {
+test("a model Komoda does not know works at OpenRouter and at an address of one's own", async () => {
   keys();
   process.env.OPENROUTER_API_KEY = 'fake';
   const it = await add('tee');
@@ -831,10 +812,9 @@ test("a model Komoda does not know works at OpenRouter and at an address of one'
     model: 'maker/new-model',
     body: { aspect_ratio: '4:5' },
   });
-  expect(l.cost).toBeCloseTo(0.0432);
   delete process.env.OPENROUTER_API_KEY;
   pick('other', 'my-model');
-  Object.assign(process.env, { IMAGE_BASE_URL: f.url + '/other/v1', IMAGE_PRICE_USD: '.01' });
+  Object.assign(process.env, { IMAGE_BASE_URL: f.url + '/other/v1' });
   const o = await flat(it);
   expect(o.state, o.error).toBe('ready');
   expect(f.orders[1]).toMatchObject({
@@ -842,9 +822,8 @@ test("a model Komoda does not know works at OpenRouter and at an address of one'
     model: 'my-model',
     body: { size: '1024x1024' },
   });
-  expect(o.cost).toBeCloseTo(0.01);
 });
-test('a named service is the only one used, its best model for each job; names in old orders still count', async () => {
+test('a named service is the only one used, its best model for each job; names in old orders still work', async () => {
   const { choose, modelOf } = await import('../../../server/ai/picture-models.ts');
   const of = (...u: ('flat' | 'one' | 'outfit')[]) => u.map(x => choose(x)?.id);
   keys('FAL_KEY', 'GEMINI_API_KEY', 'FASHN_API_KEY');
