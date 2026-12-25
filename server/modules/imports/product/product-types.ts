@@ -26,8 +26,8 @@ export interface Product {
   code?: string;
   url: string;
   shop: string;
-  /** page: read from the shop itself. search: what a web search found, so prices may be old. text: pasted by the person */
-  how: 'page' | 'search' | 'text';
+  /** page: read from the shop itself. lookup: what a product service read there just now. search: what a web search found, so prices may be old. text: pasted by the person */
+  how: 'page' | 'lookup' | 'search' | 'text';
 }
 export type FoundPage = {
   state: 'ok';

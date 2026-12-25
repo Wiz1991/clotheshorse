@@ -2,6 +2,16 @@
 
 What changed in each version, for people who use Dresser or run it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a new minor version may change how something is set up. That is then said here.
 
+## [Unreleased]
+
+### Added
+
+- **Shops that keep servers out**, such as Zara, H&M and Zalando: with a key of Channel3 on the server, links, price alerts and finds get the name, price, sizes and stock there. `ZARA_PICTURES=1` adds pictures of Zara products. [How to set it up](docs/DEPLOY.md#shops-that-keep-servers-out).
+
+### Fixed
+
+- The page with which Zara checks visitors is recognised. Dresser said that there is no product on it, instead of that Zara keeps servers out.
+
 ## [0.2.1] - 2026-12-25
 
 Most of this version cannot be seen: the code of the screens and of the server was put in order. Nothing has to be set up again, and the data stays as it is.

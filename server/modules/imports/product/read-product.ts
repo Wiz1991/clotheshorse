@@ -1,4 +1,4 @@
-// Reading the product at an address: the page itself first, then a web search by a model when the shop does not let servers in.
+// Reading the product at an address: the page itself first. When the shop does not let servers in, a product service is asked, then a web search by a model.
 import { hasSearch } from '../../../ai/language.ts';
 import type { Dresser } from '../../../core/context.ts';
 import { apart } from '../../../core/isolate.ts';
@@ -6,9 +6,11 @@ import { safeFetch, webUrl } from '../../../core/safe-fetch.ts';
 import { Fail } from '../../../core/store.ts';
 import { searchProductAt } from './ask-product.ts';
 import { tidyUrl } from './product-address.ts';
-import type { Found, MissedPage } from './product-types.ts';
+import { lookUpProduct } from './product-lookup.ts';
+import type { Found, FoundPage, MissedPage, Product } from './product-types.ts';
 import { addShopifyData } from './shopify.ts';
 import { shopOf } from './shops.ts';
+import { zaraPictures } from './zara-pictures.ts';
 
 const LARGEST_PAGE = 12 * 2 ** 20;
 /** Walls in front of a page are smaller than this. */
@@ -22,11 +24,23 @@ export async function readProduct(
 ): Promise<Found> {
   const url = tidyUrl(address);
   const page = await openPage(address, url);
+  if (page.state === 'blocked') {
+    const product = await lookUpProduct(dresser, url);
+    if (product) {
+      return withPictures(product);
+    }
+  }
   const isWorthASearch = page.state !== 'ok' && page.state !== 'gone';
   if (!isWorthASearch || options.web === false || !hasSearch()) {
     return page;
   }
   return searchInstead(dresser, page);
+}
+
+/** Neither the service nor a search has a picture of everything. */
+async function withPictures(product: Product): Promise<FoundPage> {
+  const images = product.images.length ? product.images : await zaraPictures(product.url);
+  return { state: 'ok', product: { ...product, images }, text: '' };
 }
 
 async function openPage(address: string, url: string): Promise<Found> {
@@ -90,7 +104,7 @@ function missedPage(shop: string, url: string, status: number, isWall: boolean):
 async function searchInstead(dresser: Dresser, missed: MissedPage): Promise<Found> {
   try {
     const product = await searchProductAt(dresser, missed.url);
-    return product ? { state: 'ok', product, text: '' } : missed;
+    return product ? await withPictures(product) : missed;
   } catch (error) {
     if (!(error instanceof Fail)) {
       throw error;
