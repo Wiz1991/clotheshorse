@@ -1,6 +1,6 @@
 // Fetches the pictures of everything that is owned ahead of time, so that the whole wardrobe can be seen without a connection. The service worker stores what passes through it.
 import type { Item, State } from '../../../../shared/types.ts';
-import { findShownPhoto, getMediaUrl } from '../garment.ts';
+import { findShownPhoto, getMediaUrl, getTileUrl, hasBackground } from '../garment.ts';
 
 const CACHE = 'dresser-media';
 /** The width of a picture in the wardrobe. Where a larger one is missing, the service worker gives this one. */
@@ -23,11 +23,14 @@ function listOtherPhotos({ photos }: Item) {
 
 /** The most important ones first: how each garment looks, then its label, then the rest. */
 export function listPicturesToKeep({ items, tryons }: Pick<State, 'items' | 'tryons'>): string[] {
-  const shown = items.flatMap(item => findShownPhoto(item)?.id ?? []);
+  const shown = items.flatMap(item => findShownPhoto(item) ?? []);
   const labels = items.map(item => item.photos.label).filter(isPhotoId);
   const triedOn = tryons.map(tried => tried.media).filter(isPhotoId);
   const urls = [
-    ...shown.map(id => getMediaUrl(id, WIDTH)),
+    ...shown.map(photo =>
+      hasBackground(photo) ? getTileUrl(photo.id, WIDTH) : getMediaUrl(photo.id, WIDTH),
+    ),
+    ...shown.map(({ id }) => getMediaUrl(id, WIDTH)),
     ...labels.map(id => getMediaUrl(id, LABEL_WIDTH)),
     ...items.flatMap(listOtherPhotos).map(id => getMediaUrl(id, WIDTH)),
     ...triedOn.slice(0, MOST_TRY_ONS).map(id => getMediaUrl(id, WIDTH)),

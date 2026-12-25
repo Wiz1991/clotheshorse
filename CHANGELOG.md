@@ -12,6 +12,11 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 - A garment that no shop knows and nothing else names is called what it is, such as "Navy shirt", and marked to check.
 - The database gets a new column. To go back to an older version, restore the copy from before the update.
+- **Garments are about as large in every product box**, also when the shop's picture has a wide white edge or is very tall. The box itself no longer turns white under a shop picture.
+
+### Fixed
+
+- In Wardrobe a tall picture made its box taller than the others. All boxes have one size now.
 
 ## [0.6.0] - 2026-12-25
 

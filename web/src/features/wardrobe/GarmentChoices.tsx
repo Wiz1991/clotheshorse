@@ -7,7 +7,6 @@ import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { SheetInPlace } from '../../components/ui/Sheet.tsx';
-import { cn } from '../../lib/cn.ts';
 import { linkToGarment } from '../../lib/garment.ts';
 
 export const DIALOG_GRID = 'grid grid-cols-2 gap-x-2 gap-y-5 sm:grid-cols-3 lg:grid-cols-4';
@@ -28,10 +27,8 @@ export function GarmentChoice({ item, line, isOn = false, onPick }: GarmentChoic
           item={item}
           width={480}
           alt=""
-          className={cn(
-            'size-full object-contain p-[7%] [&.photo]:object-cover [&.photo]:p-0',
-            !onPick && 'opacity-40',
-          )}
+          isTile
+          className={onPick ? undefined : 'opacity-40'}
         />
         {!onPick && <GarmentFlag item={item} />}
         {onPick && isOn && (

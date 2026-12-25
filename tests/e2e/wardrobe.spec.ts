@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
+import sharp from 'sharp';
 import type { ItemStatus } from '../../shared/types.ts';
 import { button, exactButton, mainView, undo } from './support/controls.ts';
+import { asForm } from './support/pictures.ts';
 import { openScreen } from './support/screens.ts';
 import { expect, test } from './support/test.ts';
 import { WORDS } from './support/words.ts';
@@ -39,6 +41,41 @@ test('find something, open it, and come back to the same place', async ({ page, 
     await button(page, WARDROBE.clearFilters).click();
     await expect(garments(page)).toHaveCount(itemCount);
   });
+});
+
+test('every picture has a box of the same size, whatever its shape', async ({ page, dresser }) => {
+  const { items } = await dresser.state();
+  const shapes = [
+    { width: 400, height: 1200 },
+    { width: 1200, height: 400 },
+    { width: 600, height: 600 },
+  ];
+  for (const [index, shape] of shapes.entries()) {
+    const picture = await sharp({ create: { ...shape, channels: 3, background: '#26304f' } })
+      .jpeg()
+      .toBuffer();
+    const form = await asForm(Promise.resolve(picture), { kind: 'shop' });
+    const { data } = await dresser.call('POST', '/api/media', form);
+    await dresser.call('PATCH', `/api/items/${items[index].id}`, { photos: { shop: data.id } });
+  }
+  await openScreen(page, 'wardrobe');
+  await expect(garments(page)).toHaveCount(items.length);
+  await expect(garments(page).locator('img.photo')).toHaveCount(shapes.length);
+  // the pictures have arrived
+  await expect
+    .poll(() =>
+      garments(page)
+        .locator('img.photo')
+        .evaluateAll(all => all.every(img => (img as HTMLImageElement).naturalWidth > 0)),
+    )
+    .toBe(true);
+
+  const sizes = await garments(page)
+    .locator('.bg-tile')
+    .evaluateAll(boxes =>
+      boxes.map(box => `${(box as HTMLElement).offsetWidth}x${(box as HTMLElement).offsetHeight}`),
+    );
+  expect([...new Set(sizes)]).toHaveLength(1);
 });
 
 test('kinds, filters and sorting', async ({ page, dresser }) => {
