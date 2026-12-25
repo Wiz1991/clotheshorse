@@ -1,14 +1,6 @@
 import { useEffect, useMemo } from 'react';
-import {
-  look,
-  type Outfit,
-  type Planned,
-  pieces,
-  upcoming,
-  wday,
-} from '../../../../shared/logic.ts';
+import { look, type Planned, upcoming, wday } from '../../../../shared/logic.ts';
 import type { Slot, State } from '../../../../shared/types.ts';
-import { api } from '../../lib/api.ts';
 import { listSlotIds, type Suggestion, suggest } from './suggestion.ts';
 import { pinOutfit, type Session, updateSession, useSession } from './suggestion-session.ts';
 
@@ -65,9 +57,4 @@ export function swapPiece(
       rain: context.rain,
     },
   });
-}
-
-/** Remembers that an outfit was passed over. Without a connection that is lost, and the next one shows all the same. */
-export function passOver(outfit: Outfit) {
-  void api('POST', '/api/skip', { ids: pieces(outfit).map(item => item.id) }).catch(() => {});
 }

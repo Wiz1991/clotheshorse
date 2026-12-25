@@ -7,15 +7,10 @@ import { useApp } from '../../lib/store.tsx';
 import { findCurrentTrip } from '../planning/current-trip.ts';
 import { findHomeOutfit } from '../today/home-outfit.ts';
 import { explainNothing } from '../today/nothing-to-wear.ts';
-import { askAgain, showWhatIsOn } from '../today/suggestion-session.ts';
+import { askAgain } from '../today/suggestion-session.ts';
+import { useOutfitActions } from '../today/use-outfit-actions.ts';
 import { listToPutAway } from '../today/use-sorting.ts';
-import {
-  type CurrentSuggestion,
-  passOver,
-  showAnotherOutfit,
-  swapPiece,
-  useSuggestion,
-} from '../today/use-suggestion.ts';
+import { type CurrentSuggestion, swapPiece, useSuggestion } from '../today/use-suggestion.ts';
 import { useMinute } from './use-minute.ts';
 
 // What stands on the wall: where somebody is, what they wear or could wear, and what has to be washed for it.
@@ -109,7 +104,7 @@ type OpenPanel =
 
 /** Everything the parts of the wall share: the state with a clock of its own, what is on it, and what is open. */
 export function useWall() {
-  const { s: saved, act, say, byId, offline: isOffline } = useApp();
+  const { s: saved, act, byId, offline: isOffline } = useApp();
   const minute = useMinute();
   const state = useMemo(() => ({ ...saved, now: Math.max(saved.now, minute) }), [saved, minute]);
   const suggestion = useSuggestion(state);
@@ -117,48 +112,16 @@ export function useWall() {
   const view = describeWall(state, suggestion, byId);
   const close = () => setOpen(null);
 
-  const wear = async () => {
-    const { session, context, planned } = suggestion;
-    const body = {
-      ids: view.items.map(item => item.id),
-      occ: context.occ,
-      ...(planned && { planId: planned.plan.id }),
-    };
-    if (await act('POST', '/api/wear', body, 'Wearing')) {
-      close();
-      showWhatIsOn(session);
-    }
-  };
-  /** Another piece while out. */
-  const changeWorn = (place: Slot, id: string | null) => {
-    const { occ, planId } = view.outings.current!;
-    const changed: Outfit = { ...view.outfit, [place]: id ? byId(id) : undefined };
-    const ids = pieces(changed).map(item => item.id);
-    return act(
-      'POST',
-      '/api/wear',
-      { ids, occ, change: true, ...(planId && { planId }) },
-      'Changed',
-    );
-  };
+  const actions = useOutfitActions(suggestion, close);
   const pickPiece = (place: Slot, id: string | null) => {
     close();
     if (id === (view.outfit[place]?.id ?? null)) {
       return;
     }
     if (view.mode === 'wearing') {
-      changeWorn(place, id);
+      actions.changeWorn(view.outings.current!, view.outfit, place, id);
     } else {
       swapPiece(suggestion, place, id);
-    }
-  };
-  const showAnother = () => {
-    if (suggestion.outfit) {
-      passOver(suggestion.outfit);
-    }
-    const message = showAnotherOutfit(suggestion);
-    if (message) {
-      say(message);
     }
   };
 
@@ -179,10 +142,10 @@ export function useWall() {
       close();
       askAgain({ occ: null, planId: null, home: false });
     },
-    wear,
+    wear: () => actions.wear(view.items),
     pickPiece,
-    showAnother,
-    stopWearing: () => act('POST', '/api/wear/cancel', undefined, 'Cancelled'),
+    showAnother: actions.showAnother,
+    stopWearing: actions.cancelWearing,
     sendToLaundry: (item: Item) => {
       const outing = view.home.on!.id;
       return act('POST', '/api/piece', { id: item.id, to: 'basket', outing }, 'In laundry');
