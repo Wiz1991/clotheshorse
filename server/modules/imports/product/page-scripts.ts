@@ -4,7 +4,9 @@ import type { CheerioAPI } from 'cheerio';
 const LONGEST_SCRIPT = 6e6;
 const SHORTEST_SCRIPT = 80;
 const SHORTEST_DATA = 60;
-const ASSIGNMENT = /(?:window\.|self\.|var |let |const )[\w.$[\]"']{2,60}\s*=\s*(?=[{[])/g;
+/** Reserved and its sister shops hand it out by a function: window['getData'] = function() { return {…}. */
+const ASSIGNMENT =
+  /(?:(?:window\.|self\.|var |let |const )[\w.$[\]"']{2,60}\s*=\s*|=\s*function\s*\(\)\s*\{\s*return\s+)(?=[{[])/g;
 const QUOTED_JSON = /=\s*'((?:\[\{|\{|\[)"(?:[^'\\]|\\.){60,}[\]}])'/g;
 
 /** Characters that may still be looked at, over all scripts of a page. */

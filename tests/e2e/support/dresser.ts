@@ -133,6 +133,12 @@ export class Dresser {
     }
   }
 
+  /** What whoever runs the server puts into its data folder by hand. */
+  async putFile(name: string, text: string) {
+    const script = `require('node:fs').writeFileSync(${JSON.stringify(`/data/${name}`)}, ${JSON.stringify(text)})`;
+    await docker('exec', this.name, 'node', '-e', script);
+  }
+
   async restart() {
     await docker('restart', '-t', STOP_SECONDS, this.name);
     await this.waitUntilReady();

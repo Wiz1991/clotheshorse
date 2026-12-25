@@ -4,8 +4,14 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
+The Shortcut for iPhones has not been tried on a real iPhone yet, and the Android share menu not on a real phone.
+
 ### Added
 
+- **Share into Komoda.** Pick Komoda in the share menu of a shop, a browser or your photos. A link goes to **Add** when it is yours, or to **Wanted**, where its price is followed. A photo goes to **Add**. On Android it is there once the app is installed. On an iPhone you add a Shortcut once: You, Connections, **iPhone share menu**. That is there when the server [has the Shortcut](docs/DEPLOY.md#the-share-menu-of-iphones). It gets an address of its own that can only add things, and you can turn it off. [How to set it up](docs/GUIDE.md#from-the-share-menu).
+- **Polish fabric and care**, on the pages of shops, on care labels and on receipts: "80% wełna, 20% poliamid", "Prać ręcznie", "Nie suszyć w suszarce". Fabric, care and colour are now also read on the pages of Reserved, where they were missing.
 - **Orders and receipts in Polish** are read without an AI service too: colour, size, count, price, date and order number, and which mails are about an order, a return or a cancellation.
 
 ### Fixed
@@ -165,6 +171,7 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.5.0]: https://github.com/Wiz1991/dresser/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Wiz1991/dresser/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Wiz1991/dresser/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/Wiz1991/dresser/compare/v0.2.0...v0.2.1

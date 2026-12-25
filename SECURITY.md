@@ -24,8 +24,9 @@ The newest release. Komoda is at 0.x, so fixes come in a new release and not for
 ## What the app protects
 
 - **Who gets in.** Only addresses in `OWNER_EMAIL` and `ALLOWED_EMAILS` can sign in, with Google or with a link that is printed on the server. The list is checked again with every request. There are no passwords.
-- **One person from another.** Everybody only sees their own data. Who is asking comes from the cookie and nothing else. A test calls every route with the ids of somebody else.
+- **One person from another.** Everybody only sees their own data. Who is asking comes from the cookie and nothing else, apart from the share menu below. A test calls every route with the ids of somebody else.
 - **Tablets.** A paired tablet gets outfits and laundry, without prices, shops, notes, measurements or photos of people. Codes run out after ten minutes, and wrong tries are counted.
+- **The share menu of an iPhone.** Its Shortcut has an address with a key that can only add links and photos for one person. It shows nothing, only its hash is stored, and it ends when sharing is turned off, when a new one is made or when the person is taken off the list. It is part of the address, so a proxy in front may write it in its log.
 - **Files.** Pictures are sent only after the check above. There are no public addresses, also not with a bucket.
 - **Connections.** Permissions from Google and other saved logins are encrypted, with a key that is not in the database.
 - **Your network.** Links from people, emails and web pages cannot lead to addresses on your own network or on the server.

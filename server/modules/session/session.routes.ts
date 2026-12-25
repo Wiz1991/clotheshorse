@@ -56,7 +56,11 @@ function checkEveryRequest(dresser: Dresser) {
     if (isAppFile && !/^\/(api|media)\//.test(request.url)) {
       return;
     }
-    await identify(dresser, request);
+    if (request.routeOptions.config.byKey) {
+      identifyByKey(dresser, request);
+    } else {
+      await identify(dresser, request);
+    }
     refuseWhatIsNotAllowed(request);
     request.change = isReading(request) ? undefined : readSentChange(request.headers);
   });
@@ -80,8 +84,22 @@ async function identify({ auth, people }: Dresser, request: Req) {
   }
 }
 
+/** Finds out who is asking from the key in the address. Cookies do not count here, so another website gains nothing by calling it. */
+function identifyByKey({ people }: Dresser, request: Req) {
+  const { key } = request.params as { key: string };
+  const userId = people.shareKeys.ownerOf(key);
+  if (!userId) {
+    throw new Fail(401, 'no_key', 'This address no longer works. Set up sharing again in Komoda.');
+  }
+  request.me = userId;
+  request.role = 'owner';
+}
+
 function refuseWhatIsNotAllowed(request: Req) {
   const { config } = request.routeOptions;
+  if (config.byKey) {
+    return;
+  }
   if (!isReading(request) && request.headers['x-dresser'] !== '1') {
     throw new Fail(403, 'bad_origin', 'That request did not come from this app.');
   }

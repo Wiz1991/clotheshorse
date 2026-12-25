@@ -10,6 +10,7 @@ import { DataSettings } from './DataSettings.tsx';
 import { GeneralSettings } from './GeneralSettings.tsx';
 import { GmailSheet } from './GmailSheet.tsx';
 import { RestoreSheet } from './RestoreSheet.tsx';
+import { ShareSheet } from './ShareSheet.tsx';
 import type {
   Connections,
   ServerInfo,
@@ -82,6 +83,8 @@ function OpenSheet({ name, hasGmail, server, close }: OpenSheetProps) {
       return <TownSheet close={close} />;
     case 'mail':
       return hasGmail && <GmailSheet close={close} />;
+    case 'share':
+      return <ShareSheet close={close} />;
     case 'here':
       return <UseAsTabletSheet close={close} />;
     case 'tablet':

@@ -14,6 +14,8 @@ export interface Dresser {
   jobs: Jobs;
   media: Media;
   secrets: Secrets;
+  /** the folder with the data of this server, for what the operator puts there. Never write into it */
+  dir: string;
   log: FastifyInstance['log'];
   /** who may come in */
   people: People;
@@ -34,6 +36,8 @@ declare module 'fastify' {
   interface FastifyContextConfig {
     open?: boolean;
     tablet?: boolean;
+    /** The key in its address says whose it is, and nothing else does. See modules/session/share-keys.ts */
+    byKey?: boolean;
   }
 }
 export type Req = FastifyRequest;

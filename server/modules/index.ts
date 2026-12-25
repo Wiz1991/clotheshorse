@@ -9,6 +9,7 @@ import { imports } from './imports/imports.routes.ts';
 import { machine } from './laundry/machine.routes.ts';
 import { images } from './pictures/pictures.routes.ts';
 import { planner } from './planning/planning.routes.ts';
+import { share } from './share/share.routes.ts';
 import { deals } from './shop/shop.routes.ts';
 import { style } from './style/style.routes.ts';
 import { system } from './system/system.routes.ts';
@@ -29,6 +30,7 @@ export const MODULES = {
   memory,
   outfits,
   planner,
+  share,
   style,
   system,
   voice,

@@ -230,7 +230,7 @@ export async function forget() {
   if (worker) {
     await askWorkerToForget(worker);
   }
-  const names = ['dresser-data', 'dresser-media'];
+  const names = ['dresser-data', 'dresser-media', 'dresser-shared'];
   await Promise.all(names.map(name => caches.delete(name))).catch(() => {});
 }
 

@@ -9,6 +9,8 @@ import type { Product, Size } from './product-types.ts';
 export type ScriptFacts = Partial<Product> & {
   /** every text with a percentage in it, which may be the fabric */
   words: string;
+  /** what the product itself says about its fabric, a line for each part */
+  fabric?: string;
   /** how to wash it */
   washing?: string;
 };
@@ -38,6 +40,7 @@ export function productInScripts(
     /^(?:colou?r|colou?rName|colou?rDescription|colou?rLabel)$/i,
   );
   const brandField = fieldLike(product, /^(?:brand|brandName|vendor)$/i);
+  const fabric = fabricOf(product);
   const washing = washingOf(product);
   return {
     name: textOf(product[fieldLike(product, NAME)!]),
@@ -51,6 +54,7 @@ export function productInScripts(
     ...(payment.currency && { currency: payment.currency }),
     ...(payment.was && payment.price && payment.was > payment.price && { was: payment.was }),
     sizes: sizesOf(product, current),
+    ...(fabric && { fabric }),
     ...(washing && { washing }),
     images: colour?.image ? [colour.image] : picturesOf(product, url),
     words,
@@ -250,8 +254,32 @@ function statedStock(variant: any): boolean | undefined {
   }
 }
 
+/** "Lining: 100% polyester", also where the parts are the fields of an object. */
+const fabricOf = (product: PageNode) =>
+  Object.entries(product)
+    .filter(([field]) => /^(?:material|fabric)s?$|composition$/i.test(field))
+    .flatMap(([, value]) =>
+      typeof value === 'string'
+        ? [value]
+        : Object.entries(value ?? {}).map(([part, fibres]) =>
+            typeof fibres === 'string' ? `${part}: ${fibres}` : '',
+          ),
+    )
+    .filter(isAboutPercentages)
+    .join('\n');
+
 const washingOf = (product: PageNode) =>
   Object.entries(product)
-    .filter(([field]) => /^(?:washing|care|laundry)/i.test(field))
-    .map(([, value]) => value)
-    .find((value): value is string => typeof value === 'string' && !!careIn(value));
+    .filter(([field]) => /^(?:washing|care|laundry)|instructions?$/i.test(field))
+    .map(([, value]) => sentencesIn(value).join('. '))
+    .find(words => !!careIn(words));
+
+/** Every text of more than one word in it, however deep. */
+function sentencesIn(value: unknown, depth = 0): string[] {
+  if (typeof value === 'string') {
+    return /\s/.test(value.trim()) ? [value] : [];
+  }
+  return value && typeof value === 'object' && depth < 5
+    ? Object.values(value).flatMap(one => sentencesIn(one, depth + 1))
+    : [];
+}

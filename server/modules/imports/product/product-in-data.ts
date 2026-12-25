@@ -169,7 +169,9 @@ const materialOf = (nodes: PageNode[]) =>
     .flatMap(node => [
       textOf(node.material),
       ...listOf(node.additionalProperty).map(property =>
-        /material|composition|fabric|fibre|fiber/i.test(textOf(property?.name) ?? '')
+        /material|composition|fabric|fibre|fiber|sk[łl]ad|materia[łl]|tkanina/i.test(
+          textOf(property?.name) ?? '',
+        )
           ? textOf(property.value)
           : undefined,
       ),
