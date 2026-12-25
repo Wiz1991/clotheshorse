@@ -54,32 +54,27 @@ export async function makeAnswer(making: Making): Promise<Pending | undefined> {
 async function answerQuestion(making: Making): Promise<Pending | undefined> {
   const { conversation, question, stream, writer } = making;
   const turn = turnFor(making);
+  let why = '';
   try {
     for await (const { id, text } of modelTurn(turn, conversation.messages, stream.stop.signal)) {
       writer.write(id, text);
     }
     return undefined;
   } catch (error) {
-    if (error instanceof Fail && error.code === 'day_limit') {
-      // what is worn and washed can still be noted
-      const known = clothesRules(turn, question.text);
-      if (!known) {
-        throw error;
-      }
-      writer.write('rules', known.text);
-      return undefined;
-    }
     if (!isWithoutModel(error) || writer.hasText || writer.hasCards) {
       throw error;
+    }
+    if (error.code === 'ai_used_up') {
+      why = `${error.message}\n\n`;
     }
   }
   // no model today: the rules still understand the usual things
   const answer = await ruleTurn(turn, question.text, conversation.pending);
-  writer.write('rules', answer.text);
+  writer.write('rules', why + answer.text);
   return answer.pending;
 }
-const isWithoutModel = (error: unknown) =>
-  error instanceof Fail && ['no_ai', 'ai_cannot', 'ai_off', 'budget'].includes(error.code);
+const isWithoutModel = (error: unknown): error is Fail =>
+  error instanceof Fail && ['no_ai', 'ai_cannot', 'ai_off', 'ai_used_up'].includes(error.code);
 
 function turnFor({ dresser, conversation, question, writer }: Making): Turn {
   return {

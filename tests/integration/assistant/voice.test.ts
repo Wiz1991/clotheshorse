@@ -61,7 +61,6 @@ beforeEach(async () => {
     'AI_PROVIDER',
     'AI_BASE_URL',
     'AI_MODEL',
-    'DRESSER_MONTHLY_BUDGET_USD',
   ]) {
     delete process.env[k];
   }
@@ -107,7 +106,6 @@ test.each([
   });
   expect(ai.heard).toMatchObject([{ from, model, bytes: MP4.length, type: 'audio/mp4' }]);
   expect(ai.heard[0].hints).toContain('Uniqlo');
-  expect(r.store.spent(0)).toBeGreaterThan(0);
   expect(JSON.stringify(x.body) + JSON.stringify(await can())).not.toMatch(/openai|gemini|gpt/i);
 });
 describe('OpenRouter, one key for everything', () => {
@@ -115,7 +113,7 @@ describe('OpenRouter, one key for everything', () => {
     forgetTerms();
     process.env.OPENROUTER_API_KEY = 'fake';
   });
-  it('hears it with the cheap model, listens for the names, and books what it really cost', async () => {
+  it('hears it with the cheap model, and listens for the names', async () => {
     expect((await can()).hear).toBe(true);
     expect((await send(MP4, 'audio/mp4', 'speech.m4a')).body).toEqual({
       data: { text: 'I am wearing the Uniqlo sweatpants' },
@@ -131,7 +129,6 @@ describe('OpenRouter, one key for everything', () => {
     expect(ai.heard[0].hints).toContain('Uniqlo');
     expect(ai.heard[0].hints, 'only where names are taken').toContain('morph');
     expect(ai.heard[0].hints).not.toContain('deepinfra');
-    expect(r.store.spent(0)).toBeCloseTo(0.00006665, 8);
     expect(logged.join()).not.toMatch(/sweatpants|Uniqlo/i);
   });
   it('goes on without the names when they are refused, and with a model that takes none', async () => {
@@ -149,19 +146,18 @@ describe('OpenRouter, one key for everything', () => {
       type: 'webm',
     });
   });
-  it('without credit or a right key it says so once, in the log only', async () => {
+  it('without credit it says so, and is asked once', async () => {
     ai.odd.push({ status: 402 }, { status: 500 });
     expect((await send(WEBM)).body).toEqual({
-      error: 'Speaking does not work right now. Type it instead.',
-      code: 'ai_down',
+      error: 'The AI credit or limit of this server is used up.',
+      code: 'ai_used_up',
     });
     expect(ai.odd, 'asked once').toHaveLength(1);
     ai.odd.length = 0;
     expect(logged.join()).toContain('no credit left');
-    expect(r.store.spent(0)).toBe(0);
   });
   it('comes after a named service and before none', () => {
-    expect(choose()).toMatchObject({ from: 'openrouter', perMinute: 0.001 });
+    expect(choose()).toMatchObject({ from: 'openrouter' });
     process.env.OPENAI_API_KEY = 'x';
     expect(choose().from).toBe('openai');
     process.env.AI_PROVIDER = 'openrouter';
@@ -186,9 +182,8 @@ test('a server of its own, and a model that takes a sentence as its hint', async
   expect((await send(WEBM)).status).toBe(200);
   expect(ai.heard[0]).toMatchObject({ from: 'other', model: 'whisper-large-v3' });
   expect(ai.heard[0].hints).toContain('Somebody talks about their clothes');
-  expect(r.store.spent(0)).toBe(0);
 });
-test('without a service, at the limit, with rubbish, and when it is away', async () => {
+test('without a service, with rubbish, and when it is away', async () => {
   expect((await can()).hear).toBe(false);
   expect((await send(WEBM)).body).toEqual({ error: 'Not set up on this server.', code: 'no_ai' });
   process.env.ANTHROPIC_API_KEY = 'fake';
@@ -196,9 +191,6 @@ test('without a service, at the limit, with rubbish, and when it is away', async
   process.env.OPENAI_API_KEY = 'fake';
   expect((await send(Buffer.from('<html>not a sound at all</html>'))).body.code).toBe('sound');
   expect(ai.heard).toEqual([]);
-  process.env.DRESSER_MONTHLY_BUDGET_USD = '0';
-  expect((await send(WEBM)).body.code).toBe('budget');
-  delete process.env.DRESSER_MONTHLY_BUDGET_USD;
   ai.odd.push({ status: 500 }, { status: 500 });
   expect((await send(WEBM)).body).toEqual({
     error: 'Speaking does not work right now. Type it instead.',
@@ -215,7 +207,7 @@ it('takes what is set up, and says what is wrong with it', () => {
   process.env.AI_PROVIDER = 'google';
   expect(choose().from).toBe('gemini');
   process.env.VOICE_PROVIDER = 'off';
-  expect(choose()).toEqual({ perMinute: 0 });
+  expect(choose()).toEqual({});
   process.env.VOICE_PROVIDER = 'fal';
   expect(choose().bad).toMatch(/cannot do this/);
   process.env.VOICE_PROVIDER = 'other';

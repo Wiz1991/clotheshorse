@@ -51,7 +51,7 @@ describe.each(['disk', 'bucket'])('with files in the %s', kind => {
   }
 
   describe('a backup of one person', () => {
-    /** The owner has nine large pictures, one mail that was read and half a dollar spent. Ann has a picture too. */
+    /** The owner has nine large pictures, and one mail that was read. Ann has a picture too. */
     async function startWithWardrobe() {
       const started = await start();
       const { media, store } = started;
@@ -60,7 +60,6 @@ describe.each(['disk', 'bucket'])('with files in the %s', kind => {
         ids.push((await media.save(await aLargePicture(), 'front')).id);
       }
       store.firstTime('mail:1');
-      store.spend('label', 0.5);
       store.setKv('finds:style', OWN_WORDS);
       store.setKv('finds:forgotten', { 'colour:burgundy': 5 });
       await as(ANN, async () => media.save(await aPicture(), 'front'));
@@ -106,22 +105,10 @@ describe.each(['disk', 'bucket'])('with files in the %s', kind => {
         const original = await as(OWNER, () => from.media.read(from.ids[0]));
         expect((await to.media.read(from.ids[0])).equals(original)).toBe(true);
         expect(to.store.firstTime('mail:1')).toBe(false);
-        expect(to.store.spent(0)).toBe(0.5);
         expect(to.store.kv('finds:style')).toEqual(OWN_WORDS);
         expect(to.store.kv('finds:forgotten')).toEqual({ 'colour:burgundy': 5 });
       });
       expect(await as(OWNER, () => to.media.exists(ofOwner.id))).toBe(true);
-    });
-
-    it('does not count money twice when it is restored twice', async () => {
-      const from = await startWithWardrobe();
-      const backup = await writeBackup(from);
-      const to = await start();
-      await as(ANN, () => restoreZip(to.dresser, backup));
-
-      await as(ANN, () => restoreZip(to.dresser, backup));
-
-      expect(as(ANN, () => to.store.spent(0))).toBe(0.5);
     });
 
     it('is broken off, not quietly incomplete, when a picture is lost while it is made', async () => {

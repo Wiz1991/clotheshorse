@@ -5,18 +5,18 @@ import type { Dresser } from '../core/context.ts';
 import { hasFreeKeys, type JsonSchema, strictSchema } from './answer-json.ts';
 import type { Ask } from './ask.ts';
 import { pdfParts, pictureParts, wordsOf } from './attachments.ts';
-import { isFree, needBudget } from './budget.ts';
 import { type Connection, claudeVersion, connect, optionsWithCache } from './connect.ts';
 import { cannot } from './failures.ts';
-import { type Chosen, idOf, SEARCH } from './models.ts';
-import { type Expected, type Limits, openAccount, type StepAccount } from './step-account.ts';
+import { type Chosen, idOf } from './models.ts';
+import { countSteps, type StepCount } from './step-count.ts';
 import { needTools } from './tool-use.ts';
 
 /** What an agent adds to a question. */
 export interface Around {
   /** Tools of the app that the model may use before it answers. */
   tools?: ToolSet;
-  limits?: Limits;
+  /** Answers of the model in one run. */
+  mostSteps?: number;
   signal?: AbortSignal;
 }
 
@@ -31,9 +31,7 @@ export interface Request<T> {
   text: string;
   files: FilePart[];
   around: Around;
-  /** Roughly what one answer takes. */
-  expected: Expected;
-  account: StepAccount;
+  steps: StepCount;
 }
 /** What is sent, and changes from one try to the next. */
 export interface Turn {
@@ -59,9 +57,6 @@ export async function prepare<T>(
     needTools(r, model);
   }
   const { text, pdfs } = await readable(r, question, model);
-  if (!isFree(model)) {
-    needBudget(r);
-  }
   const service = connect(model, question);
   if (around.tools) {
     service.options = optionsWithCache(model, service.options);
@@ -80,8 +75,7 @@ export async function prepare<T>(
     text,
     files: [...(await pictureParts(question.images ?? [])), ...pdfParts(pdfs)],
     around,
-    expected: expectedFor(question, model, text, pdfs.length),
-    account: openAccount(r, question.what.split(':')[0], model, around.limits),
+    steps: countSteps(r, question.what.split(':')[0], model, around.mostSteps),
   };
 }
 async function readable(r: Dresser, question: Ask<unknown>, model: Chosen) {
@@ -95,26 +89,6 @@ async function readable(r: Dresser, question: Ask<unknown>, model: Chosen) {
   }
   return { text: `${words}\n\n${question.text}`, pdfs: [] };
 }
-function expectedFor(
-  question: Ask<unknown>,
-  model: Chosen,
-  text: string,
-  pdfCount: number,
-): Expected {
-  const searches = question.web?.maxUses ?? 0;
-  const input =
-    (text.length + (question.system?.length ?? 0)) / 3 +
-    (question.images?.length ?? 0) * 3000 +
-    pdfCount * 20_000 +
-    1500 +
-    searches * 8000;
-  return {
-    input,
-    output: Math.min(maxTokensOf(question), 3000),
-    searches: searches * SEARCH[model.from],
-  };
-}
-const maxTokensOf = (question: Ask<unknown>) => question.maxTokens ?? 12_000;
 
 /** What is sent first. */
 export function firstTurn(request: Request<unknown>): Turn {
@@ -124,7 +98,7 @@ export function firstTurn(request: Request<unknown>): Turn {
     messages: firstMessages(request, format),
     format,
     tools: around.tools ? { ...around.tools, ...service.tools } : service.tools,
-    maxTokens: maxTokensOf(request.question),
+    maxTokens: request.question.maxTokens ?? 12_000,
   };
 }
 /** After the service did not take the schema. */

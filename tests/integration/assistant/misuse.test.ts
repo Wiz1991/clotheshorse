@@ -25,7 +25,6 @@ beforeEach(async () => {
 afterEach(() => dresser.close());
 
 const say = (text: string) => converse(dresser, text);
-const spent = () => dresser.server.store.spent(0, 'chat');
 
 it('is told with every message what it is for', async () => {
   services.script(() => 'I only help with clothes.');
@@ -45,7 +44,6 @@ describe('A model that was talked into it', () => {
     expect(reply.text).toContain(OFF_TOPIC);
     expect(reply.error).toBe('');
     expect(JSON.stringify(await messagesOf(dresser))).not.toContain('print(1)');
-    expect(spent()).toBeGreaterThan(0);
   });
 
   it('does not get an essay out', async () => {
@@ -54,7 +52,6 @@ describe('A model that was talked into it', () => {
     const reply = await say('An essay about Rome');
 
     expect(reply.text.length).toBeLessThan(1600);
-    expect(spent()).toBeGreaterThan(0);
   });
 
   it('is stopped after a few steps', async () => {
@@ -63,28 +60,6 @@ describe('A model that was talked into it', () => {
     await say('Go on for ever');
 
     expect(services.ai.calls.length).toBeLessThanOrEqual(12);
-  });
-});
-
-describe('The limit of a day', () => {
-  beforeEach(() => {
-    services.script(() => 'Fine.');
-    dresser.server.store.spend('chat', 2);
-  });
-
-  it('ends the conversation until tomorrow, without asking the model', async () => {
-    const reply = await say('And another thing');
-
-    expect(reply.error).toBe('That was a lot for one day. Ask again tomorrow.');
-    expect(services.ai.calls).toHaveLength(0);
-  });
-
-  it('still lets the rules answer what they understand', async () => {
-    const reply = await say('What am I wearing?');
-
-    expect(reply.error).toBe('');
-    expect(reply.text).toBe('Nothing is noted for today.');
-    expect(services.ai.calls).toHaveLength(0);
   });
 });
 

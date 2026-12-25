@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import type { FindsInfo } from '../../../shared/types.ts';
 import { plainTry } from '../../ai/abilities.ts';
-import { hasSearch, NOT_HERE, needBudget } from '../../ai/language.ts';
+import { hasSearch, NOT_HERE } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { tryFind } from '../pictures/try-on.ts';
@@ -49,7 +49,6 @@ export function findsRoutes(dresser: Dresser) {
     if (!hasSearch()) {
       throw new Fail(409, 'no_ai', NOT_HERE);
     }
-    needBudget(dresser);
     if (jobs.open('deals.run').length) {
       throw new Fail(409, 'busy', 'Komoda is already looking.');
     }

@@ -192,6 +192,8 @@ Google accepts a domain name, not an IP address. If it does not accept yours, fo
 
 AI is optional. [What AI adds](GUIDE.md#what-ai-adds) says what each service does and costs. The keys go in `.env` and count for everybody on this server.
 
+<a id="what-ai-may-cost"></a>**What it may cost** is decided at the service, not in Komoda, which does not count money and never stops by itself. Set a limit before you let others in: at OpenRouter a credit limit on [the key](https://openrouter.ai/settings/keys), in the Claude Console a [spend limit](https://platform.claude.com/spending/spend-limits). When a limit is reached or the credit is used up, Komoda says so and goes on without AI.
+
 **One key for everything, with OpenRouter.** Make a key in your OpenRouter account, see that there is credit on it, and put this in `.env`:
 
 ```sh
@@ -209,9 +211,8 @@ docker compose logs dresser        # the line "AI services" names the model for 
 Reading, finds, advice, try-on and product pictures were tried with a real key on 25 December 2026. Speech has only been tested against stand-ins. Try one photo, one product picture and one spoken sentence first, and compare what OpenRouter shows as spent.
 
 - **Reading** uses `anthropic/claude-sonnet-5.6`. Care labels go to the smaller `anthropic/claude-haiku-5.5`, and searching for a product, describing a garment and looking for finds to `google/gemini-3.5-flash-lite`. `AI_MODEL` names one model for all of it. On 24 December 2026, adding one garment by a photo and its label cost about 2 cents this way.
-- **Pictures.** Leave `IMAGE_MODEL` empty: each job then takes the model that did it best, Seedream 5.0 Flash (about 2 cents a picture, and 1 more to compare it with the photo) for product pictures, GPT Image 2.5 for trying on your clothes (about 9 cents) and studio photos (about 7 cents), Gemini Nano Banana 3 after a try-on with a wrong colour, and Muse Image 2 (about 1 cent) for a shop find. Setting it uses one model for all of them, for example `google/gemini-nano-banana-3` or `bytedance-seed/seedream-5-5`. Komoda asks OpenRouter at the start what the model costs and how many pictures it takes along. For the models of OpenAI it uses an estimate of its own, and a model without a listed price is counted at 20 cents a picture. A model that takes no pictures along is not used; the usual one stands in for it.
+- **Pictures.** Leave `IMAGE_MODEL` empty: each job then takes the model that did it best, Seedream 5.0 Flash (about 2 cents a picture, and 1 more to compare it with the photo) for product pictures, GPT Image 2.5 for trying on your clothes (about 9 cents) and studio photos (about 7 cents), Gemini Nano Banana 3 after a try-on with a wrong colour, and Muse Image 2 (about 1 cent) for a shop find. Setting it uses one model for all of them, for example `google/gemini-nano-banana-3` or `bytedance-seed/seedream-5-5`. Komoda asks OpenRouter at the start how many pictures the model takes along and in which sizes it draws. A model that takes no pictures along is not used; the usual one stands in for it.
 - **Speech** uses `nvidia/nemotron-3.5-transcribe`, listed at $0.0000166625 a second on 22 December 2026, about a tenth of a cent a minute. `VOICE_MODEL` names another one. The recording leaves the server, and so do up to 80 names to listen for, where the model takes them: brands, garments and the places of your trips. Komoda keeps nothing of the recording.
-- **The monthly limit** counts the bill that OpenRouter sends with each answer, and Komoda's own figure where none comes. The prices above decide whether there is room for one more.
 
 OpenRouter passes everything on to whoever runs the model. What they keep is in their terms, not in Komoda's hands.
 
@@ -226,8 +227,7 @@ VOICE_PROVIDER=openrouter
 ```
 
 - **Who does what.** Claude Sonnet 5.6 runs the assistant, reads photos, receipts, order emails and manuals, describes garments and gives advice. Claude Haiku 5.5 reads care labels. Searching shops for a product or for finds stays on OpenRouter with `google/gemini-3.5-flash-lite`, which found more in a comparison.
-- **When one account is empty**, reaches a limit of its own or refuses the key, the other one answers, and the empty one is left alone for half an hour. That is why the question before photos of a person are sent names both. An outage does not do this.
-- **The monthly limit** counts both together. Anthropic sends no bill with its answers, so Komoda counts them at the list prices, also when they are paid from credit you got for free.
+- **When one account is empty**, reaches the limit you set there or refuses the key, the other one answers, and the empty one is left alone for half an hour. That is why the question before photos of a person are sent names both. An outage does not do this.
 - **The credit of a Claude plan.** Max, Ultra and Team plans include [monthly API credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers). Claim them on claude.ai under Settings, Billing, and make the key in the Console organization you linked. What is left at the end of the billing cycle is lost. When the credit is used up and that organization has bought credit as well, Claude goes on with the bought one.
 
 A care label and a conversation were tried with a real key on 25 December 2026. Try one photo and one question to the assistant first.
@@ -358,7 +358,7 @@ Only `OWNER_EMAIL` and the addresses in `ALLOWED_EMAILS` can sign in. Everybody 
 
 Everybody has a wardrobe, photos, plans, notifications, connections and backups of their own. Nobody can see anything of the others in Komoda, and neither can the owner. One thing is offered to the others: a washing machine or dryer that somebody has added, with its programmes and manual, but not whose it is. Whoever runs the server can read its database and files, so add people who are fine with that.
 
-**[AI services](#ai-services)** are used by everybody. Nobody sees or enters a key in the app. `DRESSER_MONTHLY_BUDGET_USD` is one limit for everybody together. One person, except you, can use half of it, or what `DRESSER_PERSON_BUDGET_USD` says.
+**[AI services](#ai-services)** are used by everybody. Nobody sees or enters a key in the app. What everybody uses is paid with the same keys, so [set a limit on them](#what-ai-may-cost).
 
 **A tablet** on the wall shows Today and the laundry in large. On the tablet itself: sign in, then You, Tablet, **This device**. From another device: You, Tablet, **Another device**, and scan the code with the tablet. One tablet can show several people: tap its clock, then **Add person**, and type the code from the other person's You, Tablet.
 

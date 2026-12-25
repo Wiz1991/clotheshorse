@@ -8,6 +8,12 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 - **New licence: no commercial use.** Komoda is now under the [PolyForm Noncommercial License 1.0.0](LICENSE) instead of AGPL-3.0. You may still use, change and share it for anything that is not commercial. Versions up to 0.8.2 stay under AGPL-3.0.
 - Storage in an S3 bucket now goes through Amazon's own client instead of our own code. Nothing to set up: it finds the same files under the same names.
+- When the AI credit of the server or the limit on its key is used up, Komoda now says that, instead of **Not available right now**. The assistant says it too, and still notes what its rules understand. If a second service is set up, it takes over as before.
+- The database loses the list of what was spent. To go back to an older version, restore the copy from before the update.
+
+### Removed
+
+- **The monthly limit**, the share of it for each person, the daily limit of the assistant and the most one answer could cost. Komoda no longer counts money. Set a limit on the key at the service instead: [What AI may cost](docs/DEPLOY.md#what-ai-may-cost). `DRESSER_MONTHLY_BUDGET_USD`, `DRESSER_PERSON_BUDGET_USD` and `IMAGE_PRICE_USD` do nothing any more and can be deleted from `.env`.
 
 ## [0.8.2] - 2026-12-25
 

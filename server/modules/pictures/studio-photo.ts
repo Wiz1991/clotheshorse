@@ -4,7 +4,6 @@ import { isStudioPhoto, STUDIO_POSES, type StudioPose } from '../../../shared/st
 import type { BodyPhoto, BodySide, TryOn } from '../../../shared/types.ts';
 import { plainTry } from '../../ai/abilities.ts';
 import {
-  afford,
   choose,
   hasPictures,
   type Model,
@@ -63,11 +62,6 @@ function chooseStudioPhoto({ store }: Dresser, picture: string) {
 /** It has to follow written instructions, and to take the face along. */
 const studioModel = () => choose('one', model => model.text && model.refs > 1);
 
-const priceOf = (model: Model) => {
-  const images = Array.from({ length: 3 }, () => Buffer.alloc(0));
-  return model.price({ what: 'tryon', prompt: '', images, n: 1, ratio: RATIO }, 1);
-};
-
 const photoOf = ({ store }: Dresser, side: BodySide) =>
   store
     .all('bodyphoto')
@@ -91,12 +85,7 @@ async function orderStudioPhoto(r: Dresser, pose: StudioPose): Promise<TryOn> {
   if (!model) {
     throw NOT_YET.key();
   }
-  const underWay = () => store.all('tryon').find(t => isStudioPhoto(t) && t.state === 'working');
-  if (!underWay()) {
-    await afford(r, priceOf(model));
-  }
-  // somebody may have pressed twice while the price was looked up
-  const busy = underWay();
+  const busy = store.all('tryon').find(t => isStudioPhoto(t) && t.state === 'working');
   if (busy) {
     return busy;
   }

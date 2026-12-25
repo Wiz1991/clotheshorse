@@ -24,7 +24,7 @@ const namer = defineAgent({
   instructions: ({ language }: Question) => namerPrompt(languageName(language)),
   prompt: ({ garments }: Question) => ({ text: namerQuestion(garments) }),
   output: wordings,
-  limits: { usd: 0.1, steps: 2 },
+  mostSteps: 2,
 });
 
 /** The same garments in the same order. What the model leaves out stays as it was. */

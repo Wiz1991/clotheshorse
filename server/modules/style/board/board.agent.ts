@@ -27,7 +27,7 @@ export const lookReader = defineAgent({
   }),
   output: SeenLooks,
   maxTokens: 6000,
-  limits: { usd: 0.25, steps: 2 },
+  mostSteps: 2,
 });
 
 /** One of each kind, and only with a colour that can be compared. */
@@ -88,7 +88,7 @@ export const tasteWriter = defineAgent({
   }),
   output: Taste,
   maxTokens: 2000,
-  limits: { usd: 0.1, steps: 2 },
+  mostSteps: 2,
 });
 
 export async function describeTaste(dresser: Dresser, looks: SavedLook[]) {

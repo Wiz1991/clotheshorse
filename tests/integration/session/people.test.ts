@@ -405,7 +405,7 @@ function saveWhatHasNoId(word: string) {
 
 /** Every row of a person in every table, apart from what the app does by itself in the background. */
 function savedRowsOf(userId: string) {
-  const BY_ITSELF = ['sessions', 'jobs', 'integrations', 'spend'];
+  const BY_ITSELF = ['sessions', 'jobs', 'integrations'];
   const tables = Object.entries(schema as Record<string, any>).filter(
     ([name, table]) => table?.userId && !BY_ITSELF.includes(name),
   );

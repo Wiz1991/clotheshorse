@@ -4,7 +4,7 @@ import { kindOf } from '../../../shared/logic.ts';
 import { isStudioPhoto, type StudioPose } from '../../../shared/studio.ts';
 import type { BodyPhoto, Item, TryOn } from '../../../shared/types.ts';
 import { plainTry } from '../../ai/abilities.ts';
-import { afford, hasPictures, make, NO_KEY, waitingAt } from '../../ai/picture-models.ts';
+import { hasPictures, make, NO_KEY, waitingAt } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
 import { finalWords, type PictureOrders } from './picture-orders.ts';
@@ -15,7 +15,7 @@ import { garmentPicture, refusal, wornItems } from './try-on/outfit.ts';
 import { framePhoto } from './try-on/person-photo.ts';
 import { tryRequest, type WornGarment } from './try-on/try-request.ts';
 import { NOT_YET, needAdult } from './try-on.ts';
-import { pickModel, priceOf } from './try-on-model.ts';
+import { pickModel } from './try-on-model.ts';
 import { checkWornColours, inPlainSight } from './worn-colour.ts';
 
 type ById = { Params: { id: string } };
@@ -117,7 +117,6 @@ async function orderTryOn(r: Dresser, order: z.infer<typeof Order>): Promise<Try
   if (same) {
     return same;
   }
-  await afford(r, priceOf(model, items));
   const tryOn = store.change(() =>
     store.put('tryon', {
       id: id('t'),

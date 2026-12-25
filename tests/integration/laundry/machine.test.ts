@@ -72,7 +72,6 @@ describe('From the model to the instructions', () => {
       expect(pdfs).toBe(1);
       expect(text).toMatch(/pages .*14, 15.* of the manual/);
     }
-    expect(dresser.server.store.spent(0)).toBeGreaterThan(0);
   });
 
   it('keeps the manual to look things up in', async () => {

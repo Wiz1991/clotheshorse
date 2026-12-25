@@ -2,7 +2,7 @@ import { and, eq, gt, gte, lt, sql } from 'drizzle-orm';
 import { changeId } from '../../../shared/day/change-id.ts';
 import { Fail } from '../../../shared/fail.ts';
 import type { Changed, Machine, Settings, State } from '../../../shared/types.ts';
-import { seen, spend, undo, values } from '../schema.ts';
+import { seen, undo, values } from '../schema.ts';
 import { isChangeKey, sentChange, undoTokenOf } from '../sent-change.ts';
 import { Each, me } from '../user.ts';
 import { DEFAULT_SETTINGS } from './default-settings.ts';
@@ -72,24 +72,6 @@ export class Store extends Records {
   }
   forget(key: string) {
     this.db.delete(seen).where(isHandled(key)).run();
-  }
-
-  /* ---- money ---- */
-  spend(what: string, usd: number) {
-    if (usd > 0) {
-      this.db.insert(spend).values({ userId: me(), at: Date.now(), what, usd }).run();
-    }
-  }
-  /** What this person has cost, with `what` only for that kind of work. */
-  spent(since: number, what?: string) {
-    const total = this.db
-      .select({ usd: sql<number>`coalesce(sum(${spend.usd}),0)` })
-      .from(spend)
-      .where(
-        and(eq(spend.userId, me()), gte(spend.at, since), what ? eq(spend.what, what) : undefined),
-      )
-      .get();
-    return total!.usd;
   }
 
   /* ---- changes ---- */

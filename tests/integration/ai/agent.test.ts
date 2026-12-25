@@ -3,7 +3,7 @@ import { tool } from 'ai';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { budget, defineAgent, hold } from '../../../server/ai/language.ts';
+import { defineAgent } from '../../../server/ai/language.ts';
 import type { Service } from '../../fakes/ai.ts';
 import { type AgentService, answers, startAgentService, uses } from '../../fixtures/agents.ts';
 import { startDresser, type TestDresser } from '../../fixtures/dresser.ts';
@@ -25,12 +25,12 @@ const readProduct = defineAgent({
     images: input.photo && [input.photo],
   }),
   output: Product,
-  limits: { usd: 0.5, steps: 3 },
+  mostSteps: 3,
 });
 
 /** Stands for the shop that the agent asks. */
 const lookUp = vi.fn((_words: string): unknown => [A_COAT]);
-const aSearcher = (limits: { usd: number; steps: number }) =>
+const aSearcher = (mostSteps: number) =>
   defineAgent({
     name: 'find-in-shop',
     job: 'search',
@@ -44,9 +44,9 @@ const aSearcher = (limits: { usd: number; steps: number }) =>
         execute: ({ colour }) => lookUp(`${colour} ${input.words}`),
       }),
     }),
-    limits,
+    mostSteps,
   });
-const findInShop = aSearcher({ usd: 1, steps: 5 });
+const findInShop = aSearcher(5);
 const useFind = uses('find_products', { colour: 'red' });
 
 let service: AgentService;
@@ -63,13 +63,6 @@ async function start(name: Service) {
     }) as never;
   }
 }
-const spent = () => budget(dresser.server).spent;
-/** What is set aside for answers that are still being made. */
-const held = () => {
-  const { limit, left } = budget(dresser.server);
-  return limit - spent() - left;
-};
-
 beforeEach(() => {
   lookUp.mockReset().mockReturnValue([A_COAT]);
 });
@@ -102,24 +95,6 @@ describe.each(SERVICES)('an agent without tools on %s', name => {
     expect(answer).toEqual(A_COAT);
     expect(service.sentTo(readProduct)[1].text).toContain('could not be used');
   });
-
-  it('is not asked at all when one answer would cost more than its limit', async () => {
-    const poorAgent = defineAgent({
-      name: 'poor',
-      job: 'think',
-      instructions: '',
-      prompt: (text: string) => ({ text }),
-      output: Product,
-      limits: { usd: 0.0001, steps: 3 },
-    });
-
-    const failure = await poorAgent.run(dresser.server, 'Hello').catch(error => error);
-
-    expect(failure).toMatchObject({ status: 422, code: 'too_much' });
-    expect(failure.message).not.toMatch(NO_SENTENCE_NAMES_IT);
-    expect(service.sentTo(poorAgent)).toHaveLength(0);
-    expect(held()).toBeCloseTo(0);
-  });
 });
 
 describe('an agent without tools', () => {
@@ -134,7 +109,7 @@ describe('an agent without tools', () => {
       instructions: '',
       prompt: () => ({ text: 'Which coat?' }),
       output: Product,
-      limits: { usd: 1, steps: 2 },
+      mostSteps: 2,
     });
     service.script(carefulAgent, answers(A_COAT));
 
@@ -157,43 +132,6 @@ describe('an agent without tools', () => {
     await readProduct.run(dresser.server, { page: 'See the photo', photo });
 
     expect(service.sentTo(readProduct)[0].images).toBe(1);
-  });
-
-  it('is not asked for a correction that would pass its limit', async () => {
-    const oneAnswer = defineAgent({
-      name: 'one-answer',
-      job: 'think',
-      instructions: '',
-      prompt: (text: string) => ({ text }),
-      output: Product,
-      // the first answer is expected to cost about 0.033, and costs 0.004
-      limits: { usd: 0.035, steps: 3 },
-    });
-    service.script(oneAnswer, answers({ name: 5 }));
-
-    await expect(oneAnswer.run(dresser.server, 'Hello')).rejects.toMatchObject({
-      code: 'too_much',
-    });
-
-    expect(service.sentTo(oneAnswer)).toHaveLength(1);
-  });
-
-  it('may not write more than its limit can pay', async () => {
-    const shortAnswer = defineAgent({
-      name: 'short-answer',
-      job: 'think',
-      instructions: '',
-      prompt: (text: string) => ({ text }),
-      output: Product,
-      limits: { usd: 0.05, steps: 3 },
-    });
-    service.script(shortAnswer, answers(A_COAT));
-
-    await shortAnswer.run(dresser.server, 'Hello');
-
-    const { max_tokens: mostTokens } = service.sentTo(shortAnswer)[0].body;
-    expect(mostTokens * 10e-6).toBeLessThanOrEqual(0.05);
-    expect(mostTokens).toBeGreaterThan(3000);
   });
 });
 
@@ -222,24 +160,6 @@ describe.each(SERVICES)('an agent with tools on %s', name => {
     expect(system).toContain('Look for a warm coat.');
   });
 
-  it('is paid for step by step, and nothing stays set aside', async () => {
-    service.script(findInShop, useFind, answers(A_COAT));
-    const spentAtTool: number[] = [];
-    lookUp.mockImplementation(() => {
-      spentAtTool.push(held());
-      return [A_COAT];
-    });
-
-    await findInShop.run(dresser.server, A_QUESTION);
-
-    expect(spentAtTool[0]).toBeGreaterThan(0);
-    expect(spent()).toBeGreaterThan(0);
-    expect(held()).toBeCloseTo(0);
-    if (name === 'openrouter') {
-      expect(spent()).toBeCloseTo(2 * 0.0123, 5);
-    }
-  });
-
   it('corrects an answer that does not fit without doing the work again', async () => {
     service.script(findInShop, useFind, answers({ name: 5 }), answers(A_COAT));
 
@@ -264,7 +184,7 @@ describe.each(SERVICES)('an agent with tools on %s', name => {
   });
 
   it('stops at its number of steps', async () => {
-    const twoSteps = aSearcher({ usd: 1, steps: 2 });
+    const twoSteps = aSearcher(2);
     service.script(twoSteps, useFind);
 
     const failure = await twoSteps.run(dresser.server, A_QUESTION).catch(error => error);
@@ -272,10 +192,9 @@ describe.each(SERVICES)('an agent with tools on %s', name => {
     expect(failure).toMatchObject({ status: 422, code: 'too_much' });
     expect(failure.message).not.toMatch(NO_SENTENCE_NAMES_IT);
     expect(service.sentTo(twoSteps)).toHaveLength(2);
-    expect(held()).toBeCloseTo(0);
   });
 
-  it('says in the log what it cost, and nothing of what was said', async () => {
+  it('says in the log how many steps it took, and nothing of what was said', async () => {
     service.script(findInShop, useFind, answers(A_COAT));
 
     await findInShop.run(dresser.server, A_QUESTION);
@@ -297,55 +216,20 @@ describe.each(SERVICES)('an agent with tools on %s', name => {
 
     expect(log.join()).toContain('did not accept the key');
     expect(log.join()).not.toContain('secret-123');
-    expect(held()).toBeCloseTo(0);
   });
 });
 
-describe('the limits of an agent with tools', () => {
+describe('the last step of an agent with tools', () => {
   beforeEach(() => start('anthropic'));
 
-  it('stop it before a step that would pass its money', async () => {
-    // a step is expected to cost about 0.04 and costs about 0.005
-    const agent = aSearcher({ usd: 0.055, steps: 50 });
-    service.script(agent, useFind);
-
-    await expect(agent.run(dresser.server, A_QUESTION)).rejects.toMatchObject({
-      code: 'too_much',
-    });
-
-    const steps = service.sentTo(agent).length;
-    expect(steps).toBeGreaterThan(0);
-    expect(steps).toBeLessThan(10);
-    expect(spent()).toBeLessThan(0.055);
-    expect(held()).toBeCloseTo(0);
-  });
-
-  it('ask for an answer without tools on the last step', async () => {
-    const twoSteps = aSearcher({ usd: 1, steps: 2 });
+  it('asks for an answer without tools on the last step', async () => {
+    const twoSteps = aSearcher(2);
     service.script(twoSteps, useFind, answers(A_COAT));
 
     await twoSteps.run(dresser.server, A_QUESTION);
 
     const choices = service.sentTo(twoSteps).map(call => call.body.tool_choice?.type);
     expect(choices).toEqual(['auto', 'none']);
-  });
-
-  it('leave the monthly limit in place in the middle of a run', async () => {
-    withEnv({ DRESSER_MONTHLY_BUDGET_USD: '1' });
-    service.script(findInShop, useFind, answers(A_COAT));
-    let letGo = () => {};
-    lookUp.mockImplementation(() => {
-      letGo = hold(dresser.server, 0.99);
-      return [A_COAT];
-    });
-
-    await expect(findInShop.run(dresser.server, A_QUESTION)).rejects.toMatchObject({
-      status: 402,
-      code: 'budget',
-    });
-    letGo();
-
-    expect(service.sentTo(findInShop)).toHaveLength(1);
   });
 });
 
@@ -392,7 +276,7 @@ describe('an agent with tools', () => {
     expect(log.join()).not.toContain('the shop is closed');
   });
 
-  it('can be stopped, and the step that was running is still paid for', async () => {
+  it('can be stopped in the middle of a step', async () => {
     const stopping = new AbortController();
     service.script(findInShop, useFind);
     lookUp.mockImplementation(() => {
@@ -403,8 +287,6 @@ describe('an agent with tools', () => {
     const run = findInShop.run(dresser.server, A_QUESTION, { signal: stopping.signal });
 
     await expect(run).rejects.toThrow('the person left');
-    expect(spent()).toBeGreaterThan(0);
-    expect(held()).toBeCloseTo(0);
     expect(log).toEqual([]);
   });
 });
@@ -422,7 +304,7 @@ describe('an agent with tools and the web', () => {
       output: Product,
       web: ({ country }) => ({ maxUses: 2, country }),
       tools: () => ({ own_clothes: tool({ inputSchema: z.object({}), execute: () => [] }) }),
-      limits: { usd: 1, steps: 3 },
+      mostSteps: 3,
     });
     service.script(agent, answers(A_COAT));
 

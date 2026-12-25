@@ -18,7 +18,6 @@ export async function rig() {
   });
   delete process.env.ANTHROPIC_API_KEY;
   delete process.env.ANTHROPIC_AUTH_TOKEN;
-  delete process.env.DRESSER_MONTHLY_BUDGET_USD;
   const { build } = await import('../../server/app.ts');
   const { core } = await import('../../server/modules/wardrobe/wardrobe.routes.ts');
   const { imports } = await import('../../server/modules/imports/imports.routes.ts');
@@ -92,7 +91,6 @@ export async function rig() {
         'MODELS_DIR',
         'ANTHROPIC_API_KEY',
         'ANTHROPIC_AUTH_TOKEN',
-        'DRESSER_MONTHLY_BUDGET_USD',
       ]) {
         if (was[k] === undefined) {
           delete process.env[k];

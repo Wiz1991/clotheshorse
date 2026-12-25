@@ -13,14 +13,14 @@ import {
   type Turn,
 } from './ask-request.ts';
 import { type Reply, send } from './ask-service.ts';
-import { cannot, failure, NOT_HERE, refusal, rootOf } from './failures.ts';
+import { cannot, failure, isTurnedDown, NOT_HERE, refusal, rootOf } from './failures.ts';
 import { choicesFor, type Job, jobOf } from './jobs.ts';
 import { type Chosen, canDo, learnTextModels } from './models.ts';
 import { toolsRefused } from './tool-use.ts';
 import { rememberTurnedDown } from './turned-down.ts';
 
 export interface Ask<T> {
-  /** Tag for the spend log, e.g. 'label', 'mail'. A part after ':' is only for telling questions apart. */
+  /** Tag for the log, e.g. 'label', 'mail'. A part after ':' is only for telling questions apart. */
   what: string;
   system?: string;
   text: string;
@@ -46,7 +46,7 @@ export interface Ask<T> {
 const MOST_TRIES = 2;
 const MOST_PAUSES = 6;
 
-/** Throws Fail(409,'no_ai') when this deployment has no model, Fail(409,'ai_cannot') when its model lacks what is needed, Fail(402,'budget') at the monthly limit, Fail(502,'ai_down') when the service is away, Fail(409,'ai_off') when it turns this deployment down, Fail(422,'unreadable') when the answer never fits the schema. None of them names a service: that is in the log. With `around`, which is for agent.ts, also Fail(422,'too_much') at the limits of the run, and the reason of the signal when that stops it. */
+/** Throws Fail(409,'no_ai') when this deployment has no model, Fail(409,'ai_cannot') when its model lacks what is needed, Fail(502,'ai_down') when the service is away, Fail(402,'ai_used_up') when the credit or the limit of the key is used up there, Fail(409,'ai_off') when it turns this deployment down for another reason, Fail(422,'unreadable') when the answer never fits the schema. None of them names a service: that is in the log. With `around`, which is for agent.ts, also Fail(422,'too_much') after the most steps of the run, and the reason of the signal when that stops it. */
 export async function ask<T>(r: Dresser, question: Ask<T>, around: Around = {}): Promise<T> {
   around.signal?.throwIfAborted();
   await learnTextModels();
@@ -85,12 +85,12 @@ async function askModel<T>(
       throw cause;
     }
     const fail = failure(r, error, model, !!question.images?.length);
-    if (fail.code !== 'ai_off') {
+    if (!isTurnedDown(fail)) {
       throw fail;
     }
     rememberTurnedDown(model.from);
     // later on the tools may have changed something, so it does not start again
-    if (request.account.finished) {
+    if (request.steps.finished) {
       throw fail;
     }
     return { turnedDown: fail };
@@ -120,11 +120,11 @@ function modelsFor(r: Dresser, question: Ask<unknown>): Chosen[] {
 }
 
 async function askUntilItFits<T>(request: Request<T>): Promise<T> {
-  const { r, question, model, around, account } = request;
+  const { r, question, model, around, steps } = request;
   const turn = firstTurn(request);
   let problem = '';
   let pauses = 0;
-  for (let tries = 0; tries < MOST_TRIES && !account.isOutOfSteps(); ) {
+  for (let tries = 0; tries < MOST_TRIES && !steps.isOut(); ) {
     const reply = await sendWithin(request, turn);
     if (!reply) {
       askInWords(request, turn);
@@ -136,7 +136,7 @@ async function askUntilItFits<T>(request: Request<T>): Promise<T> {
     }
     tries++;
     if (reply.finishReason === 'tool-calls') {
-      throw account.tooMuch();
+      throw steps.tooMany();
     }
     if (reply.finishReason === 'content-filter') {
       throw new Fail(422, 'unreadable', 'This could not be read. Fill it in by hand.');
@@ -157,8 +157,7 @@ async function askUntilItFits<T>(request: Request<T>): Promise<T> {
           what: question.what,
           from: model.from,
           model: model.model,
-          ...(around.tools && { steps: account.finished }),
-          usd: +account.usd.toFixed(5),
+          ...(around.tools && { steps: steps.finished }),
         },
         'ai',
       );
@@ -168,7 +167,7 @@ async function askUntilItFits<T>(request: Request<T>): Promise<T> {
     askForCorrection(request, turn, reply, problem);
   }
   if (!problem) {
-    throw account.tooMuch();
+    throw steps.tooMany();
   }
   r.log.warn(
     { what: question.what, model: model.model, bad: problem.slice(0, 300) },
@@ -183,16 +182,16 @@ async function askUntilItFits<T>(request: Request<T>): Promise<T> {
 
 /** The reply, or null when the service did not take the schema. */
 async function sendWithin<T>(request: Request<T>, turn: Turn): Promise<Reply | null> {
-  const { r, model, around, account } = request;
+  const { r, model, around, steps } = request;
   try {
     return await send(request, turn);
   } catch (error) {
     // later on the tools may have changed something, so it does not start again
-    const mayStartAgain = !around.tools || !account.finished;
+    const mayStartAgain = !around.tools || !steps.finished;
     if (turn.format && mayStartAgain && isSchemaRefused(error)) {
       return null;
     }
-    const noTools = around.tools && !account.finished && toolsRefused(r, error, model);
+    const noTools = around.tools && !steps.finished && toolsRefused(r, error, model);
     if (noTools) {
       throw noTools;
     }

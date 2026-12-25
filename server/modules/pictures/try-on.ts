@@ -1,11 +1,11 @@
 // Clothes on the person's own photo. The picture shows style; whether it fits is calculated elsewhere.
 import type { Deal, Item, TryOn } from '../../../shared/types.ts';
-import { afford, hasPictures, type Model, NO_KEY } from '../../ai/picture-models.ts';
+import { hasPictures, type Model, NO_KEY } from '../../ai/picture-models.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail, id } from '../../core/store.ts';
 import { bestPhoto } from './try-on/body-photo.ts';
 import { findItem, garmentPicture, layers, refusal } from './try-on/outfit.ts';
-import { pickModel, priceOf } from './try-on-model.ts';
+import { pickModel } from './try-on-model.ts';
 
 /** What the person has to do before the first try-on. */
 export const NOT_YET = {
@@ -30,23 +30,14 @@ export function needAdult({ store }: Dresser) {
 export async function tryFind(r: Dresser, key: string): Promise<TryOn> {
   const { store } = r;
   const find = store.need('deal', key);
-  const underWay = () => store.all('tryon').find(t => t.deal === key && t.state === 'working');
-  const busy = underWay();
+  const busy = store.all('tryon').find(t => t.deal === key && t.state === 'working');
   if (busy) {
     return busy;
   }
   const photo = readyPhoto(r, find);
   const { items, own, model } = chooseOutfit(r, find, photo);
-  await afford(r, priceOf(model, items));
 
-  let isNew = false;
   const order = store.change(() => {
-    // somebody may have asked for the same while the price was looked up
-    const other = underWay();
-    if (other) {
-      return other;
-    }
-    isNew = true;
     for (const old of store.all('tryon')) {
       if (old.deal === key && old.state === 'failed') {
         store.del('tryon', old.id);
@@ -65,10 +56,8 @@ export async function tryFind(r: Dresser, key: string): Promise<TryOn> {
     store.put('deal', { ...store.need('deal', key), tryon: made.id });
     return store.put('tryon', made);
   }).data!;
-  if (isNew) {
-    // at 1: somebody is looking at the screen, so it goes first
-    r.jobs.add('tryon', { id: order.id }, { key: 'tryon:' + order.id, at: 1 });
-  }
+  // at 1: somebody is looking at the screen, so it goes first
+  r.jobs.add('tryon', { id: order.id }, { key: 'tryon:' + order.id, at: 1 });
   return order;
 }
 
