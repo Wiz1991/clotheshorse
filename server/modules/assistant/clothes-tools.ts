@@ -1,7 +1,7 @@
-// Garments in the conversation, for a model: what is worn, where it goes, what changed about it, new ones and old ones.
 import { z } from 'zod';
 import { namesUnkept } from '../../../shared/clothes/garment-words.ts';
 import { dayOf } from '../../../shared/day/day.ts';
+import { startWash as startLoad } from '../../../shared/day/laundry.ts';
 import { find } from '../../../shared/find.ts';
 import { loadOf, OCC, shortName } from '../../../shared/logic.ts';
 import { settingText, type Wash, washes } from '../../../shared/washing.ts';
@@ -52,20 +52,12 @@ function isMeant({ k: kind, shade, items }: Wash, said: LoadSaid): boolean {
 
 function putInMachine(turn: Turn, wash: Wash) {
   const { store } = turn.r;
-  const day = dayOf(store);
-  const load = id('l');
-  const { undo } = store.change(() => {
-    for (const item of wash.items) {
-      day.save({
-        ...store.need('item', item.id),
-        status: 'washing',
-        washAt: Date.now(),
-        washMin: wash.set?.programme.minutes,
-        load,
-      });
-    }
-  }, 'Wash started');
-  turn.done({ id: id('e'), text: 'Washing', ids: wash.items.map(item => item.id), undo });
+  const ids = wash.items.map(item => item.id);
+  const { undo } = store.change(
+    () => startLoad(store, dayOf(store), { ids, minutes: wash.set?.programme.minutes }),
+    'Wash started',
+  );
+  turn.done({ id: id('e'), text: 'Washing', ids, undo });
 }
 
 /** Something new goes the way every new thing goes: looked up in the background, then shown before it is in the wardrobe. */

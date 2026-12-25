@@ -3,15 +3,11 @@ import { type Place, places } from '../../planning/weather.ts';
 import type { Turn } from '../turn.ts';
 
 /** A town by its name. The first one the service gives is the best known; a country or region decides between two. */
-async function findTown(
-  name: string,
-  country?: string | null,
-): Promise<{ place: Place; exact: boolean } | null> {
+async function findTown(name: string, country?: string | null): Promise<Place | undefined> {
   const [town, region] = name.split(/\s*,\s*/);
   const found = await places(town);
   const hint = (country || region || '').toLowerCase();
-  const place = found.find(one => !hint || isIn(one, hint)) ?? found[0];
-  return place ? { place, exact: place.name.toLowerCase() === town.toLowerCase() } : null;
+  return found.find(one => !hint || isIn(one, hint)) ?? found[0];
 }
 
 /** Part of a name is enough when it is longer than a country code. */
@@ -36,5 +32,5 @@ export async function lookUpPlace(
   if (!found) {
     throw new Fail(404, 'not_found', `No town called ${shownName} was found.`);
   }
-  return found.place;
+  return found;
 }

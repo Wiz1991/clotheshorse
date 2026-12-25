@@ -1,7 +1,6 @@
 import { OCC, styleIn } from '../../../../shared/logic.ts';
 import type { Deed } from './deed.ts';
-
-type DeedOf<Kind extends Deed['do']> = Extract<Deed, { do: Kind }>;
+import { type DeedOf } from './deed.ts';
 
 const PUT: Record<DeedOf<'put'>['to'], string> = {
   again: 'Wear again',

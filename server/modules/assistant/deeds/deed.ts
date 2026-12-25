@@ -31,3 +31,4 @@ export type Deed =
       style?: string;
     };
 export type Fits = 'good' | 'snug' | 'small' | 'loose' | 'big';
+export type DeedOf<Kind extends Deed['do']> = Extract<Deed, { do: Kind }>;

@@ -11,14 +11,13 @@ import type { Dresser } from '../../core/context.ts';
 import { id, type Store } from '../../core/store.ts';
 import { type Choice, chooseGarment, type Piece } from './deeds/choose-garment.ts';
 import type { Deed } from './deeds/deed.ts';
-import { type Fits } from './deeds/deed.ts';
+import { type DeedOf, type Fits } from './deeds/deed.ts';
 import { type Look, looksWith } from './deeds/looks-with.ts';
 import { nameDeed } from './deeds/name-deed.ts';
 import { state, type Turn } from './turn.ts';
 
 // The change itself, in one step that can be undone. Every garment has been chosen by now. Uses the same steps as the buttons on the screens.
 
-type DeedOf<Kind extends Deed['do']> = Extract<Deed, { do: Kind }>;
 type Change = Exclude<Deed, { do: 'with' }>;
 
 const NOT_WASHING = { washAt: undefined, washMin: undefined, load: undefined };
