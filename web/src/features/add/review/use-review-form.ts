@@ -91,7 +91,12 @@ async function startOver(draft: Draft, item: Partial<Item>, { act, remove }: Dra
     return;
   }
   const answer = await act<Draft>('POST', '/api/drafts', {
-    photos: Object.fromEntries(kinds.map(kind => [kind, photos[kind]])),
+    photos: {
+      ...Object.fromEntries(kinds.map(kind => [kind, photos[kind]])),
+      ...(photos.labelMore && { labelMore: photos.labelMore }),
+      // with these the shop's pictures are among them
+      ...(photos.more && !photos.worn && { more: photos.more }),
+    },
   });
   if (answer?.data) {
     await remove(draft, '');

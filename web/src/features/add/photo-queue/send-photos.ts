@@ -12,7 +12,9 @@ import {
   updatePhoto,
 } from './garment-list.ts';
 import {
+  kindOf,
   listPhotos,
+  listSlots,
   type QueuedGarment,
   type QueuedPhoto,
   SHOTS,
@@ -23,6 +25,8 @@ const MOST_REQUESTS = 2;
 const FIRST_WAIT = 2000;
 const LONGEST_WAIT = 60_000;
 const SENT_LIFETIME = 15_000;
+/** The server keeps no more than this beside the first ones. */
+const MOST_BESIDE = 12;
 /** Signed out, too slow, too many: the same request may work later. */
 const PASSING_REFUSALS = [401, 408, 429];
 
@@ -75,11 +79,11 @@ export function sendWaiting() {
     if (garment.draft || garment.stuck) {
       continue;
     }
-    for (const kind of SHOTS) {
-      const photo = garment.shots[kind];
+    for (const slot of listSlots(garment)) {
+      const photo = garment.shots[slot];
       const isWaiting = photo?.state === 'ready' && !sendingIds.has(photo.id);
       if (requestCount < MOST_REQUESTS && isWaiting) {
-        sendPhoto(garment.id, kind, photo);
+        sendPhoto(garment.id, kindOf(slot), photo);
       }
     }
     if (isReadyForDraft(garment)) {
@@ -105,11 +109,11 @@ async function uploadPhoto(kind: ShotKind, photo: QueuedPhoto) {
 
 async function sendPhoto(garmentId: string, kind: ShotKind, photo: QueuedPhoto) {
   startRequest(photo.id);
-  updatePhoto(garmentId, kind, photo.id, { state: 'sending' });
+  updatePhoto(garmentId, photo.id, { state: 'sending' });
   try {
     const media = await uploadPhoto(kind, photo);
     forgetFailures();
-    updatePhoto(garmentId, kind, photo.id, {
+    updatePhoto(garmentId, photo.id, {
       state: 'sent',
       media,
       file: undefined,
@@ -123,8 +127,8 @@ async function sendPhoto(garmentId: string, kind: ShotKind, photo: QueuedPhoto) 
     if (isFinalRefusal(error) || error instanceof BadPicture) {
       const reason =
         error instanceof BadPicture ? describeUnreadable(error) : (error as Error).message;
-      updatePhoto(garmentId, kind, photo.id, { state: 'failed', error: reason });
-    } else if (updatePhoto(garmentId, kind, photo.id, { state: 'ready' })) {
+      updatePhoto(garmentId, photo.id, { state: 'failed', error: reason });
+    } else if (updatePhoto(garmentId, photo.id, { state: 'ready' })) {
       retryLater(garmentId, error);
       endRequest(photo.id);
       return;
@@ -134,7 +138,23 @@ async function sendPhoto(garmentId: string, kind: ShotKind, photo: QueuedPhoto) 
   sendWaiting();
 }
 
-type SentPhotos = Partial<Record<ShotKind, string>>;
+type SentPhotos = Partial<Record<ShotKind, string>> & { labelMore?: string[]; more?: string[] };
+
+/** The first of each kind, and the others: more of the label is read with it, more of the rest is kept beside it. */
+function listSent(garment: QueuedGarment): SentPhotos {
+  const idsOf = (kinds: ShotKind[]) =>
+    listSlots(garment, kinds)
+      .filter(slot => slot !== kindOf(slot))
+      .map(slot => garment.shots[slot]!.media!);
+  const firsts = SHOTS.filter(kind => garment.shots[kind]);
+  const labelMore = idsOf(['label']);
+  const more = idsOf(['front', 'texture', 'back']);
+  return {
+    ...Object.fromEntries(firsts.map(kind => [kind, garment.shots[kind]!.media])),
+    ...(labelMore.length && { labelMore }),
+    ...(more.length && { more: more.slice(0, MOST_BESIDE) }),
+  };
+}
 
 /** After a lost answer the draft may already be there: look before asking twice. */
 async function findExistingDraft(photos: SentPhotos) {
@@ -151,10 +171,7 @@ async function requestDraft(photos: SentPhotos) {
 
 async function sendGarment(garment: QueuedGarment) {
   startRequest(garment.id);
-  const taken = SHOTS.filter(kind => garment.shots[kind]);
-  const photos: SentPhotos = Object.fromEntries(
-    taken.map(kind => [kind, garment.shots[kind]!.media]),
-  );
+  const photos = listSent(garment);
   try {
     const existing = garment.error ? await findExistingDraft(photos) : undefined;
     const draft = existing ?? (await requestDraft(photos));

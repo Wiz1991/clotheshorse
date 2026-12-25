@@ -12,10 +12,26 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 - A garment that no shop knows and nothing else names is called what it is, such as "Navy shirt", and marked to check.
 - The database gets a new column. To go back to an older version, restore the copy from before the update.
+
+## [0.7.0] - 2026-12-25
+
+### Added
+
+- **Several photos of one kind.** When a label is split, photograph every part of it, up to six. They are read together as one label, while adding and later on the page of a garment. Front, back and fabric take more than one photo too.
+- **The shop from the number on the label.** For Uniqlo and H&M Komoda opens the page of the product straight from its number. With `ZARA_PICTURES=1` it finds Zara products that way too, in the colour of the label. Only when that fails does it search the web.
+- **A label scanned for a garment in the wardrobe** also brings its shop page, price and picture, when the page shows the number on the label. The name, the type and the colour stay as they are.
+- While checking a new piece, its shop is shown with a link to the page. When no shop has it, **Not found in shops** says so.
+
+### Changed
+
+- A label without a brand is searched for by the company printed on it and the shape of its number.
+- A new label photo no longer takes the place of the one before. A wrong one can be deleted, while checking and under **Photos** of a garment. What the label said goes with it, and the rest is read again.
 - **Garments are about as large in every product box**, also when the shop's picture has a wide white edge or is very tall. The box itself no longer turns white under a shop picture.
 
 ### Fixed
 
+- Zara and its sister brands print the colour behind the article number, and that kept their own page from being recognised as the right one.
+- Without AI, a label on two photos lost whatever was not on the photo with the fibres.
 - In Wardrobe a tall picture made its box taller than the others. All boxes have one size now.
 
 ## [0.6.0] - 2026-12-25
@@ -214,6 +230,7 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.7.0]: https://github.com/Wiz1991/dresser/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Wiz1991/dresser/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/Wiz1991/dresser/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Wiz1991/dresser/compare/v0.4.0...v0.5.0

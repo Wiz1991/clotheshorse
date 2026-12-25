@@ -7,7 +7,7 @@ import {
   saveGarment,
   savePicture,
 } from './browser-store.ts';
-import { listPhotos, type QueuedGarment, type QueuedPhoto, type ShotKind } from './queue-types.ts';
+import { listPhotos, type QueuedGarment, type QueuedPhoto, type ShotSlot } from './queue-types.ts';
 
 const URL_LIFETIME = 30_000;
 
@@ -43,19 +43,26 @@ export function updateGarment(id: string, changes: Partial<QueuedGarment>) {
   announceChange();
 }
 
+/** Photos are looked for by their id: their place changes when one before them is removed. */
+export function findPhoto(garmentId: string, photoId: string): QueuedPhoto | undefined {
+  const garment = findGarment(garmentId);
+  return garment && listPhotos(garment).find(({ id }) => id === photoId);
+}
+
 /** Says whether that photo is still there: it may have been replaced in the meantime. */
 export function updatePhoto(
   garmentId: string,
-  kind: ShotKind,
   photoId: string,
   changes: Partial<QueuedPhoto>,
 ): boolean {
   const garment = findGarment(garmentId);
-  const photo = garment?.shots[kind];
-  if (!garment || photo?.id !== photoId) {
+  const slots = Object.keys(garment?.shots ?? {}) as ShotSlot[];
+  const slot = slots.find(taken => garment!.shots[taken]?.id === photoId);
+  if (!garment || !slot) {
     return false;
   }
-  updateGarment(garmentId, { shots: { ...garment.shots, [kind]: { ...photo, ...changes } } });
+  const photo = { ...garment.shots[slot]!, ...changes };
+  updateGarment(garmentId, { shots: { ...garment.shots, [slot]: photo } });
   return true;
 }
 
