@@ -23,7 +23,7 @@ export function ScanLabelButton({ item }: { item: Item }) {
       <label>
         <Icon name="camera" size={16} />
         Scan label
-        <PhotoInput label="Scan label" onPick={file => upload('label', file)} />
+        <PhotoInput isMultiple label="Scan label" onPick={files => upload('label', files)} />
       </label>
     </Button>
   );

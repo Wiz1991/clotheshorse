@@ -5,13 +5,13 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
 import { DraftPicture } from './DraftPicture.tsx';
 import { linkToReview, SOURCE_ICONS } from './drafts/draft-words.ts';
-import { type QueuedGarment, SHOTS } from './photo-queue/index.ts';
+import { listSlots, type QueuedGarment } from './photo-queue/index.ts';
 import { getFirstPicture, type Progress } from './use-progress.ts';
 
 const PICTURE_BOX = 'h-14 w-11 shrink-0 overflow-hidden bg-tile';
 
 const isBeingChecked = (garment: QueuedGarment) =>
-  SHOTS.some(kind => garment.shots[kind]?.state === 'checking');
+  listSlots(garment).some(slot => garment.shots[slot]?.state === 'checking');
 
 /** "Checking 2, uploading 1, reading 3". With one thing to say about all that is read, that. */
 function describeProgress({ going, reading, justSent }: Progress) {

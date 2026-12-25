@@ -18,7 +18,8 @@ export function codeIn(address: string): string | undefined {
   }
   const { pathname, hostname } = new URL(address);
   const shop = shopOf(hostname).name;
-  const inditex = /-p0?(\d{4})(\d{3})\d?\.html/.exec(pathname);
+  // the digit in front is not on the label: 0 for clothes, 1 for shoes and bags
+  const inditex = /-p\d?(\d{4})(\d{3})\.html/.exec(pathname);
   if (inditex && INDITEX.includes(shop)) {
     return `${inditex[1]}/${inditex[2]}`;
   }

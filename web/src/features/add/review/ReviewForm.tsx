@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import type { Draft } from '../../../../../shared/types.ts';
+import type { Draft, Item } from '../../../../../shared/types.ts';
 import { Button } from '../../../components/ui/button.tsx';
 import { Icon } from '../../../components/ui/Icon.tsx';
 import { Spinner } from '../../../components/ui/Spinner.tsx';
@@ -10,6 +10,7 @@ import { describeSource } from '../drafts/draft-words.ts';
 import type { Twin } from '../drafts/find-twin.ts';
 import { isMaterialKnown, listKnownFacts } from '../drafts/known-facts.ts';
 import type { Drafts } from '../drafts/use-drafts.ts';
+import { getHost } from '../get-host.ts';
 import { DraftPictures } from './DraftPictures.tsx';
 import { FailedNote } from './FailedNote.tsx';
 import { KnownSources } from './KnownSources.tsx';
@@ -51,6 +52,7 @@ export function ReviewForm({ draft, drafts, goOnAfter, heading: Heading }: Revie
             {name || (isReading ? 'Reading' : 'New item')}
           </Heading>
           <p className="text-sm text-muted-foreground">{describeSource(draft, item)}</p>
+          <ShopLink item={item} />
         </header>
       </DraftPictures>
       {isReading ? (
@@ -67,6 +69,24 @@ export function ReviewForm({ draft, drafts, goOnAfter, heading: Heading }: Revie
   );
 }
 
+/** Whose it is: the shop that sells it, and its page. */
+function ShopLink({ item: { url, store, brand } }: { item: Partial<Item> }) {
+  if (!url || !/^https?:\/\//i.test(url)) {
+    return null;
+  }
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1.5 text-sm underline underline-offset-4"
+    >
+      <Icon name="link" size={14} />
+      {store ?? brand ?? getHost(url)}
+    </a>
+  );
+}
+
 /** Notes that are not said here, because something else on this screen says it: the button that scans the label, and the piece that looks the same. */
 const LABEL_NOTE = /^(Retake the label|The label could not be read)/;
 const TWIN_NOTE = /^You may already have this/;
@@ -78,7 +98,7 @@ type ReviewFieldsProps = Pick<ReviewFormProps, 'draft' | 'drafts'> & { form: For
 
 function ReviewFields({ draft, drafts, form }: ReviewFieldsProps) {
   const { item, doubts, twin, isBusy } = form;
-  const canScanLabel = !isMaterialKnown(item) || !!draft.step;
+  const canScanLabel = !isMaterialKnown(item) || !!item.photos?.label || !!draft.step;
   return (
     <>
       {draft.state === 'failed' && (

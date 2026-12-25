@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 import {
+  addMore,
   addShot,
   allowShot,
+  findFreeSlot,
   finishGarment,
+  kindOf,
+  listSlots,
   markNoLabel,
   type QueuedGarment,
   removeShot,
-  SHOTS,
   type ShotKind,
+  type ShotSlot,
 } from '../photo-queue/index.ts';
 import { needsDecision } from './shot-words.ts';
 import type { TakeFiles } from './use-arrivals.tsx';
@@ -17,14 +21,18 @@ const ASKED_FOR: ShotKind[] = ['front', 'texture', 'label'];
 
 /** Which photo is asked for now: the one that was tapped, one with a problem, or the next in line. */
 export function useOneShot(garment: QueuedGarment | undefined, take: TakeFiles) {
-  const [selected, setSelected] = useState<ShotKind | null>(null);
+  const [selected, setSelected] = useState<ShotSlot | null>(null);
   useEffect(() => setSelected(null), [garment?.id]);
   const shots = garment?.shots ?? {};
-  const unfinished = SHOTS.find(
-    kind => needsDecision(shots[kind]) || shots[kind]?.state === 'checking',
+  const taken = garment ? listSlots(garment) : [];
+  const unfinished = taken.find(
+    slot => needsDecision(shots[slot]) || shots[slot]?.state === 'checking',
   );
   const next = ASKED_FOR.find(kind => !shots[kind] && !(kind === 'label' && garment?.noLabel));
-  const kind = selected ?? unfinished ?? next ?? 'front';
+  const slot = selected ?? unfinished ?? next ?? 'front';
+  const kind = kindOf(slot);
+  /** A label often has more parts, so that is offered before going on. */
+  const canTakeMoreLabel = !!shots.label && !!findFreeSlot(garment, 'label');
 
   /** Runs a change to the garment, and then goes on with the photo that is needed next. */
   const changeAndGoOn = (change: (garmentId: string) => void) => () => {
@@ -34,8 +42,11 @@ export function useOneShot(garment: QueuedGarment | undefined, take: TakeFiles) 
     setSelected(null);
   };
   return {
+    slot,
     kind,
-    photo: shots[kind],
+    photo: shots[slot],
+    canTakeMoreLabel,
+    canTakeMore: !!shots[slot] && !!findFreeSlot(garment, kind),
     isDone: !next && !unfinished && !selected,
     /** One was tapped, so it is not the one that was asked for. */
     hasSelected: !!selected,
@@ -45,8 +56,13 @@ export function useOneShot(garment: QueuedGarment | undefined, take: TakeFiles) 
       if (files.length > 1) {
         take(files, kind);
       } else {
-        addShot(kind, files[0]);
+        addShot(slot, files[0]);
       }
+    },
+    /** Beside the ones of this kind that are there. */
+    shootMore: (more: ShotKind, files: File[]) => {
+      setSelected(null);
+      addMore(more, files);
     },
     shootNextGarment: (files: File[]) => {
       changeAndGoOn(finishGarment)();
@@ -56,8 +72,8 @@ export function useOneShot(garment: QueuedGarment | undefined, take: TakeFiles) 
         addShot('front', files[0]);
       }
     },
-    remove: changeAndGoOn(id => removeShot(id, kind)),
-    allow: changeAndGoOn(id => allowShot(id, kind)),
+    remove: changeAndGoOn(id => removeShot(id, slot)),
+    allow: changeAndGoOn(id => allowShot(id, slot)),
     skipLabel: changeAndGoOn(markNoLabel),
   };
 }

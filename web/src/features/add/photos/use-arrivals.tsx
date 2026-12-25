@@ -3,9 +3,11 @@ import { go } from '../../../lib/route.ts';
 import type { Drafts } from '../drafts/use-drafts.ts';
 import {
   addMany,
+  addMore,
   addShot,
   findOpenGarment,
   MOST_AT_ONCE,
+  MOST_OF_A_KIND,
   SHOTS,
   type ShotKind,
 } from '../photo-queue/index.ts';
@@ -50,6 +52,11 @@ export function useArrivals(say: Say) {
     if (!pictures.length) {
       if (files.length) {
         say('Only photos work here', { bad: true });
+      }
+    } else if (kind && kind !== 'front') {
+      const leftOut = addMore(kind, pictures);
+      if (leftOut) {
+        say(`${MOST_OF_A_KIND} at most, ${leftOut} left out`);
       }
     } else if (pictures.length === 1) {
       addShot(kind ?? listMissingShots()[0] ?? 'front', pictures[0]);

@@ -1,5 +1,6 @@
 // Looks a photographed garment up by its label, and adds what the shop says about it. The label is believed over the shop, and the shop over the photo.
-import type { Draft, Fibre, Item, ItemPhotos } from '../../../shared/types.ts';
+import type { Draft, Fibre, Item, ItemPhotos, ShopMatch } from '../../../shared/types.ts';
+import { hasSearch } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { aloneElsewhere } from '../imports/other-shops.ts';
@@ -11,12 +12,37 @@ import { isSameColour, shade } from './shade.ts';
 
 export type DraftChange = (draft: Draft) => Partial<Draft>;
 
-/** Returns what to change in the draft, or null when nothing was found. The draft may have been edited in the meantime, so the change is worked out when it is made. */
+export interface LabelledProduct {
+  product: Product;
+  photos: Partial<ItemPhotos>;
+  /** the number on the label that the shop's page shows too */
+  number?: string;
+}
+
+/** Said when the label gave something to look for, and no shop had it. */
+export const NOT_FOUND = 'Not found in shops';
+
+/** Returns what to change in the draft. The draft may have been edited in the meantime, so the change is worked out when it is made. */
 export async function searchProduct(
   dresser: Dresser,
   draft: Draft,
   clues: LabelClues,
-): Promise<DraftChange | null> {
+): Promise<DraftChange> {
+  const { exact, maybe, isMissing } = await productOnLabel(dresser, draft.item, clues);
+  if (exact) {
+    return now => addProduct(now, exact.product, exact.photos, exact.number);
+  }
+  if (maybe.length) {
+    return () => ({ candidates: maybe });
+  }
+  return ({ notes = [] }) => (isMissing ? { notes: [...new Set([...notes, NOT_FOUND])] } : {});
+}
+
+export async function productOnLabel(
+  dresser: Dresser,
+  item: Partial<Item>,
+  clues: LabelClues,
+): Promise<{ exact?: LabelledProduct; maybe: ShopMatch[]; isMissing: boolean }> {
   const found = await findByLabel(dresser, clues).catch(error => {
     if (!(error instanceof Fail)) {
       throw error;
@@ -24,12 +50,13 @@ export async function searchProduct(
     dresser.log.info({ code: error.code }, 'product not looked up');
     return null;
   });
-  const product = found?.exact;
-  if (product) {
-    const photos = await picturesOfIt(dresser, product, found.others, draft.item);
-    return now => addProduct(now, product, photos, found.number);
+  if (!found?.exact) {
+    // a search that was not made or that failed says nothing
+    return { maybe: found?.maybe ?? [], isMissing: !!found && hasSearch() };
   }
-  return found?.maybe.length ? () => ({ candidates: found.maybe }) : null;
+  const { exact: product, others, number } = found;
+  const photos = await picturesOfIt(dresser, product, others, item);
+  return { exact: { product, photos, number }, maybe: [], isMissing: false };
 }
 
 /** The shop's picture shows the garment better than a photo at home, as long as nobody is wearing it. */
@@ -88,7 +115,7 @@ export function labelDoubts(
 ): Pick<Draft, 'unsure' | 'notes'> {
   const isFromLabel = (fact: string) => item.src?.[fact as 'comp'] === 'label';
   const doubts = new Set([...draft.unsure.filter(isFromLabel), ...unsure]);
-  let { notes } = draft;
+  let notes = draft.notes?.filter(note => note !== NOT_FOUND);
   if (doubts.has('comp') && isSame(product.comp, draft.item.comp)) {
     doubts.delete('comp');
     notes = notes?.filter(note => note !== 'Check the fibres');

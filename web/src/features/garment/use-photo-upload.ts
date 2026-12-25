@@ -8,6 +8,13 @@ export type PhotoKind = 'front' | 'back' | 'texture' | 'label';
 
 const READING_COLOUR = 'Reading the colour';
 const LONGEST_WAIT = 90_000;
+const MOST_LABEL_PHOTOS = 6;
+/** Beside the first of each kind. */
+const MOST_BESIDE = 12;
+
+/** Every part of the label that was photographed. */
+export const labelPhotos = ({ photos }: Pick<Item, 'photos'>) =>
+  [photos.label, ...(photos.labelMore ?? [])].filter(id => !!id) as string[];
 
 async function sendPhoto(kind: PhotoKind, file: File) {
   const form = new FormData();
@@ -38,10 +45,10 @@ export function usePhotoUpload(item: Item) {
     return () => clearTimeout(timer);
   }, [step, cutOut]);
 
-  const readLabel = async (media: string) => {
-    // the server puts a label in its place itself: it may be another page of the one before
+  const readLabel = async ([media, ...more]: string[]) => {
+    // the server puts them beside the parts of the label that are there, and reads all of it
     setStep('Reading label');
-    await act('POST', `${address}/label`, { media }, 'Label read');
+    await act('POST', `${address}/label`, { media, more }, 'Label read');
     setStep('');
   };
   const keepPhoto = async (kind: PhotoKind, media: string) => {
@@ -56,18 +63,58 @@ export function usePhotoUpload(item: Item) {
       setStep('');
     }
   };
-  const upload = async (kind: PhotoKind, file?: File | null) => {
-    if (!file) {
-      return;
-    }
+  const saving = async (save: () => Promise<void>) => {
     setStep('Saving');
     try {
-      const media = await sendPhoto(kind, file);
-      await (kind === 'label' ? readLabel(media) : keepPhoto(kind, media));
+      await save();
     } catch (error) {
       setStep('');
       say((error as Error).message, { bad: true });
     }
   };
-  return { step, upload };
+  const sendAll = (kind: PhotoKind, files: File[]) =>
+    Promise.all(files.map(file => sendPhoto(kind, file)));
+
+  /** Several at once only make sense for a label. */
+  const upload = (kind: PhotoKind, files: File[]) =>
+    saving(async () => {
+      if (kind === 'label') {
+        const count = labelPhotos(item).length;
+        const taken = files.slice(0, Math.max(0, MOST_LABEL_PHOTOS - count));
+        const leftOut = files.length - taken.length;
+        if (!taken.length) {
+          setStep('');
+          say(`${MOST_LABEL_PHOTOS} at most, delete one first`, { bad: true });
+          return;
+        }
+        await readLabel(await sendAll(kind, taken));
+        if (leftOut) {
+          say(`${MOST_LABEL_PHOTOS} at most, ${leftOut} left out`);
+        }
+      } else {
+        await keepPhoto(kind, await sendPhoto(kind, files[0]));
+      }
+    });
+  /** Beside the one of this kind that is there. */
+  const addMore = (kind: PhotoKind, files: File[]) =>
+    saving(async () => {
+      const before = item.photos.more ?? [];
+      const taken = files.slice(0, Math.max(0, MOST_BESIDE - before.length));
+      const leftOut = files.length - taken.length;
+      if (!taken.length) {
+        setStep('');
+        say(`${MOST_BESIDE} at most, delete one first`, { bad: true });
+        return;
+      }
+      const added = await sendAll(kind, taken);
+      const more = [...before, ...added];
+      const isSaved = await act('PATCH', address, { photos: { more } }, 'Photo added');
+      setStep('');
+      if (isSaved && leftOut) {
+        say(`${MOST_BESIDE} at most, ${leftOut} left out`);
+      }
+    });
+  const deleteLabel = (media: string) =>
+    act('DELETE', `${address}/label/${media}`, undefined, 'Photo deleted');
+  return { step, upload, addMore, deleteLabel };
 }
