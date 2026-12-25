@@ -128,6 +128,7 @@ interface ReviewFooterProps {
 /** Stays at the bottom of the screen, above the bar of the app on a phone. */
 const ReviewFooter = ({ isReading, isBusy, onDelete }: ReviewFooterProps) => (
   <footer
+    id="dock"
     className={cn(
       !isReading && '-mt-[21px]',
       'sticky bottom-[calc(3.4rem+env(safe-area-inset-bottom,0px))] z-10 -mx-4 flex gap-2 border-t bg-background px-4 py-3 md:mx-0 md:px-0 lg:bottom-0',

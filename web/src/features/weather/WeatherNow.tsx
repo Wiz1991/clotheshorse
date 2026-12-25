@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Forecast } from '../../../../shared/types.ts';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { cn } from '../../lib/cn.ts';
+import { TownSheet } from '../you/settings/TownSheet.tsx';
 import { summariseWeather } from './forecast.ts';
 import { SkyIcon } from './SkyIcon.tsx';
 import { WeatherSheet } from './WeatherSheet.tsx';
@@ -46,13 +47,21 @@ export function WeatherNow({ forecast, now, isInBar }: WeatherNowProps) {
   );
 }
 
-/** Where no town is known yet. */
-export const ChooseTown = () => (
-  <a
-    href="#you-weather"
-    className="flex min-h-12 items-center gap-3 border-b text-sm no-underline hover:bg-muted/50"
-  >
-    <Icon name="sun" />
-    Choose your town for the weather
-  </a>
-);
+/** Where no town is known yet. It is chosen on the spot. */
+export function ChooseTown() {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setIsOpen(true)}
+        className="flex min-h-12 w-full items-center gap-3 border-b text-left text-sm hover:bg-muted/50"
+      >
+        <Icon name="sun" />
+        Choose your town for the weather
+      </button>
+      {isOpen && <TownSheet close={() => setIsOpen(false)} />}
+    </>
+  );
+}
