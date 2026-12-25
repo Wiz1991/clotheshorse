@@ -4,6 +4,8 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
 ### Added
 
 - **Sign in without Google.** A new server asks for a name and a password in the browser, and nothing in `.env` is needed any more. The owner adds and removes people in You, Account, People. `SIGN_IN=none` leaves the sign-in out, for a server that only your home can reach: you tap your name and are in. `node server/new-password.ts` helps when a password is forgotten. [How it works](docs/DEPLOY.md#signing-in)
@@ -18,7 +20,7 @@ What changed in each version, for people who use Komoda or run it. The format fo
 - When the AI service cannot compare a product picture with your photo, the picture is only offered and not shown by itself. Before, simple measurements decided.
 - When the AI credit of the server or the limit on its key is used up, Komoda now says that, instead of **Not available right now**. If a second service is set up, it takes over as before.
 - **Product pictures, studio photos and try-ons now come from OpenRouter only.** With `OPENROUTER_API_KEY` set nothing changes: the same models draw them. If yours came from fal.ai, FASHN, OpenAI, Gemini or a server of your own, set `OPENROUTER_API_KEY`, and delete `IMAGE_PROVIDER` or set it to `openrouter`. With any other name there are no pictures, so that no photo goes to a service you did not choose. `IMAGE_MODEL`, if you use it, has to be a name from OpenRouter. OpenAI, Gemini and your own server still read and turn speech into words.
-- Everything AI now runs through one library, the AI SDK. The requests for pictures were compared with the old ones and ask for the same, but since this change pictures and speech have only been tested against stand-ins, not with a real key.
+- Everything AI now runs through one library, the AI SDK.
 - A picture that a server was still waiting for at fal.ai or FASHN during the update is reported as lost. It is not ordered again by itself.
 - The database loses the list of what was spent. To go back to an older version, restore the copy from before the update.
 
@@ -294,6 +296,7 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.9.0]: https://github.com/Wiz1991/dresser/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/Wiz1991/dresser/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/Wiz1991/dresser/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Wiz1991/dresser/compare/v0.7.0...v0.8.0
