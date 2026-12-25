@@ -1,4 +1,4 @@
-import { toLab } from './colour.ts';
+import { lab } from '../../../../shared/clothes/lab.ts';
 import { type Box, clamp, type Px } from './pixels.ts';
 
 export interface Found {
@@ -66,7 +66,7 @@ class LabPicture {
     this.values = new Float32Array(width * height * 3);
     for (let index = 0; index < width * height; index++) {
       const at = index * 4;
-      this.values.set(toLab(data[at], data[at + 1], data[at + 2]), index * 3);
+      this.values.set(lab(data[at], data[at + 1], data[at + 2]), index * 3);
     }
   }
 

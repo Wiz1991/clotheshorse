@@ -1,6 +1,6 @@
 // A product from a shop as a piece of clothing, so that the same rules can judge it as judge the wardrobe.
 import { dressy, TYPES } from '../../../../shared/logic.ts';
-import { cutOf, lab } from '../../../../shared/stylist.ts';
+import { colourDistance, cutOf } from '../../../../shared/stylist.ts';
 import type { Item } from '../../../../shared/types.ts';
 import type { Product } from '../../imports/product/product-types.ts';
 import { describe, hexOf } from '../../wardrobe/garment-words.ts';
@@ -59,18 +59,12 @@ export function factsOf(item: Item): Partial<Item> {
   };
 }
 
-const distance = (one: string, other: string) => {
-  const a = lab(one);
-  const b = lab(other);
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-};
-
 /** Several colours on the page and no word on which one this is: the one closest to what was looked for. */
 export function closestColour(product: Product, wantedHex: string): string | undefined {
   return (product.colours ?? [])
     .flatMap(({ name }) => {
       const hex = hexOf(name);
-      return hex ? [{ name, far: distance(hex, wantedHex) }] : [];
+      return hex ? [{ name, far: colourDistance(hex, wantedHex) }] : [];
     })
     .sort((a, b) => a.far - b.far)[0]?.name;
 }

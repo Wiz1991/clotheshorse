@@ -1,6 +1,6 @@
 // A lamp or a window makes one side of a photo brighter. This takes that slope out and nothing else:
 // only what the garment and the ground around it show alike is light, a colour that fades by design is not.
-import { clothDist, lin, palette, toLab } from './colour.ts';
+import { clothDist, LIGHT, palette, toByte, toLab } from './colour-space.ts';
 
 /** Brightness as a smooth surface over the photo: 1, x, y and the squares, with x and y from -1 to 1. */
 type Surface = number[];
@@ -105,7 +105,9 @@ function surfaceOf(
     for (let x = 0; x < width; x += step) {
       const i = y * width + x;
       if (area[i] && clothDist(lab, main.lab, i * 3) < SAME_CLOTH) {
-        const [red, green, blue] = [rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]].map(lin);
+        const [red, green, blue] = [rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]].map(
+          byte => LIGHT[byte],
+        );
         samples.push(termsAt((x / width) * 2 - 1, (y / height) * 2 - 1));
         values.push(Math.log(0.2126 * red + 0.7152 * green + 0.0722 * blue + 0.004));
       }
@@ -162,12 +164,8 @@ export function gainAt({ surface, strength, mean }: Light, x: number, y: number)
   return Math.exp(-Math.max(-LIMIT, Math.min(LIMIT, slope)));
 }
 
-const TO_BYTE = Uint8Array.from({ length: 4097 }, (_, i) => {
-  const value = i / 4096;
-  return Math.round(
-    255 * (value <= 0.0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - 0.055),
-  );
-});
+/** Light to bytes in fine steps, looked up for every pixel. */
+const TO_BYTE = Uint8Array.from({ length: 4097 }, (_, i) => toByte(i / 4096));
 /** Evens out a crop of the photo in place. `at` turns a pixel of the crop into a place in the photo. */
 export function evenOut(
   rgb: Uint8Array,
@@ -181,7 +179,7 @@ export function evenOut(
       const gain = gainAt(light, ...at(x, y));
       const pixel = (y * width + x) * 3;
       for (let channel = pixel; channel < pixel + 3; channel++) {
-        rgb[channel] = TO_BYTE[Math.min(4096, (lin(rgb[channel]) * gain * 4096 + 0.5) | 0)];
+        rgb[channel] = TO_BYTE[Math.min(4096, (LIGHT[rgb[channel]] * gain * 4096 + 0.5) | 0)];
       }
     }
   }

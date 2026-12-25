@@ -1,7 +1,8 @@
 // The pictures of a product turned into those of a garment: the garment by itself when the shop has such a picture, else somebody wearing it.
+import pMap from 'p-map';
 import type { ItemPhotos } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
-import { each, isAway } from '../../../storage/storage.ts';
+import { isAway } from '../../../storage/storage.ts';
 import { type GarmentColour, garmentColour } from '../../capture/colour.ts';
 import { cutout } from '../../capture/cutout.ts';
 import { hexOf } from '../../wardrobe/garment-words.ts';
@@ -44,10 +45,11 @@ export async function picturesFor(
   const addresses = [...new Set([...ofColour, ...others, ...(product.more ?? [])])]
     .filter(looksLikePicture)
     .slice(0, MOST_DOWNLOADS);
-  const pictures: (Buffer | null)[] = addresses.map(() => null);
-  await each(addresses.keys(), 4, async i => {
-    pictures[i] = await downloadPicture(addresses[i], ofColour.includes(addresses[i]) ? 120 : 280);
-  });
+  const pictures = await pMap(
+    addresses,
+    address => downloadPicture(address, ofColour.includes(address) ? 120 : 280),
+    { concurrency: 4 },
+  );
   return {
     all: pictures.filter(picture => !!picture),
     sure: pictures.slice(0, ofColour.length).filter(picture => !!picture).length,

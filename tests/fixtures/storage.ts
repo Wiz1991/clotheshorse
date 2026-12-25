@@ -14,11 +14,14 @@ import { users } from '../../server/core/schema.ts';
 import { Store } from '../../server/core/store.ts';
 import { OWNER } from '../../server/core/user.ts';
 import { openFiles } from '../../server/storage/moving.ts';
-import { pace } from '../../server/storage/s3-connection.ts';
+import { patience } from '../../server/storage/s3.ts';
 import { type FakeS3, startS3 } from '../fakes/s3.ts';
 
 /** The second person. The first is OWNER, and whoever is not named with `as()` is the owner. */
 export const ANN = 'ann1234567';
+
+// tests are in a hurry
+Object.assign(patience, { connect: 500, silence: 500, pause: 5 });
 
 const folders: string[] = [];
 const running: (() => unknown)[] = [];
@@ -26,7 +29,6 @@ const running: (() => unknown)[] = [];
 export const stopAfterTest = (stop: () => unknown) => running.push(stop);
 
 afterEach(async () => {
-  pace.by = 1;
   for (const stop of running.splice(0).reverse()) {
     await stop();
   }

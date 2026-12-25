@@ -1,7 +1,7 @@
 // Small copies of the photo and the result, and the person in them.
 import sharp from 'sharp';
 import { type Bounds, standing } from '../../../../shared/pose.ts';
-import { type Lab, lab } from '../fidelity/colour.ts';
+import { type Lab, lab } from '../../capture/colour-space.ts';
 
 /** A small RGBA copy, upright, quick to compare. */
 export interface SmallPicture {

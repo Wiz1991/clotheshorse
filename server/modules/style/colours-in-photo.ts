@@ -5,6 +5,7 @@ import type { Look } from '../../../shared/types.ts';
 import { ask } from '../../ai/language.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
+import { LIGHT, toByte } from '../capture/colour-space.ts';
 
 /** Shares of width and height. */
 export type Spot = [x: number, y: number];
@@ -68,7 +69,7 @@ function pixelsAround({ data, width, height }: Picture, [x, y]: Spot, radius: nu
   for (let v = Math.max(0, row - reach); v <= Math.min(height - 1, row + reach); v++) {
     for (let u = Math.max(0, column - reach); u <= Math.min(width - 1, column + reach); u++) {
       const start = (v * width + u) * 3;
-      pixels.push([...data.subarray(start, start + 3)].map(toLight));
+      pixels.push([...data.subarray(start, start + 3)].map(byte => LIGHT[byte]));
     }
   }
   return pixels;
@@ -85,15 +86,6 @@ function gainFor(white: Light): number[] {
   return white.map(value => Math.min(2.6, Math.max(0.6, 0.8 / Math.max(value, 0.02))));
 }
 
-/* The curve of sRGB, there and back. */
-function toLight(byte: number): number {
-  const value = byte / 255;
-  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-}
-function toByte(light: number): number {
-  const value = light <= 0.0031308 ? light * 12.92 : 1.055 * light ** (1 / 2.4) - 0.055;
-  return Math.round(255 * Math.min(1, Math.max(0, value)));
-}
 const toHex = (light: Light) =>
   '#' + light.map(value => toByte(value).toString(16).padStart(2, '0')).join('');
 

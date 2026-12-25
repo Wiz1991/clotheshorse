@@ -1,8 +1,8 @@
 // The comparison of a made picture with the real garment or person, on drawn clothes and people.
 import sharp, { type Sharp } from 'sharp';
 import { describe, expect, it } from 'vitest';
+import { clothDeltaE, deltaE, type Lab } from '../../../server/modules/capture/colour-space.ts';
 import { matchColour } from '../../../server/modules/pictures/cloth-colour.ts';
-import { de2000, type Lab } from '../../../server/modules/pictures/fidelity/colour.ts';
 import { plainCut } from '../../../server/modules/pictures/fidelity/plain-ground.ts';
 import { alike } from '../../../server/modules/pictures/fidelity/words.ts';
 import { type Check, compare, type Known } from '../../../server/modules/pictures/fidelity.ts';
@@ -23,7 +23,7 @@ describe('the distance of two colours', () => {
     [[50, 2.5, 0], [73, 25, -18], 27.1492],
     [[2.0776, 0.0795, -1.135], [0.9033, -0.0636, -0.5514], 0.9082],
   ])('matches the published CIEDE2000 example %j and %j', (one, other, distance) => {
-    expect(de2000(one, other, 1)).toBeCloseTo(distance, 3);
+    expect(deltaE(one, other)).toBeCloseTo(distance, 3);
   });
 });
 

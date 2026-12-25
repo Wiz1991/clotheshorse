@@ -8,7 +8,7 @@ export {
   WEAVE,
 } from './check.ts';
 export { type Code, readCode } from './codes.ts';
-export { findMainColour, toLab } from './colour.ts';
+export { findMainColour } from './colour.ts';
 export { BadPicture, checkFile, makeSmallCopy, openPicture, prepareUpload } from './files.ts';
 export { type Found, findGarment } from './garment-finder.ts';
 export { halvePicture, type Px } from './pixels.ts';

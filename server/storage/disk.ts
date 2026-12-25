@@ -1,6 +1,6 @@
 // Files in the data folder.
 import { createHash, randomBytes } from 'node:crypto';
-import { createReadStream, type ReadStream } from 'node:fs';
+import { createReadStream, type Dirent, type ReadStream } from 'node:fs';
 import {
   copyFile,
   mkdir,
@@ -13,12 +13,12 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import pMap from 'p-map';
 import {
   Away,
   byKey,
   type Checksum,
   type Content,
-  each,
   type Files,
   isSafeKey,
   type Span,
@@ -122,7 +122,7 @@ export class Disk implements Files {
   }
 
   async remove(keys: string[]) {
-    await each(keys, 8, key => rm(this.path(key), { force: true }));
+    await pMap(keys, key => rm(this.path(key), { force: true }), { concurrency: 8 });
   }
 
   async list(prefix: string) {
@@ -131,7 +131,7 @@ export class Disk implements Files {
       whenMissing([]),
     );
     const found: StoredFile[] = [];
-    await each(entries, 16, async entry => {
+    const readEntry = async (entry: Dirent) => {
       const path = join(entry.parentPath, entry.name);
       const key = `${prefix}${path.slice(folder.length + 1).replaceAll('\\', '/')}`;
       const isHalfWritten = /\.part-\w+$/.test(key);
@@ -142,7 +142,8 @@ export class Disk implements Files {
       if (info) {
         found.push({ key, bytes: info.size, at: info.mtimeMs });
       }
-    });
+    };
+    await pMap(entries, readEntry, { concurrency: 16 });
     return found.sort(byKey);
   }
 

@@ -1,6 +1,7 @@
 // Puts a backup in the place of everything this person has. All or nothing: check every byte, copy the database, add the pictures, then switch over in one transaction.
 import { statfs } from 'node:fs/promises';
 import { and, eq, inArray, like, or } from 'drizzle-orm';
+import pLimit from 'p-limit';
 import type * as yauzl from 'yauzl';
 import type { Settings, WearLog } from '../../../../shared/types.ts';
 import type { Dresser } from '../../../core/context.ts';
@@ -8,7 +9,7 @@ import { jobs, seen, spend, undo, wearLog } from '../../../core/schema.ts';
 import { keepBoard } from '../../../core/store/kept-board.ts';
 import { id, type Kinds, type Store } from '../../../core/store.ts';
 import { me } from '../../../core/user.ts';
-import { each, home } from '../../../storage/storage.ts';
+import { home } from '../../../storage/storage.ts';
 import { restoreMemories } from '../../assistant/memory.ts';
 import { FORGOTTEN } from '../../shop/finds/lessons.ts';
 import { STYLE } from '../../shop/finds/style-from-pictures.ts';
@@ -101,14 +102,21 @@ async function addPictures(
   const stored = await media.files.list(home(me()) + 'media/');
   const bytesOf = new Map(stored.map(file => [file.key, file.bytes]));
   const missing = rows.filter(row => bytesOf.get(media.key(row)) !== row.bytes);
-  await each(missing, PICTURES_AT_A_TIME, async row => {
+  const limit = pLimit(PICTURES_AT_A_TIME);
+  const add = async (row: Backup['media'][number]) => {
     const key = media.key(row);
     const picture = await readEntry(zip, pictures.get(row.id)!);
     if (!bytesOf.has(key)) {
       added.push(key);
     }
     await media.files.put(key, picture, row.mime);
-  });
+  };
+  // all of them have come to an end before anything is taken away again
+  const ends = await Promise.allSettled(missing.map(row => limit(add, row)));
+  const failed = ends.find(end => end.status === 'rejected');
+  if (failed) {
+    throw failed.reason;
+  }
 }
 
 /* ---------- the switch, inside one change ---------- */

@@ -17,4 +17,4 @@ export { cutOf, matches, ruleName } from './stylist/rules.ts';
 export { type Shape, shapeOf } from './stylist/shape.ts';
 export { suit, together } from './stylist/suit.ts';
 export { tailored } from './stylist/tailored.ts';
-export { lab, nearest, sameColour, TONES, toneOf } from './stylist/tones.ts';
+export { colourDistance, nearest, sameColour, TONES, toneOf } from './stylist/tones.ts';

@@ -1,5 +1,5 @@
 // Has the garment kept its colour? The mean colour is compared in matching places, so a coloured sleeve is not hidden by the rest.
-import { de2000, type Lab } from './colour.ts';
+import { clothDeltaE, type Lab } from '../../capture/colour-space.ts';
 import type { Finding } from './finding.ts';
 import type { GarmentPixels } from './garment-pixels.ts';
 import { howFarPast, median, quantile } from './statistics.ts';
@@ -24,12 +24,12 @@ export function compareColour(real: GarmentPixels, made: GarmentPixels): Finding
   }
   const from = middleColour(pairs.map(([realColour]) => realColour));
   const to = middleColour(pairs.map(([, madeColour]) => madeColour));
-  const overall = de2000(from, to);
+  const overall = clothDeltaE(from, to);
   const moved = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
   // what is left in single places once the whole garment is moved back
   const local = quantile(
     pairs.map(([realColour, [L, a, b]]) =>
-      de2000(realColour, [L - moved[0], a - moved[1], b - moved[2]]),
+      clothDeltaE(realColour, [L - moved[0], a - moved[1], b - moved[2]]),
     ),
     0.92,
   );

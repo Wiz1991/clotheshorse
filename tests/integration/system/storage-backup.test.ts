@@ -128,6 +128,7 @@ describe.each(['disk', 'bucket'])('with files in the %s', kind => {
       const { dresser, files, ids } = await startWithWardrobe();
 
       const { zip } = await exportZip(dresser);
+      zip.on('error', () => {});
       await files.remove(ids.map(id => `u/${OWNER}/media/${id}.jpg`));
 
       await expect(readAll(zip)).rejects.toThrow('gone');

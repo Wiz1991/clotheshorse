@@ -1,7 +1,7 @@
 // Picture models keep the print and lose the colour. This brings each cloth of a made picture back to the colour measured on the real one.
 import sharp from 'sharp';
 import { clothDist, type Lab, palette, toLab } from '../capture/colour.ts';
-import { de2000, rgb } from './fidelity/colour.ts';
+import { clothDeltaE, rgb } from '../capture/colour-space.ts';
 
 /** Further apart than this is another garment, not another light. */
 const ANOTHER_COLOUR = 12;
@@ -65,7 +65,7 @@ function clothsOf({ data, lab }: Pixels): Cloth[] {
 
 const nearestCloth = (cloth: Cloth, others: Cloth[]) =>
   others.reduce((best, other) =>
-    de2000(cloth.lit, other.lit) < de2000(cloth.lit, best.lit) ? other : best,
+    clothDeltaE(cloth.lit, other.lit) < clothDeltaE(cloth.lit, best.lit) ? other : best,
   );
 
 /** Cameras turn white cloth grey, blue or yellow indoors, so white that was drawn white is left alone. */
@@ -79,7 +79,7 @@ function movesBetween(made: Cloth[], real: Cloth[]): Move[] | null {
   const moves: Move[] = [];
   for (const [rank, cloth] of made.entries()) {
     const target = nearestCloth(cloth, real);
-    if (de2000(cloth.lit, target.lit) > ANOTHER_COLOUR) {
+    if (clothDeltaE(cloth.lit, target.lit) > ANOTHER_COLOUR) {
       if (rank === 0) {
         return null;
       }
@@ -138,7 +138,7 @@ export async function matchColour(
     return null;
   }
   const distances = madeCloths.map(cloth => {
-    const distance = de2000(cloth.lit, nearestCloth(cloth, realCloths).lit);
+    const distance = clothDeltaE(cloth.lit, nearestCloth(cloth, realCloths).lit);
     return distance > ANOTHER_COLOUR ? 0 : distance;
   });
   if (Math.max(...distances) < JUST_VISIBLE) {

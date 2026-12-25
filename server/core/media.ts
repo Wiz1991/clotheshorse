@@ -1,11 +1,11 @@
 // Pictures. Originals are kept as taken (rotated upright, location and camera data removed). Smaller sizes are made on demand and kept. The files are in the storage of storage/storage.ts, what is known about them is in the table.
 import { and, eq, inArray, lt } from 'drizzle-orm';
+import { LRUCache } from 'lru-cache';
+import pLimit from 'p-limit';
 import sharp from 'sharp';
-import { gate } from '../storage/concurrency.ts';
 import type { Moving } from '../storage/moving.ts';
 import type { Served } from '../storage/serve.ts';
 import { home, isAway } from '../storage/storage.ts';
-import { PictureCache } from './picture-cache.ts';
 import { type PreparedPicture, preparePicture } from './prepare-picture.ts';
 import { media } from './schema.ts';
 import { Fail, id, type Store } from './store.ts';
@@ -50,17 +50,25 @@ const COLUMNS = {
 };
 const gone = () => new Fail(404, 'not_found', 'That picture is gone.');
 const ignore = () => {};
-/** Megabytes from the environment. 0, or anything that is not a number, keeps nothing in memory. */
-const cacheSize = () => (Number(process.env.DRESSER_PICTURE_CACHE_MB || 64) || 0) * MB;
+/** The pictures shown last, by their whole key. 0 megabytes, or anything that is not a number, keeps nothing in memory. */
+function pictureCache() {
+  const maxSize = (Number(process.env.DRESSER_PICTURE_CACHE_MB || 64) || 0) * MB;
+  return new LRUCache<string, Buffer>({
+    maxSize: Math.max(1, maxSize),
+    // one large picture must not push out all the others
+    maxEntrySize: Math.max(1, maxSize / 8),
+    sizeCalculation: picture => picture.length,
+  });
+}
 
 export class Media {
   store: Store;
   files: Moving;
-  #cache = new PictureCache(cacheSize());
+  #cache = pictureCache();
   /** Sizes that are being made now, and those that are being stored now, by their key. */
   #making = new Map<string, Promise<Buffer>>();
   #storing = new Map<string, Promise<void>>();
-  #aFewAtOnce = gate(8);
+  #aFewAtOnce = pLimit(8);
   constructor(store: Store, files: Moving) {
     this.store = store;
     this.files = files;
@@ -273,7 +281,7 @@ export class Media {
     await Promise.all(sizeKeys.map(key => this.#storing.get(key)));
     await this.files.remove([this.key(row), ...sizeKeys]);
     for (const key of sizeKeys) {
-      this.#cache.drop(key);
+      this.#cache.delete(key);
     }
     this.forget(id);
   }
