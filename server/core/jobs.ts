@@ -2,7 +2,7 @@
 import { and, asc, count, eq, inArray, lt, lte, or, sql } from 'drizzle-orm';
 import { isAway } from '../storage/storage.ts';
 import { jobs, users } from './schema.ts';
-import { id, type Store } from './store.ts';
+import { Fail, id, type Store } from './store.ts';
 import { as, me } from './user.ts';
 
 /** Heavy work on pictures shares its model and memory, so this lane is one for the whole server. In the others everybody has a line of their own. */
@@ -29,6 +29,7 @@ type Handler = {
   tries: number;
   lane: string;
   dead?: (payload: any, error: string) => void;
+  retryOn?: string[];
 };
 interface HandlerOptions {
   tries?: number;
@@ -36,6 +37,8 @@ interface HandlerOptions {
   lane?: string;
   /** Called when it will not be retried. */
   dead?: Handler['dead'];
+  /** The codes of a `Fail` that is worth another try. Without it every one is. */
+  retryOn?: string[];
 }
 
 /** Which row it is. An id alone is not enough: with a key, two people can have the same one. */
@@ -61,12 +64,7 @@ export class Jobs {
 
   /* ---- asking for work ---- */
   on(kind: string, run: Handler['run'], options: HandlerOptions = {}) {
-    this.#handlers.set(kind, {
-      run,
-      tries: options.tries ?? 3,
-      lane: options.lane ?? kind,
-      dead: options.dead,
-    });
+    this.#handlers.set(kind, { tries: 3, lane: kind, ...options, run });
   }
   /** With a key there is only one such job at a time. */
   add(kind: string, payload: unknown = {}, options: { at?: number; key?: string } = {}) {
@@ -252,7 +250,10 @@ export class Jobs {
   #afterFailure(job: Job, handler: Handler, error: any) {
     // while the bucket is away every job waits, for a day at most, and that is not counted as a try
     const isWaiting = isAway(error) && Date.now() - job.created < DAY;
-    const willRetry = (isWaiting || job.tries + 1 < handler.tries) && !error?.final;
+    const isFinal =
+      error?.final ||
+      (handler.retryOn && error instanceof Fail && !handler.retryOn.includes(error.code));
+    const willRetry = (isWaiting || job.tries + 1 < handler.tries) && !isFinal;
     const message = String(error?.message ?? error);
     this.log.error({ job: job.kind, err: message }, 'job failed');
     this.store.db

@@ -63,6 +63,7 @@ export function handleReadings(dresser: Dresser) {
       async (job: ReadingJob) => finish(dresser, which, { ...job, of: which }),
       {
         tries: 3,
+        retryOn: ['ai_down', 'timeout'],
         lane: 'machine',
         dead: (job: ReadingJob, reason) => {
           if (machine(dresser, which)?.at === job.at) {
@@ -82,18 +83,12 @@ export function handleReadings(dresser: Dresser) {
 const isSentence = (text: string) => /^[A-Z][^{}<>]*$/.test(text) && text.length < 160;
 
 async function finish(dresser: Dresser, which: Which, job: ReadingJob) {
-  try {
-    await setUpMachine(dresser, job);
-    const now = machine(dresser, which);
-    if (now?.at === job.at && now.state === 'ready') {
-      await sayReady(dresser, which, now);
-    }
-    await dropFiles(dresser, job);
-  } catch (error) {
-    const mayWorkLater =
-      !(error instanceof Fail) || error.code === 'ai_down' || error.code === 'timeout';
-    throw mayWorkLater ? error : Object.assign(error, { final: true });
+  await setUpMachine(dresser, job);
+  const now = machine(dresser, which);
+  if (now?.at === job.at && now.state === 'ready') {
+    await sayReady(dresser, which, now);
   }
+  await dropFiles(dresser, job);
 }
 function sayReady(dresser: Dresser, which: Which, { programmes }: Machine) {
   const unsure = programmes.filter(programme => programme.unsure.length).length;

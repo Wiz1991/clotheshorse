@@ -5,7 +5,6 @@ import { type Item } from '../../../shared/types.ts';
 import type { Module } from '../../core/context.ts';
 import { type Dresser } from '../../core/context.ts';
 import { mark } from '../../core/integrations.ts';
-import { Fail } from '../../core/store.ts';
 import { type GarmentColour } from '../capture/colour.ts';
 import { shade } from '../capture/shade.ts';
 import { gmailAddress } from './gmail.ts';
@@ -83,10 +82,6 @@ function importJobs(dresser: Dresser) {
   dresser.jobs.every(DAY, () => tidyInbox(dresser), 15 * MINUTE);
 }
 
-/** Only an AI that is down is worth another try. */
-const asFinal = (error: unknown) =>
-  error instanceof Fail && error.code !== 'ai_down' ? Object.assign(error, { final: true }) : error;
-
 function draftJobs(dresser: Dresser) {
   const { jobs } = dresser;
   const giveUp = (draftId: string, error: string) => {
@@ -99,13 +94,9 @@ function draftJobs(dresser: Dresser) {
   jobs.on(
     'draft.link',
     async job => {
-      try {
-        await runLink(dresser, job);
-      } catch (error) {
-        throw asFinal(error);
-      }
+      await runLink(dresser, job);
     },
-    { lane: 'net', tries: 3, dead: (job, error) => giveUp(job.id, error) },
+    { lane: 'net', tries: 3, retryOn: ['ai_down'], dead: (job, error) => giveUp(job.id, error) },
   );
   jobs.on('draft.shop', job => runShop(dresser, job), {
     lane: 'net',

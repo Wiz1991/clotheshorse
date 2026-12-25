@@ -39,14 +39,13 @@ export const style: Module = r => {
       try {
         await advise(r, p);
         unnotify(r, 'style');
-      } catch (e) {
-        throw e instanceof Fail && e.code !== 'ai_down' ? Object.assign(e, { final: true }) : e;
       } finally {
         unnotify(r, BUSY);
       }
     },
     {
       tries: 2,
+      retryOn: ['ai_down'],
       lane: 'deals',
       dead: (_p: unknown, why) => {
         unnotify(r, BUSY);

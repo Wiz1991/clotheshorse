@@ -4,7 +4,6 @@ import { DAY, HOUR } from '../../../shared/logic.ts';
 import { type Deal } from '../../../shared/types.ts';
 import type { Module } from '../../core/context.ts';
 import { type Dresser } from '../../core/context.ts';
-import { Fail } from '../../core/store.ts';
 import { notify, unnotify } from '../notifications/notifications.ts';
 import { findClothes, RUNNING } from './finds/finds.agent.ts';
 import { findsRoutes } from './finds.routes.ts';
@@ -98,10 +97,6 @@ interface SearchJob {
   only?: string;
 }
 
-/** Only a service that did not answer is worth another try. */
-const asFinal = (error: unknown) =>
-  error instanceof Fail && error.code !== 'ai_down' ? Object.assign(error, { final: true }) : error;
-
 function onSearch(dresser: Dresser) {
   // Its own lane: a search takes minutes, and a photo that someone is waiting for must not stand behind it.
   dresser.jobs.on(
@@ -110,14 +105,11 @@ function onSearch(dresser: Dresser) {
       if (!manual) {
         return; // queued by a version that searched by itself
       }
-      try {
-        await findClothes(dresser, { only, askedAt });
-      } catch (error) {
-        throw asFinal(error);
-      }
+      await findClothes(dresser, { only, askedAt });
     },
     {
       tries: 2,
+      retryOn: ['ai_down'],
       lane: 'deals',
       dead: (_job: SearchJob, reason) => {
         unnotify(dresser, RUNNING);

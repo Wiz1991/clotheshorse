@@ -222,12 +222,6 @@ async function readBoard(dresser: Dresser) {
   }
 }
 
-const WORTH_ANOTHER_TRY = ['ai_down', 'board_away'];
-const asFinal = (error: unknown) =>
-  error instanceof Fail && !WORTH_ANOTHER_TRY.includes(error.code)
-    ? Object.assign(error, { final: true })
-    : error;
-
 function queueDailyReading(dresser: Dresser) {
   const board = keptBoard(dresser.store);
   const isDue = board && (board.reading || Date.now() - (board.checked ?? 0) > A_DAY);
@@ -237,13 +231,11 @@ function queueDailyReading(dresser: Dresser) {
 }
 
 export function boardJobs(dresser: Dresser) {
-  dresser.jobs.on(
-    READ,
-    () =>
-      readBoard(dresser).catch(error => {
-        throw asFinal(error);
-      }),
-    { tries: 2, lane: 'look', dead: () => endReading(dresser, 'away') },
-  );
+  dresser.jobs.on(READ, () => readBoard(dresser), {
+    tries: 2,
+    retryOn: ['ai_down', 'board_away'],
+    lane: 'look',
+    dead: () => endReading(dresser, 'away'),
+  });
   dresser.jobs.every(HOUR, () => queueDailyReading(dresser), 20_000);
 }
