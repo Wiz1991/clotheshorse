@@ -1,9 +1,9 @@
 import { after, care as getCare } from '../../../../../shared/logic.ts';
 import type { Care } from '../../../../../shared/types.ts';
+import { type Choice, ChoiceSelect } from '../../../components/ui/ChoiceSelect.tsx';
 import { SegmentedControl } from '../../../components/ui/SegmentedControl.tsx';
 import { ToggleRow } from '../../../components/ui/ToggleRow.tsx';
 import { AFTER_WEARING, findUsualPlace } from '../AfterWearing.tsx';
-import { type Choice, ChoiceSelect } from './ChoiceSelect.tsx';
 import { FIELD_GRID, FormField, FormLine } from './FormField.tsx';
 import type { GarmentFormState } from './use-garment-form.ts';
 

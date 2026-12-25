@@ -1,16 +1,11 @@
 // Correcting what was read from the photos. What is changed here stays, also when the photos are read again.
+
 import { type ReactNode, useState } from 'react';
 import { shapeOf } from '../../../../shared/stylist.ts';
 import type { Build } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
+import { ChoiceSelect } from '../../components/ui/ChoiceSelect.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../../components/ui/select.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { ColourPoints } from '../fit-style/ColourPoints.tsx';
 import { BUILDS, EYE_COLOURS, HAIR_COLOURS, SKIN_COLOURS } from '../fit-style/look-colours.ts';
@@ -134,21 +129,15 @@ function BuildSelect() {
   return (
     <label className="grid gap-1.5 text-sm">
       Build
-      <Select value={look.build ?? AUTO} onValueChange={choose}>
-        <SelectTrigger aria-label="Build" className="h-11! w-full pointer-fine:h-9!">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={AUTO}>
-            {measuredName ? `From measurements, ${measuredName.toLowerCase()}` : 'Not set'}
-          </SelectItem>
-          {BUILDS.map(([build, name]) => (
-            <SelectItem key={build} value={build}>
-              {name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <ChoiceSelect
+        aria-label="Build"
+        value={look.build ?? AUTO}
+        onChange={choose}
+        options={[
+          [AUTO, measuredName ? `From measurements, ${measuredName.toLowerCase()}` : 'Not set'],
+          ...BUILDS,
+        ]}
+      />
     </label>
   );
 }

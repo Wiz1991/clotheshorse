@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { SLOT_NAMES, slot, TYPES } from '../../../../../shared/logic.ts';
+import { slot } from '../../../../../shared/logic.ts';
 import type { GarmentType, Item, Slot, State } from '../../../../../shared/types.ts';
+import { ChoiceSelect } from '../../../components/ui/ChoiceSelect.tsx';
 import { hexOf } from '../../../lib/colour.ts';
+import { groupTypes } from '../../../lib/group-types.ts';
 import { useApp } from '../../../lib/store.tsx';
-import { ChoiceSelect } from './ChoiceSelect.tsx';
 import { FIELD_GRID, type FieldTie, FormField } from './FormField.tsx';
 import { MaterialField } from './MaterialField.tsx';
 import { NumberInput } from './NumberInput.tsx';
@@ -94,10 +95,7 @@ const MOST_KNOWN_SIZES = 8;
 const SLOT_ORDER: Slot[] = ['top', 'mid', 'outer', 'bottom', 'full', 'shoes', 'extra', 'base'];
 const CURRENCIES = ['GBP', 'EUR', 'USD', 'SEK', 'DKK', 'NOK', 'CHF', 'PLN', 'CAD', 'AUD', 'JPY'];
 
-const TYPE_GROUPS = SLOT_ORDER.map((group): [string, [string, string][]] => {
-  const types = (Object.keys(TYPES) as GarmentType[]).filter(type => TYPES[type].slot === group);
-  return [SLOT_NAMES[group], types.map(type => [type, TYPES[type].label])];
-});
+const TYPE_GROUPS = groupTypes(SLOT_ORDER);
 
 const listBrands = (items: Item[]) =>
   [...new Set(items.map(item => item.brand).filter(Boolean))].sort();

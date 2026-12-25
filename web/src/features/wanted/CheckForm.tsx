@@ -1,20 +1,11 @@
 import { useMemo, useState } from 'react';
-import { TYPES } from '../../../../shared/logic.ts';
 import type { GarmentType } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
+import { ChoiceSelect } from '../../components/ui/ChoiceSelect.tsx';
 import { Field } from '../../components/ui/Field.tsx';
 import { FIELD_BOX, FIELD_HEIGHT } from '../../components/ui/field-classes.ts';
 import { Input } from '../../components/ui/input.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from '../../components/ui/select.tsx';
 import { Textarea } from '../../components/ui/textarea.tsx';
 import { dropFullStop } from '../../lib/drop-full-stop.ts';
 import { drawFlatPicture, type FlatKey, listFlatParts } from '../../lib/figure/index.ts';
@@ -248,30 +239,13 @@ const TypeField = ({ value, onChange }: TypeFieldProps) => (
     <span className="font-medium" aria-hidden="true">
       Type
     </span>
-    <Select
+    <ChoiceSelect
+      aria-label="Type"
+      placeholder="Choose"
       value={value}
-      onValueChange={type => {
-        if (type) {
-          onChange(type as GarmentType);
-        }
-      }}
-    >
-      <SelectTrigger aria-label="Type" className="h-11! w-full pointer-fine:h-9!">
-        <SelectValue placeholder="Choose" />
-      </SelectTrigger>
-      <SelectContent>
-        {TYPE_GROUPS.map(([group, types]) => (
-          <SelectGroup key={group}>
-            <SelectLabel>{group}</SelectLabel>
-            {types.map(type => (
-              <SelectItem key={type} value={type}>
-                {TYPES[type].label}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        ))}
-      </SelectContent>
-    </Select>
+      onChange={type => onChange(type as GarmentType)}
+      groups={TYPE_GROUPS}
+    />
   </div>
 );
 

@@ -1,4 +1,5 @@
 // One form for everything known about a garment. Used to edit an item and to review something that is about to be added.
+
 import { type ReactNode, useEffect, useState } from 'react';
 import { OCC, OCCASIONS, stylesOf, warmth } from '../../../../../shared/logic.ts';
 import {
@@ -13,10 +14,10 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '../../../components/ui/accordion.tsx';
+import { ChoiceSelect } from '../../../components/ui/ChoiceSelect.tsx';
 import { SegmentedControl } from '../../../components/ui/SegmentedControl.tsx';
 import { ToggleRow } from '../../../components/ui/ToggleRow.tsx';
 import { AfterWearingLine, CareFields } from './CareFields.tsx';
-import { ChoiceSelect } from './ChoiceSelect.tsx';
 import { FIELD_GRID, FormField, FormLine } from './FormField.tsx';
 import { MainFields } from './MainFields.tsx';
 import { OptionButton } from './OptionButton.tsx';
