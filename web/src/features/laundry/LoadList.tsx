@@ -23,12 +23,16 @@ interface LoadListProps {
   renderDetails: (entry: LaundryEntry) => ReactNode;
 }
 
+/** The line belongs to the row below it, so that it goes along when the one above opens. One that fades away has none. */
+const ROWS_WITH_LINES = '[&>li:not([data-leaving])~li]:border-t';
+
 export function LoadList({ entries, open, state, isWide, onChoose, renderDetails }: LoadListProps) {
   return (
-    <MovingList className={cn('divide-y', isWide ? 'border-y' : 'border-b')} aria-label="Loads">
+    <MovingList className={isWide ? 'divide-y border-y' : ROWS_WITH_LINES} aria-label="Loads">
       {entries.map(entry => {
         const isOpen = entry === open;
-        const row = { entry, isOpen, status: <EntryStatus entry={entry} state={state} /> };
+        const status = <EntryStatus entry={entry} state={state} isLong={isOpen && !isWide} />;
+        const row = { entry, isOpen, status };
         if (isWide) {
           return <WideRow key={entry.id} {...row} onOpen={() => onChoose(entry.id)} />;
         }
@@ -55,11 +59,18 @@ const AddMachineRow = () => (
   </li>
 );
 
-function EntryStatus({ entry, state }: { entry: LaundryEntry; state: State }) {
+interface EntryStatusProps {
+  entry: LaundryEntry;
+  state: State;
+  /** Also says what it is needed for. */
+  isLong?: boolean;
+}
+function EntryStatus({ entry, state, isLong }: EntryStatusProps) {
   if (entry.run) {
     return <span className="text-[13px]">{describeRun(entry.run, state)}</span>;
   }
-  return <LoadDeadline load={entry.wash} by={entry.load.due?.by} />;
+  const { due } = entry.load;
+  return <LoadDeadline load={entry.wash} by={due?.by} reason={isLong ? due?.for : undefined} />;
 }
 
 const Pictures = ({ items, max, className }: { items: Item[]; max: number; className: string }) => (
@@ -116,24 +127,35 @@ function PhoneRow({
   onToggle,
   children,
 }: RowProps & { onToggle: () => void; children: ReactNode }) {
-  const row = useScrollOnOpen(isOpen);
-  // an open load says by when it has to start itself
-  const showsStatus = !(isOpen && entry.load);
+  const { row, noteTop } = useScrollOnOpen(isOpen);
+  const toggle = () => {
+    noteTop();
+    onToggle();
+  };
   return (
-    <li ref={row} className={cn('scroll-mt-16', isOpen && 'pb-5')}>
+    <li ref={row} className="scroll-mt-16 scroll-mb-4 max-lg:scroll-mb-20">
       <button
         type="button"
         aria-expanded={isOpen}
-        onClick={onToggle}
-        className="flex min-h-[72px] w-full press-row items-center justify-between gap-3 py-2 text-left"
+        onClick={toggle}
+        className="relative flex min-h-[72px] w-full press-row items-center justify-between gap-3 py-2 text-left"
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-base font-medium">{entry.name}</span>
-          {showsStatus && status}
+          {status}
         </span>
-        {!isOpen && <Pictures items={entry.items} max={3} className="h-14 w-11 p-0.5!" />}
+        {/* they fade where they are, and the words get their room */}
+        <span
+          aria-hidden={isOpen}
+          className={cn(
+            'transition-opacity duration-200',
+            isOpen && 'pointer-events-none absolute top-1/2 right-0 -translate-y-1/2 opacity-0',
+          )}
+        >
+          <Pictures items={entry.items} max={3} className="h-14 w-11 p-0.5!" />
+        </span>
       </button>
-      <Reveal>{children}</Reveal>
+      <Reveal isText>{children && <div className="pb-5">{children}</div>}</Reveal>
     </li>
   );
 }

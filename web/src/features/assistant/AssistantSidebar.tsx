@@ -9,13 +9,7 @@ import { type Leaving, useLeaving } from '../../lib/motion/use-leaving.ts';
 import { useRoute } from '../../lib/route.ts';
 import { AssistantPanel } from './AssistantPanel.tsx';
 import { closeAssistant } from './assistant-store.ts';
-import {
-  useFocusReturn,
-  useIsOverPage,
-  usePageLock,
-  useRoomBeside,
-  useVisibleHeight,
-} from './use-sidebar.ts';
+import { useFocusReturn, useIsOverPage, usePageLock, useVisibleHeight } from './use-sidebar.ts';
 import { cancelListening } from './voice.ts';
 
 /** Back to the right. With `translate`, because the keyboard of a phone moves it with `transform`. */
@@ -38,7 +32,6 @@ export function AssistantSidebar() {
   const box = useRef<HTMLElement>(null);
   const isOverPage = useIsOverPage();
   useLeaving(box, leaveToSide);
-  useRoomBeside();
   useVisibleHeight(isOverPage, box);
   // before the focus goes back: nothing in a page that is locked can take it
   usePageLock(isOverPage);

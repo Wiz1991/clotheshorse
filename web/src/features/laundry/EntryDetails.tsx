@@ -7,11 +7,14 @@ import type { Laundry } from './use-laundry.ts';
 export function EntryDetails({
   entry,
   laundry,
+  hasDeadline,
   onDone,
   onEmptied,
 }: {
   entry: LaundryEntry;
   laundry: Laundry;
+  /** Says by when it has to start. In the list its row does. */
+  hasDeadline: boolean;
   onDone: () => void;
   onEmptied: () => void;
 }) {
@@ -30,7 +33,7 @@ export function EntryDetails({
     <LoadDetails
       key={entry.id}
       load={entry.wash}
-      due={entry.load.due}
+      due={hasDeadline ? entry.load.due : undefined}
       worn={laundry.worn}
       machineFreeAt={laundry.machineFreeAt}
       onDone={onDone}

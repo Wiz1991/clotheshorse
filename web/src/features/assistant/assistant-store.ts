@@ -1,6 +1,7 @@
 // What every screen may know about the assistant: whether it is open, what is being typed, and what it is about. Kept small, because it is loaded with the first page; the conversation itself is in conversation.ts.
 import { useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
+import { fadePage } from '../../lib/motion/fade-page.ts';
 
 /** What the next message is about, what is typed for the person, and whether it is sent or listened to at once. */
 export interface Context {
@@ -65,33 +66,45 @@ export const setMessageField = (element: HTMLTextAreaElement | null) => {
   field = element;
 };
 
+function startTalking({ text, send, talk }: Context) {
+  if (talk) {
+    void import('./voice.ts').then(voice => voice.startListening());
+  } else {
+    field?.focus({ preventScroll: true });
+  }
+  if (send && text) {
+    void sendMessage();
+  }
+}
+
 /** Has to be called right from the tap: phones open the keyboard and the microphone for nothing else. */
 export function openAssistant(context: Context = {}) {
-  flushSync(() =>
+  const wasOpen = state.isOpen;
+  const open = () =>
     updateAssistant({
       voiceProblem: '',
       ...('about' in context && { about: context.about }),
       ...(context.text !== undefined && { text: context.text }),
       isOpen: true,
-    }),
-  );
+    });
+  if (isBesidePage() && !wasOpen) {
+    // the page beside it gets another shape
+    fadePage(open, () => startTalking(context));
+    return;
+  }
+  flushSync(open);
   if (!isBesidePage() && !history.state?.assistant) {
     // the way back closes it
     history.pushState({ ...history.state, assistant: true }, '');
   }
-  if (context.talk) {
-    void import('./voice.ts').then(voice => voice.startListening());
-  } else {
-    field?.focus({ preventScroll: true });
-  }
-  if (context.send && context.text) {
-    void sendMessage();
-  }
+  startTalking(context);
 }
 
 export function closeAssistant() {
   if (history.state?.assistant) {
     history.back();
+  } else if (isBesidePage()) {
+    fadePage(() => updateAssistant({ isOpen: false }));
   } else {
     updateAssistant({ isOpen: false });
   }

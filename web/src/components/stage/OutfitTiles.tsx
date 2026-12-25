@@ -3,19 +3,16 @@ import type { ReactNode } from 'react';
 import type { Item } from '../../../../shared/types.ts';
 import { cn } from '../../lib/cn.ts';
 import { pictureOf } from '../../lib/motion/shared-picture.ts';
-import { useMoves } from '../../lib/motion/use-moves.ts';
 import { GarmentPicture } from '../GarmentPicture.tsx';
 import { Icon } from '../ui/Icon.tsx';
+import { MovingGrid } from '../ui/MovingList.tsx';
 
 /** For the tiles, and an `AddTile` after them. */
-export function OutfitGrid({ children }: { children: ReactNode }) {
-  const grid = useMoves<HTMLDivElement>();
-  return (
-    <div ref={grid} className="grid grid-cols-6 items-start gap-x-2 gap-y-2.5 sm:gap-y-4">
-      {children}
-    </div>
-  );
-}
+export const OutfitGrid = ({ children }: { children: ReactNode }) => (
+  <MovingGrid className="grid grid-cols-6 items-start gap-x-2 gap-y-2.5 sm:gap-y-4">
+    {children}
+  </MovingGrid>
+);
 
 const HALF_WIDTH = 'col-span-3 [--h:186px]';
 const HALF_WIDTH_OF_FIVE = 'col-span-3 [--h:176px]';

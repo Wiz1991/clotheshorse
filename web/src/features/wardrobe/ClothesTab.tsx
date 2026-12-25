@@ -5,9 +5,9 @@ import { SIDE_COLUMN } from '../../components/SidePanel.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { MovingGrid } from '../../components/ui/MovingList.tsx';
 import { Reveal } from '../../components/ui/Reveal.tsx';
 import { cn } from '../../lib/cn.ts';
-import { useMoves } from '../../lib/motion/use-moves.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
 import { n as count } from '../../lib/words.ts';
@@ -38,10 +38,8 @@ interface ClothesGridProps {
 function ClothesGrid({ items, view, isWide, isPicking, isOn, onTap }: ClothesGridProps) {
   const { s: state } = useApp();
   const notReady = new Set(findNotReady(items, state));
-  const grid = useMoves<HTMLDivElement>();
   return (
-    <div
-      ref={grid}
+    <MovingGrid
       className={cn(
         'grid gap-x-2 gap-y-4',
         isWide ? 'grid-cols-4 xl:grid-cols-6' : 'grid-cols-3 sm:grid-cols-5',
@@ -60,7 +58,7 @@ function ClothesGrid({ items, view, isWide, isPicking, isOn, onTap }: ClothesGri
           isEager={index < EAGER_PICTURES}
         />
       ))}
-    </div>
+    </MovingGrid>
   );
 }
 

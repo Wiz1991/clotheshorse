@@ -22,7 +22,7 @@ export const hasOutfitButtons = ({ view, outfit, outside }: Today) =>
 export const OutfitButtons = ({ today }: { today: Today }) =>
   today.view === 'suggestion' ? (
     <>
-      <Button variant="outline" className="flex-1" onClick={today.takeAnother}>
+      <Button key="other" variant="outline" className="flex-1" onClick={today.takeAnother}>
         <Icon name="refresh" />
         Different outfit
       </Button>
@@ -33,7 +33,7 @@ export const OutfitButtons = ({ today }: { today: Today }) =>
     </>
   ) : (
     <>
-      <Button className="flex-1" onClick={() => today.openBackHome(today.outside!)}>
+      <Button key="back" className="flex-1" onClick={() => today.openBackHome(today.outside!)}>
         <Icon name="house" />
         Back home
       </Button>

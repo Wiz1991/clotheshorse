@@ -4,6 +4,14 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+### Fixed
+
+- **Things no longer jump before they move.** Opening another load in Laundry made the page leap there and then slide over it again. Now the page changes in one movement, and a tap half way goes on from what you see. The same was wrong in Wardrobe, in Plan and on Today.
+- In Wardrobe another filter, order or search fades in, instead of clothes flying across each other.
+- Opening the assistant on a laptop no longer squeezes the page step by step.
+- In Plan the old week goes as the new one comes, instead of a black moment between them. The arrow to the next week stays where it is.
+- In Laundry the load that is open stays open when another piece goes in, also when a different load is now needed first.
+
 ## [0.8.0] - 2026-12-25
 
 Studio photos and the new try-ons were tried with GPT Image 2.5 on an invented person: eight pictures of a T-shirt, a ribbed polo and the four poses. Not yet on anybody real.
