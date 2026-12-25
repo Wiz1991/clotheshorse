@@ -792,6 +792,7 @@ export interface State {
     name: string;
     email: string;
     admin: boolean;
+    /** how people get in, when it is not with Google */ way?: 'password' | 'none';
   } /** on a tablet of a server with several people: whose walls it can show */;
   wall?: { id: string; name: string; on: boolean }[];
   advice?: Advice;

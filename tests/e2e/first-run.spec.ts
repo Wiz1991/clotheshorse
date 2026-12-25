@@ -151,6 +151,64 @@ test.describe('a new server', () => {
   });
 });
 
+test.describe('a server without Google', () => {
+  const NAME = 'Name';
+  const PASSWORD = 'Password';
+
+  test.describe('with passwords', () => {
+    test.use({ begin: 'new', env: { OWNER_EMAIL: '', SIGN_IN: 'password' } });
+
+    test('the first person makes an account, and signs in with it again', async ({
+      page,
+      problems,
+    }) => {
+      problems.allow(...NOT_SIGNED_IN, /\b40[13]\b/);
+      await page.goto('/');
+      await page.getByLabel(NAME, { exact: true }).fill('Ann');
+      await page.getByLabel(PASSWORD).fill('long enough');
+      expect(await findFaults(page, 'create account')).toEqual([]);
+      await button(page, 'Create account').click();
+      await expect(mainView(page)).toContainText('1 of 5');
+
+      await openScreen(page, 'you-account');
+      await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
+      expect(await findFaults(page, 'account')).toEqual([]);
+      await button(page, WORDS.settings.signOut).click();
+
+      await page.getByLabel(NAME, { exact: true }).fill('ann');
+      await page.getByLabel(PASSWORD).fill('something else');
+      await exactButton(page, 'Sign in').click();
+      await expect(page.getByRole('alert')).toContainText('not right');
+      await page.getByLabel(PASSWORD).fill('long enough');
+      await exactButton(page, 'Sign in').click();
+      await expect(mainView(page)).toBeVisible();
+    });
+  });
+
+  test.describe('and no sign-in', () => {
+    test.use({ begin: 'new', env: { OWNER_EMAIL: '', SIGN_IN: 'none' } });
+
+    test('one person goes straight in, and two choose', async ({ page, problems }) => {
+      problems.allow(...NOT_SIGNED_IN);
+      await page.goto('/');
+      await expect(mainView(page)).toContainText('1 of 5');
+
+      await openScreen(page, 'you-account');
+      await exactButton(page, 'Add person').click();
+      const sheet = page.getByRole('dialog');
+      await sheet.getByLabel(NAME, { exact: true }).fill('Ben');
+      await exactButton(sheet, 'Add').click();
+      await expect(exactButton(page, 'Remove Ben')).toBeVisible();
+      await button(page, 'Switch person').click();
+
+      await expect(exactButton(page, 'Me')).toBeVisible();
+      expect(await findFaults(page, 'who are you')).toEqual([]);
+      await exactButton(page, 'Ben').click();
+      await expect(mainView(page)).toContainText('1 of 5');
+    });
+  });
+});
+
 test('signing out ends the session on the server', async ({ page, dresser, problems }) => {
   problems.allow(/\b401\b/); // a request that was on its way is refused
   await openScreen(page, 'today');

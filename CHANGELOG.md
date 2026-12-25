@@ -4,6 +4,11 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- **Sign in without Google.** A new server asks for a name and a password in the browser, and nothing in `.env` is needed any more. The owner adds and removes people in You, Account, People. `SIGN_IN=none` leaves the sign-in out, for a server that only your home can reach: you tap your name and are in. `node server/new-password.ts` helps when a password is forgotten. [How it works](docs/DEPLOY.md#signing-in)
+- A server with `OWNER_EMAIL` or `ALLOWED_EMAILS` stays with Google and its list. Nothing has to be changed there.
+
 ### Changed
 
 - **New licence: no commercial use.** Komoda is now under the [PolyForm Noncommercial License 1.0.0](LICENSE) instead of AGPL-3.0. You may still use, change and share it for anything that is not commercial. Versions up to 0.8.2 stay under AGPL-3.0.

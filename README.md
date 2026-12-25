@@ -38,12 +38,11 @@ A self-hosted wardrobe and laundry app.
 
 You need [Docker](https://docs.docker.com/engine/install/) with Compose 2.24 or newer, and 2 GB of free memory.
 
-1. Get the compose file and set your email address:
+1. Get the compose file:
 
    ```sh
    mkdir dresser && cd dresser
    curl -fsSLO https://raw.githubusercontent.com/Wiz1991/dresser/main/compose.yaml
-   echo "OWNER_EMAIL=you@example.com" > .env
    ```
 
 2. Start it:
@@ -52,13 +51,9 @@ You need [Docker](https://docs.docker.com/engine/install/) with Compose 2.24 or 
    docker compose up -d
    ```
 
-3. Print a sign-in link and open it. It works once, for ten minutes:
+3. Open `http://localhost:8080` and choose a name and a password. Do it right away, because the first person to open it owns the server.
 
-   ```sh
-   docker compose exec dresser node server/sign-in.ts
-   ```
-
-Komoda now runs on `http://localhost:8080`. To look around first, load the sample wardrobe under **You**, **Data**.
+To look around first, load the sample wardrobe under **You**, **Data**.
 
 To update, run `docker compose pull && docker compose up -d`.
 
@@ -68,15 +63,7 @@ Notifications, installing the app, the microphone and offline use need HTTPS. Th
 
 Settings go in `.env`, next to `compose.yaml`. Run `docker compose up -d` after a change. [`.env.example`](.env.example) lists every setting.
 
-### Required
-
-| Variable | Description |
-|---|---|
-| `OWNER_EMAIL` | Your email address. Use your Google address if you want Google sign-in |
-
-### Optional
-
-Leave out what you don't need.
+Nothing is required. Leave out what you don't need.
 
 **Server**
 
@@ -87,12 +74,19 @@ Leave out what you don't need.
 | `DRESSER_URL` | | Public address, such as `https://wardrobe.example.com`. Needed for Google sign-in behind a proxy |
 | `TRUST_PROXY` | | Set to `1` behind a reverse proxy |
 
-**Sign-in** ([setup](docs/DEPLOY.md#google-sign-in-and-gmail))
+**Sign-in** ([setup](docs/DEPLOY.md#signing-in))
+
+| `SIGN_IN` | How people get in |
+|---|---|
+| `password` | A name and a password. You add the others in the app. The default for a new server |
+| `google` | Google, for a list of addresses. The default when `OWNER_EMAIL` is set |
+| `none` | No sign-in. Everybody picks their name. Only for a server that nobody outside your home can reach |
 
 | Variable | Description |
 |---|---|
-| `ALLOWED_EMAILS` | Other people who may sign in, separated by commas |
-| `GOOGLE_CLIENT_ID`<br>`GOOGLE_CLIENT_SECRET` | Google sign-in, Gmail and Google Calendar. Without them, you sign in with links from the server |
+| `OWNER_EMAIL` | Your Google address, for Google sign-in |
+| `ALLOWED_EMAILS` | Other Google addresses that may sign in, separated by commas |
+| `GOOGLE_CLIENT_ID`<br>`GOOGLE_CLIENT_SECRET` | For Google sign-in, Gmail and Google Calendar. Gmail and the calendar work with `password` too |
 
 **Storage** ([setup](docs/DEPLOY.md#pictures-in-a-bucket-cloudflare-r2))
 

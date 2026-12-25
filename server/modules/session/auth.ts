@@ -1,4 +1,4 @@
-// Signing in, with Better Auth: Google is the only way in, and only for addresses on the list. The same account carries the permission to read order emails once somebody presses "Connect Gmail".
+// Signing in, with Better Auth: by Google, and then only for addresses on the list, or by a password (way.ts). The same account carries the permission to read order emails once somebody presses "Connect Gmail".
 import { randomBytes } from 'node:crypto';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
@@ -10,7 +10,9 @@ import { accounts, sessions, users, verifications } from '../../core/schema.ts';
 import { asListed, isAllowed, plainMail } from './addresses.ts';
 import { hasGoogle, type Part, partsIn } from './google.ts';
 import { sha256 } from './hash.ts';
+import { mayEnter } from './may-enter.ts';
 import type { People } from './people.ts';
+import { signInWay } from './way.ts';
 
 const DAY_SECONDS = 86400;
 const LINK_SECONDS = 600;
@@ -41,6 +43,7 @@ export function makeAuth({ db, secret, people, warn, onGranted }: AuthOptions) {
     }
   };
 
+  const way = signInWay();
   return betterAuth({
     appName: 'Komoda',
     secret,
@@ -59,12 +62,17 @@ export function makeAuth({ db, secret, people, warn, onGranted }: AuthOptions) {
       provider: 'sqlite',
       schema: { user: users, session: sessions, account: accounts, verification: verifications },
     }),
+    // people are made in local-people.ts, and signed in by local.routes.ts
+    emailAndPassword: { enabled: way === 'password', disableSignUp: true },
     socialProviders: hasGoogle() ? { google: googleProvider() } : {},
     user: {
       validateUserInfo: ({ user, source }) => {
         // a second mailbox: it is only read, nobody signs in with it
         const isSecondMailbox = source.action === 'link-account';
-        if (!isSecondMailbox && !isAllowed(String(user.email ?? ''))) {
+        if (isSecondMailbox && way !== 'google') {
+          return;
+        }
+        if (!isSecondMailbox && (way !== 'google' || !isAllowed(String(user.email ?? '')))) {
           return NOT_LISTED;
         }
         people.fillInName(String(user.email), String(user.name ?? ''));
@@ -78,7 +86,7 @@ export function makeAuth({ db, secret, people, warn, onGranted }: AuthOptions) {
       session: { create: { before: async session => refuseUnlisted(db, session.userId) } },
     },
     plugins: [linkFromTheServer()],
-    disabledPaths: ['/sign-in/magic-link'],
+    disabledPaths: ['/sign-in/magic-link', ...(way === 'google' ? [] : LOCAL_ONLY)],
     // app.ts counts
     rateLimit: { enabled: false },
     advanced: {
@@ -91,6 +99,17 @@ export function makeAuth({ db, secret, people, warn, onGranted }: AuthOptions) {
   });
 }
 export type Auth = ReturnType<typeof makeAuth>;
+
+/** Without Google as the way in these are closed: Google only connects mail and calendar then, and passwords go through routes that count the tries. */
+const LOCAL_ONLY = [
+  '/sign-in/social',
+  '/sign-in/email',
+  '/sign-up/email',
+  '/change-password',
+  '/verify-password',
+  '/request-password-reset',
+  '/reset-password',
+];
 
 const ACCOUNT_OPTIONS = {
   encryptOAuthTokens: true,
@@ -121,8 +140,12 @@ const linkFromTheServer = () =>
 
 /** Nobody gets a session whose address was taken off the list. */
 function refuseUnlisted(db: Db, userId: string) {
-  const user = db.select({ email: users.email }).from(users).where(eq(users.id, userId)).get();
-  if (!user || !isAllowed(user.email)) {
+  const user = db
+    .select({ id: users.id, email: users.email })
+    .from(users)
+    .where(eq(users.id, userId))
+    .get();
+  if (!user || !mayEnter(db, user)) {
     throw new APIError('FORBIDDEN', {
       message: 'This address is not on the list.',
       code: 'not_allowed',

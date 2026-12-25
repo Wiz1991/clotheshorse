@@ -10,6 +10,20 @@ export interface Session {
   google: boolean;
   owner: boolean;
   who?: string;
+  /** How people get in, when it is not with Google. */
+  way?: 'password' | 'none';
+  /** With passwords: nobody has used this server yet. */
+  isNew?: boolean;
+  /** With passwords: the owner has one. */
+  hasPassword?: boolean;
+  /** Without a sign-in: who to choose from. */
+  profiles?: Profile[];
+  /** Without a sign-in: why it does not open here. */
+  refused?: string;
+}
+export interface Profile {
+  id: string;
+  name: string;
 }
 
 type PersonChange = CustomEvent<{ role: string; who: string }>;

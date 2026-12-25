@@ -1,14 +1,30 @@
-// Who is here: the owner, everybody who has signed in with an address that is allowed, and what a screen may know about them.
+// Who is here: the owner, everybody else who may come in, and what a screen may know about them.
 import { asc, eq, gte, sql } from 'drizzle-orm';
 import type { State } from '../../../shared/types.ts';
 import type { Db } from '../../core/db.ts';
-import { accounts, sessions, spend, users, values } from '../../core/schema.ts';
+import {
+  accounts,
+  sessions,
+  shareKeys,
+  spend,
+  users,
+  values,
+  verifications,
+  walls,
+} from '../../core/schema.ts';
 import type { Store } from '../../core/store.ts';
 import { as, me, OWNER } from '../../core/user.ts';
-import { isAllowed, ownerMail, plainMail } from './addresses.ts';
+import { ownerMail, plainMail } from './addresses.ts';
+import { isLocal, NOBODY } from './local-names.ts';
+import { LocalPeople } from './local-people.ts';
+import { mayEnter } from './may-enter.ts';
 import { PairingCodes } from './pairing-codes.ts';
 import { ShareKeys } from './share-keys.ts';
 import { Tablets } from './tablets.ts';
+import { type SignInWay, signInWay } from './way.ts';
+
+/** Kept with the owner: how people got in when the server last started. */
+const LAST_WAY = 'sign-in:way';
 
 const firstName = (name?: string) => name?.split(' ')[0];
 
@@ -18,6 +34,7 @@ export class People {
   tablets: Tablets;
   codes = new PairingCodes();
   shareKeys: ShareKeys;
+  local = new LocalPeople(this);
   #startSteps: (() => unknown)[] = [];
 
   constructor(db: Db, store: Store) {
@@ -26,6 +43,7 @@ export class People {
     this.tablets = new Tablets(db, store);
     this.shareKeys = new ShareKeys(db);
     this.#ensureOwner();
+    this.#closeOpenDoor();
     this.#signOutUnlisted();
   }
 
@@ -33,7 +51,9 @@ export class People {
   #ensureOwner() {
     const now = new Date();
     const owner = this.db.select().from(users).where(eq(users.id, OWNER)).get();
-    const email = ownerMail() || owner?.email || 'nobody@dresser.invalid';
+    // the address in the settings is for Google. Without Google the owner makes themselves known in the app
+    const listed = signInWay() === 'google' ? ownerMail() : '';
+    const email = listed || owner?.email || NOBODY;
     if (owner?.email === email) {
       return;
     }
@@ -59,17 +79,40 @@ export class People {
     this.shareKeys.remove(OWNER);
   }
 
-  /** Whoever was taken off the list since the last start: signed out, also on tablets. Their wardrobe stays, for when they are let in again. */
+  /** Without a sign-in anybody could enter as anybody. Once there is one again, whoever came in that way has to show who they are. */
+  #closeOpenDoor() {
+    const way = signInWay();
+    const before = as(OWNER, () => this.store.kv<SignInWay>(LAST_WAY)) ?? 'google';
+    if (before === way) {
+      return;
+    }
+    if (before === 'none') {
+      for (const table of [sessions, walls, shareKeys, verifications]) {
+        this.db.delete(table).run();
+      }
+    }
+    as(OWNER, () => this.store.setKv(LAST_WAY, way));
+  }
+
+  /** Whoever was taken off the list since the last start. Their wardrobe stays, for when they are let in again. */
   #signOutUnlisted() {
     for (const user of this.all()) {
-      if (user.id === OWNER || isAllowed(user.email)) {
-        continue;
+      if (user.id !== OWNER && !mayEnter(this.db, user)) {
+        this.shutOut(user.id);
       }
-      this.db.delete(sessions).where(eq(sessions.userId, user.id)).run();
-      this.shareKeys.remove(user.id);
-      for (const hash of this.tablets.hashesOf(user.id)) {
-        this.tablets.removePerson(hash, user.id);
-      }
+    }
+  }
+
+  endSessions(userId: string) {
+    this.db.delete(sessions).where(eq(sessions.userId, userId)).run();
+  }
+
+  /** Signed out everywhere, also on tablets. */
+  shutOut(userId: string) {
+    this.endSessions(userId);
+    this.shareKeys.remove(userId);
+    for (const hash of this.tablets.hashesOf(userId)) {
+      this.tablets.removePerson(hash, userId);
     }
   }
 
@@ -125,8 +168,8 @@ export class People {
     });
   }
 
-  /** What a button on the tablet calls somebody: the name from their settings, else the one from Google, else the start of their address. */
-  #shortName(userId: string): string {
+  /** What a button calls somebody: the name from their settings, else the one they came with, else the start of their address. */
+  shortName(userId: string): string {
     const user = this.db
       .select({ name: users.name, email: users.email })
       .from(users)
@@ -156,7 +199,7 @@ export class People {
       who,
       wall: onTablet.map(({ userId }) => ({
         id: userId,
-        name: this.#shortName(userId),
+        name: this.shortName(userId),
         on: userId === who,
       })),
     };
@@ -169,7 +212,17 @@ export class People {
       .from(users)
       .where(eq(users.id, who))
       .get();
-    return { who, me: { name: user?.name ?? '', email: user?.email ?? '', admin: who === OWNER } };
+    const email = user?.email ?? '';
+    const way = signInWay();
+    return {
+      who,
+      me: {
+        name: user?.name ?? '',
+        email: isLocal(email) ? '' : email,
+        admin: who === OWNER,
+        ...(way !== 'google' && { way }),
+      },
+    };
   }
 
   /** What is kept under this key, of everybody who has it. */

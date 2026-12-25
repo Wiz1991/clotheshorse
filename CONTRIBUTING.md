@@ -26,7 +26,7 @@ npm run models       # background removal and label reading, a few hundred MB, o
 In one terminal the server, which starts again when a file changes:
 
 ```sh
-HOST=127.0.0.1 OWNER_EMAIL=you@example.com npm run dev:server
+HOST=127.0.0.1 SIGN_IN=none npm run dev:server
 ```
 
 In a second one the web app, which reloads by itself:
@@ -35,13 +35,7 @@ In a second one the web app, which reloads by itself:
 npm run dev:web
 ```
 
-In a third one, once the server is up, a link that signs you in:
-
-```sh
-OWNER_EMAIL=you@example.com node server/sign-in.ts
-```
-
-Open the link once. It leads to port 8080, where there may be nothing to see. That is fine: you are signed in now, and the app is at `http://localhost:5173`. You, Settings, Data, **Sample wardrobe** gives you clothes to work with.
+The app is at `http://localhost:5173`, and without a sign-in you are in at once. You, Settings, Data, **Sample wardrobe** gives you clothes to work with.
 
 The data is in `data/`, which git ignores. To start afresh, delete `data/dresser.db` and the files beside it that begin the same way.
 

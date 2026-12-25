@@ -6,11 +6,16 @@ import { z } from 'zod';
 import type { Dresser, Module, Req } from '../../core/context.ts';
 import { readSentChange, withSentChange } from '../../core/sent-change.ts';
 import { Fail, id } from '../../core/store.ts';
-import { as, me } from '../../core/user.ts';
-import { isAllowed, ownerMail } from './addresses.ts';
+import { as, me, OWNER } from '../../core/user.ts';
+import { ownerMail } from './addresses.ts';
 import { hasGoogle, scopesToAskFor } from './google.ts';
+import { refusedWithoutSignIn } from './home-network.ts';
+import { addLocalRoutes } from './local.routes.ts';
+import { mayEnter } from './may-enter.ts';
 import { CODE_MINUTES } from './pairing-codes.ts';
+import { cookiesFrom, headersOf, isHttps, originOf } from './request-parts.ts';
 import { WALL_COOKIE } from './tablets.ts';
+import { signInWay } from './way.ts';
 
 export const session: Module = dresser => {
   dresser.app.decorateRequest('role', null);
@@ -19,33 +24,13 @@ export const session: Module = dresser => {
   checkEveryRequest(dresser);
   runRequestsAsTheirUser(dresser);
   addSignInRoutes(dresser);
+  addLocalRoutes(dresser);
   addGoogleRoutes(dresser);
   addTabletRoutes(dresser);
 };
 
 /* ---------- what a request says about itself ---------- */
-// the origin is for a proxy that TRUST_PROXY was not set for
-const isHttps = (request: Req) =>
-  request.protocol === 'https' || /^https:/i.test(request.headers.origin ?? '');
-const originOf = (request: Req) => `${isHttps(request) ? 'https' : 'http'}://${request.host}`;
 const isReading = (request: Req) => ['GET', 'HEAD'].includes(request.method);
-
-function headersOf(request: Req): Headers {
-  const headers = new Headers();
-  for (const [name, value] of Object.entries(request.headers)) {
-    if (value === undefined) {
-      continue;
-    }
-    for (const one of [value].flat()) {
-      headers.append(name, one);
-    }
-  }
-  return headers;
-}
-
-/** The cookies Better Auth sets, marked for https when that is in use. */
-const cookiesFrom = (request: Req, headers: Headers) =>
-  headers.getSetCookie().map(cookie => (isHttps(request) ? cookie + '; Secure' : cookie));
 
 /* ---------- who it is, and whether they may ---------- */
 function checkEveryRequest(dresser: Dresser) {
@@ -55,6 +40,9 @@ function checkEveryRequest(dresser: Dresser) {
     const isAppFile = !route || route === '/*';
     if (isAppFile && !/^\/(api|media)\//.test(request.url)) {
       return;
+    }
+    if (signInWay() === 'none' && !STAYS_OPEN.has(route ?? '')) {
+      refuseFromOutside(request);
     }
     if (request.routeOptions.config.byKey) {
       identifyByKey(dresser, request);
@@ -66,12 +54,22 @@ function checkEveryRequest(dresser: Dresser) {
   });
 }
 
+/** These answer from anywhere: whether the server runs, and why it does not open here. */
+const STAYS_OPEN = new Set(['/healthz', '/api/session']);
+
+function refuseFromOutside(request: Req) {
+  const reason = refusedWithoutSignIn(request);
+  if (reason) {
+    throw new Fail(403, 'not_at_home', reason);
+  }
+}
+
 /** Finds out who is asking, from the cookies alone. */
 async function identify({ auth, people }: Dresser, request: Req) {
   const hasSession = /(?:^|;)\s*dresser\.session_token=/.test(request.headers.cookie ?? '');
   const signedIn = hasSession ? await auth.api.getSession({ headers: headersOf(request) }) : null;
   // the list is looked at with every request: somebody who was taken off it is out, whatever else is still valid
-  if (signedIn && isAllowed(signedIn.user.email)) {
+  if (signedIn && mayEnter(people.db, signedIn.user)) {
     request.me = signedIn.user.id;
     request.role = 'owner';
     return;
@@ -152,6 +150,7 @@ function addSignInRoutes({ app, auth, people, log }: Dresser) {
     role: request.role,
     google: hasGoogle(),
     owner: !!ownerMail(),
+    ...localSession(people, request),
     ...(request.me && { who: request.me }),
   }));
   app.post('/api/logout', { config: { open: true } }, async (request, reply) => {
@@ -168,6 +167,25 @@ function addSignInRoutes({ app, auth, people, log }: Dresser) {
     }
     return { ok: true };
   });
+}
+
+/** What the first screen needs on a server that does not use Google. */
+function localSession(people: Dresser['people'], request: Req) {
+  const way = signInWay();
+  if (way === 'google') {
+    return {};
+  }
+  if (way === 'password') {
+    const { local } = people;
+    return { way, isNew: local.isNew(), hasPassword: local.hasPassword(OWNER) };
+  }
+  const refused = refusedWithoutSignIn(request);
+  if (refused) {
+    // also when the cookie of an earlier visit came along
+    return { way, refused, role: null };
+  }
+  const profiles = people.local.all().map(({ id }) => ({ id, name: people.shortName(id) }));
+  return { way, profiles };
 }
 
 /** The same request in the form Better Auth reads. */
