@@ -29,7 +29,7 @@ const styleRule = z
     cut: z.enum(['slim', 'straight', 'wide']).optional(),
     pattern: pattern.optional(),
     at: number,
-    from: z.literal('pictures').optional(),
+    from: z.enum(['pictures', 'board']).optional(),
   })
   .refine(
     rule => rule.slot || rule.type || rule.tone || rule.cut || rule.pattern,

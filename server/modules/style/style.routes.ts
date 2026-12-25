@@ -5,6 +5,13 @@ import type { Module } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import { notify, unnotify } from '../notifications/notifications.ts';
 import { advise } from './advice/advise.ts';
+import {
+  boardJobs,
+  followBoard,
+  pictureOfLook,
+  readBoardNow,
+  unfollowBoard,
+} from './board/follow-board.ts';
 import { coloursAt, findSpots, type Spots } from './colours-in-photo.ts';
 import {
   forgetLikedLooks,
@@ -138,6 +145,44 @@ export const style: Module = r => {
     },
   );
   app.delete('/api/style/liked', async () => forgetLikedLooks(r));
+
+  /* ---- a Pinterest board ---- */
+  boardJobs(r);
+  const needReader = () => {
+    if (!hasAI()) {
+      throw new Fail(409, 'no_ai', KEY);
+    }
+    needBudget(r);
+  };
+  app.post(
+    '/api/style/board',
+    { config: { rateLimit: { max: 10, timeWindow: '10 minutes' } } },
+    async req => {
+      const { link } = z.object({ link: z.string().trim().min(1).max(600) }).parse(req.body);
+      needReader();
+      return followBoard(r, link);
+    },
+  );
+  app.post(
+    '/api/style/board/read',
+    { config: { rateLimit: { max: 6, timeWindow: '10 minutes' } } },
+    async () => {
+      needReader();
+      return readBoardNow(r);
+    },
+  );
+  app.delete('/api/style/board', async () => unfollowBoard(r));
+  /** Straight from Pinterest: this app keeps no copy, only the browser does for a day. Not under /api, where nothing may be kept. */
+  app.get<{ Params: { id: string } }>('/looks/:id', async (req, reply) => {
+    const { type, body } = await pictureOfLook(r, req.params.id);
+    return reply
+      .headers({
+        'content-type': type,
+        'cache-control': 'private, max-age=86400',
+        vary: 'cookie',
+      })
+      .send(body);
+  });
   app.delete('/api/style/advice', async () =>
     store.change(() => {
       store.setKv('advice', null);

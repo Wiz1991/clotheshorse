@@ -1,4 +1,4 @@
-// The outfits somebody saved. A tap shows one in the second column.
+// The outfits somebody saved, and the looks on the board they follow. A tap shows one in the second column.
 import { useState } from 'react';
 import { outfitOf, pieces } from '../../../../shared/logic.ts';
 import type { Item, SavedOutfit } from '../../../../shared/types.ts';
@@ -9,9 +9,11 @@ import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
+import { BoardLooks } from './BoardLooks.tsx';
 import { LookPanel } from './LookPanel.tsx';
 import { describeLook, findNotReady, findStyle } from './looks.ts';
 import { MiniPicture } from './MiniPicture.tsx';
+import { WearLookPanel } from './WearLookPanel.tsx';
 
 const MOST_PICTURES = 5;
 
@@ -77,41 +79,61 @@ const NoOutfits = () => (
 
 export function OutfitsTab() {
   const { s: state, byId } = useApp();
-  const { outfits } = state;
+  const { outfits, board } = state;
   const isWide = useWide();
   const [openId, setOpenId] = useState('');
-  if (!outfits.length) {
+  const looks = board?.looks ?? [];
+  if (!outfits.length && !looks.length) {
     return <NoOutfits />;
   }
   const itemsOf = (outfit: SavedOutfit) => outfit.ids.flatMap(id => byId(id) ?? []);
-  const shown = outfits.find(outfit => outfit.id === openId) ?? (isWide ? outfits[0] : undefined);
+  // on a laptop the second column always shows one of them
+  const inColumn = isWide ? (outfits[0] ?? looks[0]).id : '';
+  const isThere = [...outfits, ...looks].some(({ id }) => id === openId);
+  const shownId = isThere ? openId : inColumn;
+  const shown = outfits.find(({ id }) => id === shownId);
+  const shownLook = looks.find(({ id }) => id === shownId);
   const items = shown && itemsOf(shown);
   const close = () => setOpenId('');
   return (
     <>
-      <ul className={isWide ? 'mt-4 grid grid-cols-2 gap-x-2 gap-y-6 xl:grid-cols-3' : 'divide-y'}>
-        {outfits.map(outfit => {
-          const props = { outfit, items: itemsOf(outfit), onOpen: () => setOpenId(outfit.id) };
-          return (
-            <li key={outfit.id}>
-              {isWide ? (
-                <OutfitCard {...props} isOpen={outfit === shown} />
-              ) : (
-                <OutfitRow {...props} />
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {shown && items && (
+      <div>
+        {outfits.length > 0 && (
+          <ul
+            className={isWide ? 'mt-4 grid grid-cols-2 gap-x-2 gap-y-6 xl:grid-cols-3' : 'divide-y'}
+          >
+            {outfits.map(outfit => {
+              const props = { outfit, items: itemsOf(outfit), onOpen: () => setOpenId(outfit.id) };
+              return (
+                <li key={outfit.id}>
+                  {isWide ? (
+                    <OutfitCard {...props} isOpen={outfit === shown} />
+                  ) : (
+                    <OutfitRow {...props} />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {board && looks.length > 0 && (
+          <div className={outfits.length ? 'mt-10' : 'mt-2'}>
+            <BoardLooks board={board} openId={shownId} onOpen={setOpenId} />
+          </div>
+        )}
+      </div>
+      {(shown || shownLook) && (
         <div className={isWide ? SIDE_COLUMN : ''}>
-          <LookPanel
-            key={shown.id}
-            look={{ items, occ: findStyle(items), saved: shown }}
-            title={shown.name}
-            close={close}
-            onDeleted={close}
-          />
+          {shown && items && (
+            <LookPanel
+              key={shown.id}
+              look={{ items, occ: findStyle(items), saved: shown }}
+              title={shown.name}
+              close={close}
+              onDeleted={close}
+            />
+          )}
+          {shownLook && <WearLookPanel key={shownLook.id} look={shownLook} close={close} />}
         </div>
       )}
     </>

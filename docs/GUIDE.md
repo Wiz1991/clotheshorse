@@ -62,6 +62,8 @@ You can set this for one piece on its own page, under **After wearing**. If you 
 
 **Saved outfits.** **Save outfit** on Today, or on an outfit under **Goes with**, keeps it under a name in Wardrobe, **Outfits**. There you see which are all clean and wear one with a tap. If you press **Different outfit** past the same outfit on two days, it is not offered again for a month.
 
+**Looks from Pinterest** are below them when you follow a board (You, Style, **Looks you like**). Tap one: Dresser puts it together from your own clean clothes, says what stands in for what, and lists what is missing. **Find** looks for that piece in shops.
+
 **Prices** are shown in the currency you choose in You, General. One in another currency is converted with the daily reference rates of the European Central Bank, and the page of the garment also says what you paid.
 
 ## Washing
@@ -177,6 +179,8 @@ Dresser stops using paid services when a month reaches $20, for everybody togeth
 **Flat lays** are pictures of a garment as a shop would lay it out, drawn by AI from your photo. They are the last resort: a shop picture of just the garment comes first and is never redrawn, then your own photo without its background, which is free. **Make flat lay** on a garment makes one. You, General, **Flat lays** makes them by itself for new clothes that have no shop picture and no good cut-out, and is off at the start.
 
 **Clothes from a shop** are shown on their own. Dresser goes through all pictures of the product and takes the one of just the garment, which needs no AI. When the shop only shows it on a model, Dresser looks for the same product at other shops, if a model that searches the web is there. Only when none of them has a picture of the garment alone, and you took no photo of your own, Dresser cuts the photo to the garment and has a picture made of the garment alone from all the views the shop has. It compares the result with the shop's photos and keeps the shop photo when it does not match. For clothes from order emails this happens once you keep them.
+
+**A Pinterest board** becomes part of your taste when you paste its link under You, Style, **Looks you like**. It has to be public. Once a day Dresser looks for new pins, and only those go to the service that reads. It writes down the clothes in them. What repeats shows up under **Likes and dislikes**, where you can remove it for good. Dresser keeps the words and colours, not the pictures. Of a large board it reads the newest 50 pins to begin with.
 
 **Pictures made by AI** are always marked, and never replace your own photo unless you choose them.
 

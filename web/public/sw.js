@@ -20,6 +20,7 @@ self.addEventListener('fetch', e => {
   if (q.method !== 'GET') return;
   if (u.pathname === '/api/state' || u.pathname === '/api/session') return e.respondWith(latest(e, u.pathname));
   if (/^\/(api\/|healthz)/.test(u.pathname)) return;
+  // /looks/ is left alone on purpose: Pinterest does not allow its pictures to be kept
   if (u.pathname.startsWith('/media/')) return e.respondWith(keep(e, MEDIA));
   if (u.pathname.startsWith('/assets/')) return e.respondWith(shell(q).then(r => r || keep(e, EXTRA)));
   if (q.mode === 'navigate') return e.respondWith(shell('/index.html').then(r => r || fetch(q)));

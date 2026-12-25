@@ -127,6 +127,10 @@ const ANSWERS: Record<string, Answer> = {
     onYou: ['Keep the trousers straight', 'Leave the top layer open'],
     loves: [{ type: 'overshirt', tone: null, cut: null, pattern: null }],
   },
+  'style:board-taste': {
+    words: 'Loose jeans and one heavy layer on top, in olive, navy, brown and cream.',
+    onYou: ['Keep the jacket short', 'Cream and navy near your face'],
+  },
   identify: {
     type: 'shirt',
     name: 'Oxford shirt',
