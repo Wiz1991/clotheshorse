@@ -20,6 +20,7 @@ describe('the cut of a garment', () => {
     ['Slim jeans', 'slim'],
     ['Regular fit polo', 'regular'],
     ['Loose knit jumper', undefined],
+    ['Tight weave shirt', undefined],
     ['Wide stripe shirt', undefined],
   ])('is read from the name: %s', (name, cut) => {
     expect(cutOf(garment({ name }))).toBe(cut);

@@ -11,7 +11,7 @@ const CUT_WORDS: [GarmentCut, RegExp][] = [
     'relaxed',
     /\b(?:relaxed|baggy|boxy|barrel|comfort fit|wide[- ](?:leg|fit|cut)|loose(?! (?:knit|weave|thread))|luźn)/i,
   ],
-  ['slim', /\b(?:slim|skinny|tight|fitted|tapered)\b/i],
+  ['slim', /\b(?:slim|skinny|tight(?! (?:knit|weave))|fitted|tapered)\b/i],
   ['regular', /\b(?:regular|classic|standard|straight)[- ](?:fit|cut|leg)\b/i],
 ];
 
