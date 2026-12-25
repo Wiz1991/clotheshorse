@@ -1,5 +1,5 @@
 // Which model does which kind of work. A smaller model of the same service answers some questions as well as the usual one.
-import { type Chosen, canDo, chosen, describeModel, type Need } from './models.ts';
+import { type Chosen, canDo, choices, describeModel, type Need } from './models.ts';
 import { type TextProvider, wanted } from './providers.ts';
 
 /** 'label' reads a care label, 'look' says what a picture shows, 'find' picks facts out of a page or a mail, 'search' looks for something in shops on the web, 'think' weighs and plans. */
@@ -29,14 +29,20 @@ const SMALLER: Partial<Record<TextProvider, Partial<Record<Job, string>>>> = {
   },
 };
 
-/** The model for one question. A model that is named in AI_MODEL answers everything. */
-export function chosenFor(job: Job | undefined, need: Need = {}): Chosen | null {
-  const usual = chosen(need);
-  const name = usual && job && SMALLER[usual.from]?.[job];
-  if (!name || wanted('AI').model) {
-    return usual;
+/** Who is asked first when AI_PROVIDER names several. On 24 Dec 2026 Gemini found nine offers in shops where Claude Haiku found two; the web search of Anthropic itself has not been compared yet. */
+const FIRST: Partial<Record<Job, TextProvider>> = { search: 'openrouter' };
+
+/** The models for one question, best first. A model that is named in AI_MODEL answers everything. */
+export function choicesFor(job: Job | undefined, need: Need = {}): Chosen[] {
+  if (!job || wanted('AI').model) {
+    return choices(need);
   }
-  const smaller = describeModel(usual.from, name);
-  // the usual one stays when only it can do what is needed
-  return canDo(smaller, need) ? smaller : usual;
+  return choices(need, FIRST[job]).map(usual => {
+    const name = SMALLER[usual.from]?.[job];
+    const smaller = name && describeModel(usual.from, name);
+    // the usual one stays when only it can do what is needed
+    return smaller && canDo(smaller, need) ? smaller : usual;
+  });
 }
+export const chosenFor = (job: Job | undefined, need: Need = {}): Chosen | null =>
+  choicesFor(job, need)[0] ?? null;

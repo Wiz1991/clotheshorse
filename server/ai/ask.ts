@@ -14,9 +14,10 @@ import {
 } from './ask-request.ts';
 import { type Reply, send } from './ask-service.ts';
 import { cannot, failure, NOT_HERE, refusal, rootOf } from './failures.ts';
-import { chosenFor, type Job, jobOf } from './jobs.ts';
-import { type Chosen, learnTextModels } from './models.ts';
+import { choicesFor, type Job, jobOf } from './jobs.ts';
+import { type Chosen, canDo, learnTextModels } from './models.ts';
 import { toolsRefused } from './tool-use.ts';
+import { rememberTurnedDown } from './turned-down.ts';
 
 export interface Ask<T> {
   /** Tag for the spend log, e.g. 'label', 'mail'. A part after ':' is only for telling questions apart. */
@@ -49,24 +50,62 @@ const MOST_PAUSES = 6;
 export async function ask<T>(r: Dresser, question: Ask<T>, around: Around = {}): Promise<T> {
   around.signal?.throwIfAborted();
   await learnTextModels();
-  const model = modelFor(r, question);
+  const models = modelsFor(r, question);
+  for (const model of models.slice(0, -1)) {
+    const outcome = await askModel(r, question, model, around);
+    if (!('turnedDown' in outcome)) {
+      return outcome.answer;
+    }
+    r.log.warn(
+      { what: question.what, from: model.from },
+      'the next service in AI_PROVIDER is asked',
+    );
+  }
+  const outcome = await askModel(r, question, models.at(-1)!, around);
+  if ('turnedDown' in outcome) {
+    throw outcome.turnedDown;
+  }
+  return outcome.answer;
+}
+
+/** The answer, or how the service turned this deployment down before it did anything. Every other failure is thrown. */
+async function askModel<T>(
+  r: Dresser,
+  question: Ask<T>,
+  model: Chosen,
+  around: Around,
+): Promise<{ answer: T } | { turnedDown: Fail }> {
   const request = await prepare(r, question, model, around);
   try {
-    return await askUntilItFits(request);
+    return { answer: await askUntilItFits(request) };
   } catch (error) {
     around.signal?.throwIfAborted();
     const cause = rootOf(error);
-    throw cause instanceof Fail ? cause : failure(r, error, model, !!question.images?.length);
+    if (cause instanceof Fail) {
+      throw cause;
+    }
+    const fail = failure(r, error, model, !!question.images?.length);
+    if (fail.code !== 'ai_off') {
+      throw fail;
+    }
+    rememberTurnedDown(model.from);
+    // later on the tools may have changed something, so it does not start again
+    if (request.account.finished) {
+      throw fail;
+    }
+    return { turnedDown: fail };
   }
 }
 
-function modelFor(r: Dresser, question: Ask<unknown>): Chosen {
+/** Never empty. All of them can do what is needed. */
+function modelsFor(r: Dresser, question: Ask<unknown>): Chosen[] {
   const need = {
     images: !!question.images?.length,
     pdf: !!question.pdfs?.length,
     web: !!question.web,
   };
-  const model = chosenFor(question.job ?? jobOf(question.what), need);
+  const all = choicesFor(question.job ?? jobOf(question.what), need);
+  const [model] = all;
   if (!model) {
     throw new Fail(409, 'no_ai', NOT_HERE);
   }
@@ -77,7 +116,7 @@ function modelFor(r: Dresser, question: Ask<unknown>): Chosen {
   if (need.web && !model.can.web) {
     throw cannot(r, model, 'web');
   }
-  return model;
+  return all.filter(each => canDo(each, { images: need.images, web: need.web }));
 }
 
 async function askUntilItFits<T>(request: Request<T>): Promise<T> {

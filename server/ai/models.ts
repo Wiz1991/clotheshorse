@@ -10,6 +10,7 @@ import {
   wanted,
 } from './providers.ts';
 import { type Can, can, learn } from './text-models.ts';
+import { isTurnedDown } from './turned-down.ts';
 
 export * from './providers.ts';
 export * from './text-models.ts';
@@ -39,15 +40,31 @@ export const canDo = (model: Chosen, need: Need) =>
 /** To remember something about one model at one address. */
 export const idOf = ({ from, own, model }: Chosen) => `${from} ${own?.url ?? ''} ${model}`;
 
-/** The model for text, or null when this deployment has none. Without a named provider the first key that can do all of what is needed. */
-export function chosen(need: Need = {}): Chosen | null {
-  const { bad, from, model } = wanted('AI');
+/** The usual model of each service that may be asked, best first. There are several only when AI_PROVIDER names them: the next one is asked when an account turns this deployment down. `first` goes before the order in AI_PROVIDER. */
+export function choices(need: Need = {}, first?: TextProvider): Chosen[] {
+  const { bad, from, model, others = [] } = wanted('AI');
   if (bad) {
-    return null;
+    return [];
   }
-  if (from) {
-    return describeModel(from as TextProvider, model ?? PROVIDERS[from].text!);
+  if (!from) {
+    const model = chosenByKey(need);
+    return model ? [model] : [];
   }
+  const named = [
+    describeModel(from as TextProvider, model ?? PROVIDERS[from].text!),
+    ...others.map(other => describeModel(other, PROVIDERS[other].text!)),
+  ];
+  const rank = (candidate: Chosen) =>
+    (canDo(candidate, need) ? 0 : 4) +
+    (isTurnedDown(candidate.from) ? 2 : 0) +
+    (first && candidate.from !== first ? 1 : 0);
+  return named.toSorted((a, b) => rank(a) - rank(b));
+}
+/** The model for text, or null when this deployment has none. */
+export const chosen = (need: Need = {}): Chosen | null => choices(need)[0] ?? null;
+
+/** Nobody is named: the first key that can do all of what is needed. */
+function chosenByKey(need: Need): Chosen | null {
   const available = TEXT.filter(provider => keyOf(provider)).map(provider =>
     describeModel(provider, PROVIDERS[provider].text!),
   );

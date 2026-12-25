@@ -4,6 +4,18 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
+Claude has not been asked directly with a real key yet, only through OpenRouter.
+
+### Added
+
+- **Claude for reading, OpenRouter for the rest.** `AI_PROVIDER=anthropic,openrouter` with both keys runs the assistant, photos, labels, receipts, manuals and advice on Claude directly, paid from the credit in the Claude Console. Searching shops, pictures and speech stay on OpenRouter. When one account is empty, the other one answers. Komoda asks once more before it sends photos of you, and names both. [How to set it up](docs/DEPLOY.md#ai-services).
+
+### Fixed
+
+- A spending limit set at Anthropic itself was shown as a file that could not be read. It now says **Not available right now**.
+
 ## [0.5.1] - 2026-12-25
 
 ### Changed
@@ -188,6 +200,7 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.6.0]: https://github.com/Wiz1991/dresser/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/Wiz1991/dresser/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Wiz1991/dresser/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Wiz1991/dresser/compare/v0.3.0...v0.4.0
