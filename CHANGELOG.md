@@ -7,6 +7,7 @@ What changed in each version, for people who use Komoda or run it. The format fo
 ### Changed
 
 - Buttons, fields, lists, menus, sheets and messages now come from shadcn/ui and Base UI instead of our own code. They look and work the same, only the title of a sheet stands a little closer to what is below it.
+- Another filter, order or search fades in, instead of the old and new clothes fading over each other.
 
 ## [0.9.1] - 2026-12-25
 
