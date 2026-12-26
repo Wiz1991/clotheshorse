@@ -21,7 +21,7 @@ function chooseBitmapWidth(width: number) {
 /** Out of the flow, or a tall picture would stretch its box. */
 const IN_TILE = 'absolute inset-0 size-full object-contain p-[7%]';
 /** A photo goes to the edges, and a white ground takes the colour of the box. */
-const PHOTO = 'photo [&.photo]:object-cover [&.photo]:p-0 [&.photo]:mix-blend-multiply';
+const PHOTO = '[&.photo]:object-cover [&.photo]:p-0 [&.photo]:mix-blend-multiply';
 
 interface GarmentPictureProps {
   item: Item;
@@ -31,6 +31,8 @@ interface GarmentPictureProps {
   alt?: string;
   /** Fills a product box, which has to be `relative`. */
   isTile?: boolean;
+  /** A photo is shown as it was taken: where pieces lie over each other, and in a box that is wider than it is high. */
+  isWhole?: boolean;
   className?: string;
   isEager?: boolean;
 }
@@ -41,6 +43,7 @@ export function GarmentPicture({
   width = 480,
   alt,
   isTile,
+  isWhole,
   className,
   isEager,
 }: GarmentPictureProps) {
@@ -48,13 +51,14 @@ export function GarmentPicture({
   const drawing = photo ? '' : drawGarment(item);
   const bitmapUrl = useDrawingBitmap(drawing, chooseBitmapWidth(width));
   const isPhoto = !!photo && hasBackground(photo);
-  const getUrl = isPhoto ? getTileUrl : getMediaUrl;
+  const isFramed = isPhoto && !isWhole;
+  const getUrl = isFramed ? getTileUrl : getMediaUrl;
   const showLoaded = useSoftArrival();
   return (
     <img
       onLoad={showLoaded}
       // not `cn`: what the caller asks for stays as it is
-      className={clsx(isTile && IN_TILE, className, isPhoto && PHOTO)}
+      className={clsx(isTile && IN_TILE, className, isPhoto && 'photo', isFramed && PHOTO)}
       src={photo ? getUrl(photo.id, width) : (bitmapUrl ?? drawing)}
       alt={alt ?? item.name}
       loading={isEager ? 'eager' : 'lazy'}
