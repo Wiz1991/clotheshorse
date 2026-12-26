@@ -8,6 +8,7 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 - Wanted is one list: price alerts, saved finds and clothes to replace stand together with large pictures. **Add** at the top adds to it. Checking a link from a shop takes one line, and on a laptop it stands beside the list.
 - In lists, plans, trips, laundry and Try on, a photo of a garment now shows it as large as in the wardrobe, whatever the shape of the photo.
+- All settings are on one page. On a phone they stand below Size, Style and Photos under You, so nothing is a page further away.
 
 ## [0.9.3] - 2026-12-26
 

@@ -35,6 +35,7 @@ export function ConnectGoogle({
   return (
     <Button
       size="sm"
+      variant={isReady ? 'default' : 'outline'}
       aria-label={isAgain ? `Connect ${service} again` : `Connect ${service}`}
       disabled={isBusy || !isReady}
       onClick={connect}

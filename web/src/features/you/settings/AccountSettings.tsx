@@ -39,7 +39,7 @@ function PeopleSettings({ way }: { way: Way }) {
   };
   return (
     <section className="grid gap-2">
-      <h2 className="text-base font-medium">People</h2>
+      <h3 className="text-base font-medium">People</h3>
       <SettingRows>
         {people?.map(person => (
           <PersonRow
