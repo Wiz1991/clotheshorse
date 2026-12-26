@@ -242,3 +242,21 @@ describe('the measurements of the sample wardrobe', () => {
     expect(await body()).toEqual({});
   });
 });
+
+describe('a form that is not right', () => {
+  const change = async (details: object) => {
+    const { status, body } = await dresser.patch(`/api/items/${whiteTee}`, details);
+    return { status, error: body.error };
+  };
+
+  it('says which limit was passed, in words for people', async () => {
+    expect(await change({ price: -1 })).toEqual({
+      status: 400,
+      error: 'That is too little. The least is 0.',
+    });
+    expect((await change({ name: 'x'.repeat(5000) })).error).toMatch(
+      /^That is too long\. The most/,
+    );
+    expect((await change({ name: 5 })).error).toBe('Something in that form is not right.');
+  });
+});

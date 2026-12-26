@@ -57,7 +57,7 @@ function useFindMachine(of: Which, machine: Machine | undefined, onDone?: () => 
   const { s: state, act } = useApp();
   const [brand, setBrand] = useState(machine?.brand ?? '');
   const [model, setModel] = useState(machine?.model ?? '');
-  const [kg, setKg] = useState(machine?.kg);
+  const [kg, setKg] = useState<number>();
   const [task, setTask] = useState<Task | null>(null);
   const [error, setError] = useState('');
   const readPhotos = async (files: File[]) => {
@@ -85,9 +85,17 @@ function useFindMachine(of: Which, machine: Machine | undefined, onDone?: () => 
   };
   const save = (event: FormEvent) => {
     event.preventDefault();
-    const typed = { brand: brand.trim(), model: model.trim(), ...(kg && { kg }) };
+    const typed = { brand: brand.trim(), model: model.trim() };
+    // what the old machine holds says nothing about another one
+    const isSame = typed.brand === machine?.brand && typed.model === machine?.model;
+    const capacity = kg ?? (isSame ? machine?.kg : undefined);
     // with a search the page itself shows that the manual is looked for
-    return send('save', getMachineUrl(of), typed, able(state, 'search') ? undefined : 'Saved');
+    return send(
+      'save',
+      getMachineUrl(of),
+      { ...typed, ...(capacity && { kg: capacity }) },
+      able(state, 'search') ? undefined : 'Saved',
+    );
   };
   const takeOver = (other: Model) => send('use', getMachineUrl(of, '/home'), other, 'Added');
   const takeExample = () => send('use', '/api/sample', undefined, 'Added');

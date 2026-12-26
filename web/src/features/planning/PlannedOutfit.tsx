@@ -109,10 +109,15 @@ function BetterOutfit({
 /** When a plan starts. The time of an event from the calendar is changed in the calendar. */
 function PlanTime({ plan }: { plan: Plan }) {
   const { act } = useApp();
-  const save = (value: string) => {
-    const [hour, minute] = value.split(':').map(Number);
+  const save = (field: HTMLInputElement) => {
+    if (!field.value) {
+      // a plan always has a time, so an emptied field shows the saved one again
+      field.value = toTimeValue(plan.at);
+      return;
+    }
+    const [hour, minute] = field.value.split(':').map(Number);
     const at = new Date(plan.at).setHours(hour, minute, 0, 0);
-    if (value && at !== plan.at) {
+    if (at !== plan.at) {
       act('PATCH', `/api/plans/${encodeURIComponent(plan.id)}`, { at }, 'Saved');
     }
   };
@@ -129,7 +134,7 @@ function PlanTime({ plan }: { plan: Plan }) {
           required
           defaultValue={toTimeValue(plan.at)}
           className="h-11 w-34 pointer-fine:h-9"
-          onBlur={event => save(event.target.value)}
+          onBlur={event => save(event.target)}
           onKeyDown={event => {
             if (event.key === 'Enter') {
               event.currentTarget.blur();

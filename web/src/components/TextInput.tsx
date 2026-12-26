@@ -1,6 +1,7 @@
 // Fields for what is typed. They keep it, even when the value outside arrives late.
 import { type ChangeEvent, type ComponentProps, useEffect, useRef, useState } from 'react';
 import { cn } from '../lib/cn.ts';
+import { readNumber } from '../lib/read-number.ts';
 import { Input, Textarea } from './ui/input.tsx';
 
 interface TextInputProps extends Omit<ComponentProps<'input'>, 'value' | 'onChange'> {
@@ -36,12 +37,6 @@ export function TextInput({ value, onChange, isMultiline, ...rest }: TextInputPr
   ) : (
     <Input type="text" autoComplete="off" {...rest} {...typing} />
   );
-}
-
-/** The number in what was typed, with a comma or a point. Undefined when there is none, or it is below zero. */
-function readNumber(text: string) {
-  const number = Number.parseFloat(text.replace(/[^\d.,-]/g, '').replace(',', '.'));
-  return Number.isFinite(number) && number >= 0 ? number : undefined;
 }
 
 interface NumberInputProps extends Omit<TextInputProps, 'value' | 'onChange' | 'isMultiline'> {
