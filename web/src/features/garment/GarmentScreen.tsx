@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { after, OCC, where } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
+import { canTreatStain } from '../../../../shared/washing.ts';
 import { Page } from '../../components/Page.tsx';
 import { SIDE_COLUMN, TWO_COLUMNS } from '../../components/SidePanel.tsx';
 import { TopBar } from '../../components/TopBar.tsx';
@@ -19,6 +20,7 @@ import { cn } from '../../lib/cn.ts';
 import { linkToGarment } from '../../lib/garment.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
+import { StainSheet } from '../laundry/StainSheet.tsx';
 import { LookPanel } from '../wardrobe/LookPanel.tsx';
 import type { Look } from '../wardrobe/looks.ts';
 import { PiecePanel } from '../wardrobe/PiecePanel.tsx';
@@ -61,35 +63,44 @@ function useGarmentActions(item: Item) {
 function GarmentMenu({ item, onMeasure }: { item: Item; onMeasure: () => void }) {
   const { s: state } = useApp();
   const actions = useGarmentActions(item);
+  const [hasStain, setHasStain] = useState(false);
   const place = where(item, state.now, state.settings).k;
   const isMeasured = listMeasurements(item).length > 0;
   // what goes back in the wardrobe after wearing has no other way to the laundry
   const canGoToLaundry = place === 'ready' && after(item) === 'wardrobe';
   return (
-    <MoreMenu>
-      {canMeasure(item) && (
-        <DropdownMenuItem onClick={onMeasure}>
-          {isMeasured ? 'Edit measurements' : 'Add measurements'}
+    <>
+      <MoreMenu>
+        {canMeasure(item) && (
+          <DropdownMenuItem onClick={onMeasure}>
+            {isMeasured ? 'Edit measurements' : 'Add measurements'}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onClick={actions.duplicate}>Duplicate</DropdownMenuItem>
+        <DropdownMenuItem onClick={actions.toggleReplace}>
+          {actions.isToReplace ? 'Do not replace' : 'Replace'}
         </DropdownMenuItem>
+        {canGoToLaundry && (
+          <DropdownMenuItem onClick={actions.sendToLaundry}>Needs cleaning</DropdownMenuItem>
+        )}
+        {canTreatStain(item) && (
+          <DropdownMenuItem onClick={() => setHasStain(true)}>Stain</DropdownMenuItem>
+        )}
+        {place !== 'away' && (
+          <>
+            <DropdownMenuItem onClick={actions.putAway}>Lent or stored</DropdownMenuItem>
+            <DropdownMenuItem onClick={actions.sendToRepair}>In repair</DropdownMenuItem>
+          </>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem isDestructive onClick={actions.remove}>
+          Delete
+        </DropdownMenuItem>
+      </MoreMenu>
+      {hasStain && (
+        <StainSheet items={[item]} toLaundry={place === 'ready'} close={() => setHasStain(false)} />
       )}
-      <DropdownMenuItem onClick={actions.duplicate}>Duplicate</DropdownMenuItem>
-      <DropdownMenuItem onClick={actions.toggleReplace}>
-        {actions.isToReplace ? 'Do not replace' : 'Replace'}
-      </DropdownMenuItem>
-      {canGoToLaundry && (
-        <DropdownMenuItem onClick={actions.sendToLaundry}>Needs cleaning</DropdownMenuItem>
-      )}
-      {place !== 'away' && (
-        <>
-          <DropdownMenuItem onClick={actions.putAway}>Lent or stored</DropdownMenuItem>
-          <DropdownMenuItem onClick={actions.sendToRepair}>In repair</DropdownMenuItem>
-        </>
-      )}
-      <DropdownMenuSeparator />
-      <DropdownMenuItem isDestructive onClick={actions.remove}>
-        Delete
-      </DropdownMenuItem>
-    </MoreMenu>
+    </>
   );
 }
 

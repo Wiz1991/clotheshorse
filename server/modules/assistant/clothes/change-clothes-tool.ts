@@ -1,6 +1,7 @@
 // The tool a model changes facts about a garment with.
 import { z } from 'zod';
 import { OCC } from '../../../../shared/logic.ts';
+import { STAIN_NAMES } from '../../../../shared/washing.ts';
 import { Fail } from '../../../core/store.ts';
 import type { Deed } from '../deeds/deed.ts';
 import { comesFrom } from '../memory-tools.ts';
@@ -10,7 +11,10 @@ import { carryOutFor, SaidPieces } from './said-pieces.ts';
 const Request = z.object({
   pieces: SaidPieces,
   only_at_home: nil(z.boolean()).describe(
-    'Ruined, stained or worn out: from now on only for at home. False takes that back',
+    'Ruined, stained for good or worn out: from now on only for at home. False takes that back',
+  ),
+  stain: nil(z.enum([...STAIN_NAMES, 'none'])).describe(
+    'What made a new stain that has to come out in the wash. none: it is gone. The Laundry page then says how to treat it',
   ),
   fits_now: nil(z.enum(['good', 'snug', 'small', 'loose', 'big'])),
   name: nil(text(120)),
@@ -47,6 +51,7 @@ export const changeClothesTool = (turn: Turn) =>
 /** Only what was given: a field that is there changes the garment. */
 const changesIn = (request: Request): Omit<Extract<Deed, { do: 'set' }>, 'do'> => ({
   ...(request.only_at_home != null && { home: request.only_at_home }),
+  ...(request.stain && { stain: request.stain }),
   ...(request.fits_now && { fits: request.fits_now }),
   ...(request.name && { name: request.name }),
   ...(request.size && { size: request.size }),

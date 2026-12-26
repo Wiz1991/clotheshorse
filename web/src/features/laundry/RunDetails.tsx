@@ -1,5 +1,6 @@
 // A wash that runs, or dries: when it is ready, and what to do then.
 import type { State } from '../../../../shared/types.ts';
+import { stainOf } from '../../../../shared/washing.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { MovingList } from '../../lib/motion/moving.tsx';
@@ -84,8 +85,10 @@ function RunButtons({ run, onEmptied, onDone }: Omit<RunDetailsProps, 'state'>) 
 function RunPieces({ run }: { run: Run }) {
   const { putAway } = useLaundryActions();
   const { w: wash, items } = run;
-  // it is washed already: how hot no longer matters, and once it dries there is nothing left to prepare
-  const prepared = { ...wash, tips: run.k === 'washing' ? wash.tips : [], because: undefined };
+  const stained = items.filter(stainOf).map(item => item.id);
+  // it is washed already: how hot no longer matters, and once it dries only a stain is left to look at
+  const tips = run.k === 'washing' ? wash.tips : [{ text: 'Check the stain', ids: stained }];
+  const prepared = { ...wash, tips, because: undefined };
   const canPutAwayOne = !isInMachine(run) && wash.k !== 'clean' && items.length > 1;
   return (
     <MovingList aria-label="Pieces">

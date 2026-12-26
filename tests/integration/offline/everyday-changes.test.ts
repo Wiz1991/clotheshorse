@@ -77,6 +77,11 @@ describe('the browser shows what the server will make of it', () => {
       change('POST', '/api/laundry/start', { ids: [whiteTee, stripedTee], minutes: 60 }),
       change('POST', '/api/laundry/dry', { ids: [whiteTee] }),
     ],
+    'a stain is marked, and another one is gone': () => [
+      change('POST', '/api/laundry/stain', { id: whiteTee, stain: 'drink', basket: true }),
+      change('POST', '/api/laundry/stain', { id: cableJumper, stain: 'mud', basket: true }),
+      change('POST', '/api/laundry/stain', { id: cableJumper, stain: null }),
+    ],
     'an outfit is saved and planned': () => [
       change('POST', '/api/outfits', { name: 'Friday', ids: [whiteTee, indigoJeans] }),
       change('POST', '/api/plans', { title: 'Casual', occ: 'casual', at: Date.now() + DAY }),
