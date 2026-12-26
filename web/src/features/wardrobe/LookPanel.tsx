@@ -82,7 +82,7 @@ function SavedOutfitButtons({ saved, onChange, onRename, onDeleted }: SavedOutfi
 
 /** Other pieces in a saved outfit, more or fewer of them. */
 function ChangeOutfitSheet({ saved, close }: { saved: SavedOutfit; close: () => void }) {
-  const { s: state, act } = useApp();
+  const { s: state, act, byId } = useApp();
   const url = `/api/outfits/${encodeURIComponent(saved.id)}`;
   return (
     // there is more room for it than beside the list
@@ -90,7 +90,8 @@ function ChangeOutfitSheet({ saved, close }: { saved: SavedOutfit; close: () => 
       <PickSheet
         title={`Change ${saved.name}`}
         items={state.items.filter(item => item.status !== 'away' || saved.ids.includes(item.id))}
-        chosen={saved.ids}
+        // a piece that was deleted since is still in the list of the outfit
+        chosen={saved.ids.filter(byId)}
         action="Save"
         atLeast={2}
         onSave={ids => act('PATCH', url, { ids }, 'Saved')}
