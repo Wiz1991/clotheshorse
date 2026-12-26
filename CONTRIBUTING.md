@@ -75,7 +75,9 @@ Never put real names, addresses, keys, order emails or photos of people into a t
 
 ## Making a release
 
-For maintainers. Start `gh workflow run browsers.yml` and wait for it: it runs every browser test on every screen size. Then put the new version in `package.json` with `npm version <version> --no-git-tag-version`, give it a section in [CHANGELOG.md](CHANGELOG.md), and merge that into main. Once CI is green there, the workflow in `.github/workflows/release.yml` makes the tag, builds the image for Intel, AMD and ARM, publishes it, and makes the release from the section in the changelog. It stops when the tag, `package.json` and the changelog do not agree.
+Merging is enough. Once CI is green on main, `.github/workflows/release.yml` runs every browser test on every screen size, gives main the next version with `scripts/next-version.ts`, makes the tag, builds the image for Intel, AMD and ARM, publishes it, and makes the release from the changelog. Something under "Added" counts up the middle number, anything else the last one. A merge that only changes documents or tests makes no release. When another merge comes in between, both go out together.
+
+To choose the number yourself, run `npm version <version> --no-git-tag-version` and give the version a section in [CHANGELOG.md](CHANGELOG.md) in your pull request.
 
 ## Licence
 
