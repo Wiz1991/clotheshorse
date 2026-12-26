@@ -1,5 +1,5 @@
 // What a screen loads after every change.
-import { DAY, wearingOf } from '../../../shared/logic.ts';
+import { DAY, wearingOf, withoutOldStain } from '../../../shared/logic.ts';
 import type {
   Advice,
   Forecast,
@@ -37,8 +37,8 @@ export function stateOf(store: Store, role: State['role']): State {
   const unkept = new Set(store.unkept().map(item => item.id));
   const keptOnly = (ids: string[]) => withoutThese(ids, unkept);
   const now = Date.now();
-  const items = store.all('item');
   const stored = store.settings();
+  const items = store.all('item').map(item => withoutOldStain(item, now, stored));
   const settings = { ...stored, homeSet: keptOnly(stored.homeSet) };
   const day = (store.kv<Outing[]>('day') ?? []).map(outing => ({
     ...outing,

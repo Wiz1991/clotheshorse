@@ -23,7 +23,15 @@ export { asWritten, needsWording, WORDED, withWording } from './clothes/wording.
 export { care, dryClean } from './laundry/care.ts';
 export { LOADS, type LoadKey, loadOf } from './laundry/loads.ts';
 export { civil, dryHours, turnaround, washEnd, washOn } from './laundry/wash-time.ts';
-export { type Avail, availability, dryText, dryWhen, isWorn, where } from './laundry/where.ts';
+export {
+  type Avail,
+  availability,
+  dryText,
+  dryWhen,
+  isWorn,
+  where,
+  withoutOldStain,
+} from './laundry/where.ts';
 export { forYou, styling } from './outfits/advice.ts';
 export { type Answer, answer } from './outfits/answer.ts';
 export { outfits } from './outfits/choose.ts';
@@ -53,6 +61,7 @@ export {
 } from './outfits/wear-look.ts';
 export { basicText } from './planning/basics.ts';
 export type { Packing, TripDay } from './planning/packing.ts';
+export { type RunningOut, runningOut } from './planning/running-out.ts';
 export { availFor, upcoming, usedBy } from './planning/timeline.ts';
 export type { Fix } from './planning/trip-mend.ts';
 export {

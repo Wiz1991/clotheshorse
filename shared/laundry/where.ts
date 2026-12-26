@@ -3,6 +3,7 @@ import { after } from '../clothes/cloth.ts';
 import { dayName, daysBetween, HOUR } from '../time.ts';
 import type { Item } from '../types.ts';
 import { dryClean } from './care.ts';
+import { withStain } from './stains.ts';
 import { civil, type Dry, dryHours, turnaround, washEnd } from './wash-time.ts';
 
 interface Where {
@@ -34,6 +35,10 @@ function whereInTheWash(item: Item, now: number, dryer?: Dry): Where {
   }
   return now < dry ? { k: 'drying', until: dry, ready: dry } : { k: 'ready', fresh: true };
 }
+
+/** The clock has made it clean, so its stain is gone too, also before anything saves the piece again. */
+export const withoutOldStain = (item: Item, now = Date.now(), dryer?: Dry): Item =>
+  where(item, now, dryer).fresh ? { ...item, tags: withStain(item.tags) } : item;
 
 function partOfDay(hour: number) {
   if (hour < 12) {
