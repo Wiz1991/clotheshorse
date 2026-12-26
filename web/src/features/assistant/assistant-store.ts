@@ -2,6 +2,7 @@
 import { flushSync } from 'react-dom';
 import { create } from 'zustand';
 import { fadePage } from '../../lib/motion/fade-page.ts';
+import { allowSpeaking, speaksHere } from './sound.ts';
 
 /** What the next message is about, what is typed for the person, and whether it is sent or listened to at once. */
 interface Context {
@@ -26,6 +27,11 @@ interface AssistantState {
   voice: 'off' | 'asking' | 'on' | 'reading';
   /** Why nothing was heard. */
   voiceProblem: string;
+  /** A conversation out loud is going on (talk.ts). */
+  isTalking: boolean;
+  isSpeaking: boolean;
+  /** It ends once this answer was read out. */
+  isLastAnswer: boolean;
 }
 
 export const useAssistant = create<AssistantState>(() => ({
@@ -36,6 +42,9 @@ export const useAssistant = create<AssistantState>(() => ({
   step: '',
   voice: 'off',
   voiceProblem: '',
+  isTalking: false,
+  isSpeaking: false,
+  isLastAnswer: false,
 }));
 export const getAssistant = useAssistant.getState;
 
@@ -56,12 +65,13 @@ let field: HTMLTextAreaElement | null = null;
 export const setMessageField = (element: HTMLTextAreaElement | null) => {
   field = element;
 };
+export const focusMessageField = () => field?.focus({ preventScroll: true });
 
 function startTalking({ text, send, talk }: Context) {
   if (talk) {
-    void import('./voice.ts').then(voice => voice.startListening());
+    void import('./talk.ts').then(({ startTalk }) => startTalk());
   } else {
-    field?.focus({ preventScroll: true });
+    focusMessageField();
   }
   if (send && text) {
     void sendMessage();
@@ -70,12 +80,17 @@ function startTalking({ text, send, talk }: Context) {
 
 /** Has to be called right from the tap: phones open the keyboard and the microphone for nothing else. */
 export function openAssistant(context: Context = {}) {
+  const isTalking = !!context.talk && speaksHere();
+  if (isTalking) {
+    allowSpeaking();
+  }
   flushSync(() =>
     updateAssistant({
       voiceProblem: '',
       ...('about' in context && { about: context.about }),
       ...(context.text !== undefined && { text: context.text }),
       isOpen: true,
+      isTalking,
     }),
   );
   if (!isBesidePage() && !history.state?.assistant) {

@@ -6,6 +6,8 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ### Added
 
+- The assistant talks back. Speak to it and it answers out loud, then listens again by itself until you say nothing. A tap makes it quiet. What you type is answered in writing only. It uses the voices of your device, so it costs nothing. "Answer silently" under "…" switches it off for a device.
+- When you speak, answers are made to be heard: garments by name, choices read out. Say which one you meant, or "undo that", instead of tapping. Typing it works too.
 - Komoda says when only one clean T-shirt is left, or none, and the rest is in the laundry: an alert in the evening, and that wash comes first on Today and in Laundry, "for clean T-shirts". Tops for at home and trousers count on their own.
 - A second alert when a wash is still in the machine three hours after it finished.
 - **Change** on a saved outfit puts other pieces in it, more or fewer. Before, it had to be deleted and saved again.

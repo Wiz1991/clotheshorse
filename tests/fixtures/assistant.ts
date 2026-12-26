@@ -95,7 +95,7 @@ interface Speaker {
 export async function converse(
   speaker: Speaker,
   text: string,
-  more: { about?: string } = {},
+  more: { about?: string; spoken?: boolean } = {},
 ): Promise<FullReply> {
   const response = await speaker.post('/api/chat', { text, ...more });
   const { body } = response;

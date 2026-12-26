@@ -1,6 +1,7 @@
 // The server listens: the sound is recorded here and sent there.
-import { api } from '../../lib/api.ts';
-import { updateAssistant } from './assistant-store.ts';
+import { ApiFail, api } from '../../lib/api.ts';
+import { getAssistant, updateAssistant } from './assistant-store.ts';
+import { CUE_TIME, openSound, playCue } from './sound.ts';
 import {
   MICROPHONE_BLOCKED,
   NO_MICROPHONE,
@@ -11,6 +12,8 @@ import {
 const QUIETEST_SPEECH = -55;
 /** Speech is this much louder than the room, in dB. */
 const ABOVE_ROOM = 12;
+/** At the beginning a room counts as no louder than this: somebody may speak at once, and that is not the room. */
+const LOUDEST_ROOM_AT_START = -45;
 /** How fast the measure of the room rises again after a quiet moment, in dB each time. */
 const ROOM_RISE = 0.02;
 const LEAST_SPEECH = 4;
@@ -20,7 +23,7 @@ const WAIT_FOR_START = 7000;
 
 /** When to stop: after a pause, once something was said. The room is measured all the time, so a fan or a street does not count as speech, and people do not have to hurry. */
 export class SpeechDetector {
-  #room = Infinity;
+  #room = LOUDEST_ROOM_AT_START;
   #loudCount = 0;
   #lastLoudAt = 0;
   #startedAt = -1;
@@ -32,7 +35,7 @@ export class SpeechDetector {
       this.#lastLoudAt = now;
     }
     // the quietest moment lately, which may slowly rise
-    this.#room = Math.min(level, this.#room === Infinity ? level : this.#room + ROOM_RISE);
+    this.#room = Math.min(level, this.#room + ROOM_RISE);
     const isLoud = level > Math.max(QUIETEST_SPEECH, this.#room + ABOVE_ROOM);
     if (isLoud) {
       this.#loudCount += 1;
@@ -67,6 +70,9 @@ const openMicrophone = () =>
     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
   });
 
+const closeMicrophone = (microphone: MediaStream) =>
+  microphone.getTracks().forEach(track => track.stop());
+
 /** Measures how loud it is, in dB, about -100 (nothing) to 0. */
 function createMeter(sound: AudioContext, microphone: MediaStream) {
   const analyser = sound.createAnalyser();
@@ -87,21 +93,33 @@ async function readSpeech(parts: Blob[], type: string) {
   const extension = mime === 'audio/mp4' ? 'm4a' : mime.split('/')[1];
   const form = new FormData();
   form.append('sound', new Blob(parts, { type: mime }), `speech.${extension}`);
-  const { data } = await api<{ data: { text: string } }>('POST', '/api/voice', form);
-  return data.text;
+  type Heard = { text: string; language?: string };
+  return (await api<{ data: Heard }>('POST', '/api/voice', form)).data;
 }
 
 export async function recordSpeech(events: SpeechEvents) {
-  // made while the finger is still down, or an iPhone leaves it switched off
-  const sound = new AudioContext();
-  void sound.resume();
+  const sound = openSound();
+  let isCancelled = false;
+  // somebody may stop while the browser still asks for the microphone
+  events.onStart(shouldCancel => {
+    if (shouldCancel) {
+      isCancelled = true;
+      updateAssistant({ voice: 'off' });
+    }
+  });
   let microphone: MediaStream;
   try {
     microphone = await openMicrophone();
   } catch (error) {
-    void sound.close();
+    if (isCancelled) {
+      return;
+    }
     const isBlocked = /NotAllowed|Security/.test((error as Error).name);
     events.onProblem(isBlocked ? MICROPHONE_BLOCKED : NO_MICROPHONE);
+    return;
+  }
+  if (isCancelled) {
+    closeMicrophone(microphone);
     return;
   }
   recordUntilPause(sound, microphone, events);
@@ -116,6 +134,9 @@ function recordUntilPause(sound: AudioContext, microphone: MediaStream, events: 
   const parts: Blob[] = [];
   const detector = new SpeechDetector();
   const measure = createMeter(sound, microphone);
+  const startedAt = performance.now();
+  // the sound that says "speak now" is not something that was said
+  const quietTime = getAssistant().isTalking ? CUE_TIME : 0;
   let isCancelled = false;
 
   const finish = () => {
@@ -123,13 +144,16 @@ function recordUntilPause(sound: AudioContext, microphone: MediaStream, events: 
     if (recorder.state !== 'inactive') {
       recorder.stop();
     }
-    microphone.getTracks().forEach(track => track.stop());
-    void sound.close().catch(() => {});
+    closeMicrophone(microphone);
   };
   const listen = () => {
     const decibels = measure();
     events.onLevel(toButtonLevel(decibels));
-    if (sound.state !== 'running') {
+    if (sound.state !== 'running' && performance.now() - startedAt < WAIT_FOR_START) {
+      openSound();
+      return;
+    }
+    if (performance.now() - startedAt < quietTime) {
       return;
     }
     const heard = detector.hear(decibels, performance.now());
@@ -162,9 +186,17 @@ function recordUntilPause(sound: AudioContext, microphone: MediaStream, events: 
     events.onLevel(0);
     const type = recorder.mimeType || mimeType || 'audio/webm';
     try {
-      events.onHeard(await readSpeech(parts, type));
+      const { text, language } = await readSpeech(parts, type);
+      if (isCancelled) {
+        return;
+      }
+      events.onHeard(text, language ?? navigator.language);
     } catch (error) {
-      events.onProblem((error as Error).message);
+      if (isCancelled) {
+        return;
+      }
+      const { message } = error as Error;
+      events.onProblem(message, error instanceof ApiFail && error.code === 'unreadable');
     }
   };
   events.onStart(shouldCancel => {
@@ -175,5 +207,8 @@ function recordUntilPause(sound: AudioContext, microphone: MediaStream, events: 
     finish();
   });
   recorder.start();
+  if (getAssistant().isTalking) {
+    playCue('listen');
+  }
   updateAssistant({ voice: 'on' });
 }

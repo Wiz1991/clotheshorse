@@ -16,6 +16,10 @@ export const voice: Module = r => {
       throw new Fail(400, 'no_file', 'Nothing was recorded.');
     }
     const sound = await f.toBuffer();
-    return { data: { text: await hear(r, sound) } };
+    const languages = (req.headers['accept-language'] ?? '')
+      .split(',')
+      .map(one => one.split(';')[0].trim())
+      .filter(tag => /^[a-z]{2,3}(-|$)/i.test(tag));
+    return { data: await hear(r, sound, languages) };
   });
 };

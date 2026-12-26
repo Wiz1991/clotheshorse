@@ -12,9 +12,9 @@ export interface SpeechEvents {
   onStart: (end: EndListening) => void;
   /** Loudness for the button, 0 to 1. */
   onLevel: (level: number) => void;
-  onHeard: (text: string) => void;
-  /** Without words nothing is shown. */
-  onProblem: (problem: string) => void;
+  onHeard: (text: string, language: string) => void;
+  /** Without words nothing is shown. `canTryAgain`: it was only not understood. */
+  onProblem: (problem: string, canTryAgain?: boolean) => void;
   /** It never works in this browser. */
   onUnsupported: () => void;
 }
