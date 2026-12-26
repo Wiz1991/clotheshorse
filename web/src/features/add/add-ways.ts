@@ -7,13 +7,14 @@ export interface Way {
   name: string;
 }
 
-export const WAYS: Way[] = [
-  { id: 'photos', icon: 'camera', name: 'Photos' },
+export const PHOTOS: Way = { id: 'photos', icon: 'camera', name: 'Photos' };
+export const OTHER_WAYS: Way[] = [
   { id: 'barcode', icon: 'code', name: 'Barcode' },
   { id: 'link', icon: 'link', name: 'Shop link' },
   { id: 'receipt', icon: 'receipt', name: 'Receipt' },
   { id: 'email', icon: 'mail', name: 'Order emails' },
 ];
+export const WAYS = [PHOTOS, ...OTHER_WAYS];
 
 /** Older links that are still around. */
 const OLD_IDS: Record<string, Way['id']> = { code: 'barcode', orders: 'email' };

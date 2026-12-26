@@ -124,15 +124,23 @@ interface PhotoWayProps {
   say: Say;
   /** It stands beside the list, so there is a title to write and less room. */
   isInPanel?: boolean;
+  /** The other ways stand below it. */
+  isAtHome?: boolean;
 }
 
-function PhotoWay({ say, isInPanel }: PhotoWayProps) {
+function PhotoWay({ say, isInPanel, isAtHome }: PhotoWayProps) {
   const garment = findOpenGarment(useQueue());
   const isPhone = useIsPhone();
   const { take, sheet } = useArrivals(say);
   return (
     <>
-      <PhotoHeader garment={garment} isInPanel={isInPanel} isPhone={isPhone} take={take} />
+      <PhotoHeader
+        garment={garment}
+        isInPanel={isInPanel}
+        isAtHome={isAtHome}
+        isPhone={isPhone}
+        take={take}
+      />
       {garment?.error && (
         <p className="mb-3 flex items-center gap-2 text-sm text-muted-foreground" role="status">
           <Icon name="warn" size={16} />
@@ -152,14 +160,15 @@ function PhotoWay({ say, isInPanel }: PhotoWayProps) {
 interface PhotoHeaderProps {
   garment?: QueuedGarment;
   isInPanel?: boolean;
+  isAtHome?: boolean;
   isPhone: boolean;
   take: TakeFiles;
 }
 
 /** Which one it is, and going on to the next. */
-function PhotoHeader({ garment, isInPanel, isPhone, take }: PhotoHeaderProps) {
+function PhotoHeader({ garment, isInPanel, isAtHome, isPhone, take }: PhotoHeaderProps) {
   const number = countFinished() + 1;
-  const isLater = number > 1;
+  const isLater = number > 1 && !isAtHome;
   const hasPhotos = !!garment && Object.keys(garment.shots).length > 0;
   const finish = () => {
     if (garment) {
@@ -175,7 +184,7 @@ function PhotoHeader({ garment, isInPanel, isPhone, take }: PhotoHeaderProps) {
       <h2
         className={cn(
           'flex items-baseline gap-2 text-lg font-medium',
-          !isInPanel && !isLater && 'sr-only',
+          !isInPanel && !isAtHome && !isLater && 'sr-only',
         )}
       >
         {isLater ? `Item ${number}` : 'Photos'}
@@ -217,13 +226,15 @@ interface WayContentProps {
   drafts: Drafts;
   /** It stands beside the list. */
   isInPanel?: boolean;
+  /** The other ways stand below it. */
+  isAtHome?: boolean;
 }
 
-export function WayContent({ way, drafts, isInPanel }: WayContentProps) {
+export function WayContent({ way, drafts, isInPanel, isAtHome }: WayContentProps) {
   const listed = drafts.state.drafts;
   switch (way.id) {
     case 'photos':
-      return <PhotoWay say={drafts.say} isInPanel={isInPanel} />;
+      return <PhotoWay say={drafts.say} isInPanel={isInPanel} isAtHome={isAtHome} />;
     case 'receipt':
       return <ReceiptWay drafts={listed} />;
     case 'email':
