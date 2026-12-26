@@ -12,17 +12,36 @@ interface PickSheetProps {
   items: Item[];
   /** Under the name of a piece, instead of its colour. */
   describe?: (item: Item) => { text: string; isRed?: boolean };
+  /** Ticked from the start. They stand first. */
+  chosen?: string[];
+  /** The word on the button. */
+  action?: string;
+  /** Fewer than this cannot be saved. */
+  atLeast?: number;
   onSave: (ids: string[]) => Promise<unknown>;
   close: () => void;
 }
 
 /** Any number of pieces: tick as many as wanted. */
-export function PickSheet({ title, items, describe, onSave, close }: PickSheetProps) {
-  const [ids, setIds] = useState<string[]>([]);
+export function PickSheet({
+  title,
+  items,
+  describe,
+  chosen = [],
+  action = 'Add',
+  atLeast = 1,
+  onSave,
+  close,
+}: PickSheetProps) {
+  const [ids, setIds] = useState(chosen);
+  // not again after each tick, or the pieces would jump
+  const [first] = useState(new Set(chosen));
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<Slot | ''>('');
   const isFound = createSearch(query);
-  const shown = items.filter(isFound ?? (item => !kind || slot(item) === kind));
+  const shown = items
+    .filter(isFound ?? (item => !kind || slot(item) === kind))
+    .sort((one, other) => Number(first.has(other.id)) - Number(first.has(one.id)));
   const kinds = KIND_ORDER.filter(other => items.some(item => slot(item) === other));
   const toggle = (id: string) =>
     setIds(ids.includes(id) ? ids.filter(other => other !== id) : [...ids, id]);
@@ -32,8 +51,8 @@ export function PickSheet({ title, items, describe, onSave, close }: PickSheetPr
       close={close}
       isWide
       onDo={() => onSave(ids)}
-      action="Add"
-      isBlocked={!ids.length}
+      action={action}
+      isBlocked={ids.length < atLeast}
       isEnterFree
       footer={
         <p className="mr-auto text-sm" aria-live="polite">

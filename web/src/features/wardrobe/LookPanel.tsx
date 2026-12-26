@@ -4,12 +4,14 @@ import type { Item, SavedOutfit } from '../../../../shared/types.ts';
 import { SidePanel, type SidePanelProps } from '../../components/SidePanel.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
+import { SheetInPlace } from '../../components/ui/Sheet.tsx';
 import { tryOn } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
 import { able, statusText, wornNote } from '../../lib/words.ts';
 import { LookPieces } from './LookPieces.tsx';
 import { describeLook, findNotReady, type Look } from './looks.ts';
 import { NameOutfitSheet } from './NameOutfitSheet.tsx';
+import { PickSheet } from './PickSheet.tsx';
 import { SaveOutfitButton } from './SaveOutfitButton.tsx';
 
 /** Wear it, or go to the laundry when that is where a piece of it is. */
@@ -48,10 +50,11 @@ function WearButton({
 
 interface SavedOutfitButtonsProps {
   saved: SavedOutfit;
+  onChange: () => void;
   onRename: () => void;
   onDeleted?: () => void;
 }
-function SavedOutfitButtons({ saved, onRename, onDeleted }: SavedOutfitButtonsProps) {
+function SavedOutfitButtons({ saved, onChange, onRename, onDeleted }: SavedOutfitButtonsProps) {
   const { act } = useApp();
   const remove = async () => {
     const url = `/api/outfits/${encodeURIComponent(saved.id)}`;
@@ -61,6 +64,10 @@ function SavedOutfitButtons({ saved, onRename, onDeleted }: SavedOutfitButtonsPr
   };
   return (
     <>
+      <Button variant="outline" onClick={onChange}>
+        <Icon name="swap" size={18} />
+        Change
+      </Button>
       <Button variant="outline" onClick={onRename}>
         <Icon name="edit" size={18} />
         Rename
@@ -70,6 +77,27 @@ function SavedOutfitButtons({ saved, onRename, onDeleted }: SavedOutfitButtonsPr
         Delete
       </Button>
     </>
+  );
+}
+
+/** Other pieces in a saved outfit, more or fewer of them. */
+function ChangeOutfitSheet({ saved, close }: { saved: SavedOutfit; close: () => void }) {
+  const { s: state, act, byId } = useApp();
+  const url = `/api/outfits/${encodeURIComponent(saved.id)}`;
+  return (
+    // there is more room for it than beside the list
+    <SheetInPlace value={false}>
+      <PickSheet
+        title={`Change ${saved.name}`}
+        items={state.items.filter(item => item.status !== 'away' || saved.ids.includes(item.id))}
+        // a piece that was deleted since is still in the list of the outfit
+        chosen={saved.ids.filter(byId)}
+        action="Save"
+        atLeast={2}
+        onSave={ids => act('PATCH', url, { ids }, 'Saved')}
+        close={close}
+      />
+    </SheetInPlace>
   );
 }
 
@@ -88,12 +116,14 @@ export function LookActions({
 }: LookBodyProps & { missing: Item[] }) {
   const { s: state } = useApp();
   const [isNaming, setIsNaming] = useState(false);
+  const [isChanging, setIsChanging] = useState(false);
   const { items, saved } = look;
   return (
     <>
       <div className="grid gap-2">
         <WearButton look={look} missing={missing} onWorn={close} />
-        <div className="flex gap-2 *:flex-1">
+        {/* three in a row, four in two rows */}
+        <div className="flex flex-wrap gap-2 *:grow has-[>:nth-child(4)]:*:basis-[40%]">
           {able(state, 'tryon') && (
             <Button variant="outline" href={tryOn(items)}>
               <Icon name="person" size={18} />
@@ -103,6 +133,7 @@ export function LookActions({
           {saved ? (
             <SavedOutfitButtons
               saved={saved}
+              onChange={() => setIsChanging(true)}
               onRename={() => setIsNaming(true)}
               onDeleted={onDeleted}
             />
@@ -111,6 +142,9 @@ export function LookActions({
           )}
         </div>
       </div>
+      {isChanging && saved && (
+        <ChangeOutfitSheet saved={saved} close={() => setIsChanging(false)} />
+      )}
       {isNaming && <NameOutfitSheet items={items} saved={saved} close={() => setIsNaming(false)} />}
     </>
   );

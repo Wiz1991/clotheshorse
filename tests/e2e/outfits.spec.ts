@@ -60,6 +60,36 @@ test('rename one, delete it, and take that back', async ({ page, dresser }) => {
   await dresser.until(({ outfits }) => outfits.some(({ name }) => name === 'Late dinner'));
 });
 
+test('change the pieces of one, after another piece of it was deleted', async ({
+  page,
+  dresser,
+}) => {
+  const { items, outfits } = await dresser.state();
+  const before = outfits.find(({ name }) => name === 'Office')!;
+  const [deleted, ...left] = before.ids;
+  await dresser.call('DELETE', `/api/items/${deleted}`);
+  const out = items.find(({ id }) => id === left[0])!;
+  const added = items.find(({ id, name }) => id === CLOTHES.hoodie && name)!;
+  expect(before.ids).not.toContain(added.id);
+  const sheet = page.getByRole('dialog', { name: 'Change Office' });
+
+  await openOutfit(page, 'Office');
+  await button(page, WORDS.change).click();
+  await expect(sheet).toContainText(`${left.length} selected`);
+  await button(sheet, new RegExp(`^${out.name}`)).click();
+  await button(sheet, new RegExp(`^${added.name}`)).click();
+  await button(sheet, WORDS.save).click();
+
+  await expect(sheet).toBeHidden();
+  const state = await dresser.untilState(({ outfits }) =>
+    outfits.find(({ id }) => id === before.id)!.ids.includes(added.id),
+  );
+  const { ids } = state.outfits.find(({ id }) => id === before.id)!;
+  expect(ids.toSorted()).toEqual([...left.slice(1), added.id].toSorted());
+  await expect(page.getByRole('heading', { name: 'Office', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: added.name }).first()).toBeVisible();
+});
+
 test('save what is worn today', async ({ page, dresser }) => {
   await openScreen(page, 'today');
   await getDressed(page);
