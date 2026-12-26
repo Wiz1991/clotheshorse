@@ -129,7 +129,7 @@ When several garments could be meant, you see their pictures, and nothing happen
 - The keyboard beside it goes back to writing. What you type is answered in writing only.
 - **…**, **Answer silently** switches the voice off on this device.
 
-The voice is one that your device or browser has, and Komoda takes the best it finds for your language. On some computers Chrome reads with a voice of Google, which gets the words of the answer. On a Mac, better voices can be added in the system settings under Accessibility.
+Your server makes the voice itself, so the words stay there, and an iPhone on silent plays it too. When that does not work, a voice of your device or browser reads instead. On an iPhone that one is quiet in silent mode, and on some computers it is a voice of Google, which gets the words of the answer. When nothing can be read out, the screen says so.
 
 The conversation stays on your server. You clear it under **…** at the top of the sidebar.
 

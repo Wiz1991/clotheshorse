@@ -738,6 +738,8 @@ export interface State {
     pictures: boolean;
     tryon: boolean /** turn speech into words */;
     hear?: boolean;
+    /** read an answer out with a voice of its own */
+    speak?: boolean;
   };
 }
 /* ---------- the conversation about plans ---------- */

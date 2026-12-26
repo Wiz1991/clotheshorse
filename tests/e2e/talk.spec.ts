@@ -19,10 +19,21 @@ interface Heard {
 }
 const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: Heard }).heard);
 
-/** Somebody who says each of these when the microphone opens, and is silent afterwards. `sentenceTime`: how long the voice takes for a sentence, in ms. */
-async function meetSpeaker(page: Page, words: string[], sentenceTime = 100) {
+interface Listening {
+  /** How long the voice takes for a sentence, in ms. */
+  sentenceTime?: number;
+  /** Which voices there are: the one of the server, else that of the device, or none that can be heard. */
+  voice?: 'server' | 'device' | 'none';
+}
+
+/** Somebody who says each of these when the microphone opens, and is silent afterwards. */
+async function meetSpeaker(
+  page: Page,
+  words: string[],
+  { sentenceTime = 100, voice: speaker = 'server' }: Listening = {},
+) {
   await page.addInitScript(
-    ({ words, sentenceTime }) => {
+    ({ words, sentenceTime, speaker }) => {
       const heard: Heard = { spoken: [], opened: 0 };
       Object.assign(window, { heard });
 
@@ -64,13 +75,50 @@ async function meetSpeaker(page: Page, words: string[], sentenceTime = 100) {
         Object.assign(window, { MediaRecorder: Recorder });
       }
 
+      /** A WAV of this many ms in which nothing can be heard. */
+      const silence = (duration: number) => {
+        const size = Math.round(duration * 8) * 2;
+        const file = new DataView(new ArrayBuffer(44 + size));
+        const write = (at: number, text: string) =>
+          [...text].forEach((letter, i) => file.setUint8(at + i, letter.charCodeAt(0)));
+        write(0, 'RIFF');
+        file.setUint32(4, 36 + size, true);
+        write(8, 'WAVEfmt ');
+        file.setUint32(16, 16, true);
+        file.setUint16(20, 1, true);
+        file.setUint16(22, 1, true);
+        file.setUint32(24, 8000, true);
+        file.setUint32(28, 16_000, true);
+        file.setUint16(32, 2, true);
+        file.setUint16(34, 16, true);
+        write(36, 'data');
+        file.setUint32(40, size, true);
+        return file.buffer as ArrayBuffer;
+      };
+
       // here and not with page.route(): in Safari the service worker sends it, which that does not see
       const send = window.fetch;
       let said = 0;
-      window.fetch = (address, options) =>
-        String(address).endsWith('/api/voice')
-          ? Promise.resolve(Response.json({ data: { text: words[said++] ?? '', language: 'en' } }))
-          : send(address, options);
+      window.fetch = async (address, options) => {
+        const path = String(address);
+        if (path.endsWith('/api/voice')) {
+          return Response.json({ data: { text: words[said++] ?? '', language: 'en' } });
+        }
+        if (path.endsWith('/api/say')) {
+          if (speaker !== 'server') {
+            return new Response(null, { status: 502 });
+          }
+          heard.spoken.push(JSON.parse(String(options?.body)).text);
+          return new Response(silence(sentenceTime));
+        }
+        const answer = await send(address, options);
+        if (!path.endsWith('/api/state')) {
+          return answer;
+        }
+        const state = await answer.json();
+        state.can.speak = speaker === 'server';
+        return Response.json(state, { status: answer.status, headers: answer.headers });
+      };
 
       class Utterance extends EventTarget {
         volume = 1;
@@ -94,7 +142,7 @@ async function meetSpeaker(page: Page, words: string[], sentenceTime = 100) {
           synthesis.speaking = false;
         },
         speak: (utterance: Utterance) => {
-          if (utterance.volume === 0) {
+          if (utterance.volume === 0 || speaker === 'none') {
             return;
           }
           heard.spoken.push(utterance.text);
@@ -109,7 +157,7 @@ async function meetSpeaker(page: Page, words: string[], sentenceTime = 100) {
       Object.defineProperty(window, 'speechSynthesis', { value: synthesis });
       Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: Utterance });
     },
-    { words, sentenceTime },
+    { words, sentenceTime, speaker },
   );
 }
 
@@ -145,15 +193,24 @@ test('a conversation goes on by itself until nobody says anything', async ({ pag
 });
 
 test('a tap makes it quiet at once, and it listens', async ({ page }) => {
-  await meetSpeaker(page, ['Lunch with Tom'], 60_000);
+  await page.addInitScript(() => {
+    const { stop } = AudioBufferSourceNode.prototype;
+    AudioBufferSourceNode.prototype.stop = function (...when) {
+      document.documentElement.dataset.quiet = 'yes';
+      stop.apply(this, when);
+    };
+  });
+  await meetSpeaker(page, ['Lunch with Tom'], { sentenceTime: 60_000 });
   await openScreen(page, 'today');
   await startTalking(page);
   await expect(talkButton(page)).toContainText('Speaking', { timeout: 15_000 });
 
+  await expect(page.locator('html[data-quiet]')).toHaveCount(0);
+
   await talkButton(page).click();
 
   await expect(talkButton(page)).toContainText('Listening');
-  expect(await page.evaluate(() => speechSynthesis.speaking)).toBe(false);
+  await expect(page.locator('html[data-quiet]')).toHaveCount(1);
   expect((await heard(page)).opened).toBe(2);
   // not while somebody speaks: it keeps the page busy for seconds
   expect(await findFaults(page, 'talking')).toEqual([]);
@@ -183,6 +240,31 @@ test('"stop" ends it without asking a model', async ({ page }) => {
   await expect(messageBox(page)).toBeVisible({ timeout: 15_000 });
   expect(await heard(page)).toEqual({ spoken: [], opened: 1 });
   await expect(sidebar(page).locator('[data-mine]')).toHaveCount(0);
+});
+
+test('without the voice of the server, one of the device reads', async ({ page }) => {
+  await meetSpeaker(page, ['Lunch with Tom'], { voice: 'device' });
+  await openScreen(page, 'today');
+
+  await startTalking(page);
+
+  await expect
+    .poll(async () => (await heard(page)).spoken, { timeout: 15_000 })
+    .toEqual(['Which dates?']);
+});
+
+test('when nothing can be heard, the screen says so', async ({ page }) => {
+  await meetSpeaker(page, ['Lunch with Tom'], { voice: 'none' });
+  await openScreen(page, 'today');
+
+  await startTalking(page);
+
+  await expect(sidebar(page).getByRole('alert')).toContainText('could not be read out', {
+    timeout: 25_000,
+  });
+  await expect(sidebar(page)).toContainText('Which dates?');
+  await expect(messageBox(page)).toBeVisible();
+  expect((await heard(page)).opened, 'it does not listen on').toBe(1);
 });
 
 /** Something that the page waits for until the test lets it go on. */

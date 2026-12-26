@@ -1,5 +1,5 @@
-// Downloads the local model into MODELS_DIR: background removal (BiRefNet lite, MIT).
-// Runs at Docker build time and needs nothing but Node, so it can be its own cached layer. The file is pinned to a revision and checked by sha256.
+// Downloads the local models into MODELS_DIR: background removal (BiRefNet lite, MIT) and the voice that reads answers out (Supertonic 3, OpenRAIL-M).
+// Runs at Docker build time and needs nothing but Node, so it can be its own cached layer. The files are pinned to a revision and checked by sha256.
 import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync } from 'node:fs';
 import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
@@ -9,6 +9,8 @@ import { pipeline } from 'node:stream/promises';
 
 const HF =
   'https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/de15b22ba131738a16dff04aab8bdf8dc32e3ac1/';
+const VOICE =
+  'https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323/';
 interface Pin {
   as: string;
   url: string;
@@ -23,12 +25,50 @@ export const FILES: Pin[] = [
     sha: '5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333',
     slim: '1535331fa57df84a48f401a311a1793b46bbea38e147f9eea446751db2ca0d5f',
   },
+  {
+    as: 'supertonic/duration_predictor.onnx',
+    url: VOICE + 'onnx/duration_predictor.onnx',
+    sha: 'c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db',
+  },
+  {
+    as: 'supertonic/text_encoder.onnx',
+    url: VOICE + 'onnx/text_encoder.onnx',
+    sha: 'c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff',
+  },
+  {
+    as: 'supertonic/vector_estimator.onnx',
+    url: VOICE + 'onnx/vector_estimator.onnx',
+    sha: '883ac868ea0275ef0e991524dc64f16b3c0376efd7c320af6b53f5b780d7c61c',
+  },
+  {
+    as: 'supertonic/vocoder.onnx',
+    url: VOICE + 'onnx/vocoder.onnx',
+    sha: '085de76dd8e8d5836d6ca66826601f615939218f90e519f70ee8a36ed2a4c4ba',
+  },
+  {
+    as: 'supertonic/unicode_indexer.json',
+    url: VOICE + 'onnx/unicode_indexer.json',
+    sha: '9bf7346e43883a81f8645c81224f786d43c5b57f3641f6e7671a7d6c493cb24f',
+  },
+  {
+    as: 'supertonic/voice.json',
+    url: VOICE + 'voice_styles/F1.json',
+    sha: 'bbdec6ee00231c2c742ad05483df5334cab3b52fda3ba38e6a07059c4563dbc2',
+  },
+  // its rules for use go with every copy
+  {
+    as: 'supertonic/LICENSE',
+    url: VOICE + 'LICENSE',
+    sha: '0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f',
+  },
 ];
 const NOTICE = `Models in this folder
 
 birefnet-lite.onnx: BiRefNet lite by Peng Zheng et al., https://github.com/ZhengPeng7/BiRefNet, ONNX export by onnx-community. MIT licence, Copyright (c) 2024 ZhengPeng.
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 Changed for Komoda: emulated deformable convolutions replaced with the native operator and two large concatenations split, to use less memory. The weights are unchanged.
+
+supertonic: Supertonic 3 by Supertone Inc., https://huggingface.co/Supertone/supertonic-3, unchanged. BigScience Open RAIL-M licence, in supertonic/LICENSE, with rules for what it may be used for. What it says is made by a machine.
 `;
 
 /* ---------- making the model fit a small server ----------

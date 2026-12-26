@@ -2,6 +2,7 @@
 import { isIP } from 'node:net';
 import type { FlatLay, State, TryOn } from '../../shared/types.ts';
 import { isPublic } from '../core/network-address.ts';
+import { hasReadingVoice } from '../modules/assistant/reading-voice/model.ts';
 import { hasAI, hasSearch } from './language.ts';
 import { type Chosen, choices } from './models.ts';
 import { hasPictures, productModel, tryOnModel } from './picture-models.ts';
@@ -13,6 +14,7 @@ export const abilities = (): State['can'] => ({
   pictures: hasPictures(),
   tryon: hasPictures(),
   hear: !!voice().model,
+  speak: hasReadingVoice(),
 });
 
 /** The one place that names a service: the question before a photo of a person is sent there. */

@@ -1,6 +1,8 @@
-// Reads an answer out with a voice of the device, sentence by sentence while it is still being written. Costs nothing, and the words stay on the device when its voice does.
+// Reads an answer out, sentence by sentence while it is still being written: with the voice that the server makes, or else with one of the device. Neither costs anything.
 import EasySpeech from 'easy-speech';
+import { whose } from '../../lib/api.ts';
 import { removeMarkdown } from './plain-text.ts';
+import { playSound, stopSound, usesOwnVoice } from './sound.ts';
 
 /** Voices that are jokes or sound like a machine from the eighties. Apple lists them among the others. */
 const TOYS =
@@ -44,6 +46,8 @@ const splitLong = (sentence: string) =>
   sentence.length > LONGEST ? sentence.split(/(?<=[,;:–]) /) : [sentence];
 
 const LOADING_TIME = 2000;
+/** A voice that comes over the network takes a second or two. */
+const BEGINNING_TIME = 5000;
 /** Much slower than anybody speaks. Some browsers never say that a sentence is over. */
 const giveUpAfter = (text: string) => 4000 + text.length * 150;
 
@@ -57,74 +61,144 @@ let round = 0;
 let taken = 0;
 let queue = Promise.resolve();
 let onSound = () => {};
+/** Nothing could be heard of this answer. */
+let hasFailed = false;
+/** Gives up the sentences that the server still works on. */
+let waiting = new AbortController();
+
+/** The voice of the server. */
+async function fetchVoice(text: string, signal: AbortSignal) {
+  const response = await fetch('/api/say', {
+    method: 'POST',
+    credentials: 'same-origin',
+    signal,
+    headers: {
+      'content-type': 'application/json',
+      'x-dresser': '1',
+      ...(whose() && { 'x-dresser-who': whose() }),
+    },
+    body: JSON.stringify({ text, language }),
+  });
+  if (!response.ok) {
+    throw new Error('No voice');
+  }
+  return response.arrayBuffer();
+}
 
 let voicesLoaded: Promise<unknown> | undefined;
 /** Browsers list them only a moment after the page asks. */
 const loadVoices = () =>
   (voicesLoaded ??= EasySpeech.init({ quiet: true, maxTimeout: LOADING_TIME, interval: 100 }));
 
-async function speak(sentence: string, mine: number) {
-  const text = removeMarkdown(sentence).trim();
-  if (!/[\p{L}\p{N}]/u.test(text)) {
-    return;
-  }
+/** A voice of the device. Throws when it does not begin: that is how a browser says no. */
+async function speakOnDevice(text: string, isWanted: () => boolean) {
   await loadVoices();
-  if (mine !== round) {
+  if (!isWanted()) {
     return;
   }
-  const voices = speechSynthesis.getVoices();
+  let hasBegun = false;
   let timer = 0;
+  const giveUp = new Promise<void>(resolve => {
+    timer = window.setTimeout(() => {
+      if (hasBegun) {
+        timer = window.setTimeout(resolve, giveUpAfter(text));
+      } else {
+        resolve();
+      }
+    }, BEGINNING_TIME);
+  });
   await Promise.race([
     EasySpeech.speak({
       text,
-      voice: chooseVoice(voices, language, navigator.languages),
+      voice: chooseVoice(speechSynthesis.getVoices(), language, navigator.languages),
       // a device that does not list its voices still has one
       force: true,
+      // older iPhones drop what is said right after something was cancelled. Its types do not know it
+      ...({ noStop: true } as object),
       start: () => {
-        if (mine === round) {
+        hasBegun = true;
+        if (isWanted()) {
           onSound();
         } else {
           speechSynthesis.cancel();
         }
       },
-    }).catch(() => {}),
-    new Promise(resolve => {
-      timer = window.setTimeout(resolve, giveUpAfter(text));
     }),
-  ]);
-  clearTimeout(timer);
+    giveUp,
+  ]).finally(() => clearTimeout(timer));
+  if (!hasBegun && isWanted()) {
+    speechSynthesis.cancel();
+    throw new Error('No sound');
+  }
+}
+
+/** Its sound is asked for at once, so that it is there when the sentence before is over. */
+function addSentence(sentence: string) {
+  const text = removeMarkdown(sentence).trim();
+  if (!/[\p{L}\p{N}]/u.test(text)) {
+    return;
+  }
+  const mine = round;
+  const isWanted = () => mine === round && !hasFailed;
+  const made = usesOwnVoice() ? fetchVoice(text, waiting.signal) : null;
+  // looked at when it is its turn
+  made?.catch(() => {});
+  const speak = async () => {
+    const isHeard =
+      !!made &&
+      (await made
+        .then(sound => playSound(sound, isWanted, onSound))
+        .then(
+          () => true,
+          () => false,
+        ));
+    if (!isHeard && isWanted()) {
+      await speakOnDevice(text, isWanted);
+    }
+  };
+  queue = queue.then(async () => {
+    if (isWanted()) {
+      await speak().catch(() => {
+        hasFailed ||= mine === round;
+      });
+    }
+  });
 }
 
 /** A new answer. `whenHeard` is called with the first sound of each sentence. */
 export function startReading(whenHeard: () => void) {
   stopReading();
   taken = 0;
+  hasFailed = false;
   onSound = whenHeard;
 }
 
 /** The answer as far as it is there. What was read before is not read again. */
 export function readAlong(answer: string, isWhole = false) {
-  const mine = round;
   for (const sentence of splitSentences(answer.slice(taken), isWhole)) {
     taken += sentence.length;
-    for (const part of splitLong(sentence)) {
-      queue = queue.then(() => (mine === round ? speak(part, mine) : undefined));
-    }
+    splitLong(sentence).forEach(addSentence);
   }
 }
 
-/** Reads the rest. False when it was told to be quiet before the end. */
-export async function finishReading(answer: string) {
+/** Reads the rest. 'stopped' when it was told to be quiet before the end, 'failed' when the device makes no sound. */
+export async function finishReading(answer: string): Promise<'read' | 'stopped' | 'failed'> {
   const mine = round;
   readAlong(answer, true);
   await queue;
-  return mine === round;
+  if (mine !== round) {
+    return 'stopped';
+  }
+  return hasFailed ? 'failed' : 'read';
 }
 
 export function stopReading() {
   round += 1;
   queue = Promise.resolve();
-  if ('speechSynthesis' in window) {
+  waiting.abort();
+  waiting = new AbortController();
+  stopSound();
+  if ('speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending)) {
     speechSynthesis.cancel();
   }
 }

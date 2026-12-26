@@ -31,7 +31,7 @@ RUN set -eu; cd node_modules; arch=$(node -p process.arch); \
   find . -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -delete; \
   cd ..; node -e "new (require('better-sqlite3'))(':memory:').prepare('select 1').get(); require('sharp'); require('onnxruntime-node'); Promise.all(['better-auth', 'better-auth/adapters/drizzle', 'better-auth/plugins/magic-link', 'drizzle-orm/better-sqlite3', 'ai'].map(m => import(m))).catch(e => { console.error(e); process.exit(1); })"
 
-# 3. The model that runs on the server (background removal). Its own stage, so it is downloaded once and not on every change. It is checked against a known hash.
+# 3. The models that run on the server (background removal, and the voice). Their own stage, so they are downloaded once and not on every change. They are checked against known hashes.
 FROM builder AS models
 WORKDIR /app
 ENV MODELS_DIR=/app/models

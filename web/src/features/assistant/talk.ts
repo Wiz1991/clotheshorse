@@ -11,6 +11,10 @@ const THE_END =
   /^(stop|stop listening|that's all|that is all|that's it|thanks|thank you|bye|goodbye)[.!]?$/i;
 const isTheEnd = (words: string) => THE_END.test(words.trim().replace('’', "'"));
 
+/** The answer itself stands in the conversation. */
+const NO_VOICE =
+  'The answer could not be read out. Check the volume and silent mode, then tap the microphone.';
+
 /** With a television on it would hear something for ever, and every message costs money. */
 const MOST_WITHOUT_TAP = 20;
 
@@ -80,11 +84,12 @@ async function sayProblem(problem: string, canTryAgain = false) {
   playCue('fail');
   setLanguage('en');
   startReading(showSpeaking);
-  if (!(await finishReading(problem))) {
+  const result = await finishReading(problem);
+  if (result === 'stopped') {
     return;
   }
   updateAssistant({ isSpeaking: false });
-  if (canTryAgain) {
+  if (canTryAgain && result === 'read') {
     listen();
   } else {
     endTalk();
@@ -119,11 +124,16 @@ export async function endAnswer(words: string, problem?: string) {
   if (problem) {
     playCue('fail');
   }
-  const isHeard = await finishReading([words, problem].filter(Boolean).join('\n'));
-  if (!isHeard || !getAssistant().isTalking) {
+  const result = await finishReading([words, problem].filter(Boolean).join('\n'));
+  if (result === 'stopped' || !getAssistant().isTalking) {
     return;
   }
   updateAssistant({ isSpeaking: false });
+  if (result === 'failed') {
+    endTalk('fail');
+    updateAssistant({ voiceProblem: NO_VOICE });
+    return;
+  }
   if (getAssistant().isLastAnswer || saidCount >= MOST_WITHOUT_TAP) {
     endTalk('end');
   } else {
@@ -154,7 +164,7 @@ export function interrupt() {
 }
 
 /** With a sound when it ends by itself. An answer that is being made goes on in writing. */
-export function endTalk(cue?: 'end') {
+export function endTalk(cue?: 'end' | 'fail') {
   isAnswering = false;
   stopReading();
   updateAssistant({ isTalking: false, isSpeaking: false });

@@ -4,6 +4,15 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+### Changed
+
+- The assistant answers with a voice that your own server makes, in 31 languages. It is free, and what is read out does not leave your server. The image is about 400 MB larger for it, and while somebody talks the server uses about 600 MB more memory. Without it, a voice of the device reads as before.
+
+### Fixed
+
+- Answers are heard on an iPhone that is on silent. Before, the assistant could stay silent there without a word of why.
+- When an answer cannot be read out, the screen says so, instead of listening on as if nothing were wrong.
+
 ## [0.10.0] - 2026-12-26
 
 ### Added
