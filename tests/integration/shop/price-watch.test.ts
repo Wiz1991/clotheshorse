@@ -50,6 +50,24 @@ describe('a watched price', () => {
       link: '#wardrobe-wanted',
     });
   });
+  it('is announced when small steps add up to a drop, and then only after the next one', async () => {
+    const id = await watchPrice('crew');
+    const said: string[][] = [];
+    for (const price of [67.6, 66.3, 65, 64, 63]) {
+      search.shop.goods.crew.price = price;
+      await nextDay(id);
+      said.push(await search.notices());
+    }
+
+    expect(said).toEqual([
+      [],
+      ['Down to £66.30'],
+      ['Down to £66.30'],
+      ['Down to £64'],
+      ['Down to £64'],
+    ]);
+    expect((await search.dresser.state()).notices[0].body).toContain('was £66.30.');
+  });
   it('is announced once, and only at the price somebody wanted', async () => {
     const id = await watchPrice('chinos', { target: 25 });
     search.shop.goods.chinos.price = 29.9;

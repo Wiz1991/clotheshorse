@@ -4,6 +4,10 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+### Fixed
+
+- A price that falls a little every day gives an alert once it is 3% below the price at the start, or at the last alert. Before, it never did.
+
 ## [0.10.0] - 2026-12-26
 
 ### Added

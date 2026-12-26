@@ -99,6 +99,13 @@ function withNewPrice(watch: Watch, page: ProductPage & { price: number }, now: 
   };
 }
 
+/** The price at the start or at the last message. Small steps add up from there until they are a real drop. */
+function lastPriceSaid(prices: { price: number }[]) {
+  return prices
+    .map(entry => entry.price)
+    .reduce((said, price) => (price <= said * A_REAL_DROP ? price : said));
+}
+
 /** What is worth a message: the size is back, the price somebody named, or the lowest so far. */
 function newsAbout(before: Watch, after: Watch, now: number) {
   const { title, currency } = after;
@@ -128,11 +135,15 @@ function newsAbout(before: Watch, after: Watch, now: number) {
         }
       : null;
   }
-  if (!isFirstLook && low !== undefined && price <= low * A_REAL_DROP) {
+  if (isFirstLook || low === undefined || price >= low) {
+    return null;
+  }
+  const said = before.prices?.length ? lastPriceSaid(before.prices) : low;
+  if (price <= said * A_REAL_DROP) {
     return {
       key: `low:${price}`,
       title: `Down to ${money(price, currency)}`,
-      body: `${title} was ${money(was!, currency)}. This is the lowest since you started watching.`,
+      body: `${title} was ${money(Math.max(was, said), currency)}. This is the lowest since you started watching.`,
     };
   }
   return null;
