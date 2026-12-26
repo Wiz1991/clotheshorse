@@ -62,7 +62,7 @@ You can set this for one piece on its own page, under **After wearing**. If you 
 
 **Clothes, in Wardrobe.** Tap a piece to see it, on a laptop beside the list. **Wear today** puts it on over what you have on, **Laundry** puts it in the basket. **Goes with** has up to four outfits: first what you really wore it with, then new ones. Tap one to wear it or save it. **Details** has the materials, the care label, the fit if you measured it, what it cost and your notes. You change its styles under **Edit**, **More**.
 
-**Saved outfits.** **Save outfit** on Today, or on an outfit under **Goes with**, keeps it under a name in Wardrobe, **Outfits**. There you see which are all clean and wear one with a tap. If you press **Different outfit** past the same outfit on two days, it is not offered again for a month.
+**Saved outfits.** **Save outfit** on Today, or on an outfit under **Goes with**, keeps it under a name in Wardrobe, **Outfits**. There you see which are all clean and wear one with a tap. **Change** puts other pieces in it. If you press **Different outfit** past the same outfit on two days, it is not offered again for a month.
 
 **Looks from Pinterest** are below them when you follow a board (You, Style, **Looks you like**). Tap one: Komoda puts it together from your own clean clothes, says what stands in for what, and lists what is missing. **Find** looks for that piece in shops.
 

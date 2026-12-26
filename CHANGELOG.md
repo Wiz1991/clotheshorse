@@ -8,6 +8,7 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 - Komoda says when only one clean T-shirt is left, or none, and the rest is in the laundry: an alert in the evening, and that wash comes first on Today and in Laundry, "for clean T-shirts". Tops for at home and trousers count on their own.
 - A second alert when a wash is still in the machine three hours after it finished.
+- **Change** on a saved outfit puts other pieces in it, more or fewer. Before, it had to be deleted and saved again.
 - **Stain** in a load, at Back home and in the menu of a piece. Pick what made it, and Komoda says how to treat it before the wash. A stained piece hangs instead of going in the dryer, because heat sets a stain. Telling the assistant works too.
 
 ### Changed
