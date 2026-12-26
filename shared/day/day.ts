@@ -2,7 +2,7 @@
 // Nobody dresses up for a day at home, so that is what the app assumes: the home outfit stays on, day after day, until somebody changes it or goes out.
 // Everything here writes, so it belongs inside store.change().
 
-import { DAY, look, makesWay, outfitOf, slot, wday } from '../logic.ts';
+import { DAY, isOnTrip, look, makesWay, outfitOf, slot, wday } from '../logic.ts';
 import type { Did, Occasion, Outing } from '../types.ts';
 import { type Item } from '../types.ts';
 import type { DayStore } from './day-store.ts';
@@ -13,10 +13,7 @@ import { type Pieces, piecesOf } from './pieces.ts';
 
 function atHomeOf(store: DayStore, pieces: Pieces, outings: Outings) {
   /** On a trip that is not over yet, whether or not somebody said that they are back. The screens see it the same way. */
-  const away = () =>
-    store
-      .all('trip')
-      .some(trip => trip.state === 'away' && store.now() < trip.from + (trip.days + 1) * DAY);
+  const away = () => store.all('trip').some(trip => isOnTrip(trip, store.now()));
 
   /** At home. With `ids` that is what is worn there from now on, until somebody says something else; without, the usual clothes go on again, as far as they are clean. `set`: what belongs to the home outfit, when some of it is in the laundry. */
   const home = (ids?: string[], set = ids) => {

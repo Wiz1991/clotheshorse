@@ -88,7 +88,12 @@ function PriceAlertSheet({ watch, close }: PriceAlertSheetProps) {
           />
         </Field>
         <Field label={`Below, ${watch?.currency ?? state.settings.currency}`}>
-          <NumberInput value={form.target} onChange={form.setTarget} placeholder="Any drop" />
+          <NumberInput
+            isPrice
+            value={form.target}
+            onChange={form.setTarget}
+            placeholder="Any drop"
+          />
         </Field>
       </div>
       {watch && <PastPrices watch={watch} />}

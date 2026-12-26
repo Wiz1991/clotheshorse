@@ -1,7 +1,7 @@
 // Today: what is on, which is the clothes for at home unless somebody went out, and in the same place what to put on for going out. One load and one plan beside it: the rest is on Laundry and Plan.
 // On a laptop the clothes stand on the left, and on the right what can be done with them. On a phone the buttons stay above the tabs.
 import { type ReactNode, useEffect } from 'react';
-import { cap, OCC, type Planned, pieces } from '../../../../shared/logic.ts';
+import { cap, isTripOver, OCC, type Planned, pieces } from '../../../../shared/logic.ts';
 import { type Item, type Outing, type Trip } from '../../../../shared/types.ts';
 import { Drawing } from '../../components/Drawing.tsx';
 import { Page } from '../../components/Page.tsx';
@@ -13,6 +13,7 @@ import { MovingList } from '../../lib/motion/moving.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
 import { n as count, date, time } from '../../lib/words.ts';
+import { describeTripEnd, finishTrip } from '../planning/current-trip.ts';
 import { HomeClothesSheet } from '../wardrobe/HomeClothesSheet.tsx';
 import { HomePieceSheet } from '../wardrobe/HomePieceSheet.tsx';
 import { SwapSheet } from '../wardrobe/SwapSheet.tsx';
@@ -62,6 +63,36 @@ function NextPlan({ coming, shownId }: NextPlanProps) {
   ) : null;
 }
 
+/** The trip somebody left for, until they say that they are back. */
+function LeftTrip() {
+  const { s: state, act } = useApp();
+  const trip = state.trips.find(({ state: stage }) => stage === 'away');
+  if (!trip) {
+    return null;
+  }
+  const words = (
+    <a href={`#trip-${encodeURIComponent(trip.id)}`} className="group block no-underline">
+      <NextLinkName className="[overflow-wrap:anywhere]">{trip.place}</NextLinkName>
+      <span className="text-muted-foreground">{describeTripEnd(trip, state.now)}</span>
+    </a>
+  );
+  const packed = state.items.filter(
+    ({ id, status }) => status === 'packed' && trip.packed.includes(id),
+  );
+  return (
+    <li className="py-4">
+      <NextRow words={words} items={packed}>
+        {isTripOver(trip, state.now) && (
+          <Button variant="outline" onClick={() => finishTrip(act, trip, packed)}>
+            <Icon name="house" />
+            Finish trip
+          </Button>
+        )}
+      </NextRow>
+    </li>
+  );
+}
+
 /** "Today 19:00, then Drinks 21:00". */
 function describePlanTime({ plan }: Planned, planAfter?: Planned) {
   const when = `${date(plan.at)} ${time(plan.at)}`;
@@ -104,6 +135,7 @@ const NextList = ({ today, isWide }: { today: Today; isWide?: boolean }) => (
       <OutfitToPutAway key={outing.id} outing={outing} onOpen={() => today.openBackHome(outing)} />
     ))}
     <NextWash coming={today.suggestion.coming} />
+    <LeftTrip />
     <NextPlan coming={today.suggestion.coming} shownId={today.shownPlanId} />
   </MovingList>
 );

@@ -1,5 +1,5 @@
 // A week in Plan: its seven days, and everything that is worn on each of them. No drawing here.
-import { DAY, OCC, type Planned, pieces, wday } from '../../../../shared/logic.ts';
+import { DAY, isOnTrip, OCC, type Planned, pieces, wday } from '../../../../shared/logic.ts';
 import type { Item, Occasion, State, Trip } from '../../../../shared/types.ts';
 
 /**
@@ -69,7 +69,7 @@ export function listOutfitsOn(day: number, source: WeekSource): DayOutfit[] {
   if (!isNow && day < state.now) {
     return listWornOn(day, state);
   }
-  const isAway = state.trips.some(trip => trip.state === 'away');
+  const isAway = state.trips.some(trip => isOnTrip(trip, state.now));
   const worn = isNow ? listWornToday(state, home) : [];
   return [
     ...worn.filter(outfit => !(outfit.isHome && isAway)),

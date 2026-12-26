@@ -244,7 +244,7 @@ function TripDays({
   view: TripView;
   onSwap: (day: number, kind?: Slot) => void;
 }) {
-  const { trip, suitcase, today, isDone } = view;
+  const { trip, suitcase, isDone } = view;
   const { days, stale } = suitcase.packing;
   return (
     <div className="min-w-0">
@@ -256,7 +256,6 @@ function TripDays({
             key={day.d}
             trip={trip}
             day={day}
-            isToday={day.d === today}
             canEdit={!isDone}
             staleItems={stale.filter(({ d }) => d === day.d).map(({ item }) => item)}
             onSwap={kind => onSwap(day.d, kind)}

@@ -1,12 +1,13 @@
 // The row of what can be worn today: home, the plans of today, the styles.
 import { HOUR, OCC, OCCASIONS, wday } from '../../../../shared/logic.ts';
 import type { Occasion, Outing, Plan, State } from '../../../../shared/types.ts';
+import { findTripDay } from '../../features/planning/current-trip.ts';
 import { askAgain } from '../../features/today/suggestion-session.ts';
 import type { CurrentSuggestion } from '../../features/today/use-suggestion.ts';
 import { time as formatTime } from '../../lib/words.ts';
 
 /** What the row needs to know of the suggestion. */
-type Suggestion = Pick<CurrentSuggestion, 'session' | 'coming'>;
+type Suggestion = Pick<CurrentSuggestion, 'session' | 'coming' | 'planned' | 'tripDay'>;
 
 export interface StyleTab {
   key: string;
@@ -23,10 +24,10 @@ const PLAN_STAYS = 2 * HOUR;
 
 const toPlanKey = (planId: string) => `plan:${planId}`;
 
-/** What is on now, as a tab: at home unless somebody went out. */
+/** What is on now, as a tab: at home unless somebody went out. Empty on a trip, before something was put on there. */
 export function findCurrentKey(state: State, outing?: Outing) {
   if (!outing) {
-    return HOME.key;
+    return findTripDay(state) ? '' : HOME.key;
   }
   const { planId } = outing;
   const hasPlan = planId && state.plans.some(plan => plan.id === planId);
@@ -54,14 +55,21 @@ export function listStyleTabs(state: State, suggestion: Suggestion, outing?: Out
   return [HOME, ...plans, ...styles];
 }
 
-function findChosenKey(state: State, { session }: Suggestion, outing?: Outing) {
+function findChosenKey(state: State, suggestion: Suggestion, outing?: Outing) {
+  const { session, planned, tripDay } = suggestion;
   if (session.home) {
     return HOME.key;
   }
   if (session.occ) {
     return session.occ;
   }
-  return session.planId ? toPlanKey(session.planId) : findCurrentKey(state, outing);
+  if (session.planId) {
+    return toPlanKey(session.planId);
+  }
+  if (!outing && tripDay) {
+    return planned ? toPlanKey(planned.plan.id) : tripDay.occ;
+  }
+  return findCurrentKey(state, outing);
 }
 
 export function findChosenTab(

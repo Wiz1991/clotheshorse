@@ -10,8 +10,8 @@ import { IconButton } from '../../components/ui/IconButton.tsx';
 import { MovingList, Passing } from '../../lib/motion/moving.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
-import { date } from '../../lib/words.ts';
 import { openAssistant } from '../assistant/assistant-store.ts';
+import { describeTripEnd } from './current-trip.ts';
 import { DayPanel } from './DayPanel.tsx';
 import { describeWashBy, formatDateSpan, isDueSoon } from './plan-words.ts';
 import { fillSuitcase } from './suitcase.ts';
@@ -63,7 +63,7 @@ function describeProgress(trip: Trip, state: State) {
     return '';
   }
   if (trip.state === 'away') {
-    return `Until ${date(trip.from + (trip.days - 1) * DAY)}`;
+    return describeTripEnd(trip, state.now);
   }
   const { tickedCount, totalCount, loads } = fillSuitcase(state, trip);
   const [next] = loads;
