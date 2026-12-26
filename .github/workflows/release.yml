@@ -1,15 +1,20 @@
-# A tag such as v0.1.0 publishes that version: the image for Intel/AMD and ARM, then a release with its part of CHANGELOG.md.
-# Before tagging: the same version in package.json, and a section for it in CHANGELOG.md.
+# A new version in package.json on main publishes itself once CI is green there: this makes the tag, then the image for Intel/AMD and ARM, then a release with its part of CHANGELOG.md.
+# A tag such as v0.1.0 pushed by hand does the same. Either way CHANGELOG.md needs a section for that version.
 name: Release
 on:
   push:
     tags: ['v*']
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: # on a tag. The job below starts it, because a tag made with the token of a workflow starts nothing by itself
 
 permissions: {} # each job asks for what it needs
 
-# One at a time, and never stopped halfway: two at once would fight over "latest".
+# One at a time, and never stopped halfway: two at once would fight over "latest". Looking for a new version has a place of its own, or it could push a waiting release out.
 concurrency:
-  group: release
+  group: release${{ github.event_name == 'workflow_run' && format('-look-{0}', github.run_id) || '' }}
   cancel-in-progress: false
 
 env:
@@ -21,8 +26,35 @@ env:
     org.opencontainers.image.licenses=PolyForm-Noncommercial-1.0.0
 
 jobs:
+  new-version:
+    name: New version
+    # Only what is on main of this repository, never a pull request.
+    if: >-
+      github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # the tag
+      actions: write # starts the release
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          version=$(gh api "repos/$GH_REPO/contents/package.json?ref=$COMMIT" -H 'Accept: application/vnd.github.raw+json' | jq -r .version)
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::$version is not a version"; exit 1; }
+          tag=v$version
+          tagged=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" | jq -r --arg ref "refs/tags/$tag" '.[] | select(.ref == $ref) | .ref')
+          if [ -n "$tagged" ]; then echo "$tag exists already"; exit 0; fi
+          gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$COMMIT" --silent
+          gh workflow run release.yml --ref "$tag"
+          echo "Publishing $tag" >> "$GITHUB_STEP_SUMMARY"
+
   notes:
     name: Version and notes
+    if: github.event_name != 'workflow_run'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
