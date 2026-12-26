@@ -145,6 +145,30 @@ test('put pieces in the laundry: one from the list of worn ones, two by picking,
   });
 });
 
+test('mark a stain at the load, and it says what to do', async ({ page, dresser }) => {
+  await dresser.call('POST', '/api/laundry/basket', { ids: [DARK_PIECE], on: true });
+  const { name } = loadWith(await dresser.state(), DARK_PIECE);
+  const piece = await dresser.item(DARK_PIECE);
+  const sheet = page.getByRole('dialog', { name: LAUNDRY.stain });
+  await openScreen(page, 'laundry');
+  await openLoad(page, name);
+
+  await button(mainView(page), LAUNDRY.stain).click();
+  const pieceButton = button(sheet, new RegExp(`^${piece.name}`));
+  if (await pieceButton.isVisible()) {
+    await pieceButton.click();
+  }
+  await button(sheet, LAUNDRY.coffee).click();
+  await expect(sheet).toContainText('Soak in cold water');
+  expect(await findFaults(page, 'stain')).toEqual([]);
+  await button(sheet, WORDS.save).click();
+
+  await expect(sheet).toBeHidden();
+  await dresser.until(state => itemIn(state, DARK_PIECE).tags.includes('stain: drink'));
+  const row = mainView(page).getByRole('listitem').filter({ hasText: piece.name });
+  await expect(row.last()).toContainText('Soak in cold water');
+});
+
 test('two wash days tapped one right after the other are both kept, also on a slow connection', async ({
   page,
   dresser,

@@ -3,6 +3,7 @@ import { hasRule } from '../care-rules.ts';
 import type { Fabric, Item, Programme } from '../types.ts';
 import { care } from './care.ts';
 import { type Cloth, clothOf, gentleness, isMadeFor } from './cloths.ts';
+import { stainOf } from './stains.ts';
 import type { Dry } from './wash-time.ts';
 import { weigh } from './weight.ts';
 
@@ -20,7 +21,9 @@ const HOT_ENOUGH: Cloth[] = ['cotton', 'synthetic', 'outdoor', 'down'];
 /** Weights are rough, so a sum that is over by a rounding error still fits. */
 const ROUNDING = 0.01;
 
-const mustHang = (item: Item) => hasRule(item, 'line-dry') || hasRule(item, 'dry-flat');
+/** Heat would set a stain that is still there. */
+const mustHang = (item: Item) =>
+  hasRule(item, 'line-dry') || hasRule(item, 'dry-flat') || !!stainOf(item);
 /** The heat a label allows in a dryer: 0 none, 1 low, 2 normal. Without dots it is low, and so it is for whatever is delicate. */
 export function heatOf(item: Item): 0 | 1 | 2 {
   const { wash, tumble, heat } = care(item);

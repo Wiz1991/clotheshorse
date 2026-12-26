@@ -81,6 +81,7 @@ const FOR_TABLETS = [
   'POST /api/piece',
   'POST /api/skip',
   'POST /api/laundry/basket',
+  'POST /api/laundry/stain',
   'POST /api/laundry/start',
   'POST /api/laundry/dry',
   'POST /api/laundry/empty',

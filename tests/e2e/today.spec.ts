@@ -348,6 +348,33 @@ test('a plan of today has a tab of its own', async ({ page, dresser }) => {
   await expect(concertBelow, 'it is what is worn').toHaveCount(0);
 });
 
+test('a stain at Back home sends the piece to the laundry', async ({ page, dresser }) => {
+  await openToday(page);
+  await getDressed(page);
+  const { ids } = await dresser.until(state => state.wearing);
+  const state = await dresser.state();
+  const trousers = ids.map(id => itemIn(state, id)).find(item => slot(item) === 'bottom')!;
+  const home = page.getByRole('dialog', { name: WORDS.backHome });
+  const stain = page.getByRole('dialog', { name: WORDS.laundry.stain });
+
+  await backHome(page).click();
+  await button(home, WORDS.laundry.stain).click();
+  await button(stain, new RegExp(`^${trousers.name}`)).click();
+  await button(stain, WORDS.laundry.coffee).click();
+  await button(stain, WORDS.save).click();
+  await expect(stain).toBeHidden();
+  await expect(sortingButton(home, trousers.name, 'toLaundry')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await button(home, WORDS.done).click();
+
+  const after = await dresser.untilState(
+    current => itemIn(current, trousers.id).status === 'basket',
+  );
+  expect(itemIn(after, trousers.id).tags).toContain('stain: drink');
+});
+
 test('two outfits in one day', async ({ page, dresser }) => {
   const before = await dresser.state();
   await openToday(page);

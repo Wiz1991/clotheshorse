@@ -1,3 +1,5 @@
+import type { Stain } from '../../../../shared/washing.ts';
+
 /** What can be done to garments. A tap on a picture carries out one that waited. */
 export type Deed =
   | {
@@ -23,6 +25,8 @@ export type Deed =
       note?: string;
       tag?: string;
       untag?: string;
+      /** what made a stain. none: it is gone */
+      stain?: Stain | 'none';
       /** what the person calls it, and a name they no longer use */
       call?: string;
       uncall?: string;
