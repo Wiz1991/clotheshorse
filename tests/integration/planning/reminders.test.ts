@@ -85,6 +85,42 @@ const setWashDays = (washDays: number[]) => {
 const wearTheOutfit = (planId?: string) =>
   dresser.post('/api/wear', { ids: ['shirt', 'jeans', 'boots'], occ: 'smartcasual', planId });
 
+describe('the last clean T-shirt', () => {
+  const setTees = (...statuses: ('ready' | 'basket')[]) => {
+    const { store } = dresser.server;
+    store.change(() =>
+      statuses.forEach((status, index) =>
+        store.put('item', anItem({ id: `tee${index}`, type: 'tee', status })),
+      ),
+    );
+  };
+  const notices = () => noticesAbout(/^last:/);
+
+  it('is mentioned once, in the evening, and taken back after the wash', async () => {
+    setTees('ready', 'basket', 'basket', 'basket');
+    await remindAt(december(22, 14));
+    expect(await notices()).toHaveLength(0);
+
+    await remindAt(december(22, 18, 5));
+    const [first] = await notices();
+    expect(first).toMatchObject({
+      title: 'One clean T-shirt left',
+      body: '3 are in the laundry.',
+    });
+
+    setTees('basket', 'basket', 'basket', 'basket');
+    await remindAt(december(23, 9));
+    const later = await notices();
+    expect(later, 'the same one, with new words').toMatchObject([
+      { id: first.id, key: first.key, title: 'No clean T-shirts left' },
+    ]);
+
+    setTees('ready', 'ready', 'ready', 'ready');
+    await remindAt(december(23, 10));
+    expect(await notices()).toHaveLength(0);
+  });
+});
+
 describe('a dirty shirt that is needed on Friday evening', () => {
   beforeEach(async () => {
     await dresser.post('/api/push/subscribe', aPhone());
@@ -175,6 +211,31 @@ describe('a dirty shirt that is needed on Friday evening', () => {
     await updateReminders(dresser.server);
     expect(await noticesAbout(/^hang/)).toHaveLength(0);
   });
+});
+
+it('a wash that is forgotten in the machine is mentioned a second time', async () => {
+  ownAnOutfit('dirty');
+  await dresser.post('/api/laundry/start', { load: 'light' });
+  await remindAt(NOW + 3 * HOUR);
+  await remindAt(NOW + 6 * HOUR);
+
+  const notices = await noticesAbout(/^hang/);
+  expect(notices, 'it takes the place of the first').toHaveLength(1);
+  expect(notices[0].title).toBe('The wash is still in the machine');
+  expect(notices[0].body).toMatch(/^Hang up the lights\. The wash finished at \d\d:\d\d\.$/);
+});
+
+it('a wash is not mentioned any more once the machine is emptied', async () => {
+  ownAnOutfit('dirty');
+  await dresser.post('/api/laundry/start', { load: 'light' });
+  await remindAt(NOW + 3 * HOUR);
+  expect(await noticesAbout(/^hang/)).toHaveLength(1);
+
+  const { load } = await dresser.item('shirt');
+  await dresser.post('/api/laundry/empty', { load });
+  await updateReminders(dresser.server);
+
+  expect(await noticesAbout(/^hang/)).toHaveLength(0);
 });
 
 describe('a shirt that is worn for one plan and needed for the next', () => {

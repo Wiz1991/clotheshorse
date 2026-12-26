@@ -59,9 +59,12 @@ it('it is gone when the clock makes the piece clean', async () => {
     }),
   );
 
-  await dresser.post('/api/wear', { ids: [whiteTee, indigoJeans, trainers] });
+  const { items } = await dresser.state();
+  const shown = items.find(({ id }) => id === whiteTee)!;
+  expect(stainOf(shown), 'before anything saves the piece again').toBeUndefined();
 
-  expect(await stainOn(whiteTee)).toBeUndefined();
+  await mark(whiteTee, 'drink');
+  expect(await stainOn(whiteTee), 'the same one can be marked again').toBe('drink');
 });
 
 it('the app does not learn from it that a jumper is always washed after one day', async () => {

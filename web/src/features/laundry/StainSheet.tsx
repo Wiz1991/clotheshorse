@@ -1,5 +1,6 @@
 // A stain, told by what made it. Below that is what to do before the wash.
 import { useState } from 'react';
+import { withoutOldStain } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
 import {
   STAIN_NAMES,
@@ -23,13 +24,16 @@ interface StainSheetProps {
 }
 
 export function StainSheet({ items, toLaundry = false, onSaved, close }: StainSheetProps) {
-  const { act } = useApp();
+  const { s: state, act } = useApp();
+  // it may have dried since the page was loaded
+  const findStain = (piece?: Item) =>
+    (piece && stainOf(withoutOldStain(piece, Date.now(), state.settings))) ?? null;
   const [item, setItem] = useState(items.length === 1 ? items[0] : undefined);
-  const [stain, setStain] = useState<Stain | null>((item && stainOf(item)) ?? null);
-  const before = (item && stainOf(item)) ?? null;
+  const [stain, setStain] = useState(findStain(item));
+  const before = findStain(item);
   const pick = (picked: Item) => {
     setItem(picked);
-    setStain(stainOf(picked) ?? null);
+    setStain(findStain(picked));
   };
   const save = async () => {
     const isSaved = await act(

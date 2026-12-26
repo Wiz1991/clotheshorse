@@ -23,6 +23,7 @@ import { onDay } from './reminder-words.ts';
 import {
   eveBefore,
   fullBasket,
+  lastClean,
   type Reminder,
   washesForPlans,
   wetLoads,
@@ -41,7 +42,12 @@ function reminders(
   const isAway = state.trips.some(trip => isOnTrip(trip, state.now));
   const aboutLaundry = isAway
     ? []
-    : [...washesForPlans(state), ...wetLoads(state), ...fullBasket(state, options.usualWashDay)];
+    : [
+        ...washesForPlans(state),
+        ...lastClean(state),
+        ...wetLoads(state),
+        ...fullBasket(state, options.usualWashDay),
+      ];
   const aboutPacking = state.trips.flatMap(trip => packingFor(state, trip) ?? []);
   const aboutComingBack = state.trips.flatMap(trip => comingBackFrom(state, trip) ?? []);
   const forTheMorning = isAway ? null : morningOutfit(state);
@@ -140,7 +146,7 @@ function usualOccasion({ log, now }: State): Occasion | undefined {
 }
 
 /* ---------- running it ---------- */
-const OUR_KEYS = /^(wash1|wash2|clean1|clean2|hang|basket|pack|back|morning):/;
+const OUR_KEYS = /^(wash1|wash2|clean1|clean2|last|hang|hang2|basket|pack|back|morning):/;
 /** Learn the usual wash day from the days washes were started. */
 function learnWashDay({ store }: Dresser, state: State) {
   const history = store.kv<{ days: number[]; last: string }>('washdays') ?? { days: [], last: '' };

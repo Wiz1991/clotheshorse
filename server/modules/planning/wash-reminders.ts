@@ -8,6 +8,7 @@ import {
   LOADS,
   type LoadKey,
   loadOf,
+  runningOut,
   type WashTask,
   washEnd,
   washOn,
@@ -133,7 +134,32 @@ function whatToSelect({ machine, settings }: State, items: Item[]) {
   return loads.length === 1 && loads[0].set ? ` ${settingText(loads[0])}.` : '';
 }
 
+/* ---------- the last clean one ---------- */
+/** In the evening, when there is still time to wash. Said once, until there are clean ones again. */
+export function lastClean(state: State): Reminder[] {
+  const { now, settings } = state;
+  return runningOut(state).flatMap(({ id, left, one, many, items }) => {
+    const said = state.notices.find(({ key }) => key.startsWith(`last:${id}:`));
+    if (!said && new Date(now).getHours() < Math.min(21, settings.notifyAt)) {
+      return [];
+    }
+    return [
+      {
+        key: said?.key ?? `last:${id}:${dayKey(now)}`,
+        kind: 'wash' as const,
+        title: left ? `One clean ${one} left` : `No clean ${many} left`,
+        body: `${items.length} are in the laundry.${whatToSelect(state, items)}`,
+        link: '#laundry',
+        push: true,
+      },
+    ];
+  });
+}
+
 /* ---------- wet clothes in the machine ---------- */
+/** Said again after this, before the wash starts to smell. */
+const FORGOTTEN_AFTER = 3 * HOUR;
+
 export function wetLoads(state: State): Reminder[] {
   const loads = Map.groupBy(
     state.items.filter(item => item.status === 'washing' && !dryClean(item)),
@@ -142,23 +168,28 @@ export function wetLoads(state: State): Reminder[] {
   return [...loads].flatMap(([id, items]) => {
     const { now, settings } = state;
     const end = washEnd(items[0], now);
-    if (where(items[0], now, settings).k !== 'drying' || now - end > 10 * HOUR) {
+    const isDone = state.emptied?.includes(id) || where(items[0], now, settings).k !== 'drying';
+    if (isDone || now - end > 10 * HOUR) {
       return [];
     }
+    const isForgotten = now - end >= FORGOTTEN_AFTER;
     const { tumble, hang, flat } = drying(items, settings);
     const usesDryer = tumble.length > 0;
     const notForDryer = [...hang, ...flat];
     const hangTheRest = usesDryer && notForDryer.length ? ` Hang ${theItems(notForDryer)}.` : '';
-    return [
-      {
-        key: `hang:${id}`,
-        kind: 'wash' as const,
-        title: dryingTitle(items, usesDryer),
-        body: `The wash finished at ${clock(end)}.${hangTheRest}`,
-        link: '#laundry',
-        push: true,
-      },
-    ];
+    const title = dryingTitle(items, usesDryer);
+    const body = `The wash finished at ${clock(end)}.${hangTheRest}`;
+    const reminder = { kind: 'wash' as const, link: '#laundry', push: true };
+    return isForgotten
+      ? [
+          {
+            ...reminder,
+            key: `hang2:${id}`,
+            title: 'The wash is still in the machine',
+            body: `${title}. ${body}`,
+          },
+        ]
+      : [{ ...reminder, key: `hang:${id}`, title, body }];
   });
 }
 function dryingTitle(items: Item[], usesDryer: boolean) {

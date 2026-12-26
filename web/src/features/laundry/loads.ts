@@ -6,6 +6,7 @@ import {
   type LoadKey,
   loadOf,
   type Planned,
+  runningOut,
   washOn,
   washTasks,
   where,
@@ -87,6 +88,13 @@ export function findDeadlines(
       const by = availability(item, task.at, now, settings).by ?? task.by;
       if (!deadlines.has(item.id) && isInTime(by)) {
         deadlines.set(item.id, { by, for: task.title });
+      }
+    }
+  }
+  for (const { items, by, many } of runningOut(state)) {
+    for (const item of items) {
+      if (!deadlines.has(item.id)) {
+        deadlines.set(item.id, { by, for: `clean ${many}` });
       }
     }
   }

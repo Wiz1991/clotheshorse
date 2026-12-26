@@ -8,6 +8,8 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 - The assistant talks back. Speak to it and it answers out loud, then listens again by itself until you say nothing. A tap makes it quiet. What you type is answered in writing only. It uses the voices of your device, so it costs nothing. "Answer silently" under "…" switches it off for a device.
 - When you speak, answers are made to be heard: garments by name, choices read out. Say which one you meant, or "undo that", instead of tapping. Typing it works too.
+- Komoda says when only one clean T-shirt is left, or none, and the rest is in the laundry: an alert in the evening, and that wash comes first on Today and in Laundry, "for clean T-shirts". Tops for at home and trousers count on their own.
+- A second alert when a wash is still in the machine three hours after it finished.
 - **Stain** in a load, at Back home and in the menu of a piece. Pick what made it, and Komoda says how to treat it before the wash. A stained piece hangs instead of going in the dryer, because heat sets a stain. Telling the assistant works too.
 
 ### Changed
@@ -20,6 +22,7 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ### Fixed
 
+- The alert to hang up a wash goes away when you press **Emptied**. Before, it stayed for up to ten hours.
 - What was tapped while the server is in trouble waits about 40 minutes for it. Before, it was given up after a little more than a minute.
 - An answer that breaks off halfway counts as no connection, so the change is kept and sent again instead of being dropped.
 - Changing one piece while two accessories are on, a scarf and a beanie for example, no longer drops one of them. "Wear today" adds a second accessory instead of replacing the first, and a dress takes the place of top and trousers.
