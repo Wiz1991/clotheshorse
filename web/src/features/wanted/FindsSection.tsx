@@ -71,7 +71,7 @@ function SearchPreferences({ settings, close }: SearchPreferencesProps) {
     <Sheet title="Budget and shops" close={close} onDo={save}>
       <div className="w-1/2">
         <Field label={`Max price, ${settings.currency}`}>
-          <NumberInput value={budget} onChange={setBudget} placeholder="No limit" />
+          <NumberInput isPrice value={budget} onChange={setBudget} placeholder="No limit" />
         </Field>
       </div>
       <ShopList list={list} />

@@ -30,19 +30,22 @@ function useManual(of: Which, { brand }: Machine, onDone?: () => void) {
   const { act, say } = useApp();
   const [isBusy, run] = useBusy();
   const send = async (manual: FormData | { url: string; title?: string }) => {
-    if (await run(() => act('POST', getMachineUrl(of, '/manual'), manual))) {
+    const isSent = await run(() => act('POST', getMachineUrl(of, '/manual'), manual));
+    if (isSent) {
       onDone?.();
     }
+    return !!isSent;
   };
   const sendFiles = async (files: File[]) => {
+    let isSent: boolean;
     try {
-      await send(await run(() => packFiles(files)));
+      isSent = await send(await run(() => packFiles(files)));
     } catch (error) {
       // one of them cannot be opened as a picture
       say((error as Error).message, { bad: true });
       return;
     }
-    if (files.length > MAX_FILES) {
+    if (isSent && files.length > MAX_FILES) {
       say(`Only the first ${MAX_FILES} pages were read`, { bad: true });
     }
   };
