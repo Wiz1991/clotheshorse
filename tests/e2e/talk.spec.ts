@@ -1,0 +1,186 @@
+// Talking with the assistant without looking: it answers out loud, listens again by itself, and is quiet at a tap. The microphone and the voice are stand-ins, everything between them is real.
+import type { Page } from '@playwright/test';
+import { messageBox, openAssistant, say, sidebar } from './support/assistant.ts';
+import { button } from './support/controls.ts';
+import { homeOutfitIn } from './support/dresser.ts';
+import { findFaults } from './support/faults.ts';
+import { CLOTHES } from './support/sample.ts';
+import { openScreen } from './support/screens.ts';
+import { expect, test } from './support/test.ts';
+import { WORDS } from './support/words.ts';
+
+test.use({ keys: true });
+
+interface Heard {
+  /** What was read out, in order. */
+  spoken: string[];
+  /** How often the microphone was opened. */
+  opened: number;
+}
+const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: Heard }).heard);
+
+/** Somebody who says each of these when the microphone opens, and is silent afterwards. `sentenceTime`: how long the voice takes for a sentence, in ms. */
+async function meetSpeaker(page: Page, words: string[], sentenceTime = 100) {
+  await page.addInitScript(
+    ({ words, sentenceTime }) => {
+      const heard: Heard = { spoken: [], opened: 0 };
+      Object.assign(window, { heard });
+
+      const openMicrophone = async () => {
+        const sound = new AudioContext();
+        const microphone = sound.createMediaStreamDestination();
+        const isSpeaking = heard.opened < words.length;
+        heard.opened += 1;
+        if (isSpeaking) {
+          const voice = sound.createOscillator();
+          voice.connect(microphone);
+          voice.start(sound.currentTime + 0.5);
+          voice.stop(sound.currentTime + 3);
+        }
+        await sound.resume();
+        return microphone.stream;
+      };
+      Object.defineProperty(navigator, 'mediaDevices', {
+        value: { getUserMedia: openMicrophone },
+      });
+
+      // WebKit on Linux cannot record. Safari can
+      class Recorder {
+        static isTypeSupported = () => true;
+        state = 'inactive';
+        mimeType = 'audio/mp4';
+        ondataavailable = (_event: { data: Blob }) => {};
+        onstop = () => {};
+        start() {
+          this.state = 'recording';
+        }
+        stop() {
+          this.state = 'inactive';
+          this.ondataavailable({ data: new Blob(['sound']) });
+          this.onstop();
+        }
+      }
+      if (!('MediaRecorder' in window)) {
+        Object.assign(window, { MediaRecorder: Recorder });
+      }
+
+      // here and not with page.route(): in Safari the service worker sends it, which that does not see
+      const send = window.fetch;
+      let said = 0;
+      window.fetch = (address, options) =>
+        String(address).endsWith('/api/voice')
+          ? Promise.resolve(Response.json({ data: { text: words[said++] ?? '', language: 'en' } }))
+          : send(address, options);
+
+      class Utterance extends EventTarget {
+        volume = 1;
+        voice: unknown = null;
+        text: string;
+        constructor(text: string) {
+          super();
+          this.text = text;
+        }
+      }
+      let timer = 0;
+      const voice = { name: 'Samantha', lang: 'en-US', voiceURI: 'Samantha', default: true };
+      const synthesis = {
+        speaking: false,
+        paused: false,
+        getVoices: () => [voice],
+        pause: () => {},
+        resume: () => {},
+        cancel: () => {
+          clearTimeout(timer);
+          synthesis.speaking = false;
+        },
+        speak: (utterance: Utterance) => {
+          if (utterance.volume === 0) {
+            return;
+          }
+          heard.spoken.push(utterance.text);
+          synthesis.speaking = true;
+          utterance.dispatchEvent(new Event('start'));
+          timer = window.setTimeout(() => {
+            synthesis.speaking = false;
+            utterance.dispatchEvent(new Event('end'));
+          }, sentenceTime);
+        },
+      };
+      Object.defineProperty(window, 'speechSynthesis', { value: synthesis });
+      Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: Utterance });
+    },
+    { words, sentenceTime },
+  );
+}
+
+const startTalking = async (page: Page) => {
+  await openAssistant(page);
+  // on a phone the way in listens at once
+  const microphone = button(sidebar(page), WORDS.assistant.speak);
+  if (await microphone.isVisible()) {
+    await microphone.click();
+  }
+};
+const talkButton = (page: Page) =>
+  sidebar(page).getByRole('button', { name: /^(Send|Interrupt)$/ });
+
+test('a conversation goes on by itself until nobody says anything', async ({ page, dresser }) => {
+  test.slow();
+  await meetSpeaker(page, [
+    "I'm wearing the dark grey sweatpants and the black heavyweight t-shirt at home",
+    'Lunch with Tom',
+  ]);
+  await openScreen(page, 'today');
+
+  await startTalking(page);
+  await expect(talkButton(page)).toContainText('Listening');
+  await expect(messageBox(page)).toBeHidden();
+
+  await expect
+    .poll(async () => (await heard(page)).spoken, { timeout: 40_000 })
+    .toEqual(['Noted.', 'Which dates?']);
+  expect(homeOutfitIn(await dresser.state())?.ids).toContain(CLOTHES.blackTee);
+  await expect(messageBox(page), 'silence ends it').toBeVisible({ timeout: 20_000 });
+  expect((await heard(page)).opened).toBe(3);
+});
+
+test('a tap makes it quiet at once, and it listens', async ({ page }) => {
+  await meetSpeaker(page, ['Lunch with Tom'], 60_000);
+  await openScreen(page, 'today');
+  await startTalking(page);
+  await expect(talkButton(page)).toContainText('Speaking', { timeout: 15_000 });
+
+  await talkButton(page).click();
+
+  await expect(talkButton(page)).toContainText('Listening');
+  expect(await page.evaluate(() => speechSynthesis.speaking)).toBe(false);
+  expect((await heard(page)).opened).toBe(2);
+  // not while somebody speaks: it keeps the page busy for seconds
+  expect(await findFaults(page, 'talking')).toEqual([]);
+});
+
+test('what is typed is answered in writing only', async ({ page }) => {
+  await meetSpeaker(page, []);
+  await openScreen(page, 'today');
+  await openAssistant(page);
+  const write = button(sidebar(page), WORDS.assistant.write);
+  if (await write.isVisible()) {
+    await write.click();
+  }
+
+  await say(page, 'Lunch with Tom');
+
+  await expect(sidebar(page)).toContainText('Which dates?');
+  expect((await heard(page)).spoken).toEqual([]);
+});
+
+test('"stop" ends it without asking a model', async ({ page }) => {
+  await meetSpeaker(page, ['Stop.']);
+  await openScreen(page, 'today');
+
+  await startTalking(page);
+
+  await expect(messageBox(page)).toBeVisible({ timeout: 15_000 });
+  expect(await heard(page)).toEqual({ spoken: [], opened: 1 });
+  await expect(sidebar(page).locator('[data-mine]')).toHaveCount(0);
+});

@@ -50,6 +50,7 @@ Something moves to show where it comes from, where it goes and what a finger has
 - Answers are one to three short sentences of plain text; everything that can be seen is on the card under them, and a card stands only once, under the last answer about it. While it works it says with what ("Checking the weather in Lisbon"). No name, no face, no greeting.
 - What was done is a row with the pictures, one or two words ("At home", "Deleted") and Undo. When it is not certain which garment is meant: "Which one?" ("This one?" for a single picture) and pictures to tap.
 - All of it is in `features/assistant`: `<Conversation>` has the messages, `<AnswerCard>` picks the card for an answer, `CardParts.tsx` has what the cards are made of.
+- Out loud: `<TalkBar>` stands in the place of the field, one button 96 px high that is found without looking. The hanger on it swings with the voice of the person, slowly while it works and lightly while it speaks; a word beside it says the same. Every state has a sound too (`sound.ts`), because nobody may be looking.
 - `<AssistantButton>` in the bar at the top is the way in, on every page; on a phone it is `<AssistantTab>`, in the middle of the bar at the bottom. It opens one sidebar: beside the page on a laptop, which makes room for it from 1280 px on, and over the whole screen on a phone. No page has a box or a conversation of its own.
 - `openAssistant({ about })` opens the same sidebar for a trip, an event or a garment. That is what "Change" does. **Trip** on Plan opens it with the first words written.
 

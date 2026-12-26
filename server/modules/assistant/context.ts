@@ -3,6 +3,7 @@
 import { DAY, upcoming } from '../../../shared/logic.ts';
 import { clock } from '../../../shared/time.ts';
 import type { ChatMessage, Item, Plan, State, Trip } from '../../../shared/types.ts';
+import { findOpenAsk, openGroupOf } from './answer-tools.ts';
 import { weatherToday, wornNow } from './garment-facts.ts';
 import { runningLoads, washDeadlines } from './laundry-facts.ts';
 import { listMemories } from './memory.ts';
@@ -43,16 +44,24 @@ function sayDoneLately(turn: Turn, messages: ChatMessage[]): string[] {
       if (part.type === 'data-done' && !part.data.undone && (part.data.ids ?? part.data.was)) {
         const items =
           part.data.was ?? (part.data.ids ?? []).flatMap(id => turn.r.store.get('item', id) ?? []);
-        return [`${part.data.text}: ${sayItems(items)}`];
-      }
-      if (part.type === 'data-ask' && part.data.state === 'open') {
-        const open = part.data.groups.filter(group => !group.chosen);
-        const words = open.map(group => say(group.words)).join(', ');
-        return [`Still waiting for a tap on a picture for: ${words}`];
+        return [
+          `${part.data.text}: ${sayItems(items)}${part.data.undo ? ` [${part.data.id}]` : ''}`,
+        ];
       }
       return [];
     })
     .slice(-6);
+}
+
+/** The garments that are shown to choose from, in the order of their pictures. */
+function sayOpenQuestion(turn: Turn, messages: ChatMessage[]): string {
+  const ask = findOpenAsk(messages);
+  if (!ask) {
+    return '';
+  }
+  const { words, ids } = ask.groups[openGroupOf(ask)];
+  const items = ids.flatMap(id => turn.r.store.get('item', id) ?? []);
+  return `Still waiting to hear which one is meant with ${say(words)}: ${sayItems(items)}. When they say it, use answer_which_one.`;
 }
 
 function sayLaundry(now: State): string {
@@ -114,6 +123,7 @@ export function describeNow(turn: Turn, messages: ChatMessage[]): string {
     // here and not in the instructions: those stay the same from message to message, so the service reads them once and charges a tenth afterwards
     `Now it is ${long(now.now)}, ${clock(now.now)}.`,
     turn.page && `The page they are looking at: ${turn.page}.`,
+    turn.spoken && 'They said this out loud and hear your answer. They may not see the screen.',
     topic && `Unless they say otherwise they mean ${topic}.`,
     sayWorn(now),
     sayLaundry(now),
@@ -122,6 +132,7 @@ export function describeNow(turn: Turn, messages: ChatMessage[]): string {
     sayMachines(now),
     memories.length &&
       `They asked you to keep in mind:\n${memories.map(memory => `${memory.id} ${JSON.stringify(memory.text)}`).join('\n')}`,
+    sayOpenQuestion(turn, messages),
     lately.length && `Lately in this conversation:\n${lately.join('\n')}`,
   ]
     .filter(Boolean)

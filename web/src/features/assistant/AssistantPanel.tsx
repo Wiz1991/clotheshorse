@@ -6,19 +6,15 @@ import { Icon } from '../../components/ui/Icon.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { able as canDo } from '../../lib/words.ts';
 import { AnswerCard } from './AnswerCard.tsx';
-import { setMessageField, updateAssistant, useAssistant } from './assistant-store.ts';
+import { sendMessage, setMessageField, updateAssistant, useAssistant } from './assistant-store.ts';
 import { Conversation, WorkingStep } from './Conversation.tsx';
-import {
-  getChat,
-  loadConversation,
-  type Message,
-  removeMarkdown,
-  stopAnswer,
-  tryAgain,
-} from './conversation.ts';
+import { getChat, loadConversation, type Message, stopAnswer, tryAgain } from './conversation.ts';
 import { type Example, listExamples } from './examples.ts';
 import { MessageBox } from './MessageBox.tsx';
 import { PanelHeader } from './PanelHeader.tsx';
+import { removeMarkdown } from './plain-text.ts';
+import { TalkBar } from './TalkBar.tsx';
+import { beginAnswer, endAnswer, followAnswer } from './talk.ts';
 import { type Subject, useSubject } from './use-subject.ts';
 
 /** A phone that wakes up needs a moment until it is online again. */
@@ -190,14 +186,38 @@ const NoAnswer = ({ error }: { error?: Error }) => (
 
 /** The field takes the focus when the sidebar opens, unless somebody speaks: then the keyboard stays away. */
 function useMessageField(field: RefObject<HTMLTextAreaElement | null>) {
-  const { voice } = useAssistant();
+  const { voice, isTalking } = useAssistant();
   useEffect(() => {
     setMessageField(field.current);
-    if (voice === 'off') {
+    if (voice === 'off' && !isTalking) {
       field.current?.focus({ preventScroll: true });
     }
     return () => setMessageField(null);
   }, []);
+}
+
+const wordsOf = (message?: Message) =>
+  message?.role === 'assistant'
+    ? message.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('\n')
+    : '';
+
+/** While somebody talks with it, every answer is read out as it arrives. */
+function useSpokenAnswer(messages: Message[], isBusy: boolean, error?: Error) {
+  const { isTalking } = useAssistant();
+  const isFollowed = useRef(false);
+  useEffect(() => {
+    if (isTalking && isBusy) {
+      if (!isFollowed.current) {
+        isFollowed.current = true;
+        beginAnswer();
+      }
+      followAnswer(wordsOf(messages.at(-1)));
+    } else if (isFollowed.current) {
+      isFollowed.current = false;
+      // the last words can be ahead of what is drawn
+      void endAnswer(wordsOf(getChat().messages.at(-1)), error?.message);
+    }
+  }, [isTalking, isBusy, messages, error]);
 }
 
 interface AssistantPanelProps {
@@ -223,9 +243,10 @@ export function AssistantPanel({ close, isPlanning }: AssistantPanelProps) {
 
 function TalkPanel({ close, isPlanning }: AssistantPanelProps) {
   const { s: state } = useApp();
-  const { step, voiceProblem, about } = useAssistant();
+  const { step, voiceProblem, about, isTalking } = useAssistant();
   const conversation = useConversation();
   const { messages, isBusy, error } = conversation;
+  useSpokenAnswer(messages, isBusy, error);
   const subject = useSubject(about);
   const examples = useMemo(() => listExamples(state, isPlanning), [state, isPlanning]);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -233,7 +254,11 @@ function TalkPanel({ close, isPlanning }: AssistantPanelProps) {
 
   const chooseExample = (example: Example) => {
     updateAssistant({ about: example.about, text: example.text });
-    field.current?.focus();
+    if (isTalking) {
+      void sendMessage();
+    } else {
+      field.current?.focus();
+    }
   };
   return (
     <>
@@ -261,6 +286,7 @@ function TalkPanel({ close, isPlanning }: AssistantPanelProps) {
             {voiceProblem}
           </p>
         )}
+        {isTalking && <TalkBar />}
         <MessageBox
           field={field}
           isBusy={isBusy}

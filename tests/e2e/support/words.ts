@@ -109,6 +109,8 @@ export const WORDS = {
     clear: 'Clear',
     examples: 'Examples',
     noneOfThese: 'None of these',
+    speak: 'Speak',
+    write: 'Write',
   },
   plan: {
     planTrip: 'Trip',
