@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 import { useMemo } from 'react';
 import { after, OCC, SLOT_NAMES, slot } from '../../../../shared/logic.ts';
-import { type Item, type Outing, type Slot } from '../../../../shared/types.ts';
+import type { Item, Outing } from '../../../../shared/types.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
@@ -134,10 +134,13 @@ function PiecePanel({ title, current, ready, onTakeOff, close, ...choice }: Piec
 }
 
 /** Another piece for one part of the outfit. */
-function SwapPanel({ wall, place, isFit }: { wall: Wall; place: Slot; isFit: boolean }) {
+function SwapPanel({ wall, tapped, isFit }: { wall: Wall; tapped: Item; isFit: boolean }) {
+  const place = slot(tapped);
   const { s: state } = useApp();
   const { suggestion, view, close, pickPiece } = wall;
-  const outfit = view.suggested ?? view.outfit;
+  // two accessories share a place: the one that was tapped is the one to change
+  const worn = view.items.find(item => item.id === tapped.id);
+  const outfit = view.suggested ?? (worn ? { ...view.outfit, [place]: worn } : view.outfit);
   const wornFor = view.mode === 'wearing' ? view.outings.current!.occ : undefined;
   const context = useMemo(
     () => (wornFor ? { ...suggestion.context, occ: wornFor, at: undefined } : suggestion.context),
@@ -157,8 +160,8 @@ function SwapPanel({ wall, place, isFit }: { wall: Wall; place: Slot; isFit: boo
       ready={ready}
       isFit={isFit}
       describe={describe}
-      onPick={item => pickPiece(place, item.id)}
-      onTakeOff={canTakeOff ? () => pickPiece(place, null) : undefined}
+      onPick={item => pickPiece(place, current, item.id)}
+      onTakeOff={canTakeOff ? () => pickPiece(place, current, null) : undefined}
       close={close}
     />
   );
@@ -227,7 +230,7 @@ export function WallMain({ wall, isFit, onDarken }: WallMainProps) {
     return <ThisTablet close={close} onDarken={darken} />;
   }
   if (open?.kind === 'swap' && view.items.length > 0 && view.mode !== 'home') {
-    return <SwapPanel key={open.slot} wall={wall} place={open.slot} isFit={isFit} />;
+    return <SwapPanel key={open.item.id} wall={wall} tapped={open.item} isFit={isFit} />;
   }
   if (open?.kind === 'home-piece' && view.mode === 'home') {
     return <HomePiecePanel key={open.item?.id} current={open.item} isFit={isFit} close={close} />;

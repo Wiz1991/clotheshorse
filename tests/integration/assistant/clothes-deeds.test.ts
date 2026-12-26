@@ -62,6 +62,16 @@ const undo = (done: ChatDone) => dresser.post('/api/chat/undo', { done: done.id 
 const pick = (ask: ChatAsk, item?: string, group = 0) =>
   dresser.post('/api/chat/pick', { ask: ask.id, group, ...(item && { item }) });
 
+describe('Saying that something has a stain', () => {
+  it('marks it, and takes the mark off', async () => {
+    await change('rock t-shirt', { stain: 'grease' });
+    expect((await garment('rock')).tags).toContain('stain: grease');
+
+    await change('rock t-shirt', { stain: 'none' });
+    expect((await garment('rock')).tags).not.toContain('stain: grease');
+  });
+});
+
 describe('Saying what is worn', () => {
   it('puts it on at home and keeps it as the home outfit', async () => {
     const reply = await wear(HOME_CLOTHES);

@@ -1,4 +1,5 @@
 // One garment at a time: how often it was worn, and where it goes afterwards.
+import { stainOf, withStain } from '../laundry/stains.ts';
 import { after, slot, wday, where } from '../logic.ts';
 import type { Did, Item, Outing } from '../types.ts';
 import type { DayStore } from './day-store.ts';
@@ -14,10 +15,17 @@ export type Pieces = ReturnType<typeof piecesOf>;
 
 export function piecesOf(store: DayStore) {
   const isFresh = (item: Item) => where(item, store.now(), store.settings()).fresh;
-  /** A washed item becomes clean for good: counters reset, nothing left to compute from the clock. */
+  /** A washed item becomes clean for good: counters reset, no stain, nothing left to compute from the clock. */
   const settle = (item: Item): Item =>
     isFresh(item)
-      ? { ...item, status: 'ready', wears: 0, washAt: undefined, load: undefined }
+      ? {
+          ...item,
+          status: 'ready',
+          wears: 0,
+          washAt: undefined,
+          load: undefined,
+          tags: withStain(item.tags),
+        }
       : item;
   const save = (item: Item) =>
     store.put('item', { ...item, updated: Math.max(item.updated ?? 0, store.now()) });
@@ -74,7 +82,8 @@ export function piecesOf(store: DayStore) {
     const item = outing ? countWearing(found, outing.at) : settle(found);
     const did = chosen ?? (after(item) === 'laundry' ? 'basket' : 'worn');
     const next: Item = { ...item, ...whereItLies(did, store) };
-    if (isTold && isFirstAnswer) {
+    // a stain says nothing about what usually happens to it
+    if (isTold && isFirstAnswer && !stainOf(item)) {
       learnHabit(next, item, did);
     }
     save(next);

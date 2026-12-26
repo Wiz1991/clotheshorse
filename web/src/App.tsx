@@ -2,6 +2,7 @@ import { Toast } from '@base-ui/react/toast';
 import { Suspense, useEffect, useLayoutEffect } from 'react';
 import type { State } from '../../shared/types.ts';
 import { AppHeader, BottomTabs } from './app/AppBars.tsx';
+import { ScreenError } from './app/ScreenError.tsx';
 import { SCREENS } from './app/screens.ts';
 import { TABS } from './app/tabs.ts';
 import { useSession } from './app/use-session.ts';
@@ -207,11 +208,13 @@ function Shell() {
         )}
       >
         <Suspense fallback={<Waiting />}>
-          <CurrentScreen
-            key={SCREENS_THAT_STAY.includes(name) ? name : route.name + route.id}
-            id={route.id}
-            part={route.part}
-          />
+          <ScreenError address={`${name}-${route.id}/${route.part}`} reloadsItself={isWall}>
+            <CurrentScreen
+              key={SCREENS_THAT_STAY.includes(name) ? name : route.name + route.id}
+              id={route.id}
+              part={route.part}
+            />
+          </ScreenError>
         </Suspense>
       </main>
       {hasBars && <BottomTabs screen={name} />}

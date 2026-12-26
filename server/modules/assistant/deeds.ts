@@ -4,9 +4,10 @@ import { namesUnkept } from '../../../shared/clothes/garment-words.ts';
 import { itemFrom } from '../../../shared/clothes/item-from.ts';
 import { dayOf } from '../../../shared/day/day.ts';
 import { find } from '../../../shared/find.ts';
-import { dressy, OCC, OCCASIONS, slot, styleIn } from '../../../shared/logic.ts';
+import { dressy, makesWay, OCC, OCCASIONS, slot, styleIn } from '../../../shared/logic.ts';
 import type { ChatPart, Item, State } from '../../../shared/types.ts';
 import { type ChatDone, type Occasion } from '../../../shared/types.ts';
+import { withStain } from '../../../shared/washing.ts';
 import type { Dresser } from '../../core/context.ts';
 import { id, type Store } from '../../core/store.ts';
 import { type Choice, chooseGarment, type Piece } from './deeds/choose-garment.ts';
@@ -77,7 +78,7 @@ function wearOutside(store: Store, deed: DeedOf<'wear'>, items: Item[]): string[
   const now = day.current(day.today());
   const joins = now && (deed.more || !isWholeOutfit(items));
   const worn = joins ? now.ids.flatMap(itemId => store.get('item', itemId) ?? []) : [];
-  const ids = [...worn.filter(item => !isReplaced(item, items)), ...items]
+  const ids = [...worn.filter(item => !items.some(added => makesWay(item, added))), ...items]
     .map(item => item.id)
     .slice(0, MOST_WORN);
   if (now && ids.length > items.length) {
@@ -87,15 +88,6 @@ function wearOutside(store: Store, deed: DeedOf<'wear'>, items: Item[]): string[
     day.wear(ids, OCCASIONS.includes(style) ? style : nearestStyle(items));
   }
   return ids;
-}
-/** Something new takes the place of the same kind, and a dress that of top and bottom. */
-function isReplaced(worn: Item, added: Item[]): boolean {
-  const slots = new Set(added.map(slot));
-  const place = slot(worn);
-  if (place === 'full') {
-    return slots.has('full') || slots.has('top') || slots.has('bottom');
-  }
-  return slots.has(place) || (slots.has('full') && (place === 'top' || place === 'bottom'));
 }
 /** The style that is nearest to how dressy these are, when nobody said one. */
 function nearestStyle(items: Item[]): Occasion {
@@ -113,7 +105,7 @@ function put(store: Store, { to }: DeedOf<'put'>, ids: string[]) {
   for (const itemId of ids) {
     if (to === 'clean') {
       const item = store.need('item', itemId);
-      day.save({ ...item, status: 'ready', wears: 0, ...NOT_WASHING });
+      day.save({ ...item, status: 'ready', wears: 0, tags: withStain(item.tags), ...NOT_WASHING });
     } else {
       day.piece(itemId, to);
     }
@@ -175,7 +167,8 @@ const FIT_TAGS: Record<Fits, string | null> = {
   big: 'too big',
 };
 /** How it fits is a tag too, and there is only one of those. */
-function tagsAfter(tags: string[], { fits, tag, untag }: DeedOf<'set'>): string[] {
+function tagsAfter(before: string[], { fits, tag, untag, stain }: DeedOf<'set'>): string[] {
+  const tags = stain ? withStain(before, stain === 'none' ? null : stain) : before;
   const replaced: (string | null)[] = fits ? Object.values(FIT_TAGS) : [];
   const kept = tags.filter(known => !replaced.includes(known) && known !== untag);
   const fitTag = fits && FIT_TAGS[fits];

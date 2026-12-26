@@ -3,7 +3,7 @@
 import { type ReactNode, useState } from 'react';
 import { dryText, isWorn, loadOf } from '../../../../shared/logic.ts';
 import type { Item, State } from '../../../../shared/types.ts';
-import { changed, type Wash, washes } from '../../../../shared/washing.ts';
+import { canTreatStain, changed, type Wash, washes } from '../../../../shared/washing.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { MovingList, Reveal } from '../../lib/motion/moving.tsx';
@@ -15,6 +15,7 @@ import { getStartIcon, getStartWord } from '../planning/load-words.ts';
 import { type Due, startLoad } from './loads.ts';
 import { linkToManual } from './manual-link.ts';
 import { PieceButton, PieceLine } from './PieceLine.tsx';
+import { StainSheet } from './StainSheet.tsx';
 import { StartTimeField, useStartTime } from './StartTimeField.tsx';
 import { useLaundryActions } from './use-laundry-actions.ts';
 import { DryerFacts, Fact, MachineFacts, OtherFacts } from './WashFacts.tsx';
@@ -188,6 +189,7 @@ export function LoadDetails({ load, due, worn, machineFreeAt, onDone }: LoadDeta
             />
           ))}
         </MovingList>
+        <StainRow items={items.filter(canTreatStain)} />
         <WornThatFit items={listWornThatFit(load, worn, state)} />
       </div>
     </div>
@@ -260,6 +262,25 @@ function LoadPiece({
     <PieceLine item={item} note={describeCare(item, wash)} method={describeDrying(item, wash)}>
       <PieceButton icon="close" label={`Leave out ${item.name}`} onClick={onLeaveOut} />
     </PieceLine>
+  );
+}
+
+function StainRow({ items }: { items: Item[] }) {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      {items.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          className="flex min-h-12 w-full press-row items-center justify-between gap-2 border-t text-left text-[15px]"
+        >
+          Stain
+          <Icon name="plus" size={18} />
+        </button>
+      )}
+      {isOpen && <StainSheet items={items} close={() => setIsOpen(false)} />}
+    </>
   );
 }
 

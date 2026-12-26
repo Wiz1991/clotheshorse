@@ -84,7 +84,7 @@ const ClothesGrid = ({ items, onSwap, onAdd }: ClothesProps) => (
           onClick={() => onSwap(item)}
           className="group block w-full text-left"
         >
-          <span className="mb-2 block aspect-square bg-tile p-[6%]">
+          <span className="mb-2 block aspect-square bg-tile p-[6%] [&_.photo]:object-contain!">
             <ClothesPicture item={item} width={640} />
           </span>
           <span className="block truncate text-sm underline-offset-4 group-hover:underline">

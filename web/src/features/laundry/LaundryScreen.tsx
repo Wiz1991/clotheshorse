@@ -90,7 +90,7 @@ const WornItem = ({ item, note }: { item: Item; note: string }) => (
     <a href={`#item-${encodeURIComponent(item.id)}`} className="block press-picture no-underline">
       <span
         {...pictureOf(item.id)}
-        className="mb-2 block h-32 bg-tile p-2.5 has-[.photo]:p-0 lg:h-[150px]"
+        className="mb-2 block h-32 bg-tile p-2.5 has-[.photo]:p-0 lg:h-[150px] [&_.photo]:object-contain!"
       >
         <GarmentPicture item={item} width={480} alt="" className="size-full object-contain" />
       </span>

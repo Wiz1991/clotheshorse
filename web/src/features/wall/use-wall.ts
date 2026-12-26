@@ -96,7 +96,7 @@ function describeWall(state: State, suggestion: CurrentSuggestion, findItem: Fin
 
 /** What stands in the place of the outfit. `home` is a dialog over it. */
 type OpenPanel =
-  | { kind: 'swap'; slot: Slot }
+  | { kind: 'swap'; item: Item }
   | { kind: 'home-piece'; item?: Item }
   | { kind: 'coming-home'; outingId: string }
   | { kind: 'laundry' | 'home' | 'tablet' }
@@ -113,13 +113,13 @@ export function useWall() {
   const close = () => setOpen(null);
 
   const actions = useOutfitActions(suggestion, close);
-  const pickPiece = (place: Slot, id: string | null) => {
+  const pickPiece = (place: Slot, current: Item | undefined, id: string | null) => {
     close();
-    if (id === (view.outfit[place]?.id ?? null)) {
+    if (id === (current?.id ?? null)) {
       return;
     }
     if (view.mode === 'wearing') {
-      actions.changeWorn(view.outings.current!, view.outfit, place, id);
+      actions.changeWorn(view.outings.current!, current, id);
     } else {
       swapPiece(suggestion, place, id);
     }

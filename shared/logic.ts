@@ -30,7 +30,9 @@ export { outfits } from './outfits/choose.ts';
 export { type Ctx } from './outfits/context.ts';
 export { gaps, type Idea, offSeason, similar } from './outfits/gaps.ts';
 export {
+  exchange,
   look,
+  makesWay,
   type Outfit,
   outfitName,
   outfitOf,

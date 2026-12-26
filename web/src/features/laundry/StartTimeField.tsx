@@ -50,7 +50,8 @@ export const StartTimeField = ({
           aria-label="Start time"
           className="h-11! w-28"
           value={clock}
-          onChange={event => setClock(event.target.value)}
+          // emptied it says nothing, and the last time stays
+          onChange={event => event.target.value && setClock(event.target.value)}
         />
       )}
       <ChoiceSelect

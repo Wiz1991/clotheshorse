@@ -8,7 +8,7 @@ import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 import statics from '@fastify/static';
 import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest } from 'fastify';
-import { ZodError } from 'zod';
+import { ZodError, type z } from 'zod';
 import type { Dresser, Module } from './core/context.ts';
 import { DATA, openDb } from './core/db.ts';
 import { Jobs } from './core/jobs.ts';
@@ -147,6 +147,27 @@ function addSecurityHeaders(request: FastifyRequest, reply: FastifyReply) {
 const isForPeople = (error: Error & { code?: string }): error is Fail | Away =>
   error instanceof Fail || error.code === 'storage';
 
+/** What zod says by itself is for programmers. */
+const FROM_ZOD = /^(Invalid |Too (big|small): |Unrecognized key)/;
+
+/** The sentence that belongs to the rule, or what is known about the limit that was passed. */
+function describeIssue(issue?: z.core.$ZodIssue) {
+  if (issue && !FROM_ZOD.test(issue.message)) {
+    return issue.message;
+  }
+  if (issue?.code === 'too_big') {
+    const most = `The most is ${issue.maximum}`;
+    if (issue.origin === 'string') {
+      return `That is too long. ${most} characters.`;
+    }
+    return `That is too ${issue.origin === 'array' ? 'many' : 'much'}. ${most}.`;
+  }
+  if (issue?.code === 'too_small' && issue.origin === 'number') {
+    return `That is too little. The least is ${issue.minimum}.`;
+  }
+  return 'Something in that form is not right.';
+}
+
 function answerError(
   error: FastifyError | ZodError | Fail | Away,
   request: FastifyRequest,
@@ -158,7 +179,7 @@ function answerError(
   if (error instanceof ZodError) {
     const issue = error.issues[0];
     return reply.code(400).send({
-      error: issue?.message ?? 'Something in that form is not right.',
+      error: describeIssue(issue),
       code: 'invalid',
       field: issue?.path.join('.'),
     });

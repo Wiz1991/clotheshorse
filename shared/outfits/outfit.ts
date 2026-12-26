@@ -26,6 +26,26 @@ export const outfitFromIds = (ids: string[], items: Item[]): Outfit =>
     ids.map(id => items.find(item => item.id === id)).filter((item): item is Item => !!item),
   );
 
+/** Whether a piece comes off when another goes on: one of the same place, or a dress for a top and trousers and the other way round. A scarf and a beanie go together, two scarves do not. */
+export function makesWay(worn: Item, added: Item): boolean {
+  const [from, to] = [slot(worn), slot(added)];
+  if (from === to) {
+    return from !== 'extra' || worn.type === added.type;
+  }
+  const isHalf = (place: Slot) => place === 'top' || place === 'bottom';
+  return (from === 'full' && isHalf(to)) || (to === 'full' && isHalf(from));
+}
+
+/** The pieces that are on, with `next` in the place of `current`. Without `next` it only comes off, without `current` one is added. */
+export function exchange(worn: Item[], current: Item | undefined, next: Item | undefined): Item[] {
+  const at = worn.findIndex(item => item.id === current?.id);
+  const isKept = (item: Item) =>
+    item.id !== current?.id && item.id !== next?.id && !(next && makesWay(item, next));
+  const before = worn.slice(0, at < 0 ? undefined : at).filter(isKept);
+  const after = at < 0 ? [] : worn.slice(at + 1).filter(isKept);
+  return [...before, ...(next ? [next] : []), ...after];
+}
+
 export const wearingOf = (day: Outing[]): Wearing | null => {
   const outing = day.findLast(one => !one.end && !one.home);
   return outing

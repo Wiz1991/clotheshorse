@@ -1,5 +1,5 @@
-import { type Outfit, pieces } from '../../../../shared/logic.ts';
-import type { Item, Outing, Slot } from '../../../../shared/types.ts';
+import { exchange, type Outfit, pieces } from '../../../../shared/logic.ts';
+import type { Item, Outing } from '../../../../shared/types.ts';
 import { api } from '../../lib/api.ts';
 import { useApp } from '../../lib/store.tsx';
 import { showWhatIsOn } from './suggestion-session.ts';
@@ -24,9 +24,19 @@ export function useOutfitActions(suggestion: CurrentSuggestion, close: () => voi
       }
     },
     /** Another piece while out. */
-    changeWorn: ({ occ, planId }: Outing, outfit: Outfit, place: Slot, id: string | null) => {
-      const ids = listIds({ ...outfit, [place]: id ? byId(id) : undefined });
-      const body = { ids, occ, change: true, ...(planId && { planId }) };
+    changeWorn: (
+      { ids, occ, planId }: Outing,
+      current: Item | undefined,
+      nextId: string | null,
+    ) => {
+      const worn = ids.flatMap(id => byId(id) ?? []);
+      const next = nextId ? byId(nextId) : undefined;
+      const body = {
+        ids: exchange(worn, current, next).map(item => item.id),
+        occ,
+        change: true,
+        ...(planId && { planId }),
+      };
       return act('POST', '/api/wear', body, 'Changed');
     },
     showAnother: () => {
