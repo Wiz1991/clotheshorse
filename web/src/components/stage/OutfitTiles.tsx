@@ -67,7 +67,7 @@ const TileContent = ({ item, note, isFaded, isOpen }: OutfitTileProps) => (
     <span
       {...pictureOf(item.id)}
       className={cn(
-        'block h-(--h) bg-tile p-2.5 sm:p-4 [&:has(.photo)]:p-0',
+        'block h-(--h) bg-tile p-2.5 has-[.photo]:p-0 sm:p-4 sm:has-[.photo]:p-0',
         isOpen && 'outline-2 outline-offset-2 outline-foreground',
       )}
     >
@@ -77,7 +77,7 @@ const TileContent = ({ item, note, isFaded, isOpen }: OutfitTileProps) => (
         alt=""
         isEager
         className={cn(
-          'size-full object-contain transition-opacity duration-300 [&.photo]:object-cover',
+          'size-full object-contain transition-opacity duration-300',
           isFaded && 'opacity-40',
         )}
       />

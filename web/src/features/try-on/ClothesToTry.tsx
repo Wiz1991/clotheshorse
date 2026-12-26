@@ -27,10 +27,7 @@ const ClothesPicture = ({ item, width }: PictureProps) => (
     item={item}
     width={width}
     alt=""
-    className={cn(
-      'size-full object-contain [&.photo]:object-cover',
-      !hasPhoto(item) && 'opacity-40',
-    )}
+    className={cn('size-full object-contain', !hasPhoto(item) && 'opacity-40')}
   />
 );
 
@@ -53,7 +50,7 @@ const ClothesList = ({ items, onSwap, onAdd }: ClothesProps) => (
           onClick={() => onSwap(item)}
           className="flex min-h-[67px] w-full items-center gap-3 py-1.5 text-left"
         >
-          <span className="block h-[54px] w-11 shrink-0 bg-tile p-0.5">
+          <span className="block h-[54px] w-11 shrink-0 bg-tile p-0.5 has-[.photo]:p-0">
             <ClothesPicture item={item} width={160} />
           </span>
           <span className="min-w-0 flex-1">

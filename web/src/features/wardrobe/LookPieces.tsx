@@ -17,7 +17,7 @@ interface LookPieceProps {
 function LookPiece({ item, note, isFaded, hasNoteBelow, onSwap }: LookPieceProps) {
   const content = (
     <>
-      <span className="block h-16 w-13 shrink-0 bg-tile p-0.5">
+      <span className="block h-16 w-13 shrink-0 bg-tile p-0.5 has-[.photo]:p-0">
         <MiniPicture item={item} width={160} isFaded={isFaded} />
       </span>
       <span className="min-w-0 flex-1 text-sm">

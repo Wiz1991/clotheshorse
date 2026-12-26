@@ -18,9 +18,10 @@ function chooseBitmapWidth(width: number) {
   return width <= 480 ? 560 : 1100;
 }
 
-/** Out of the flow, or a tall picture would stretch its box. A white ground takes the colour of the box. */
-const IN_TILE =
-  'absolute inset-0 size-full object-contain p-[7%] [&.photo]:object-cover [&.photo]:p-0 [&.photo]:mix-blend-multiply';
+/** Out of the flow, or a tall picture would stretch its box. */
+const IN_TILE = 'absolute inset-0 size-full object-contain p-[7%]';
+/** A photo goes to the edges, and a white ground takes the colour of the box. */
+const PHOTO = 'photo [&.photo]:object-cover [&.photo]:p-0 [&.photo]:mix-blend-multiply';
 
 interface GarmentPictureProps {
   item: Item;
@@ -28,13 +29,13 @@ interface GarmentPictureProps {
   width?: number;
   /** The default is the name of the garment. */
   alt?: string;
-  /** Fills a product box, which has to be `relative`. Every garment is about as large in it. */
+  /** Fills a product box, which has to be `relative`. */
   isTile?: boolean;
   className?: string;
   isEager?: boolean;
 }
 
-/** The photo of a garment, or its drawing. A photo with a background has the class `photo`, so that it can fill its box. */
+/** The photo of a garment, or its drawing, about as large in every box. A photo with a background has the class `photo`: a box with a padding needs `has-[.photo]:p-0`, so that the photo fills it. */
 export function GarmentPicture({
   item,
   width = 480,
@@ -47,13 +48,13 @@ export function GarmentPicture({
   const drawing = photo ? '' : drawGarment(item);
   const bitmapUrl = useDrawingBitmap(drawing, chooseBitmapWidth(width));
   const isPhoto = !!photo && hasBackground(photo);
-  const getUrl = isTile && isPhoto ? getTileUrl : getMediaUrl;
+  const getUrl = isPhoto ? getTileUrl : getMediaUrl;
   const showLoaded = useSoftArrival();
   return (
     <img
       onLoad={showLoaded}
       // not `cn`: what the caller asks for stays as it is
-      className={clsx(isTile && IN_TILE, className, isPhoto && 'photo')}
+      className={clsx(isTile && IN_TILE, className, isPhoto && PHOTO)}
       src={photo ? getUrl(photo.id, width) : (bitmapUrl ?? drawing)}
       alt={alt ?? item.name}
       loading={isEager ? 'eager' : 'lazy'}

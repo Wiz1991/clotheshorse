@@ -88,13 +88,11 @@ function WornItems({ items, describe }: { items: Item[]; describe: (item: Item) 
 const WornItem = ({ item, note }: { item: Item; note: string }) => (
   <li className="min-w-0 text-[13px] leading-[18px]">
     <a href={`#item-${encodeURIComponent(item.id)}`} className="block press-picture no-underline">
-      <span {...pictureOf(item.id)} className="mb-2 block h-32 bg-tile p-2.5 lg:h-[150px]">
-        <GarmentPicture
-          item={item}
-          width={480}
-          alt=""
-          className="size-full object-contain [&.photo]:object-cover"
-        />
+      <span
+        {...pictureOf(item.id)}
+        className="mb-2 block h-32 bg-tile p-2.5 has-[.photo]:p-0 lg:h-[150px]"
+      >
+        <GarmentPicture item={item} width={480} alt="" className="size-full object-contain" />
       </span>
       <span className="block truncate lg:text-sm">{item.name}</span>
     </a>
