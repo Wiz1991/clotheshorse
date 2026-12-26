@@ -184,3 +184,76 @@ test('"stop" ends it without asking a model', async ({ page }) => {
   expect(await heard(page)).toEqual({ spoken: [], opened: 1 });
   await expect(sidebar(page).locator('[data-mine]')).toHaveCount(0);
 });
+
+/** Something that the page waits for until the test lets it go on. */
+interface Held {
+  release?: () => void;
+  microphone?: MediaStream;
+}
+const letGo = (page: Page) =>
+  page.evaluate(async () => {
+    (window as unknown as { held: Held }).held.release!();
+    // what follows from it in the page
+    await new Promise(done => setTimeout(done, 300));
+  });
+const stopTalking = (page: Page) => button(sidebar(page), WORDS.assistant.stopTalking).click();
+
+test('stopping while the browser asks for the microphone keeps it closed', async ({ page }) => {
+  await meetSpeaker(page, ['Lunch with Tom']);
+  await page.addInitScript(() => {
+    const held: Held = {};
+    Object.assign(window, { held });
+    const answer = new Promise<void>(done => {
+      held.release = done;
+    });
+    const open = navigator.mediaDevices.getUserMedia;
+    navigator.mediaDevices.getUserMedia = async options => {
+      await answer;
+      held.microphone = await open(options);
+      return held.microphone;
+    };
+  });
+  await openScreen(page, 'today');
+  await startTalking(page);
+
+  await stopTalking(page);
+  await letGo(page);
+
+  // at once: a recording would close it too, seconds later
+  const microphone = await page.waitForFunction(
+    () => (window as unknown as { held: Held }).held.microphone,
+  );
+  const isOpen = await microphone.evaluate(stream =>
+    stream!.getTracks().some(track => track.readyState === 'live'),
+  );
+  expect(isOpen).toBe(false);
+  await expect(messageBox(page)).toBeVisible();
+  await expect(button(sidebar(page), WORDS.assistant.speak)).toBeVisible();
+});
+
+test('a fault that comes after stopping is not read out', async ({ page }) => {
+  await meetSpeaker(page, ['Lunch with Tom']);
+  await page.addInitScript(() => {
+    const held: Held = {};
+    Object.assign(window, { held });
+    const send = window.fetch;
+    window.fetch = (address, options) =>
+      String(address).endsWith('/api/voice')
+        ? new Promise((_, fail) => {
+            held.release = () => fail(new TypeError('Failed to fetch'));
+          })
+        : send(address, options);
+  });
+  await openScreen(page, 'today');
+  await startTalking(page);
+  // what was said is on its way
+  await page.waitForFunction(() => (window as unknown as { held: Held }).held.release, undefined, {
+    timeout: 15_000,
+  });
+
+  await stopTalking(page);
+  await letGo(page);
+
+  expect(await heard(page)).toEqual({ spoken: [], opened: 1 });
+  await expect(messageBox(page)).toBeVisible();
+});

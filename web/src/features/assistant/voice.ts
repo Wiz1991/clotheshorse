@@ -61,6 +61,10 @@ function listenInBrowser(events: SpeechEvents) {
     updateAssistant({ text: [textBefore.trim(), words.trim()].filter(Boolean).join(' ') });
   };
   recognition.onerror = ({ error }) => {
+    // stopping it is reported as a fault too
+    if (isOver) {
+      return;
+    }
     isOver = true;
     updateAssistant({ text: textBefore });
     if (NEVER_WORKS.includes(error)) {

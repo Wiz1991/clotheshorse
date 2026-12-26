@@ -113,6 +113,7 @@ export const WORDS = {
     noneOfThese: 'None of these',
     speak: 'Speak',
     write: 'Write',
+    stopTalking: 'Stop talking',
   },
   plan: {
     planTrip: 'Trip',

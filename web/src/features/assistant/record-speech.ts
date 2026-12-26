@@ -70,6 +70,9 @@ const openMicrophone = () =>
     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
   });
 
+const closeMicrophone = (microphone: MediaStream) =>
+  microphone.getTracks().forEach(track => track.stop());
+
 /** Measures how loud it is, in dB, about -100 (nothing) to 0. */
 function createMeter(sound: AudioContext, microphone: MediaStream) {
   const analyser = sound.createAnalyser();
@@ -96,12 +99,27 @@ async function readSpeech(parts: Blob[], type: string) {
 
 export async function recordSpeech(events: SpeechEvents) {
   const sound = openSound();
+  let isCancelled = false;
+  // somebody may stop while the browser still asks for the microphone
+  events.onStart(shouldCancel => {
+    if (shouldCancel) {
+      isCancelled = true;
+      updateAssistant({ voice: 'off' });
+    }
+  });
   let microphone: MediaStream;
   try {
     microphone = await openMicrophone();
   } catch (error) {
+    if (isCancelled) {
+      return;
+    }
     const isBlocked = /NotAllowed|Security/.test((error as Error).name);
     events.onProblem(isBlocked ? MICROPHONE_BLOCKED : NO_MICROPHONE);
+    return;
+  }
+  if (isCancelled) {
+    closeMicrophone(microphone);
     return;
   }
   recordUntilPause(sound, microphone, events);
@@ -126,7 +144,7 @@ function recordUntilPause(sound: AudioContext, microphone: MediaStream, events: 
     if (recorder.state !== 'inactive') {
       recorder.stop();
     }
-    microphone.getTracks().forEach(track => track.stop());
+    closeMicrophone(microphone);
   };
   const listen = () => {
     const decibels = measure();
@@ -174,6 +192,9 @@ function recordUntilPause(sound: AudioContext, microphone: MediaStream, events: 
       }
       events.onHeard(text, language ?? navigator.language);
     } catch (error) {
+      if (isCancelled) {
+        return;
+      }
       const { message } = error as Error;
       events.onProblem(message, error instanceof ApiFail && error.code === 'unreadable');
     }

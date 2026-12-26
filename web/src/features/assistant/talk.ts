@@ -49,6 +49,9 @@ export function startTalk() {
 }
 
 function listen() {
+  if (!getAssistant().isTalking) {
+    return;
+  }
   void startListening({
     onHeard: (words, language) => {
       if (isTheEnd(words)) {
@@ -65,6 +68,9 @@ function listen() {
 }
 
 async function sayProblem(problem: string, canTryAgain = false) {
+  if (!getAssistant().isTalking) {
+    return;
+  }
   setAudioSession('playback');
   if (!problem || (problem === NOTHING_HEARD && saidCount)) {
     endTalk('end');
