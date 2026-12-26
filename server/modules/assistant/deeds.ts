@@ -192,8 +192,8 @@ function callsAfter(calls: string[] = [], { call, uncall }: DeedOf<'set'>): stri
 export type Outcome =
   | { did: string; items: Item[]; looks?: Look[] }
   | {
-      /** How many pictures there are to choose from. */
-      asked: number;
+      /** What there is to choose from, in the order of the pictures. */
+      asked: Item[];
     }
   | { missing: string[] }
   | {
@@ -252,11 +252,15 @@ function ask(turn: Turn, deed: Deed, groups: { words: string; choice: Choice }[]
     deed,
   );
   const candidates = groups.flatMap(({ choice }) => ('ids' in choice ? choice.ids : []));
-  return { asked: candidates.length };
+  return { asked: candidates.flatMap(itemId => turn.r.store.get('item', itemId) ?? []) };
 }
 
 /** What a tap on the last picture leads to, as a part of the answer. */
-export function fulfil(dresser: Dresser, deed: Deed, ids: string[]): ChatPart {
+export function fulfil(
+  dresser: Dresser,
+  deed: Deed,
+  ids: string[],
+): Exclude<ChatPart, { type: 'text' }> {
   if (deed.do === 'with') {
     const now = dresser.store.state('owner');
     const looks = looksWith(now, now.items.find(item => item.id === ids[0])!, deed.style);

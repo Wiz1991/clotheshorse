@@ -12,16 +12,15 @@ import { Each } from '../../core/user.ts';
 import { modelTurn } from './assistant.ts';
 import { PAGE } from './context.ts';
 import { AnswerStream, STREAM_HEADERS } from './conversation/answer-stream.ts';
+import { answerWhichOne, takeBack } from './conversation/card-answers.ts';
 import {
   type Conversation,
   clearConversation,
-  findCard,
   lastTopic,
   loadConversation,
   saveConversation,
 } from './conversation/kept-conversation.ts';
 import { ReplyWriter } from './conversation/reply-writer.ts';
-import { fulfil } from './deeds.ts';
 import { short, type Turn, wd, wordsOf } from './turn.ts';
 
 /** The facts about a trip that nobody sees at once: what is not fresh, what has to be washed first, what is missing. */
@@ -57,6 +56,7 @@ interface Question {
   text: string;
   about?: string;
   page?: string;
+  spoken?: boolean;
 }
 interface Making {
   dresser: Dresser;
@@ -94,7 +94,7 @@ async function makeAnswer(making: Making): Promise<void> {
   }
 }
 
-function turnFor({ dresser, conversation, question, writer }: Making): Turn {
+function turnFor({ dresser, conversation, question, stream, writer }: Making): Turn {
   return {
     r: dresser,
     step: text => writer.step(text),
@@ -107,6 +107,11 @@ function turnFor({ dresser, conversation, question, writer }: Making): Turn {
     about: question.about,
     page: question.page,
     message: question.text,
+    spoken: question.spoken,
+    conversation,
+    changed: message => stream.say({ type: 'data-changed', data: message, transient: true }),
+    put: part => writer.put(part),
+    stopListening: () => stream.say({ type: 'data-end', data: {}, transient: true }),
     found: new Map(),
     deleted: 0,
   };
@@ -138,6 +143,8 @@ const NewMessage = z.object({
   about: z.string().max(80).optional(),
   /** The page that is open. */
   page: z.string().regex(PAGE).optional().catch(undefined),
+  /** Said out loud, and the answer is heard. */
+  spoken: z.boolean().optional(),
   /** Answer the last message once more. */
   again: z.boolean().optional(),
 });
@@ -199,6 +206,7 @@ export const chat: Module = dresser => {
       text: wordsOf(message),
       about: message.metadata?.about ?? lastTopic(store, conversation.messages),
       page: sent.page,
+      spoken: sent.spoken,
     };
     const stream = new AnswerStream();
     streams.v = stream;
@@ -233,25 +241,9 @@ export const chat: Module = dresser => {
     const picked = Pick.parse(request.body);
     refuseWhileAnswering();
     const conversation = loadConversation(store);
-    const { message, card } = findCard(conversation, 'data-ask', picked.ask);
-    const deed = conversation.asks?.[card.id];
-    if (card.state !== 'open' || !deed) {
-      throw new Fail(409, 'done', 'That is dealt with already.');
-    }
-    if (!picked.item) {
-      card.state = 'none';
-    } else {
-      const group = card.groups[picked.group];
-      if (!group?.ids.includes(picked.item)) {
-        throw new Fail(400, 'invalid', 'That was not one of them.');
-      }
-      store.need('item', picked.item);
-      group.chosen = picked.item;
-      const chosen = card.groups.flatMap(one => one.chosen || []);
-      if (chosen.length === card.groups.length) {
-        card.state = 'done';
-        message.parts.push(fulfil(dresser, deed, [...new Set(chosen)]));
-      }
+    const { message, outcome } = answerWhichOne(dresser, conversation, picked);
+    if (outcome) {
+      message.parts.push(outcome);
     }
     saveConversation(store, conversation);
     return { data: message };
@@ -260,12 +252,7 @@ export const chat: Module = dresser => {
     const { done } = Undo.parse(request.body);
     refuseWhileAnswering();
     const conversation = loadConversation(store);
-    const { message, card } = findCard(conversation, 'data-done', done);
-    if (!card.undo || card.undone) {
-      throw new Fail(409, 'done', 'That is dealt with already.');
-    }
-    store.undo(card.undo);
-    card.undone = true;
+    const message = takeBack(dresser, conversation, done);
     saveConversation(store, conversation);
     return { data: message };
   });

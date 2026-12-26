@@ -117,9 +117,19 @@ It needs an [AI key](#what-ai-adds) on the server. You write as you like and in 
 
 Each message costs a few cents. It only talks about clothes and what belongs to them, and takes 120 messages an hour from each person. When the credit or the limit of the server's key is used up, it says so and does nothing. When the service is away, you get a button to try again.
 
-When several garments could be meant, you see their pictures, and nothing happens until you tap one. What was done stands under the answer, with **Undo** for ten minutes.
+When several garments could be meant, you see their pictures, and nothing happens until you tap one or say which. What was done stands under the answer, with **Undo** for ten minutes. "Undo that" works as well.
 
-**Speaking.** There is a microphone in the sidebar when Komoda is opened over HTTPS and there is something that can listen: a service for [speech](#what-ai-adds) on the server, or else the browser itself. It stops after a pause, shows what it understood and sends it. With a service the recording goes there, with up to 80 names from your wardrobe and trips to listen for, and Komoda does not keep it. A browser that listens by itself may send the sound to its maker.
+**Speaking.** There is a microphone in the sidebar when Komoda is opened over HTTPS and there is something that can listen: a service for [speech](#what-ai-adds) on the server, or else the browser itself. It stops after a pause and sends what it understood. With a service the recording goes there, with up to 80 names from your wardrobe and trips to listen for, and Komoda does not keep it. A browser that listens by itself may send the sound to its maker.
+
+**Talking.** What you say is answered out loud, and then it listens again, so you do not need the screen. It names the garments and reads out what there is to choose from.
+
+- Two rising notes: it listens. A quiet tick: it is working. Two falling notes: it has stopped.
+- It stops when you say nothing for a few seconds, or say "stop".
+- A tap on the large button makes it quiet and listens. While it listens, a tap sends what you said so far. Talking over it does nothing.
+- The keyboard beside it goes back to writing. What you type is answered in writing only.
+- **…**, **Answer silently** switches the voice off on this device.
+
+The voice is one that your device or browser has, and Komoda takes the best it finds for your language. On some computers Chrome reads with a voice of Google, which gets the words of the answer. On a Mac, better voices can be added in the system settings under Accessibility.
 
 The conversation stays on your server. You clear it under **…** at the top of the sidebar.
 

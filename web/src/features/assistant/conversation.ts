@@ -7,7 +7,15 @@ import { getAssistant, updateAssistant } from './assistant-store.ts';
 
 export type Message = UIMessage<
   { about?: string },
-  { card: ChatCard; done: ChatDone; ask: ChatAsk; step: { text: string } }
+  {
+    card: ChatCard;
+    done: ChatDone;
+    ask: ChatAsk;
+    step: { text: string };
+    /** A message from before, as it is now. */
+    changed: ChatMessage;
+    end: object;
+  }
 >;
 
 const OFFLINE = { error: 'No connection. Check the network and try again.', code: 'offline' };
@@ -62,6 +70,7 @@ const transport = () =>
           id: message?.id,
           about: message?.metadata?.about,
           page: getPage(),
+          ...(getAssistant().isTalking && { spoken: true }),
           ...(trigger === 'regenerate-message' && { again: true }),
         },
       };
@@ -77,7 +86,12 @@ export function getChat() {
     onData: part => {
       if (part.type === 'data-step') {
         updateAssistant({ step: part.data.text });
+      } else if (part.type === 'data-end') {
+        updateAssistant({ isLastAnswer: true });
       } else {
+        if (part.type === 'data-changed') {
+          replaceMessage(part.data);
+        }
         refreshPage();
       }
     },
@@ -154,13 +168,17 @@ export async function clearConversation() {
   updateAssistant({ step: '', about: undefined });
 }
 
+function replaceMessage(changed: ChatMessage) {
+  const current = getChat();
+  current.messages = current.messages.map(message =>
+    message.id === changed.id ? (changed as Message) : message,
+  );
+}
+
 /** A tap on "Which one?" or on Undo. The server does it and gives the message back as it is now. */
 async function updateMessage(url: string, body: unknown) {
   const { data } = await api<{ data: ChatMessage }>('POST', url, body);
-  const current = getChat();
-  current.messages = current.messages.map(message =>
-    message.id === data.id ? (data as Message) : message,
-  );
+  replaceMessage(data);
   refreshPage();
 }
 
@@ -168,11 +186,3 @@ async function updateMessage(url: string, body: unknown) {
 export const pickGarment = (ask: string, group: number, item?: string) =>
   updateMessage('/api/chat/pick', { ask, group, item });
 export const undoAction = (done: string) => updateMessage('/api/chat/undo', { done });
-
-/** Models are asked for plain text. What still comes as Markdown loses its marks. */
-export const removeMarkdown = (text: string) =>
-  text
-    .replace(/\*\*(.+?)\*\*/g, '$1')
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/^\s*[-*]\s+/gm, '– ')
-    .replace(/`([^`]+)`/g, '$1');

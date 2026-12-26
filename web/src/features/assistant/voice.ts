@@ -2,6 +2,7 @@
 import type { State } from '../../../../shared/types.ts';
 import { getAssistant, sendMessage, updateAssistant } from './assistant-store.ts';
 import { recordSpeech } from './record-speech.ts';
+import { closeSound, openSound, playCue, setAudioSession } from './sound.ts';
 import {
   type EndListening,
   MICROPHONE_BLOCKED,
@@ -60,6 +61,10 @@ function listenInBrowser(events: SpeechEvents) {
     updateAssistant({ text: [textBefore.trim(), words.trim()].filter(Boolean).join(' ') });
   };
   recognition.onerror = ({ error }) => {
+    // stopping it is reported as a fault too
+    if (isOver) {
+      return;
+    }
     isOver = true;
     updateAssistant({ text: textBefore });
     if (NEVER_WORKS.includes(error)) {
@@ -71,7 +76,7 @@ function listenInBrowser(events: SpeechEvents) {
   recognition.onend = () => {
     if (!isOver) {
       updateAssistant({ text: textBefore });
-      events.onHeard(words);
+      events.onHeard(words, recognition.lang);
     }
   };
   events.onStart(isCancelled => {
@@ -85,6 +90,9 @@ function listenInBrowser(events: SpeechEvents) {
   });
   try {
     recognition.start();
+    if (getAssistant().isTalking) {
+      playCue('listen');
+    }
     updateAssistant({ voice: 'on' });
   } catch {
     events.onProblem(FAILED);
@@ -127,23 +135,18 @@ export function onLevel(listener: (level: number) => void) {
 function finishListening() {
   endListening = null;
   showLevel(0);
+  // a conversation needs it again
+  if (!getAssistant().isTalking) {
+    closeSound();
+  }
 }
 
-function showProblem(voiceProblem: string) {
-  finishListening();
-  updateAssistant({ voice: 'off', voiceProblem });
-}
+const showProblem = (voiceProblem: string) => updateAssistant({ voiceProblem });
 
 /** What was understood stands in the box for a moment, so that it can be read, and is sent. */
-function takeWords(words: string) {
-  finishListening();
-  const heard = words.trim();
-  if (!heard) {
-    showProblem(NOTHING_HEARD);
-    return;
-  }
+function takeWords(heard: string) {
   const text = [getAssistant().text.trim(), heard].filter(Boolean).join(' ');
-  updateAssistant({ voice: 'off', text });
+  updateAssistant({ text });
   setTimeout(() => {
     if (getAssistant().text.endsWith(heard)) {
       void sendMessage();
@@ -151,29 +154,54 @@ function takeWords(words: string) {
   }, READING_TIME);
 }
 
-const EVENTS: SpeechEvents = {
+/** What becomes of what is heard. */
+type Outcome = Pick<SpeechEvents, 'onHeard' | 'onProblem'>;
+const TO_THE_BOX: Outcome = { onHeard: takeWords, onProblem: showProblem };
+
+const eventsFor = ({ onHeard, onProblem }: Outcome): SpeechEvents => ({
   onStart: end => {
     endListening = end;
   },
   onLevel: level => showLevel(level),
-  onHeard: takeWords,
-  onProblem: showProblem,
+  onHeard: (words, language) => {
+    finishListening();
+    updateAssistant({ voice: 'off' });
+    if (words.trim()) {
+      onHeard(words.trim(), language);
+    } else {
+      onProblem(NOTHING_HEARD);
+    }
+  },
+  onProblem: (problem, canTryAgain) => {
+    finishListening();
+    updateAssistant({ voice: 'off' });
+    onProblem(problem, canTryAgain);
+  },
   onUnsupported: () => {
     isUnsupported = true;
     way = null;
-    showProblem('Speaking does not work in this browser');
+    finishListening();
+    updateAssistant({ voice: 'off' });
+    onProblem('Speaking does not work in this browser');
   },
-};
+});
 
-export async function startListening() {
+export async function startListening(outcome = TO_THE_BOX) {
   if (getAssistant().voice !== 'off' || !way) {
     return;
   }
   updateAssistant({ voice: 'asking', voiceProblem: '' });
-  return way === 'server' ? recordSpeech(EVENTS) : listenInBrowser(EVENTS);
+  setAudioSession('play-and-record');
+  openSound();
+  return way === 'server' ? recordSpeech(eventsFor(outcome)) : listenInBrowser(eventsFor(outcome));
 }
 
-export const cancelListening = () => endListening?.(true);
+export function cancelListening() {
+  if (endListening) {
+    endListening(true);
+    finishListening();
+  }
+}
 
-export const toggleListening = () =>
-  getAssistant().voice === 'off' ? startListening() : endListening?.();
+/** Takes what was said so far. */
+export const finishSentence = () => endListening?.();

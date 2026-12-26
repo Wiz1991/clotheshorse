@@ -30,7 +30,7 @@ const whichOne = (candidates: number) => (candidates > 1 ? 'Which one?' : 'This 
 export const UNKEPT = { not_done: `${NOT_KEPT} Say only that.` };
 
 /** What a model hears about a deed. It never learns that something was done before it was. */
-export function tellOutcome(outcome: Outcome) {
+export function tellOutcome(turn: Turn, outcome: Outcome) {
   if ('unkept' in outcome) {
     return UNKEPT;
   }
@@ -42,8 +42,16 @@ export function tellOutcome(outcome: Outcome) {
     };
   }
   if ('asked' in outcome) {
+    const { asked } = outcome;
+    if (turn.spoken) {
+      return {
+        not_done_yet:
+          'They do not see the pictures. Ask which one, and name each in this order, with only what tells them apart. When they have answered use answer_which_one.',
+        garments: asked.map(({ id, name, colour, brand }) => ({ id, name, colour, brand })),
+      };
+    }
     return {
-      not_done_yet: `The app shows what could be meant as pictures and does it when the person taps one. Answer only: ${whichOne(outcome.asked)}`,
+      not_done_yet: `The app shows what could be meant as pictures and does it when the person taps one. Answer only: ${whichOne(asked.length)}`,
     };
   }
   const words = outcome.missing.map(missing => `"${missing.slice(0, 60)}"`);
@@ -52,5 +60,5 @@ export function tellOutcome(outcome: Outcome) {
 
 export function carryOutFor(turn: Turn, deed: Deed, said: SaidPieces) {
   turn.step(deed.do === 'wear' ? 'Checking the wardrobe' : 'Looking for it');
-  return tellOutcome(propose(turn, deed, toPieces(said)));
+  return tellOutcome(turn, propose(turn, deed, toPieces(said)));
 }

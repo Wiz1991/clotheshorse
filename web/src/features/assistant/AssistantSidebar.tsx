@@ -6,7 +6,7 @@ import { useRoute } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
 import { AssistantPanel } from './AssistantPanel.tsx';
 import { BESIDE_PAGE, closeAssistant, isBesidePage } from './assistant-store.ts';
-import { cancelListening } from './voice.ts';
+import { endTalk } from './talk.ts';
 
 // How the sidebar gets along with the page behind it, and with the keyboard of a phone.
 
@@ -96,7 +96,7 @@ export function AssistantSidebar() {
   useVisibleHeight(isOverPage);
   // before the focus goes back: nothing in a page that is locked can take it
   usePageLock(isOverPage);
-  useFocusReturn(cancelListening);
+  useFocusReturn(() => endTalk());
   return (
     <section
       ref={keepForExit}

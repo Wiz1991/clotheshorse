@@ -7,12 +7,14 @@ import type {
   ChatCard,
   ChatDone,
   ChatMessage,
+  ChatPart,
   Occasion,
   State,
 } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { Fail } from '../../core/store.ts';
 import type { Place } from '../planning/weather.ts';
+import type { Conversation } from './conversation/kept-conversation.ts';
 import type { Deed } from './deeds/deed.ts';
 
 const F = (t: number, o: Intl.DateTimeFormatOptions) =>
@@ -35,6 +37,15 @@ export interface Turn {
   page?: string;
   /** the last message of the person, in their own words */
   message: string;
+  /** they said it out loud, and hear the answer */
+  spoken?: boolean;
+  /** what was said before, with its open questions */
+  conversation: Conversation;
+  /** a message from before is different now */
+  changed: (message: ChatMessage) => void;
+  /** adds to the answer what a question from before led to */
+  put: (part: Exclude<ChatPart, { type: 'text' }>) => void;
+  stopListening: () => void;
   /** places looked up in this turn */
   found: Map<string, Place>;
   deleted: number;

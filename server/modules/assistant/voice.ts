@@ -2,6 +2,7 @@
 import { createGoogle } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { NoTranscriptGeneratedError, transcribe } from 'ai';
+import { detect } from 'tinyld/light';
 import { fetchHere } from '../../ai/connect.ts';
 import { isOutOfCredit, NOT_HERE, refusal, USED_UP } from '../../ai/failures.ts';
 import { access, own, voice } from '../../ai/services.ts';
@@ -92,8 +93,20 @@ const routed = (words: string[]) =>
     },
   });
 
-/** The words that were spoken, empty when there were none. */
-export async function hear(r: Dresser, sound: Buffer): Promise<string> {
+/** Which of these languages it was, so that the answer is read out by the right voice. A few words are too little to tell among all there are. */
+function languageOf(text: string, spokenHere: string[]): string {
+  const only = [...new Set([...spokenHere.map(tag => tag.split('-')[0].toLowerCase()), 'en'])];
+  return (only.length > 1 && detect(text, { only })) || only[0];
+}
+
+export interface Heard {
+  /** Empty when nothing was said. */
+  text: string;
+  language?: string;
+}
+
+/** The words that were spoken. `languages`: those the browser of the person asks for, first to last. */
+export async function hear(r: Dresser, sound: Buffer, languages: string[]): Promise<Heard> {
   const chosen = voice();
   if (!chosen.model) {
     throw new Fail(409, 'no_ai', NOT_HERE);
@@ -110,7 +123,7 @@ export async function hear(r: Dresser, sound: Buffer): Promise<string> {
       abortSignal,
     });
   try {
-    const { text } = await listen(hints(r)).catch(error => {
+    const said = await listen(hints(r)).catch(error => {
       // not every model takes the names: rather without them than not at all
       const isRefused = [400, 404, 422].includes(refusal(error)?.status ?? 0);
       if (chosen.from === 'openrouter' && isRefused) {
@@ -119,10 +132,13 @@ export async function hear(r: Dresser, sound: Buffer): Promise<string> {
       throw error;
     });
     r.log.info({ what: 'voice', from: chosen.from, model: chosen.model }, 'ai');
-    return text.replace(/\s+/g, ' ').trim().slice(0, 2000);
+    const text = said.text.replace(/\s+/g, ' ').trim().slice(0, 2000);
+    // not every service says it, and some write it out
+    const language = /^[a-z]{2}$/.test(said.language ?? '') ? said.language : undefined;
+    return { text, language: language ?? languageOf(text, languages) };
   } catch (error) {
     if (NoTranscriptGeneratedError.isInstance(error)) {
-      return '';
+      return { text: '' };
     }
     const refused = refusal(error);
     const isUsedUp = !!refused && isOutOfCredit(refused);

@@ -7,6 +7,7 @@ import type { ChatMessage } from '../../../shared/types.ts';
 import { dryOf, settingText, washes } from '../../../shared/washing.ts';
 import { quoted, talk } from '../../ai/language.ts';
 import { Fail, id } from '../../core/store.ts';
+import { answerKit } from './answer-tools.ts';
 import { clothesKit } from './clothes-tools.ts';
 import { describeNow } from './context.ts';
 import { knowledgeKit } from './knowledge-tools.ts';
@@ -44,7 +45,12 @@ const offerChoices = (turn: Turn) =>
           })),
         })),
       });
-      return { shown: true, answer_with: 'Only the question, or one sentence on what you found.' };
+      return {
+        shown: true,
+        answer_with: turn.spoken
+          ? 'The question and every choice, as one would say it.'
+          : 'Only the question, or one sentence on what you found.',
+      };
     },
   );
 
@@ -124,7 +130,7 @@ export async function* onlyShortWords(answer: AsyncIterable<Words>): AsyncGenera
   }
 }
 
-const KITS: Kit[] = [planKit, clothesKit, knowledgeKit, cardKit, memoryKit];
+const KITS: Kit[] = [planKit, clothesKit, knowledgeKit, cardKit, memoryKit, answerKit];
 const tools: Kit = t => Object.assign({}, ...KITS.map(k => k(t)));
 /** How it is asked to work and to write. What matters is checked by the app all the same: which garment is meant (modules/assistant/deeds.ts), and what can be worn again (shared/logic.ts). */
 const MANNER = `You look after the wardrobe of the person: what they wear, their laundry, what is known about each garment, and what they pack and wear for trips and events.
@@ -153,6 +159,7 @@ Garments
 - They often speak instead of typing, so words can be misheard: "uni glow" is Uniqlo.
 - Before changing anything about a garment use find_clothes, unless you know its id already. Pass on their own words, and the ids of every garment that fits them. When two fit equally well give both ids: the app then shows pictures to tap. Never choose for them.
 - When the app shows pictures, answer only "Which one?" and nothing else.
+- When they say which one they meant use answer_which_one. When they want something back as it was use undo.
 - What somebody has on at home is wear with at_home, not a change to the garment. "Ruined, only for at home now" is change_clothes with only_at_home. "Threw it away" is delete_clothes. "I call it my Berlin shirt" is change_clothes with they_call_it, not remember.
 - Socks and underwear are not kept in the app. When they want one added or changed, say only that, in one short sentence. For a trip the app counts how many to pack.
 
@@ -165,7 +172,16 @@ Trips and events
 How to write
 - One to three short sentences of plain text in the language of the person. No markdown, no lists, no headings, no emojis, no exclamation marks, no greeting, no praise, no offer to do more, no explaining how you work.
 - Under your answer the app shows the garments as pictures, what was done with Undo, and for trips the days, the weather and all pieces. Do not repeat them. Say what they would not see at once: what is worn on several days and why in a few words, what has to be washed first, what you decided for them, what did not work.
-- Only facts and numbers that a tool returned. When changed_by_the_rules is not empty, your answer has to agree with it. When something is unknown, say so.`;
+- Only facts and numbers that a tool returned. When changed_by_the_rules is not empty, your answer has to agree with it. When something is unknown, say so.
+
+When the context says that they spoke
+- They only hear you, so the answer has to be complete without the screen. This goes before what is said above about pictures, buttons and cards.
+- One to three short sentences, the most important first, the way one says it to somebody in the same room. Write numbers, units and dates as words that are said: "thirty degrees", "on Friday". No brackets, no abbreviations, no codes, no web addresses.
+- Name the garments the short way they would: "the grey jumper", not brand, size and article name. Never "here", "below", "this one" or "as shown".
+- Name at most three things. Of more say how many there are and the ones that matter, and offer nothing else.
+- What you changed is said with the garment, so that they hear a mistake: "The black jeans are in the laundry."
+- An outfit is its pieces. Washing is programme, temperature and spin. A trip is how many days, what is worn most, and what has to be washed first; the list is in the app.
+- A choice is asked with every option in the sentence, at most four: "The black one, the white one or the striped one?" Do not use offer_choices for it.`;
 const RECENT = 20;
 /** Only the words go back to the model, not the tools of earlier turns: those are looked up again, so they are never out of date. */
 const history = (m: ChatMessage[], context = ''): ModelMessage[] => {

@@ -5,8 +5,9 @@ import { Button } from '../../components/ui/button.tsx';
 import { cn } from '../../lib/cn.ts';
 import { useApp } from '../../lib/store.tsx';
 import { sendMessage, updateAssistant, useAssistant } from './assistant-store.ts';
+import { startTalk } from './talk.ts';
 import type { Subject } from './use-subject.ts';
-import { cancelListening, canHear, onLevel, toggleListening } from './voice.ts';
+import { cancelListening, canHear, finishSentence, onLevel } from './voice.ts';
 
 /** How much the ring grows with the loudest voice. */
 const RING_GROWTH = 0.45;
@@ -51,7 +52,7 @@ function MicrophoneButton({ isListening, isReading }: MicrophoneButtonProps) {
         aria-pressed={isListening}
         title={isListening ? 'Stop' : 'Speak'}
         disabled={isReading}
-        onClick={() => void toggleListening()}
+        onClick={isListening ? finishSentence : startTalk}
       >
         <MicrophoneIcon isListening={isListening} isReading={isReading} />
       </Button>
@@ -91,7 +92,7 @@ function chooseExample({ subject, isPlanning }: Pick<MessageBoxProps, 'subject' 
 /** The field to write in, with the microphone beside it. It grows with the text. Enter sends, Shift and Enter starts a new line. */
 export function MessageBox({ field, isBusy, onStop, subject, isPlanning }: MessageBoxProps) {
   const { s: state } = useApp();
-  const { text, voice } = useAssistant();
+  const { text, voice, isTalking } = useAssistant();
   const hasMicrophone = !!canHear(state);
   const isListening = voice === 'on' || voice === 'asking';
   const isReading = voice === 'reading';
@@ -131,7 +132,8 @@ export function MessageBox({ field, isBusy, onStop, subject, isPlanning }: Messa
   };
   return (
     <form
-      className="flex items-end gap-1 rounded-lg border border-input bg-background p-1 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/20"
+      hidden={isTalking}
+      className="flex items-end gap-1 [&[hidden]]:hidden rounded-lg border border-input bg-background p-1 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/20"
       onSubmit={submit}
     >
       <textarea

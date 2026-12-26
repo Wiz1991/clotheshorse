@@ -15,7 +15,8 @@ export type Choice = { id: string } | { ids: string[] };
 const POINTS = /^(?:it|this|that|them|these|those|(?:this|that) (?:one|thing|piece)|these ones)$/i;
 const MOST_CANDIDATES = 6;
 /** Undo is one tap, but nobody checks what they believe is done. These are only done when it is certain which piece is meant. */
-const needsCertainty = (deed: Deed) => deed.do === 'delete' || (deed.do === 'set' && !!deed.home);
+export const needsCertainty = (deed: Deed) =>
+  deed.do === 'delete' || (deed.do === 'set' && !!deed.home);
 
 /** Null when nothing in the wardrobe fits. `about`: what the conversation is about. */
 export function chooseGarment(

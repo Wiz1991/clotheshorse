@@ -263,7 +263,7 @@ const deleteTool = (turn: Turn) =>
       if ('did' in outcome) {
         turn.deleted++;
       }
-      return tellOutcome(outcome);
+      return tellOutcome(turn, outcome);
     },
   );
 const addTool = (turn: Turn) =>
