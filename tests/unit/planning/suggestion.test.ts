@@ -184,6 +184,57 @@ describe('the suggestion on a trip', () => {
     expect(outfit).toBeTruthy();
     expect(idsOf(pieces(outfit!)).every(id => packed.includes(id))).toBe(true);
   });
+
+  describe('on a trip', () => {
+    const packed = [
+      SAMPLE.overcoat,
+      SAMPLE.whiteShirt,
+      SAMPLE.blackTee,
+      SAMPLE.indigoJeans,
+      SAMPLE.chelseaBoots,
+    ];
+    const forToday = [SAMPLE.blackTee, SAMPLE.indigoJeans, SAMPLE.chelseaBoots];
+    const leftOn = (day: number) =>
+      sampleState({
+        items: itemsWithStatus('packed', packed),
+        trips: [
+          {
+            ...lisbon,
+            from: onDay(day, 11),
+            acts: ['smartcasual', 'street', 'casual'],
+            state: 'away',
+            packed,
+            swaps: { 1: forToday },
+          },
+        ],
+      });
+    const openTab = (state: State) => {
+      const suggestion = {
+        ...suggestFor(state),
+        coming: upcoming(state),
+        session: sessionOf(state),
+      };
+      return findChosenTab(state, suggestion, listStyleTabs(state, suggestion)).key;
+    };
+
+    it('opens with the style and the outfit the trip has for today', () => {
+      const state = leftOn(TUESDAY - 1);
+
+      expect(openTab(state)).toBe('street');
+      expect(idsOf(pieces(suggestFor(state).outfit!)).sort()).toEqual([...forToday].sort());
+    });
+
+    it('stays at home until the day of the trip', () => {
+      expect(openTab(leftOn(WEDNESDAY))).toBe('home');
+    });
+
+    it('is at home again when nobody finished the trip', () => {
+      const state = leftOn(TUESDAY - 10);
+
+      expect(suggestFor(state).trip).toBeNull();
+      expect(openTab(state)).toBe('home');
+    });
+  });
 });
 
 describe('the usual style of a weekday', () => {

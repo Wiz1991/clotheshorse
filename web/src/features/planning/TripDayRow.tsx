@@ -58,7 +58,6 @@ const TryOnLink = ({ items, dayDate }: { items: Item[]; dayDate: string }) => (
 interface TripDayRowProps {
   trip: Trip;
   day: TripDay;
-  isToday: boolean;
   canEdit: boolean;
   /** Worn that day although it should be washed first. */
   staleItems: Item[];
@@ -66,14 +65,14 @@ interface TripDayRowProps {
   onSwap: (kind?: Slot) => void;
 }
 /** What a day is for and what to wear on it. Each picture opens the choice for that piece. */
-export function TripDayRow({ trip, day, isToday, canEdit, staleItems, onSwap }: TripDayRowProps) {
+export function TripDayRow({ trip, day, canEdit, staleItems, onSwap }: TripDayRowProps) {
   const { s: state } = useApp();
   const dayDate = date(day.at);
   const items = day.outfit ? pieces(day.outfit.o) : [];
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3.5 sm:grid-cols-[172px_minmax(0,1fr)_auto]">
       <div className="col-span-2 flex items-baseline justify-between gap-3 sm:col-span-1 sm:block">
-        <h3 className="text-[15px] font-medium">{isToday ? 'Today' : dayDate}</h3>
+        <h3 className="text-[15px] font-medium">{dayDate}</h3>
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <TripDayWeather trip={trip} day={day.d} />
           <span className="truncate">{nameTripDay(trip, day)}</span>

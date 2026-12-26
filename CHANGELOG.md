@@ -20,6 +20,9 @@ What changed in each version, for people who use Komoda or run it. The format fo
 - Changing the washing machine to another model no longer keeps how many kilos the old one holds.
 - Emptying the start time of a wash no longer counts it as started at midnight. An emptied time of a planned outfit shows the saved one again.
 - Adding several photos to one item says how many were left out, when there is no place for all of them.
+- On a trip, Today opens with the style and the outfit the trip has for that day, and shows the trip below. Before, it showed the clothes for at home.
+- A trip that is over and was not finished no longer stops the reminders about laundry and the morning outfit. Today and a reminder ask to finish it, because its clothes count as packed until then.
+- A day before or after a trip is no longer called Today on its page.
 
 ## [0.9.3] - 2026-12-26
 

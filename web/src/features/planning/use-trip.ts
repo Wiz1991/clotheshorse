@@ -1,16 +1,14 @@
 // One trip as its page shows it, and everything that can be done with it there.
 import { useMemo, useRef, useState } from 'react';
-import { after, availFor, SLOTS, slot } from '../../../../shared/logic.ts';
+import { availFor, SLOTS, slot } from '../../../../shared/logic.ts';
 import type { Item, Trip } from '../../../../shared/types.ts';
 import { copyText } from '../../lib/copy-text.ts';
 import { go } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
-import { daysTo } from '../../lib/words.ts';
+import { finishTrip, getTripUrl } from './current-trip.ts';
 import { fillSuitcase, getBasicId, getTripStage, type Suitcase } from './suitcase.ts';
 import { writeTripAsText } from './trip-list.ts';
 import { useLiveState, useNow } from './use-live-state.ts';
-
-const getTripUrl = (trip: Trip) => '/api/trips/' + encodeURIComponent(trip.id);
 
 /** What is on its way to the server. */
 interface Queue {
@@ -91,8 +89,6 @@ export function useTrip(saved: Trip) {
     stage,
     isPlanned: stage === 'planned',
     isDone: stage === 'done',
-    /** Counted from 0; -1 when the person is not away. */
-    today: stage === 'away' ? Math.max(0, Math.min(trip.days - 1, -daysTo(trip.from))) : -1,
     isPacked,
     packedItems: items.filter(isPacked),
     unpackedItems: items.filter(item => !isPacked(item)),
@@ -123,10 +119,12 @@ export function useTripActions(view: TripView) {
       );
       return patch({ state: 'away', packed, swaps }, 'Packed');
     },
-    finish: () => {
-      const hasLaundry = items.some(item => item.status === 'packed' && after(item) === 'laundry');
-      return patch({ state: 'done' }, hasLaundry ? 'In laundry' : 'Trip finished');
-    },
+    finish: () =>
+      finishTrip(
+        act,
+        trip,
+        items.filter(item => item.status === 'packed'),
+      ),
     packAll: () => tickItems(allIds, true, 'Packed'),
     chooseOutfit: (day: number, ids: string[]) =>
       patch({ swaps: { ...getOutfitIds(suitcase), [day]: ids } }, 'Saved'),
