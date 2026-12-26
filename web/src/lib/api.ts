@@ -14,6 +14,13 @@ export const setWho = (w: string) => {
   who = w;
 };
 export const whose = () => who;
+/** A connection that broke, or a wait that was cut short, before all of the answer was here. */
+function failOffline(error: unknown): never {
+  if ((error as Error).name === 'AbortError') {
+    throw error;
+  }
+  throw new ApiFail({ error: 'No connection', code: 'offline' }, 0);
+}
 /** JSON in, JSON out. Pass FormData to upload. Errors carry a sentence that can be shown as it is. */
 export async function api<T = any>(
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
@@ -37,19 +44,11 @@ export async function api<T = any>(
       },
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     });
-  } catch (e) {
-    if ((e as Error).name === 'AbortError') {
-      throw e;
-    }
-    throw new ApiFail(
-      {
-        error: 'No connection',
-        code: 'offline',
-      },
-      0,
-    );
+  } catch (error) {
+    failOffline(error);
   }
-  const j = r.headers.get('content-type')?.includes('json') ? await r.json() : null;
+  const isJson = r.headers.get('content-type')?.includes('json');
+  const j = isJson ? await r.json().catch(failOffline) : null;
   if (!r.ok) {
     // Dresser always says what is wrong; without a word it was a proxy in front of a server that is away
     const e = new ApiFail(

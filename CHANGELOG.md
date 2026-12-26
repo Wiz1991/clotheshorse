@@ -8,6 +8,11 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 - **Stain** in a load, at Back home and in the menu of a piece. Pick what made it, and Komoda says how to treat it before the wash. A stained piece hangs instead of going in the dryer, because heat sets a stain. Telling the assistant works too.
 
+### Fixed
+
+- What was tapped while the server is in trouble waits about 40 minutes for it. Before, it was given up after a little more than a minute.
+- An answer that breaks off halfway counts as no connection, so the change is kept and sent again instead of being dropped.
+
 ## [0.9.3] - 2026-12-26
 
 ### Added
