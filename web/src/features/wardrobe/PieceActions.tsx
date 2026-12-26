@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { after, dryClean, outfitOf, pieces, slot, where } from '../../../../shared/logic.ts';
+import { after, dryClean, exchange, slot, where } from '../../../../shared/logic.ts';
 import type { Item, Slot } from '../../../../shared/types.ts';
 import { washes } from '../../../../shared/washing.ts';
 import { LaundryButton } from '../../components/LaundryButton.tsx';
@@ -14,7 +14,7 @@ import { useWornToday } from './use-worn-today.ts';
 /** Nobody puts these on at home, so on their own they are the start of an outfit. */
 const FOR_OUTSIDE: Slot[] = ['outer', 'shoes', 'extra'];
 
-/** Puts it on top of what is on now, in the place of whatever filled that part of the body. */
+/** Puts it on top of what is on now, in the place of what cannot be worn with it. */
 function useWear(item: Item) {
   const { s: state, act, byId } = useApp();
   const now = state.wearing;
@@ -23,9 +23,8 @@ function useWear(item: Item) {
       return act('POST', '/api/home', { add: item.id }, 'Wearing');
     }
     const wornItems = now?.ids.flatMap(id => byId(id) ?? []) ?? [];
-    const outfit = { ...outfitOf(wornItems), [slot(item)]: item };
     const wearing = {
-      ids: pieces(outfit).map(piece => piece.id),
+      ids: exchange(wornItems, undefined, item).map(piece => piece.id),
       occ: now?.occ ?? 'casual',
       change: !!now,
       ...(now?.planId && { planId: now.planId }),

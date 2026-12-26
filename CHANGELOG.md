@@ -12,6 +12,7 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 - What was tapped while the server is in trouble waits about 40 minutes for it. Before, it was given up after a little more than a minute.
 - An answer that breaks off halfway counts as no connection, so the change is kept and sent again instead of being dropped.
+- Changing one piece while two accessories are on, a scarf and a beanie for example, no longer drops one of them. "Wear today" adds a second accessory instead of replacing the first, and a dress takes the place of top and trousers.
 
 ## [0.9.3] - 2026-12-26
 

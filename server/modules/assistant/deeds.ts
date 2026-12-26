@@ -4,7 +4,7 @@ import { namesUnkept } from '../../../shared/clothes/garment-words.ts';
 import { itemFrom } from '../../../shared/clothes/item-from.ts';
 import { dayOf } from '../../../shared/day/day.ts';
 import { find } from '../../../shared/find.ts';
-import { dressy, OCC, OCCASIONS, slot, styleIn } from '../../../shared/logic.ts';
+import { dressy, makesWay, OCC, OCCASIONS, slot, styleIn } from '../../../shared/logic.ts';
 import type { ChatPart, Item, State } from '../../../shared/types.ts';
 import { type ChatDone, type Occasion } from '../../../shared/types.ts';
 import { withStain } from '../../../shared/washing.ts';
@@ -78,7 +78,7 @@ function wearOutside(store: Store, deed: DeedOf<'wear'>, items: Item[]): string[
   const now = day.current(day.today());
   const joins = now && (deed.more || !isWholeOutfit(items));
   const worn = joins ? now.ids.flatMap(itemId => store.get('item', itemId) ?? []) : [];
-  const ids = [...worn.filter(item => !isReplaced(item, items)), ...items]
+  const ids = [...worn.filter(item => !items.some(added => makesWay(item, added))), ...items]
     .map(item => item.id)
     .slice(0, MOST_WORN);
   if (now && ids.length > items.length) {
@@ -88,15 +88,6 @@ function wearOutside(store: Store, deed: DeedOf<'wear'>, items: Item[]): string[
     day.wear(ids, OCCASIONS.includes(style) ? style : nearestStyle(items));
   }
   return ids;
-}
-/** Something new takes the place of the same kind, and a dress that of top and bottom. */
-function isReplaced(worn: Item, added: Item[]): boolean {
-  const slots = new Set(added.map(slot));
-  const place = slot(worn);
-  if (place === 'full') {
-    return slots.has('full') || slots.has('top') || slots.has('bottom');
-  }
-  return slots.has(place) || (slots.has('full') && (place === 'top' || place === 'bottom'));
 }
 /** The style that is nearest to how dressy these are, when nobody said one. */
 function nearestStyle(items: Item[]): Occasion {
