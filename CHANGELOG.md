@@ -12,6 +12,10 @@ What changed in each version, for people who use Komoda or run it. The format fo
 - A price pasted as 1,299.00 or 1.299,00 is read as 1299 instead of 1.299.
 - When a number or a text is over a limit, the message says so in plain words.
 - A fault in one screen shows a message with Reload instead of a white page, and the other screens still open. A broken link no longer causes one.
+- A photo of the machine's manual that cannot be opened says so instead of doing nothing, and more than 12 pages at once say that only the first 12 were read.
+- Changing the washing machine to another model no longer keeps how many kilos the old one holds.
+- Emptying the start time of a wash no longer counts it as started at midnight. An emptied time of a planned outfit shows the saved one again.
+- Adding several photos to one item says how many were left out, when there is no place for all of them.
 
 ## [0.9.3] - 2026-12-26
 

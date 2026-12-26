@@ -65,13 +65,14 @@ const listMissingShots = () => {
   return LIKELY_ORDER.filter(kind => !garment?.shots[kind]);
 };
 
-/** All of one garment: the one that is being photographed, or a new one. */
+/** All of one garment: the one that is being photographed, or a new one. Gives back how many had no place. */
 function addToOneGarment(files: File[]) {
   const kinds = listMissingShots();
   let garmentId = findOpenGarment()?.id;
   files.slice(0, kinds.length).forEach((file, index) => {
     garmentId = addShot(kinds[index], file, garmentId);
   });
+  return Math.max(0, files.length - kinds.length);
 }
 
 /** Files that arrive several at a time: into the garment being photographed, or one garment each. */
@@ -108,7 +109,10 @@ export function useArrivals(say: Say) {
       files={asked}
       close={() => setAsked(null)}
       onSameGarment={() => {
-        addToOneGarment(asked);
+        const leftOut = addToOneGarment(asked);
+        if (leftOut) {
+          say(`${leftOut} left out, all four photos are there`, { bad: true });
+        }
         setAsked(null);
         if (!location.hash.startsWith('#add-photos')) {
           go('add-photos');
