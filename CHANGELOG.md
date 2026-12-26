@@ -4,6 +4,8 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-26
+
 ### Added
 
 - The assistant talks back. Speak to it and it answers out loud, then listens again by itself until you say nothing. A tap makes it quiet. What you type is answered in writing only. It uses the voices of your device, so it costs nothing. "Answer silently" under "…" switches it off for a device.
@@ -354,6 +356,7 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.10.0]: https://github.com/Wiz1991/dresser/compare/v0.9.3...v0.10.0
 [0.9.3]: https://github.com/Wiz1991/dresser/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/Wiz1991/dresser/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/Wiz1991/dresser/compare/v0.9.0...v0.9.1
