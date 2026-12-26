@@ -4,6 +4,10 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- Before an update changes the database, Komoda copies it to `backups/before-update-….db` in the data folder. The last three copies are kept.
+
 ## [0.9.2] - 2026-12-25
 
 ### Changed
