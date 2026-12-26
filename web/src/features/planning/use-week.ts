@@ -80,7 +80,7 @@ export function useWeek(planId: string) {
     setOffset(offset + weeks);
     setOpen(null);
   };
-  /** On the first free day of this week that is still to come, else on the next Monday. */
+  /** On the first free day of this week that is still to come, else on the first day after it. */
   const addPlan = () => {
     const freeDay = days.find(({ day, outfits }) => day > state.now && !outfits.length)?.day;
     const day = freeDay ?? getWeekDays(state.now, Math.max(0, offset) + 1)[0];

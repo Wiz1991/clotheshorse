@@ -86,7 +86,7 @@ Below that is each piece, with what to turn inside out or put in a mesh bag, whe
 
 ## Plans and trips
 
-**Plan** is a week: seven columns on a laptop, a list of days on a phone. The arrows go to other weeks, and past days show what you wore. A day can hold several outfits, each with its own time, such as one for work and one for dinner.
+**Plan** is the next seven days, today first: columns on a laptop, a list on a phone. The arrows go to the days after and before, and past days show what you wore. A day can hold several outfits, each with its own time, such as one for work and one for dinner.
 
 Tap an outfit to see its pieces, change its time or swap a piece. **Different outfit** shows the next one, and what has to be washed first is said there. **Plan** adds an outfit to a day: pick what you want to wear.
 
