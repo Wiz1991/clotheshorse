@@ -10,3 +10,9 @@ export function readNumber(text: string): number | undefined {
   const number = Number.parseFloat(`${whole}.${written.slice(cut + 1)}`);
   return Number.isFinite(number) && number >= 0 ? number : undefined;
 }
+
+/** The same for a price, which never has three decimals: "1,299" and "1.299 zł" are over a thousand. */
+export function readPrice(text: string): number | undefined {
+  const isThousands = /^\D*[1-9]\d{0,2}[.,]\d{3}\D*$/.test(text);
+  return readNumber(isThousands ? text.replace(/[.,]/g, '') : text);
+}

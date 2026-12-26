@@ -4,6 +4,7 @@ import { slot } from '../clothes/kinds.ts';
 import { dryClean } from '../laundry/care.ts';
 import { availability, where } from '../laundry/where.ts';
 import type { Item, State } from '../types.ts';
+import { isOnTrip } from './trip-rules.ts';
 
 export interface RunningOut {
   id: string;
@@ -43,7 +44,7 @@ function firstDayWithout(now: number, left: number) {
 
 export function runningOut(state: State): RunningOut[] {
   const { items, now, settings } = state;
-  if (state.trips.some(trip => trip.state === 'away')) {
+  if (state.trips.some(trip => isOnTrip(trip, now))) {
     return [];
   }
   const outings = state.day.filter(outing => !outing.end);

@@ -11,18 +11,20 @@ import {
   look,
   OCCASIONS,
   type Outfit,
+  outfitOf,
   type Planned,
   pieces,
   resting,
   type Scored,
   SLOTS,
   slot,
+  type TripDay,
   upper,
   wday,
   weatherAt,
 } from '../../../../shared/logic.ts';
 import type { Item, Occasion, Plan, Slot, State, Trip } from '../../../../shared/types.ts';
-import { findCurrentTrip } from '../planning/current-trip.ts';
+import { findCurrentTrip, findTripDay } from '../planning/current-trip.ts';
 import type { Session, SlotIds } from './suggestion-session.ts';
 
 export interface Suggestion {
@@ -38,6 +40,8 @@ export interface Suggestion {
   planned: Planned | null;
   plansToday: Planned[];
   trip: Trip | null;
+  /** What the trip has for today. */
+  tripDay: TripDay | null;
   /** Pieces the person chose. */
   locked: Item[];
   /** Pieces of the outfit that cannot be worn yet. */
@@ -114,10 +118,11 @@ function choosePlan(plansToday: Planned[], session: Session, now: number) {
 
 function chooseOccasion(
   state: State,
-  { session, planned, trip }: { session: Session; planned: Planned | null; trip: Trip | null },
+  { session, planned, tripDay }: Pick<Suggestion, 'planned' | 'tripDay'> & { session: Session },
 ): Occasion {
-  const onTrip = trip?.acts[Math.floor((state.now - trip.from) / DAY)];
-  return session.occ ?? planned?.plan.occ ?? onTrip ?? findUsualOccasion(state.log, state.now);
+  return (
+    session.occ ?? planned?.plan.occ ?? tripDay?.occ ?? findUsualOccasion(state.log, state.now)
+  );
 }
 
 type Lock = Partial<Record<Slot, Item | null>>;
@@ -145,6 +150,22 @@ function answerPlan(planned: Planned, canWear: CanWear): Answer {
   }
   const others = planAnswer.ready.filter(({ o: outfit }) => look(outfit) !== look(pick.o));
   return { ...planAnswer, ready: [pick, ...others] };
+}
+
+/** The outfit that the trip shows for today comes first, as long as it can be worn. */
+function startWithPacked(
+  found: Answer,
+  { outfit }: TripDay,
+  { byId, canWear }: { byId: Map<string, Item>; canWear: CanWear },
+): Answer {
+  // in the suitcase the pieces are packed, here they are there to be worn
+  const packed = outfit?.ids.map(id => byId.get(id)) ?? [];
+  if (!outfit || !packed.every(canWear)) {
+    return found;
+  }
+  const first = { ...outfit, o: outfitOf(packed) };
+  const others = found.ready.filter(({ o: other }) => look(other) !== look(first.o));
+  return { ...found, ready: [first, ...others] };
 }
 
 interface Choices {
@@ -218,7 +239,8 @@ export function suggest(state: State, coming: Planned[], session: Session): Sugg
 
   const plansToday = coming.filter(({ plan }) => wday(plan.at) === wday(state.now));
   const planned = choosePlan(plansToday, session, state.now);
-  const occasion = chooseOccasion(state, { session, planned, trip });
+  const tripDay = findTripDay(state);
+  const occasion = chooseOccasion(state, { session, planned, tripDay });
   const laterAt = planned && planned.plan.at > state.now ? planned.plan.at : undefined;
   const at = laterAt ?? state.now;
   const place = planned?.plan ?? trip ?? undefined;
@@ -237,7 +259,9 @@ export function suggest(state: State, coming: Planned[], session: Session): Sugg
     planned && !trip && !hasLock
       ? answerPlan(planned, canWear)
       : answerFromFree({ items, kept, spent, locked }, context, { n: OUTFITS_ASKED, lock });
-  const answered = hasLock ? found : leaveOutRefused(found, state);
+  const isForTripDay = !!tripDay && !hasLock && occasion === tripDay.occ;
+  const forToday = isForTripDay ? startWithPacked(found, tripDay, { byId, canWear }) : found;
+  const answered = hasLock ? found : leaveOutRefused(forToday, state);
 
   // keep what is on screen unless a piece went into the wash or the weather really changed
   const wornLook = nameWornLook(state, byId);
@@ -260,6 +284,7 @@ export function suggest(state: State, coming: Planned[], session: Session): Sugg
     planned,
     plansToday,
     trip,
+    tripDay,
     locked,
     needs: outfit ? pieces(outfit).filter(item => !canWear(item)) : [],
   };

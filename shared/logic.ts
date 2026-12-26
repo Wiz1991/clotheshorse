@@ -64,7 +64,15 @@ export type { Packing, TripDay } from './planning/packing.ts';
 export { type RunningOut, runningOut } from './planning/running-out.ts';
 export { availFor, upcoming, usedBy } from './planning/timeline.ts';
 export type { Fix } from './planning/trip-mend.ts';
-export { skyKey, skyOn, sweatOn, tripWashes, wearsAgain } from './planning/trip-rules.ts';
+export {
+  isOnTrip,
+  isTripOver,
+  skyKey,
+  skyOn,
+  sweatOn,
+  tripWashes,
+  wearsAgain,
+} from './planning/trip-rules.ts';
 export { mend, pack } from './planning/trips.ts';
 export { type Planned, tripAt } from './planning/uses.ts';
 export { type WashTask, washTasks } from './planning/wash-tasks.ts';

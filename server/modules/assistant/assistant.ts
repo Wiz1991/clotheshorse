@@ -2,7 +2,7 @@
 // Everything goes through the store for me(). Ids are looked up there, so what somebody else owns simply does not exist here.
 import type { ModelMessage } from 'ai';
 import { z } from 'zod';
-import { shortName } from '../../../shared/logic.ts';
+import { isOnTrip, shortName } from '../../../shared/logic.ts';
 import type { ChatMessage } from '../../../shared/types.ts';
 import { dryOf, settingText, washes } from '../../../shared/washing.ts';
 import { quoted, talk } from '../../ai/language.ts';
@@ -201,7 +201,7 @@ export async function* modelTurn(t: Turn, messages: ChatMessage[], signal: Abort
     messages: history(messages, describeNow(t, messages)),
     tools: tools(t),
     signal,
-    system: `${MANNER}${s.settings.place ? `\n\nThey live in ${JSON.stringify(s.settings.place.name.slice(0, 80))}.` : ''}${s.trips.some(x => x.state === 'away') ? ' They are away on a trip now: only what is in the suitcase can be worn there, and what they say they wear is not at_home unless they say they are at home.' : ''}`,
+    system: `${MANNER}${s.settings.place ? `\n\nThey live in ${JSON.stringify(s.settings.place.name.slice(0, 80))}.` : ''}${s.trips.some(x => isOnTrip(x, s.now)) ? ' They are away on a trip now: only what is in the suitcase can be worn there, and what they say they wear is not at_home unless they say they are at home.' : ''}`,
   });
   yield* onlyShortWords(answer);
 }

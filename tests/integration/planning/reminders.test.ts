@@ -299,6 +299,39 @@ describe('Komoda keeps quiet', () => {
   });
 });
 
+describe('a trip that nobody finished', () => {
+  it('is asked about once it is over, and other reminders come again', async () => {
+    const { store } = dresser.server;
+    const shirt = anItem({ name: 'Blue shirt', type: 'shirt', status: 'packed' });
+    const trip = aTrip({
+      place: 'Oslo',
+      from: december(18, 8),
+      days: 3,
+      state: 'away',
+      packed: [shirt.id],
+    });
+    store.change(() => {
+      store.put('item', shirt);
+      store.put('trip', trip);
+      for (let i = 0; i < 14; i++) {
+        store.put('item', anItem({ type: 'hoodie', hex: '#222222', status: 'basket', wears: 1 }));
+      }
+    });
+
+    const WEDNESDAY = 3;
+    setWashDays([WEDNESDAY]);
+
+    await remindAt(december(20, 11));
+    expect(await noticesAbout(/^back:/)).toHaveLength(0);
+
+    await remindAt(december(23, 11));
+    expect(await noticesAbout(/^back:/)).toMatchObject([
+      { title: 'Back from Oslo?', link: `#trip-${trip.id}` },
+    ]);
+    expect(await noticesAbout(/^basket:/)).toHaveLength(1);
+  });
+});
+
 describe('wash days', () => {
   const [MONDAY, WEDNESDAY, THURSDAY, SATURDAY] = [1, 3, 4, 6];
 

@@ -6,6 +6,8 @@ import {
   DAY,
   dryClean,
   HOUR,
+  isOnTrip,
+  isTripOver,
   OCC,
   outfitName,
   pack,
@@ -13,7 +15,7 @@ import {
 } from '../../../shared/logic.ts';
 import { mostCommon } from '../../../shared/most-common.ts';
 import { clock, dayKey } from '../../../shared/time.ts';
-import type { Occasion, State, Trip } from '../../../shared/types.ts';
+import type { Item, Occasion, State, Trip } from '../../../shared/types.ts';
 import type { Dresser } from '../../core/context.ts';
 import { isNight, notify, sendWaiting, unnotify } from '../notifications/notifications.ts';
 
@@ -37,7 +39,7 @@ function reminders(
     usualWashDay?: number | null;
   } = {},
 ): Reminder[] {
-  const isAway = state.trips.some(trip => trip.state === 'away');
+  const isAway = state.trips.some(trip => isOnTrip(trip, state.now));
   const aboutLaundry = isAway
     ? []
     : [
@@ -47,8 +49,14 @@ function reminders(
         ...fullBasket(state, options.usualWashDay),
       ];
   const aboutPacking = state.trips.flatMap(trip => packingFor(state, trip) ?? []);
+  const aboutComingBack = state.trips.flatMap(trip => comingBackFrom(state, trip) ?? []);
   const forTheMorning = isAway ? null : morningOutfit(state);
-  return [...aboutLaundry, ...aboutPacking, ...(forTheMorning ? [forTheMorning] : [])];
+  return [
+    ...aboutLaundry,
+    ...aboutPacking,
+    ...aboutComingBack,
+    ...(forTheMorning ? [forTheMorning] : []),
+  ];
 }
 
 /** The evening before a trip. */
@@ -74,6 +82,23 @@ function packingFor(state: State, trip: Trip): Reminder | null {
     body: `${things}${weather}. You leave ${onDay(trip.from, now)} at ${clock(trip.from)}.`,
     link: `#trip-${trip.id}`,
     due: trip.from,
+    push: true,
+  };
+}
+
+/** Until the trip is finished, its clothes count as packed and are missing at home. */
+function comingBackFrom(state: State, trip: Trip): Reminder | null {
+  const isPacked = (item: Item) => item.status === 'packed' && trip.packed.includes(item.id);
+  const left = state.items.filter(isPacked).length;
+  if (trip.state !== 'away' || !isTripOver(trip, state.now) || !left) {
+    return null;
+  }
+  return {
+    key: `back:${trip.id}`,
+    kind: 'trip',
+    title: `Back from ${trip.place}?`,
+    body: `${left === 1 ? 'One piece is' : `${left} pieces are`} still packed. Finish the trip and they can be washed and worn again.`,
+    link: `#trip-${trip.id}`,
     push: true,
   };
 }
@@ -121,7 +146,7 @@ function usualOccasion({ log, now }: State): Occasion | undefined {
 }
 
 /* ---------- running it ---------- */
-const OUR_KEYS = /^(wash1|wash2|clean1|clean2|last|hang|hang2|basket|pack|morning):/;
+const OUR_KEYS = /^(wash1|wash2|clean1|clean2|last|hang|hang2|basket|pack|back|morning):/;
 /** Learn the usual wash day from the days washes were started. */
 function learnWashDay({ store }: Dresser, state: State) {
   const history = store.kv<{ days: number[]; last: string }>('washdays') ?? { days: [], last: '' };
