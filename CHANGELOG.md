@@ -4,6 +4,10 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 ## [Unreleased]
 
+### Changed
+
+- Wanted is one list: price alerts, saved finds and clothes to replace stand together with large pictures. **Add** at the top adds to it. Checking a link from a shop takes one line, and on a laptop it stands beside the list.
+
 ## [0.9.3] - 2026-12-26
 
 ### Added
