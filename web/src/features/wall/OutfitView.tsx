@@ -1,6 +1,6 @@
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
-import { DAY, slot } from '../../../../shared/logic.ts';
+import { DAY } from '../../../../shared/logic.ts';
 import type { Item } from '../../../../shared/types.ts';
 import { StyleTabs } from '../../components/stage/StyleTabs.tsx';
 import { showTab } from '../../components/stage/style-tabs.ts';
@@ -181,7 +181,7 @@ function describeOutfitTile(wall: Wall, item: Item): TileContent {
     isFaded: !isWearing && isNotReady,
     note: isNotReady ? statusText(item, state.settings) : wornNote(item, state),
     label,
-    onTap: () => setOpen({ kind: 'swap', slot: slot(item) }),
+    onTap: () => setOpen({ kind: 'swap', item }),
   };
 }
 

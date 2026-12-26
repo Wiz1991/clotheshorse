@@ -2,9 +2,9 @@
 // Nobody dresses up for a day at home, so that is what the app assumes: the home outfit stays on, day after day, until somebody changes it or goes out.
 // Everything here writes, so it belongs inside store.change().
 
-import { DAY, look, outfitOf, slot, wday } from '../logic.ts';
+import { DAY, look, makesWay, outfitOf, slot, wday } from '../logic.ts';
 import type { Did, Occasion, Outing } from '../types.ts';
-import { type Item, type Slot } from '../types.ts';
+import { type Item } from '../types.ts';
 import type { DayStore } from './day-store.ts';
 import { type Outings, outingsOf, without } from './outings.ts';
 import { type Pieces, piecesOf } from './pieces.ts';
@@ -69,10 +69,10 @@ function atHomeOf(store: DayStore, pieces: Pieces, outings: Outings) {
 
   /** One more piece at home, in the place of what fills that part of the body. The rest stays, also what is in the laundry. */
   const addHome = (itemId: string) => {
-    const added = slot(store.need('item', itemId));
+    const added = store.need('item', itemId);
     const kept = store.settings().homeSet.filter(otherId => {
       const other = store.get('item', otherId);
-      return !!other && otherId !== itemId && !makesWay(slot(other), added);
+      return !!other && otherId !== itemId && (slot(other) === 'base' || !makesWay(other, added));
     });
     const on = outings.today().findLast(outing => outing.home && !outing.end);
     const stillOn = kept.filter(otherId => pieces.isClean(otherId) && !on?.did[otherId]);
@@ -114,12 +114,6 @@ function atHomeOf(store: DayStore, pieces: Pieces, outings: Outings) {
 
   return { away, home, addHome, replaceAtHome };
 }
-
-/** Whether a piece comes off when one for the `added` part of the body goes on. */
-const makesWay = (worn: Slot, added: Slot) =>
-  (worn === added && added !== 'base') ||
-  (added === 'full' && (worn === 'top' || worn === 'bottom')) ||
-  (worn === 'full' && (added === 'top' || added === 'bottom'));
 
 // Outfits that were suggested and passed over.
 
