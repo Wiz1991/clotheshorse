@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   type Ctx,
   type Outfit,
+  outfitOf,
   type Planned,
   pieces,
   slot,
@@ -23,7 +24,7 @@ import { swapPiece, useSuggestion } from './use-suggestion.ts';
 
 /** What was opened, instead of the wash and the plan in the second column, or over the page on a phone. */
 type Opened =
-  | { kind: 'swap'; place: Slot }
+  | { kind: 'swap'; item: Item }
   /** One of the clothes for at home. Without `item` one is added. */
   | { kind: 'home-piece'; item?: Item }
   | { kind: 'back-home'; outingId: string }
@@ -85,15 +86,16 @@ export function useToday() {
 
   const outfit = view === 'suggestion' ? suggestion.outfit : null;
   const worn = view === 'worn' ? outside!.ids.map(byId).filter(item => !!item) : [];
-  const wornOutfit: Outfit = Object.fromEntries(worn.map(item => [slot(item), item]));
 
-  const describeSwap = (place: Slot): OpenPanel | null => {
+  const describeSwap = (item: Item): OpenPanel | null => {
+    const place = slot(item);
     if (view === 'worn') {
       const context = { ...suggestion.context, occ: outside!.occ, at: undefined };
-      const onPick = (id: string | null) => {
-        actions.changeWorn(outside!, wornOutfit, place, id);
-      };
-      return { kind: 'swap', place, outfit: wornOutfit, context, onPick };
+      // two accessories share a place: the one that was tapped is the one to change
+      const current = worn.find(({ id }) => id === item.id) ?? outfitOf(worn)[place];
+      const outfit = { ...outfitOf(worn), [place]: current };
+      const onPick = (id: string | null) => actions.changeWorn(outside!, current, id);
+      return { kind: 'swap', place, outfit, context, onPick };
     }
     return (
       outfit && {
@@ -112,7 +114,7 @@ export function useToday() {
       return outing ? { kind: 'back-home', outing } : null;
     }
     if (opened?.kind === 'swap') {
-      return describeSwap(opened.place);
+      return describeSwap(opened.item);
     }
     return opened?.kind === 'home-piece' && view === 'home' ? opened : null;
   };
@@ -142,11 +144,11 @@ export function useToday() {
     isChoosingHomeClothes: opened?.kind === 'home-clothes',
     isChanging: (item: Item) => {
       if (opened?.kind === 'swap') {
-        return opened.place === slot(item);
+        return view === 'worn' ? opened.item.id === item.id : slot(opened.item) === slot(item);
       }
       return opened?.kind === 'home-piece' && opened.item?.id === item.id;
     },
-    openSwap: (item: Item) => setOpened({ kind: 'swap', place: slot(item) }),
+    openSwap: (item: Item) => setOpened({ kind: 'swap', item }),
     openHomePiece: (item?: Item) => setOpened({ kind: 'home-piece', item }),
     openHomeClothes: () => setOpened({ kind: 'home-clothes' }),
     openBackHome: (outing: Outing) => setOpened({ kind: 'back-home', outingId: outing.id }),

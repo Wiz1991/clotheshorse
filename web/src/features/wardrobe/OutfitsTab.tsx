@@ -6,7 +6,8 @@ import {
   type LookMatch,
   lookPieceName,
   outfitOf,
-  pieces,
+  SLOTS,
+  slot,
   type WornLook,
   wearLook,
 } from '../../../../shared/logic.ts';
@@ -214,7 +215,9 @@ function OutfitCard({ outfit, items, isOpen, onOpen }: OutfitProps & { isOpen: b
 /** On a phone: the name, with the pieces side by side below. */
 function OutfitRow({ outfit, items, onOpen }: OutfitProps) {
   const { s: state } = useApp();
-  const worn = pieces(outfitOf(items));
+  const worn = [...items].sort(
+    (one, other) => SLOTS.indexOf(slot(one)) - SLOTS.indexOf(slot(other)),
+  );
   const missing = findNotReady(worn, state);
   return (
     <button type="button" onClick={onOpen} className="w-full press-row py-4 text-left">
