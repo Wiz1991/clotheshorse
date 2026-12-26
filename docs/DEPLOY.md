@@ -348,7 +348,7 @@ In the bucket, or in the same volume as long as there is none:
 | `u/<user>/media/` | every picture, originals included |
 | `u/<user>/sized/` | smaller versions, made again when they are missing |
 | `u/<user>/files/` | the manuals of the washing machine and the dryer, and receipts that are still being read |
-| `backups/` | a copy of `dresser.db` for each of the last seven nights, without the pictures. Copies from before a restore stay 30 days. |
+| `backups/` | a copy of `dresser.db` for each of the last seven nights, without the pictures. Copies from before a restore stay 30 days. The last three from before an update that changed the database (`before-update-….db`) stay here, also with a bucket. |
 
 One database holds everybody, and every row in it says whose it is.
 
@@ -426,7 +426,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Your data stays in the volume, and the database is brought up to date at the start. Going back to an older version afterwards is not supported. [CHANGELOG.md](../CHANGELOG.md) says what is new, and whether `compose.yaml` has to be fetched again.
+Your data stays in the volume, and the database is brought up to date at the start. When an update changes the database, Komoda first copies it to `backups/before-update-….db` in the volume. An older version can't open the changed database: to go back, put that copy in its place, [as with a nightly copy](#backups). [CHANGELOG.md](../CHANGELOG.md) says what is new, and whether `compose.yaml` has to be fetched again.
 
 To stay on one version, name it in `.env`, for example `DRESSER_IMAGE=ghcr.io/wiz1991/dresser:0.9.2`.
 
