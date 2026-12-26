@@ -10,7 +10,7 @@ services:
     build: # only used with --build, or when the image cannot be fetched
       context: .
       args:
-        VERSION: ${DRESSER_VERSION:-0.10.0}
+        VERSION: ${DRESSER_VERSION:-0.10.1}
     restart: unless-stopped
     init: true
     ports:
