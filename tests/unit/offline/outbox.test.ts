@@ -12,6 +12,9 @@ const showSignInPage: Answer = () => new Response('<html>', { status: 502 });
 
 const stumble: Answer = () =>
   Response.json({ error: 'Something went wrong', code: 'server' }, { status: 500 });
+/** The connection breaks in the middle of the answer. */
+const breakOff: Answer = () =>
+  new Response('{"undo":"to', { headers: { 'content-type': 'application/json' } });
 const isBusy: Answer = () =>
   Response.json({ error: 'Too many', code: 'slow_down' }, { status: 429 });
 
@@ -102,6 +105,7 @@ test('a sent change stays until a state shows it', async () => {
 test.each([
   ['nobody answers', loseConnection],
   ['something else answers', showSignInPage],
+  ['the answer breaks off', breakOff],
 ])('when %s, everything waits for the next try with the same key', async (_name, answer) => {
   const outbox = await openApp();
   outbox.addToOutbox(wash('first'));
@@ -166,7 +170,7 @@ describe('with a connection', () => {
     const stop = outbox.keepSending(() => {}, refresh);
     await vi.advanceTimersByTimeAsync(1000);
     expect(outbox.hasUnsent()).toBe(true);
-    await vi.advanceTimersByTimeAsync(20_000);
+    await vi.advanceTimersByTimeAsync(25_000);
 
     expect(sent.map(change => change.key)).toEqual(['first', 'first', 'first']);
     expect(outbox.hasUnsent()).toBe(false);
@@ -205,6 +209,28 @@ describe('with a connection', () => {
 
     expect(onRefused).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: 'broken' }));
     expect(outbox.listSentKeys()).toEqual(['fine']);
+    stop();
+  });
+
+  test('a server in trouble for half an hour loses nothing, however often somebody taps', async () => {
+    vi.useFakeTimers();
+    const outbox = await openApp();
+    outbox.addToOutbox(wash('first'));
+    const end = Date.now() + 30 * 60_000;
+    answers = Array(500).fill(() => (Date.now() < end ? stumble() : done()));
+    const onRefused = vi.fn();
+
+    let stop = outbox.keepSending(onRefused, refresh);
+    for (let tap = 0; tap < 30; tap++) {
+      await vi.advanceTimersByTimeAsync(1000);
+      stop();
+      outbox.addToOutbox(wash(`tap ${tap}`));
+      stop = outbox.keepSending(onRefused, refresh);
+    }
+    await vi.advanceTimersByTimeAsync(LONG);
+
+    expect(onRefused).not.toHaveBeenCalled();
+    expect(outbox.listSentKeys()).toHaveLength(31);
     stop();
   });
 
