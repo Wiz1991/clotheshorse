@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { moved } from '../../../web/src/lib/route.ts';
+import { moved, readRoute } from '../../../web/src/lib/route.ts';
 
 test('an address of version 0.1 leads to the screen that took over', () => {
   for (const [from, to] of [
@@ -27,8 +27,13 @@ test('an address of version 0.1 leads to the screen that took over', () => {
     'you-photos',
     'tryon-s1,s2',
     'wall',
+    'constructor',
     '',
   ]) {
     expect(moved(h), h).toBe(h);
   }
+});
+
+test('an address that was cut off opens its screen all the same', () => {
+  expect(readRoute('item-50%')).toEqual({ name: 'item', id: '50%', part: '' });
 });

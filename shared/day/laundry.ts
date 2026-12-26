@@ -1,5 +1,6 @@
 // The wash basket, and loads in the machine.
 import { Fail } from '../fail.ts';
+import { type Stain, withStain } from '../laundry/stains.ts';
 import { type LoadKey, loadOf, where } from '../logic.ts';
 import type { Item } from '../types.ts';
 import type { Day } from './day.ts';
@@ -33,6 +34,19 @@ export function setBasket(store: DayStore, day: Day, { ids, on }: { ids: string[
       continue;
     }
     day.save({ ...day.settle(item), status: on ? 'basket' : 'ready', ...NOT_IN_A_WASH });
+  }
+}
+
+/** `stain`: null when it is gone. `basket`: it goes in the laundry with it. */
+export function setStain(
+  store: DayStore,
+  day: Day,
+  { id, stain, basket }: { id: string; stain: Stain | null; basket?: boolean },
+) {
+  const item = day.settle(store.need('item', id));
+  day.save({ ...item, tags: withStain(item.tags, stain) });
+  if (basket) {
+    setBasket(store, day, { ids: [id], on: true });
   }
 }
 
@@ -77,7 +91,13 @@ export function markClean(store: DayStore, day: Day, { ids }: { ids: string[] })
   for (const itemId of ids) {
     const item = store.need('item', itemId);
     if (!day.isWornSince(item)) {
-      day.save({ ...item, status: 'ready', wears: 0, ...NOT_IN_A_WASH });
+      day.save({
+        ...item,
+        status: 'ready',
+        wears: 0,
+        tags: withStain(item.tags),
+        ...NOT_IN_A_WASH,
+      });
     }
   }
 }

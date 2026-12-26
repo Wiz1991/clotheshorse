@@ -4,7 +4,13 @@ import { changeId } from '../../../../shared/day/change-id.ts';
 import { comeHome } from '../../../../shared/day/come-home.ts';
 import { type Day, dayOf } from '../../../../shared/day/day.ts';
 import { type DayStore, type DayThings } from '../../../../shared/day/day-store.ts';
-import { emptyMachine, markClean, setBasket, startWash } from '../../../../shared/day/laundry.ts';
+import {
+  emptyMachine,
+  markClean,
+  setBasket,
+  setStain,
+  startWash,
+} from '../../../../shared/day/laundry.ts';
 import { changeOutfit, saveOutfit } from '../../../../shared/day/outfits.ts';
 import { withPatch } from '../../../../shared/day/patch.ts';
 import { changeTrip } from '../../../../shared/day/trips.ts';
@@ -140,6 +146,7 @@ const EVERYDAY: Record<string, Work | undefined> = {
   'POST /api/return': ({ store, day }, body) => comeHome(store, day, body ?? {}),
   'POST /api/home': ({ store, day }, body) => wearAtHome(store, day, body),
   'POST /api/laundry/basket': ({ store, day }, body) => setBasket(store, day, body),
+  'POST /api/laundry/stain': ({ store, day }, body) => setStain(store, day, body),
   'POST /api/laundry/start': ({ store, day }, body) => startWash(store, day, body),
   'POST /api/laundry/empty': ({ store, day }, body) => emptyMachine(store, day, body),
   'POST /api/laundry/dry': ({ store, day }, body) => markClean(store, day, body),

@@ -8,12 +8,20 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 - The assistant talks back. Speak to it and it answers out loud, then listens again by itself until you say nothing. A tap makes it quiet. What you type is answered in writing only. It uses the voices of your device, so it costs nothing. "Answer silently" under "…" switches it off for a device.
 - When you speak, answers are made to be heard: garments by name, choices read out. Say which one you meant, or "undo that", instead of tapping. Typing it works too.
+- **Stain** in a load, at Back home and in the menu of a piece. Pick what made it, and Komoda says how to treat it before the wash. A stained piece hangs instead of going in the dryer, because heat sets a stain. Telling the assistant works too.
 
 ### Fixed
 
 - What was tapped while the server is in trouble waits about 40 minutes for it. Before, it was given up after a little more than a minute.
 - An answer that breaks off halfway counts as no connection, so the change is kept and sent again instead of being dropped.
 - Changing one piece while two accessories are on, a scarf and a beanie for example, no longer drops one of them. "Wear today" adds a second accessory instead of replacing the first, and a dress takes the place of top and trousers.
+- A price pasted as 1,299.00 or 1.299,00 is read as 1299 instead of 1.299.
+- When a number or a text is over a limit, the message says so in plain words.
+- A fault in one screen shows a message with Reload instead of a white page, and the other screens still open. A broken link no longer causes one.
+- A photo of the machine's manual that cannot be opened says so instead of doing nothing, and more than 12 pages at once say that only the first 12 were read.
+- Changing the washing machine to another model no longer keeps how many kilos the old one holds.
+- Emptying the start time of a wash no longer counts it as started at midnight. An emptied time of a planned outfit shows the saved one again.
+- Adding several photos to one item says how many were left out, when there is no place for all of them.
 
 ## [0.9.3] - 2026-12-26
 

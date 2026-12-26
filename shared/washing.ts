@@ -7,6 +7,15 @@ export { dryersFor, drying, heatOf, type Tumble } from './laundry/dryer.ts';
 export { IRON, ironing } from './laundry/ironing.ts';
 export { type Setting, safeFor } from './laundry/programmes.ts';
 export {
+  canTreatStain,
+  STAIN_NAMES,
+  STAINS,
+  type Stain,
+  stainOf,
+  treatmentOf,
+  withStain,
+} from './laundry/stains.ts';
+export {
   degrees,
   dryOf,
   minutesText,

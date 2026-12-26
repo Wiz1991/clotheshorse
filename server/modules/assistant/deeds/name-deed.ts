@@ -1,4 +1,5 @@
 import { OCC, styleIn } from '../../../../shared/logic.ts';
+import { STAINS } from '../../../../shared/washing.ts';
 import type { Deed } from './deed.ts';
 import { type DeedOf } from './deed.ts';
 
@@ -39,12 +40,15 @@ export function nameDeed(deed: Deed): string {
       return nameChange(deed);
   }
 }
-function nameChange({ home, fits, style }: DeedOf<'set'>): string {
+function nameChange({ home, fits, style, stain }: DeedOf<'set'>): string {
   if (home) {
     return 'Only at home';
   }
   if (fits) {
     return FITS[fits];
+  }
+  if (stain) {
+    return stain === 'none' ? 'Stain gone' : `Stain: ${STAINS[stain].label.toLowerCase()}`;
   }
   const occasion = style && styleIn(style);
   return occasion ? OCC[occasion].label : 'Saved';

@@ -95,6 +95,8 @@ export const WORDS = {
     machine: 'Machine',
     addMachine: 'Add washing machine',
     dryer: 'Tumble dryer',
+    stain: 'Stain',
+    coffee: 'Coffee or wine',
     washDays: 'Wash days',
     anyDay: 'Any day',
     programmes: 'Programmes',

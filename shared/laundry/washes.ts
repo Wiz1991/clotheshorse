@@ -20,6 +20,7 @@ import { drying, heatOf, splitByWeight, type Tumble } from './dryer.ts';
 import { type Group, groupsFor, keyOf, nameOf } from './groups.ts';
 import { LOADS, type LoadKey, loadOf } from './loads.ts';
 import { type Setting, safeFor, targetOf, USUAL, type Washer } from './programmes.ts';
+import { stainOf, treatmentOf } from './stains.ts';
 import type { Dry } from './wash-time.ts';
 import { weigh } from './weight.ts';
 
@@ -44,7 +45,8 @@ const ZIPS = [
 const isFine = (item: Item) => ['delicate', 'silk'].includes(clothOf(item));
 
 const TIPS: [string, (item: Item) => boolean][] = [
-  ['Treat stain', item => item.tags.some(tag => /\bstain/i.test(tag))],
+  // a tag of their own, which does not say what made it
+  ['Treat stain', item => !stainOf(item) && item.tags.some(tag => /\bstain/i.test(tag))],
   [
     'Inside out',
     item =>
@@ -57,11 +59,23 @@ const TIPS: [string, (item: Item) => boolean][] = [
   ['Zips closed', item => hasRule(item, 'fasten') || ZIPS.includes(item.type)],
   ['Mesh bag', item => hasRule(item, 'wash-bag') || isFine(item) || item.type === 'swimwear'],
 ];
+/** What each stain needs, one tip for the pieces that need the same. */
+function stainTips(items: Item[]): Tip[] {
+  const stained = items.flatMap(item => {
+    const stain = stainOf(item);
+    return stain ? [{ id: item.id, text: treatmentOf(item, stain) }] : [];
+  });
+  return [...Map.groupBy(stained, ({ text }) => text)].map(([text, pieces]) => ({
+    text,
+    ids: pieces.map(({ id }) => id),
+  }));
+}
 function tipsFor(items: Item[], setting?: Setting): Tip[] {
-  const tips: Tip[] = TIPS.map(([text, isFor]) => ({
+  const general: Tip[] = TIPS.map(([text, isFor]) => ({
     text,
     ids: items.filter(isFor).map(item => item.id),
   })).filter(tip => tip.ids.length);
+  const tips = [...stainTips(items), ...general];
   const hatesSoftener = (item: Item) =>
     item.sport || ['outdoor', 'down'].includes(clothOf(item)) || hasRule(item, 'no-softener');
   if (items.some(hatesSoftener) || setting?.programme.softener === false) {
@@ -220,7 +234,7 @@ function withoutDrum(
     items,
     kg: weigh(items),
     fill: null,
-    tips: [],
+    tips: stainTips(items),
     tumble: [],
     hang: [],
     flat: [],

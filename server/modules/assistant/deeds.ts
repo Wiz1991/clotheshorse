@@ -7,6 +7,7 @@ import { find } from '../../../shared/find.ts';
 import { dressy, makesWay, OCC, OCCASIONS, slot, styleIn } from '../../../shared/logic.ts';
 import type { ChatPart, Item, State } from '../../../shared/types.ts';
 import { type ChatDone, type Occasion } from '../../../shared/types.ts';
+import { withStain } from '../../../shared/washing.ts';
 import type { Dresser } from '../../core/context.ts';
 import { id, type Store } from '../../core/store.ts';
 import { type Choice, chooseGarment, type Piece } from './deeds/choose-garment.ts';
@@ -104,7 +105,7 @@ function put(store: Store, { to }: DeedOf<'put'>, ids: string[]) {
   for (const itemId of ids) {
     if (to === 'clean') {
       const item = store.need('item', itemId);
-      day.save({ ...item, status: 'ready', wears: 0, ...NOT_WASHING });
+      day.save({ ...item, status: 'ready', wears: 0, tags: withStain(item.tags), ...NOT_WASHING });
     } else {
       day.piece(itemId, to);
     }
@@ -166,7 +167,8 @@ const FIT_TAGS: Record<Fits, string | null> = {
   big: 'too big',
 };
 /** How it fits is a tag too, and there is only one of those. */
-function tagsAfter(tags: string[], { fits, tag, untag }: DeedOf<'set'>): string[] {
+function tagsAfter(before: string[], { fits, tag, untag, stain }: DeedOf<'set'>): string[] {
+  const tags = stain ? withStain(before, stain === 'none' ? null : stain) : before;
   const replaced: (string | null)[] = fits ? Object.values(FIT_TAGS) : [];
   const kept = tags.filter(known => !replaced.includes(known) && known !== untag);
   const fitTag = fits && FIT_TAGS[fits];

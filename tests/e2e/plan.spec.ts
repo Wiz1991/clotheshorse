@@ -62,6 +62,12 @@ test('change a plan: another outfit, another time, and remove it with undo', asy
     await expect.poll(timeOfPlan).toBe('11:15');
   });
 
+  await test.step('emptied, the time that is saved comes back', async () => {
+    await timeBox(page).fill('');
+    await timeBox(page).blur();
+    await expect(timeBox(page)).toHaveValue('11:15');
+  });
+
   await test.step('remove it, and take that back', async () => {
     await openPlan(page, OFFICE_DAY);
     await button(page, WORDS.remove).click();

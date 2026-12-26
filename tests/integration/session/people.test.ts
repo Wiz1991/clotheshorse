@@ -504,6 +504,7 @@ function inBody(route: string, things: Things): unknown {
     'POST /api/outfits': { name: 'Mine', ids: [item, things.shoes] },
     'PATCH /api/outfits/:id': { name: 'taken' },
     'POST /api/laundry/basket': { ids: [item], on: true },
+    'POST /api/laundry/stain': { id: item, stain: 'grease' },
     'POST /api/laundry/start': { ids: [item] },
     'POST /api/laundry/dry': { ids: [item] },
     'POST /api/plans': { title: 'Mine', occ: 'smartcasual', at: Date.now(), ids: [item] },
