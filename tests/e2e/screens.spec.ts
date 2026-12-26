@@ -158,3 +158,18 @@ test.describe('an empty wardrobe', () => {
     expect(faults).toEqual([]);
   });
 });
+
+test('a fault in one screen leaves the others open', async ({ page, problems }) => {
+  problems.allow(/flatMap/);
+  await page.route('**/api/state', async route => {
+    const state = await (await route.fetch()).json();
+    // an outfit without its pieces, which no server sends
+    await route.fulfill({ json: { ...state, outfits: [{ id: 'broken', name: 'Broken' }] } });
+  });
+
+  await openScreen(page, 'wardrobe-outfits');
+  await expect(page.getByRole('heading', { name: 'This page has a fault' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Laundry' }).filter({ visible: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'This page has a fault' })).toHaveCount(0);
+});

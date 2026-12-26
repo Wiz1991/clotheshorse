@@ -92,7 +92,8 @@ let latest = 0;
 export function turnPage(from: string, to: string, show: () => void) {
   latest += 1;
   const own = latest;
-  const screen = SCREENS[readRoute(to).name] ?? SCREENS.today;
+  const { name } = readRoute(to);
+  const screen = Object.hasOwn(SCREENS, name) ? SCREENS[name] : SCREENS.today;
   if (screen.isLoaded()) {
     turnNow(from, to, show);
     return;

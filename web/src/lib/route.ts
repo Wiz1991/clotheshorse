@@ -13,11 +13,12 @@ const MOVED: Record<string, string> = {
 
 /** Where an address of version 0.1 leads now. Alerts that were sent, bookmarks and the way back from Google still use them. */
 export const moved = (address: string): string =>
-  MOVED[address] ??
-  address
-    .replace(/^setup-/, 'you-')
-    .replace(/^you-photos\//, 'tryon-')
-    .replace(/^fit-(.+)$/, 'item-$1/fit');
+  Object.hasOwn(MOVED, address)
+    ? MOVED[address]
+    : address
+        .replace(/^setup-/, 'you-')
+        .replace(/^you-photos\//, 'tryon-')
+        .replace(/^fit-(.+)$/, 'item-$1/fit');
 
 const readAddress = () => location.hash.slice(1);
 
@@ -72,6 +73,15 @@ export interface Route {
   part: string;
 }
 
+/** An address that was cut off or typed wrong stands for nothing, which is no reason to fail. */
+function decode(text: string) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
 /** What an address stands for. An empty one is Today. */
 export function readRoute(written: string): Route {
   const address = moved(written || 'today');
@@ -80,7 +90,7 @@ export function readRoute(written: string): Route {
     return { name: address, id: '', part: '' };
   }
   const [id, part = ''] = address.slice(dash + 1).split('/');
-  return { name: address.slice(0, dash), id: decodeURIComponent(id), part };
+  return { name: address.slice(0, dash), id: decode(id), part };
 }
 
 export const useRoute = () => readRoute(useSyncExternalStore(watchAddress, getShownAddress));
