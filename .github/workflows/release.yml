@@ -1,5 +1,5 @@
-# A new version in package.json on main publishes itself once CI is green there: this makes the tag, then the image for Intel/AMD and ARM, then a release with its part of CHANGELOG.md.
-# A tag such as v0.1.0 pushed by hand does the same. Either way CHANGELOG.md needs a section for that version.
+# Every merge to main that changes the app publishes itself: once CI is green there, this runs every browser test, gives main its next version (scripts/next-version.ts), makes the tag, then the image for Intel/AMD and ARM, then a release with its part of CHANGELOG.md.
+# A version that a merge brings along is kept. A tag such as v0.1.0 pushed by hand works too. CHANGELOG.md needs a section for it.
 name: Release
 on:
   push:
@@ -9,14 +9,14 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch: # on a tag. The job below starts it, because a tag made with the token of a workflow starts nothing by itself
-
+ 
 permissions: {} # each job asks for what it needs
-
+ 
 # One at a time, and never stopped halfway: two at once would fight over "latest". Looking for a new version has a place of its own, or it could push a waiting release out.
 concurrency:
   group: release${{ github.event_name == 'workflow_run' && format('-look-{0}', github.run_id) || '' }}
   cancel-in-progress: false
-
+ 
 env:
   IMAGE: ghcr.io/wiz1991/dresser
   ABOUT: |
@@ -24,7 +24,7 @@ env:
     org.opencontainers.image.description=Self-hosted wardrobe and laundry app: what you own, what is clean, what to wear today and how to wash it
     org.opencontainers.image.source=https://github.com/Wiz1991/dresser
     org.opencontainers.image.licenses=PolyForm-Noncommercial-1.0.0
-
+ 
 jobs:
   new-version:
     name: New version
@@ -33,25 +33,78 @@ jobs:
       github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 60
     permissions:
-      contents: write # the tag
-      actions: write # starts the release
+      contents: write # the version on main, and its tag
+      actions: write # starts the browser tests and the release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      COMMIT: ${{ github.event.workflow_run.head_sha }}
     steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          COMMIT: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          fetch-depth: 0
+      - name: Is there something to release?
+        id: look
         run: |
-          version=$(gh api "repos/$GH_REPO/contents/package.json?ref=$COMMIT" -H 'Accept: application/vnd.github.raw+json' | jq -r .version)
+          say() { echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          git fetch -q origin main
+          if [ "$(git rev-parse origin/main)" != "$COMMIT" ]; then say "A newer merge is on its way and takes this along"; exit 0; fi
+          version=$(jq -r .version package.json)
           [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::$version is not a version"; exit 1; }
-          tag=v$version
-          tagged=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" | jq -r --arg ref "refs/tags/$tag" '.[] | select(.ref == $ref) | .ref')
-          if [ -n "$tagged" ]; then echo "$tag exists already"; exit 0; fi
-          gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$COMMIT" --silent
-          gh workflow run release.yml --ref "$tag"
-          echo "Publishing $tag" >> "$GITHUB_STEP_SUMMARY"
-
+          if ! git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
+            echo "go=chosen" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "v$version" HEAD -- server shared web package.json package-lock.json tsconfig.json vite.config.ts Dockerfile .dockerignore scripts/fetch-models.ts LICENSE; then
+            say "Nothing in the image changed since $version"
+          else
+            echo "go=next" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Every browser test
+        id: browsers
+        if: steps.look.outputs.go
+        run: |
+          since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run browsers.yml --ref main
+          for _ in $(seq 180); do
+            sleep 15
+            run=$(gh api "repos/$GH_REPO/actions/workflows/browsers.yml/runs?event=workflow_dispatch&head_sha=$COMMIT&created=%3E%3D$since" --jq '.workflow_runs[0] | "\(.status) \(.conclusion) \(.html_url)"' || true)
+            case $run in
+              "completed success "*) echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+              completed*) break ;;
+            esac
+          done
+          # A merge in the meantime stops these tests and starts its own.
+          git fetch -q origin main
+          if [ "$(git rev-parse origin/main)" != "$COMMIT" ]; then echo "A newer merge takes this along" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          echo "::error::The browser tests did not pass, so nothing is released: $run"; exit 1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.browsers.outputs.ok
+        with:
+          node-version: 24
+      - name: Version, tag, release
+        if: steps.browsers.outputs.ok
+        env:
+          GO: ${{ steps.look.outputs.go }}
+        run: |
+          version=$(jq -r .version package.json)
+          if [ "$GO" = next ]; then
+            git show "v$version:CHANGELOG.md" > "$RUNNER_TEMP/released.md"
+            version=$(node scripts/next-version.ts "$RUNNER_TEMP/released.md")
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -qam "Komoda $version"
+          fi
+          git tag "v$version"
+          if ! git push -q --atomic origin HEAD:refs/heads/main "refs/tags/v$version"; then
+            git fetch -q origin main
+            [ "$(git rev-parse origin/main)" != "$COMMIT" ] || { echo "::error::v$version could not be pushed"; exit 1; }
+            echo "A newer merge takes this along" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          gh workflow run release.yml --ref "v$version"
+          echo "Publishing v$version" >> "$GITHUB_STEP_SUMMARY"
+ 
   notes:
     name: Version and notes
     if: github.event_name != 'workflow_run'
@@ -84,7 +137,7 @@ jobs:
           path: notes.md
           if-no-files-found: error
           retention-days: 1
-
+ 
   # Each processor on a machine of its own kind, which is much faster than emulating one. Nothing has a tag yet after this.
   image:
     name: Image (${{ matrix.arch }})
@@ -146,7 +199,7 @@ jobs:
           path: digests
           if-no-files-found: error
           retention-days: 1
-
+ 
   publish:
     name: Tags
     needs: [notes, image]
@@ -201,7 +254,7 @@ jobs:
         with:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.push.outputs.digest }}
-
+ 
   release:
     name: GitHub release
     needs: [notes, publish]
@@ -224,3 +277,4 @@ jobs:
             pre=(); [[ $VERSION != *-* ]] || pre=(--prerelease --latest=false)
             gh release create "$GITHUB_REF_NAME" --verify-tag --title "Komoda $VERSION" --notes-file notes.md "${pre[@]}"
           fi
+ 
