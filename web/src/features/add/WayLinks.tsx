@@ -32,7 +32,7 @@ export const OtherWayLinks = () => (
             className="grid h-full min-h-18 press place-content-center justify-items-center gap-1.5 rounded-md border text-center text-[13px] leading-tight no-underline hover:bg-accent"
           >
             <Icon name={way.icon} size={20} />
-            {way.name}
+            {way.shortName ?? way.name}
           </a>
         </li>
       ))}
