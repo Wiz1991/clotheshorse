@@ -76,6 +76,8 @@ Below that is each piece, with what to turn inside out or put in a mesh bag, whe
 
 **Stain** is below the pieces of a load, at Back home and in the menu of a piece. Pick what made it, and the piece says what to do before the wash: soak it, put detergent on it, or show it to the cleaner. It hangs to dry until the stain is out, because the heat of a dryer sets it. Put away clean, the piece loses the mark. Is the stain still there, mark it again.
 
+**Before nothing clean is left,** when one T-shirt is clean and the rest is in the laundry, that wash comes first and you get an alert in the evening. What is in the machine or drying counts as clean.
+
 **Start wash** when the machine runs, and Komoda says when it is ready. The other loads then say when the machine is free. Press **Emptied** when you take the wash out, and you see what to hang. **Put away** makes everything clean. If you forget, the clock does it.
 
 **Dryer.** A washer-dryer and a dryer of its own both work. Only what its label allows goes in the dryer, on low heat unless the label has two dots. When the dryer holds less than the drum, Komoda splits the load.
