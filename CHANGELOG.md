@@ -12,6 +12,7 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 - Answers are heard on an iPhone that is on silent. Before, the assistant could stay silent there without a word of why.
 - When an answer cannot be read out, the screen says so, instead of listening on as if nothing were wrong.
+- A price that falls a little every day gives an alert once it is 3% below the price at the start, or at the last alert. Before, it never did.
 
 ## [0.10.0] - 2026-12-26
 
