@@ -8,6 +8,14 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 - **Stain** in a load, at Back home and in the menu of a piece. Pick what made it, and Komoda says how to treat it before the wash. A stained piece hangs instead of going in the dryer, because heat sets a stain. Telling the assistant works too.
 
+### Changed
+
+- Wanted is one list: price alerts, saved finds and clothes to replace stand together with large pictures. **Add** at the top adds to it. Checking a link from a shop takes one line, and on a laptop it stands beside the list.
+- In lists, plans, trips, laundry and Try on, a photo of a garment now shows it as large as in the wardrobe, whatever the shape of the photo.
+- All settings are on one page. On a phone they stand below Size, Style and Photos under You, so nothing is a page further away.
+- Plan starts with today and shows the next seven days, instead of Monday to Sunday. The arrow back shows what you wore in the days before.
+- On a phone, **Add** opens with the camera button. Barcode, shop link, receipt and order emails stand below it. While something is being read or waits to be checked, that list is there instead.
+
 ### Fixed
 
 - What was tapped while the server is in trouble waits about 40 minutes for it. Before, it was given up after a little more than a minute.

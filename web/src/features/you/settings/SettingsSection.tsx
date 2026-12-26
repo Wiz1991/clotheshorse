@@ -1,6 +1,6 @@
-// The settings under You, a page for each section. Only what belongs to the person or this device: connections, alerts, tablets, backup. The washing machine is in Laundry, and everything about the server in its .env.
-// Every choice is saved as it is made. #you-weather opens that sheet straight away.
-import { type ReactNode, useEffect, useState } from 'react';
+// The settings under You, all on one page. Only what belongs to the person or this device: connections, alerts, tablets, backup. The washing machine is in Laundry, and everything about the server in its .env.
+// Every choice is saved as it is made. #you-alerts scrolls to that part, #you-weather opens that sheet straight away.
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type State, type Tablet } from '../../../../../shared/types.ts';
 import { Button } from '../../../components/ui/button.tsx';
 import { Sheet } from '../../../components/ui/Sheet.tsx';
@@ -28,7 +28,7 @@ import type {
   SettingsSectionName,
   SettingsSheetName,
 } from './setting-types.ts';
-import { type Sharing } from './setting-types.ts';
+import { SETTINGS_SECTIONS, type Sharing } from './setting-types.ts';
 import { TabletNameField } from './TabletNameField.tsx';
 import { TownSheet } from './TownSheet.tsx';
 import { useFetched } from './use-fetched.ts';
@@ -200,27 +200,61 @@ function UseAsTabletSheet({ close }: { close: () => void }) {
   );
 }
 
+const GROUP_TITLES: Record<SettingsSectionName, string> = {
+  general: 'General',
+  connections: 'Connections',
+  alerts: 'Alerts',
+  tablet: 'Tablet',
+  data: 'Data',
+  account: 'Account',
+};
+
 interface SettingsSectionProps {
-  name: SettingsSectionName;
+  /** The part to scroll to. */
+  group?: SettingsSectionName;
   /** Open straight away. */
   sheet?: SettingsSheetName;
 }
 
-export function SettingsSection({ name, sheet }: SettingsSectionProps) {
+export function SettingsSection({ group, sheet }: SettingsSectionProps) {
   const { s: state } = useApp();
   const [openSheet, setOpenSheet] = useState<SettingsSheetName | null>(sheet ?? null);
   const connections = useFetched<Connections>('/api/secrets', state.rev);
   const server = useFetched<ServerInfo>('/api/system', state.rev);
+  const asked = useRef<HTMLElement>(null);
+  // what is fetched can still make room above it
+  useEffect(() => {
+    asked.current?.scrollIntoView({ block: 'start' });
+  }, [!!connections, !!server]);
   return (
-    <>
-      <SectionRows name={name} connections={connections} server={server} onOpen={setOpenSheet} />
+    <div className="grid gap-8 lg:gap-10">
+      {SETTINGS_SECTIONS.map(name => (
+        <section
+          key={name}
+          ref={name === group && name !== SETTINGS_SECTIONS[0] ? asked : undefined}
+          aria-label={GROUP_TITLES[name]}
+          className="scroll-mt-20 lg:grid lg:grid-cols-[160px_minmax(0,1fr)] lg:gap-x-6"
+        >
+          <h2 className="flex min-h-11 items-center self-start text-base font-medium">
+            {GROUP_TITLES[name]}
+          </h2>
+          <div className="min-w-0">
+            <SectionRows
+              name={name}
+              connections={connections}
+              server={server}
+              onOpen={setOpenSheet}
+            />
+          </div>
+        </section>
+      ))}
       <OpenSheet
         name={openSheet}
         hasGmail={!!connections?.google.mail}
         server={server}
         close={() => setOpenSheet(null)}
       />
-    </>
+    </div>
   );
 }
 

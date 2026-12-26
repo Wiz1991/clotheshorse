@@ -35,7 +35,7 @@ In a second one the web app, which reloads by itself:
 npm run dev:web
 ```
 
-The app is at `http://localhost:5173`, and without a sign-in you are in at once. You, Settings, Data, **Sample wardrobe** gives you clothes to work with.
+The app is at `http://localhost:5173`, and without a sign-in you are in at once. You, Data, **Sample wardrobe** gives you clothes to work with.
 
 The data is in `data/`, which git ignores. To start afresh, delete `data/dresser.db` and the files beside it that begin the same way.
 

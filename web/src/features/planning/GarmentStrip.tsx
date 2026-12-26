@@ -20,7 +20,7 @@ function getBoxSize({ isBig, isRow }: Pick<GarmentStripProps, 'isBig' | 'isRow'>
 
 /** Small pictures in a line. What does not fit under `max` is counted. */
 export function GarmentStrip({ items, isBig, isRow, max = 99, className }: GarmentStripProps) {
-  const box = cn(getBoxSize({ isBig, isRow }), 'block bg-tile p-0.5');
+  const box = cn(getBoxSize({ isBig, isRow }), 'block bg-tile p-0.5 has-[.photo]:p-0');
   const moreCount = items.length - max;
   return (
     <span
@@ -34,7 +34,7 @@ export function GarmentStrip({ items, isBig, isRow, max = 99, className }: Garme
             item={item}
             width={isBig ? 240 : 160}
             alt=""
-            className="size-full object-contain [&.photo]:object-cover"
+            className="size-full object-contain"
           />
         </span>
       ))}

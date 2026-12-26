@@ -5,6 +5,7 @@ export type TurnKind = 'push' | 'pop' | 'fade';
 
 const TABS = ['today', 'wardrobe', 'laundry', 'plan'];
 const MACHINE_PAGES = ['settings', 'machine', 'dryer'];
+const ABOUT_PAGES = ['size', 'style', 'photos'];
 /** The page a way back leads to. */
 const PARENTS: Record<string, string> = {
   item: 'wardrobe',
@@ -22,6 +23,8 @@ function countDepth({ name, id, part }: Route) {
     case 'laundry':
       return MACHINE_PAGES.includes(id) ? 1 : 0;
     case 'you':
+      // the settings are on the first page
+      return ABOUT_PAGES.includes(id) ? 2 : 1;
     case 'add':
       return id ? 2 : 1;
     case 'item':
@@ -51,7 +54,8 @@ function staysInPlace(old: Route, next: Route, isWide: boolean) {
   if (old.name !== next.name) {
     return false;
   }
-  const isSameThing = countDepth(next) === 0 || (isWide && old.id === next.id);
+  const isSettings = next.name === 'you' && countDepth(next) === 1;
+  const isSameThing = countDepth(next) === 0 || isSettings || (isWide && old.id === next.id);
   const isBesideList = isWide && ['you', 'add'].includes(next.name);
   return isBesideList || (isSameThing && countDepth(old) === countDepth(next));
 }

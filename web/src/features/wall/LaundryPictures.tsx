@@ -10,7 +10,10 @@ export const LaundryPictures = ({ items, className }: { items: Item[]; className
     {items.slice(0, MOST).map(item => (
       <span
         key={item.id}
-        className={clsx('block min-w-0 bg-tile p-1', className)}
+        className={clsx(
+          'block min-w-0 bg-tile p-1 has-[.photo]:p-0 [&_.photo]:object-contain!',
+          className,
+        )}
         title={item.name}
       >
         <GarmentPicture item={item} width={240} className="size-full object-contain" />

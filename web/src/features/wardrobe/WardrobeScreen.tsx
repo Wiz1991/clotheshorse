@@ -9,7 +9,7 @@ import { Tabs } from '../../components/ui/tabs.tsx';
 import { go } from '../../lib/route.ts';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
-import { WantedScreen } from '../wanted/WantedScreen.tsx';
+import { AddToWanted, countWanted, WantedScreen } from '../wanted/WantedScreen.tsx';
 import { ClothesTab } from './ClothesTab.tsx';
 import { WardrobeSearch } from './ClothesToolbar.tsx';
 import { type ClothesView, FRESH_VIEW } from './clothes-view.ts';
@@ -34,7 +34,7 @@ function WardrobeTabs({ hasCounts }: { hasCounts: boolean }) {
   const counts: Record<TabName, number> = {
     clothes: state.items.length,
     outfits: state.outfits.length,
-    wanted: state.deals.filter(deal => deal.state === 'saved').length,
+    wanted: countWanted(state),
   };
   return (
     <Tabs.List className="slides flex shrink-0 gap-1 max-[359px]:gap-0">
@@ -70,6 +70,12 @@ function AddButton({ isWide }: { isWide: boolean }) {
   );
 }
 
+const WantedAdd = ({ isWide }: { isWide: boolean }) => (
+  <span className="ml-auto">
+    <AddToWanted isWide={isWide} />
+  </span>
+);
+
 /** `id`: the tab, or `search` for the clothes with the search field ready. */
 export function WardrobeScreen({ id }: { id: string }) {
   const { items } = useApp().s;
@@ -81,23 +87,19 @@ export function WardrobeScreen({ id }: { id: string }) {
   return (
     <Page>
       <h1 className="sr-only">Wardrobe</h1>
-      <Tabs.Root
-        value={tab}
-        onValueChange={openTab}
-        className={isWide && tab !== 'wanted' ? TWO_COLUMNS : 'block'}
-      >
+      <Tabs.Root value={tab} onValueChange={openTab} className={isWide ? TWO_COLUMNS : 'block'}>
         {isWide ? (
           <div className="flex min-h-11 items-center gap-3">
             <WardrobeTabs hasCounts />
             {tab === 'clothes' && items.length > 0 && (
               <WardrobeSearch view={view} change={change} hasFocus={isSearching} />
             )}
-            <AddButton isWide />
+            {tab === 'wanted' ? <WantedAdd isWide /> : <AddButton isWide />}
           </div>
         ) : (
           <TopBar>
             <WardrobeTabs hasCounts={false} />
-            <AddButton isWide={false} />
+            {tab === 'wanted' ? <WantedAdd isWide={false} /> : <AddButton isWide={false} />}
           </TopBar>
         )}
         <Tabs.Panel value="clothes" className="contents">
@@ -106,7 +108,7 @@ export function WardrobeScreen({ id }: { id: string }) {
         <Tabs.Panel value="outfits" className="contents">
           <OutfitsTab />
         </Tabs.Panel>
-        <Tabs.Panel value="wanted" className={isWide ? 'mt-6' : ''}>
+        <Tabs.Panel value="wanted" className="contents">
           <WantedScreen />
         </Tabs.Panel>
       </Tabs.Root>

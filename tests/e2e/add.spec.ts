@@ -79,7 +79,8 @@ test.describe('starting from nothing', () => {
     test.setTimeout(150_000);
 
     await test.step('take three photos', async () => {
-      await openScreen(page, 'add-photos');
+      // with nothing on its way the photos are open already
+      await openScreen(page, 'add');
       await addPhoto(page, 'front');
       await addPhoto(page, 'texture');
       await addPhoto(page, 'label');

@@ -35,9 +35,9 @@ export function FindCard({ deal }: { deal: Deal }) {
           rel="noopener noreferrer"
           tabIndex={-1}
           aria-hidden="true"
-          className={`relative block h-34 w-28 shrink-0 bg-tile sm:aspect-[4/5] sm:h-auto sm:w-full [&>img]:absolute [&>img]:inset-0 [&>img]:object-contain [&>img]:mix-blend-multiply ${isAsking ? 'opacity-40' : ''}`}
+          className={`relative block h-34 w-28 shrink-0 bg-tile sm:aspect-[4/5] sm:h-auto sm:w-full ${isAsking ? 'opacity-40' : ''}`}
         >
-          <ShopPicture id={deal.image} />
+          <ShopPicture id={deal.image} isTile />
         </a>
         {isAsking ? (
           <RefusalReasons onPick={refuse} close={() => setIsAsking(false)} />

@@ -1,20 +1,17 @@
 import { useState } from 'react';
 import type { Watch } from '../../../../shared/types.ts';
-import { SectionHeading } from '../../components/SectionHeading.tsx';
+import { ShopPicture } from '../../components/RemotePicture.tsx';
 import { NumberInput } from '../../components/TextInput.tsx';
-import { Button } from '../../components/ui/button.tsx';
 import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
 import { Field } from '../../components/ui/field.tsx';
-import { Icon } from '../../components/ui/Icon.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { Sheet } from '../../components/ui/Sheet.tsx';
 import { Spinner } from '../../components/ui/Spinner.tsx';
-import { MovingList } from '../../lib/motion/moving.tsx';
 import { usePrice } from '../../lib/price.ts';
 import { completeLink, looksLikeLink } from '../../lib/shop-link.ts';
 import { useApp } from '../../lib/store.tsx';
 import { cap, date } from '../../lib/words.ts';
-import { ShopRowMenu, ShopRowPicture, ShopRowPrice, ShopRowTitle } from './ShopRow.tsx';
+import { ShopPrice, WantedCard } from './WantedCard.tsx';
 
 const MOST_PRICES = 5;
 
@@ -57,7 +54,7 @@ function usePriceAlertForm({ watch, close }: PriceAlertSheetProps) {
   return { url, setUrl, size, setSize, target, setTarget, save };
 }
 
-function PriceAlertSheet({ watch, close }: PriceAlertSheetProps) {
+export function PriceAlertSheet({ watch, close }: PriceAlertSheetProps) {
   const { s: state } = useApp();
   const form = usePriceAlertForm({ watch, close });
   return (
@@ -120,77 +117,38 @@ function PastPrices({ watch }: { watch: Watch }) {
   );
 }
 
-const isBroken = (watch: Watch) => watch.state === 'broken';
+export const isBroken = (watch: Watch) => watch.state === 'broken';
 
-/** The ones that need help first, then the newest. */
-const sortWatches = (watches: Watch[]) =>
-  [...watches].sort(
-    (a, b) => Number(isBroken(b)) - Number(isBroken(a)) || (b.created ?? 0) - (a.created ?? 0),
-  );
-
-export function PriceAlerts() {
-  const { s: state } = useApp();
-  const [opened, setOpened] = useState<Watch | 'new' | null>(null);
-  const watches = sortWatches(state.watches);
-  return (
-    <section aria-label="Price alerts">
-      <SectionHeading title="Price alerts">
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label="Add price alert"
-          onClick={() => setOpened('new')}
-        >
-          <Icon name="plus" size={16} />
-          Add
-        </Button>
-      </SectionHeading>
-      {watches.length > 0 && (
-        <MovingList className="divide-y border-y">
-          {watches.map(watch => (
-            <WatchRow key={watch.id} watch={watch} onEdit={() => setOpened(watch)} />
-          ))}
-        </MovingList>
-      )}
-      {opened && (
-        <PriceAlertSheet
-          watch={opened === 'new' ? undefined : opened}
-          close={() => setOpened(null)}
-        />
-      )}
-    </section>
-  );
-}
-
-function WatchRow({ watch, onEdit }: { watch: Watch; onEdit: () => void }) {
+/** A product whose price is read every day. */
+export function WatchCard({ watch, onEdit }: { watch: Watch; onEdit: () => void }) {
   const { act } = useApp();
   const address = `/api/watches/${watch.id}`;
   return (
-    <li className="flex items-center gap-3 py-3">
-      <ShopRowPicture id={watch.image} />
-      <div className="flex-1 text-sm">
-        <ShopRowTitle title={watch.title} url={watch.url} />
-        <WatchFacts watch={watch} />
-        <WatchStatus watch={watch} />
-      </div>
-      <div className="text-right text-sm">
-        <WatchPrice watch={watch} />
-      </div>
-      <ShopRowMenu title={watch.title}>
-        {isBroken(watch) && (
-          <DropdownMenuItem onClick={() => act('PATCH', address, { state: 'on' }, 'Reading')}>
-            Try again
+    <WantedCard
+      title={watch.title}
+      url={watch.url}
+      picture={<ShopPicture id={watch.image} isTile />}
+      price={<WatchPrice watch={watch} />}
+      menu={
+        <>
+          {isBroken(watch) && (
+            <DropdownMenuItem onClick={() => act('PATCH', address, { state: 'on' }, 'Reading')}>
+              Try again
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onClick={onEdit}>Edit</DropdownMenuItem>
+          <DropdownMenuItem
+            isDestructive
+            onClick={() => act('DELETE', address, undefined, 'Deleted')}
+          >
+            Delete
           </DropdownMenuItem>
-        )}
-        <DropdownMenuItem onClick={onEdit}>Edit</DropdownMenuItem>
-        <DropdownMenuItem
-          isDestructive
-          onClick={() => act('DELETE', address, undefined, 'Deleted')}
-        >
-          Delete
-        </DropdownMenuItem>
-      </ShopRowMenu>
-    </li>
+        </>
+      }
+    >
+      <WatchFacts watch={watch} />
+      <WatchStatus watch={watch} />
+    </WantedCard>
   );
 }
 
@@ -204,32 +162,28 @@ function describeSize({ size, inStock }: Watch) {
 /** The size, and the price it is waiting for. */
 function WatchFacts({ watch }: { watch: Watch }) {
   const formatPrice = usePrice();
-  const target = watch.target !== undefined && `below ${formatPrice(watch.target, watch.currency)}`;
-  const line = [describeSize(watch), target].filter(Boolean).join(', ');
-  return line && <span className="block text-[13px] text-muted-foreground">{cap(line)}</span>;
+  const alert =
+    watch.target === undefined
+      ? 'price alert'
+      : `alert below ${formatPrice(watch.target, watch.currency)}`;
+  return <p>{cap([describeSize(watch), alert].filter(Boolean).join(', '))}</p>;
 }
 
 function WatchStatus({ watch }: { watch: Watch }) {
   if (isBroken(watch) || watch.error) {
     return (
-      <span className="block text-[13px] text-destructive">
+      <p className="text-destructive">
         {isBroken(watch) ? 'Price not readable' : 'Not read today'}
-      </span>
+      </p>
     );
   }
-  return (
-    watch.state === 'off' && <span className="block text-[13px] text-muted-foreground">Paused</span>
-  );
+  return watch.state === 'off' && <p>Paused</p>;
 }
 
 function WatchPrice({ watch }: { watch: Watch }) {
   if (watch.price !== undefined) {
     return (
-      <ShopRowPrice
-        price={watch.price}
-        before={watch.prices?.[0]?.price}
-        currency={watch.currency}
-      />
+      <ShopPrice price={watch.price} before={watch.prices?.[0]?.price} currency={watch.currency} />
     );
   }
   return !watch.error && watch.state === 'on' && <Spinner label="Reading" />;

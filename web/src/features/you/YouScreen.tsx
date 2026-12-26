@@ -1,4 +1,4 @@
-// #you. Everything about the person: sizes, style, photos of them with what they tried on, and the settings. A laptop has the list beside the page; on a phone #you is the list and each line opens a page.
+// #you. Everything about the person: sizes, style, photos of them with what they tried on, and the settings. A laptop has the list beside the page; on a phone #you is the list, with the settings below it.
 
 import { type ReactNode } from 'react';
 import { type TryOn } from '../../../../shared/types.ts';
@@ -23,12 +23,12 @@ import { FitStyleScreen } from '../fit-style/FitStyleScreen.tsx';
 import { TriedOn } from '../try-on/TriedOn.tsx';
 import { listOwnTryOns } from '../try-on/try-ons.ts';
 import { SettingsSection } from './settings/SettingsSection.tsx';
-import type { SettingsSheetName } from './settings/setting-types.ts';
 import { useSaveSettings } from './settings/use-save-settings.ts';
 import { UsualSizes } from './UsualSizes.tsx';
 import {
+  ABOUT_SECTIONS,
+  type AboutSectionName,
   findSection,
-  SECTION_GROUPS,
   SECTION_TITLES,
   type SectionName,
   summariseSection,
@@ -106,53 +106,46 @@ function TryOnGrid({ tryOns }: { tryOns: TryOn[] }) {
 
 // The way to the pages under You: a column beside the page, or a page of its own on a phone.
 
-function SectionNav({ current }: { current: SectionName }) {
-  return (
-    <nav aria-label="You" className="sticky top-20 grid gap-5 self-start">
-      {SECTION_GROUPS.map(({ title, sections }) => (
-        <ul key={title} aria-label={title}>
-          {sections.map(name => (
-            <li key={name}>
-              <a
-                href={`#you-${name}`}
-                aria-current={name === current ? 'page' : undefined}
-                className="flex min-h-11 items-center rounded-md px-3 text-[15px] text-muted-foreground no-underline hover:text-foreground aria-[current]:bg-card aria-[current]:text-foreground"
-              >
-                {SECTION_TITLES[name]}
-              </a>
-            </li>
-          ))}
-        </ul>
+const SECTIONS = [...ABOUT_SECTIONS, 'settings'] as const;
+
+const SectionNav = ({ current }: { current: SectionName }) => (
+  <nav aria-label="You" className="sticky top-20 self-start">
+    <ul>
+      {SECTIONS.map(name => (
+        <li key={name} className="last:mt-5">
+          <a
+            href={`#you-${name}`}
+            aria-current={name === current ? 'page' : undefined}
+            className="flex min-h-11 items-center rounded-md px-3 text-[15px] text-muted-foreground no-underline hover:text-foreground aria-[current]:bg-card aria-[current]:text-foreground"
+          >
+            {SECTION_TITLES[name]}
+          </a>
+        </li>
       ))}
-    </nav>
-  );
-}
+    </ul>
+  </nav>
+);
 
 function SectionList() {
   const { s: state } = useApp();
   return (
-    <nav aria-label="You" className="grid gap-5">
-      {SECTION_GROUPS.map(({ title, sections }) => (
-        <section key={title}>
-          <h2 className="sr-only">{title}</h2>
-          <ul className="divide-y">
-            {sections.map(name => (
-              <li key={name}>
-                <a
-                  href={`#you-${name}`}
-                  className="flex min-h-14 press-row items-center gap-2 no-underline"
-                >
-                  <span className="flex-1">{SECTION_TITLES[name]}</span>
-                  <span className="truncate text-[15px] text-muted-foreground">
-                    {summariseSection(name, state)}
-                  </span>
-                  <Icon name="next" size={18} />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+    <nav aria-label="You">
+      <ul className="divide-y border-b">
+        {ABOUT_SECTIONS.map(name => (
+          <li key={name}>
+            <a
+              href={`#you-${name}`}
+              className="flex min-h-14 press-row items-center gap-2 no-underline"
+            >
+              <span className="flex-1">{SECTION_TITLES[name]}</span>
+              <span className="truncate text-[15px] text-muted-foreground">
+                {summariseSection(name, state)}
+              </span>
+              <Icon name="next" size={18} />
+            </a>
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }
@@ -178,13 +171,9 @@ function SizeSection() {
 
 export function YouScreen({ id }: { id: string }) {
   const isWide = useWide();
-  const { section, sheet } = findSection(id);
+  const { section, group, sheet } = findSection(id);
   // the key: another address starts afresh, also when it is in the same section
-  const renderSection = (name: SectionName) => (
-    <div key={id} className="min-w-0">
-      <SectionBody name={name} sheet={sheet} />
-    </div>
-  );
+  const settings = <SettingsSection key={id} group={group} sheet={sheet} />;
   if (isWide) {
     const shown = section ?? 'size';
     return (
@@ -195,33 +184,43 @@ export function YouScreen({ id }: { id: string }) {
             <h1 className="flex min-h-11 items-center text-lg font-medium">
               {SECTION_TITLES[shown]}
             </h1>
-            {renderSection(shown)}
+            <div key={id} className="min-w-0">
+              {shown === 'settings' ? settings : <AboutSection name={shown} />}
+            </div>
           </div>
         </div>
       </Page>
     );
   }
+  const about = section === 'settings' ? undefined : section;
   return (
     <Page>
-      <SectionTopBar section={section} />
-      {section ? renderSection(section) : <SectionList />}
+      <SectionTopBar about={about} />
+      {about ? (
+        <AboutSection key={id} name={about} />
+      ) : (
+        <div className="grid gap-8">
+          <SectionList />
+          {settings}
+        </div>
+      )}
     </Page>
   );
 }
 
-const SectionTopBar = ({ section }: { section?: SectionName }) => (
+const SectionTopBar = ({ about }: { about?: AboutSectionName }) => (
   <TopBar isAlone>
     <IconButton
       icon="back"
       label="Back"
-      href={section ? '#you' : '#today'}
+      href={about ? '#you' : '#today'}
       className="-ml-3 shrink-0"
     />
-    <h1 className="truncate text-base font-medium">{section ? SECTION_TITLES[section] : 'You'}</h1>
+    <h1 className="truncate text-base font-medium">{about ? SECTION_TITLES[about] : 'You'}</h1>
   </TopBar>
 );
 
-function SectionBody({ name, sheet }: { name: SectionName; sheet?: SettingsSheetName }) {
+function AboutSection({ name }: { name: AboutSectionName }) {
   switch (name) {
     case 'size':
       return <SizeSection />;
@@ -229,7 +228,5 @@ function SectionBody({ name, sheet }: { name: SectionName; sheet?: SettingsSheet
       return <FitStyleScreen />;
     case 'photos':
       return <PhotosSection />;
-    default:
-      return <SettingsSection name={name} sheet={sheet} />;
   }
 }

@@ -11,17 +11,13 @@ import { nameInSentence } from './plan-words.ts';
 import { TripDayWeather } from './TripDayWeather.tsx';
 import { nameTripDay } from './trip-words.ts';
 
-const PICTURE_BOX = 'block h-18 min-w-0 max-w-15 flex-1 bg-tile p-1 sm:h-[102px] sm:max-w-21';
+const PICTURE_BOX =
+  'block h-18 min-w-0 max-w-15 flex-1 bg-tile p-1 has-[.photo]:p-0 sm:h-[102px] sm:max-w-21 [&_.photo]:object-contain!';
 
 /** A picture of the outfit. With `onSwap` it is a button. */
 function OutfitPiece({ item, onSwap }: { item: Item; onSwap?: () => void }) {
   const picture = (
-    <GarmentPicture
-      item={item}
-      width={240}
-      alt=""
-      className="size-full object-contain [&.photo]:object-cover"
-    />
+    <GarmentPicture item={item} width={240} alt="" className="size-full object-contain" />
   );
   if (!onSwap) {
     return (

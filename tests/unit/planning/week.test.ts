@@ -40,47 +40,48 @@ const sourceOf = (state: State): WeekSource => ({
 });
 
 describe('the days of a week', () => {
-  it('starts on Monday', () => {
-    const sunday = new Date(2026, 11, 27, 12).getTime();
-
-    expect(getWeekDays(THURSDAY).map(dateOf)).toEqual([21, 22, 23, 24, 25, 26, 27]);
-    expect(getWeekDays(sunday).map(dateOf)).toEqual([21, 22, 23, 24, 25, 26, 27]);
+  it('starts today, and the one before ends yesterday', () => {
+    expect(getWeekDays(THURSDAY).map(dateOf)).toEqual([24, 25, 26, 27, 28, 29, 30]);
+    expect(getWeekDays(THURSDAY, -1).map(dateOf)).toEqual([17, 18, 19, 20, 21, 22, 23]);
   });
 
   it('still shows the evening before at two in the morning', () => {
     const night = new Date(2026, 11, 28, 2).getTime();
 
-    expect(getWeekDays(night).map(dateOf)[0]).toBe(21);
+    expect(getWeekDays(night).map(dateOf)[0]).toBe(27);
   });
 
   it('has seven days when the clocks change', () => {
     const march = new Date(2027, 2, 26, 12).getTime();
 
-    expect(getWeekDays(march).map(dateOf)).toEqual([22, 23, 24, 25, 26, 27, 28]);
-    expect(getWeekDays(march, 1).map(dateOf)[0]).toBe(29);
+    expect(getWeekDays(march).map(dateOf)).toEqual([26, 27, 28, 29, 30, 31, 1]);
+    expect(getWeekDays(march, 1).map(dateOf)[0]).toBe(2);
   });
 
   it('names the month once, or both', () => {
-    expect(formatWeek(getWeekDays(THURSDAY))).toBe('21 to 27 Dec');
-    expect(formatWeek(getWeekDays(THURSDAY, 1))).toBe('28 Dec to 3 Jan');
+    expect(formatWeek(getWeekDays(THURSDAY))).toBe('24 to 30 Dec');
+    expect(formatWeek(getWeekDays(THURSDAY, 1))).toBe('31 Dec to 6 Jan');
   });
 });
 
 describe('the weeks to a date', () => {
   it('are counted forwards and back', () => {
-    expect(countWeeksTo(THURSDAY, THURSDAY + 5 * 24 * HOUR)).toBe(1);
-    expect(countWeeksTo(THURSDAY, THURSDAY - 4 * 24 * HOUR)).toBe(-1);
+    expect(countWeeksTo(THURSDAY, THURSDAY + 6 * 24 * HOUR)).toBe(0);
+    expect(countWeeksTo(THURSDAY, THURSDAY + 7 * 24 * HOUR)).toBe(1);
+    expect(countWeeksTo(THURSDAY, THURSDAY - 24 * HOUR)).toBe(-1);
+    expect(countWeeksTo(THURSDAY, THURSDAY - 8 * 24 * HOUR)).toBe(-2);
   });
 
   it('go by the date of a plan, also in the small hours', () => {
-    const mondayAtTwo = new Date(2026, 11, 28, 2).getTime();
+    const nextThursdayAtTwo = new Date(2026, 11, 31, 2).getTime();
 
-    expect(countWeeksTo(THURSDAY, mondayAtTwo)).toBe(1);
+    expect(countWeeksTo(THURSDAY, nextThursdayAtTwo)).toBe(1);
   });
 });
 
 describe('what is worn on a day', () => {
-  const [MONDAY, TUESDAY, , TODAY, FRIDAY] = getWeekDays(THURSDAY);
+  const [TODAY, FRIDAY] = getWeekDays(THURSDAY);
+  const [, , , , MONDAY, TUESDAY] = getWeekDays(THURSDAY, -1);
   const jumperAndChinos: string[] = [SAMPLE.navyJumper, SAMPLE.chinos];
   const drinksAt = (at: number) => aPlan({ id: 'drinks', title: 'Drinks', occ: 'casual', at });
 
@@ -161,7 +162,7 @@ describe('what is worn on a day', () => {
 });
 
 describe('the time of an outfit that is added', () => {
-  const [, , , today, friday] = getWeekDays(THURSDAY);
+  const [today, friday] = getWeekDays(THURSDAY);
   const hourOf = (time: number) => new Date(time).getHours();
 
   it('is the morning, and the evening when there is one already', () => {

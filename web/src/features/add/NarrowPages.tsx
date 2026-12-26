@@ -1,29 +1,52 @@
 // Without room for two columns, the list, each way in and each draft is a page of its own.
 
+import { useEffect, useRef } from 'react';
 import { TopBar } from '../../components/TopBar.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
+import { go } from '../../lib/route.ts';
 import { Arriving } from './Arriving.tsx';
-import type { Way } from './add-ways.ts';
+import { PHOTOS, type Way } from './add-ways.ts';
 import { BackLink } from './BackLink.tsx';
 import type { Drafts } from './drafts/use-drafts.ts';
 import { DraftReview } from './review/DraftReview.tsx';
 import { useReview } from './review/use-review.ts';
+import { useProgress } from './use-progress.ts';
 import { WayContent } from './WayContent.tsx';
-import { WayLinks } from './WayLinks.tsx';
+import { OtherWayLinks, WayLinks } from './WayLinks.tsx';
 
-export const AddHome = ({ drafts }: { drafts: Drafts }) => (
-  <div className="grid gap-7">
-    <TopBar isAlone>
-      <BackLink href="#wardrobe" name="Wardrobe" />
-      <h1 className="text-base font-medium">Add clothes</h1>
-    </TopBar>
-    <h2 className="sr-only">Ways to add</h2>
-    <WayLinks />
-    <Arriving drafts={drafts} />
-  </div>
-);
+/** With nothing on its way, the photos can be taken right here. They go on as a page of their own, because the list comes in as soon as one is finished. */
+export function AddHome({ drafts }: { drafts: Drafts }) {
+  const { held, going, reading, justSent, open } = useProgress(drafts.state.drafts);
+  const isIdle =
+    !drafts.state.drafts.length &&
+    [held, going, reading, justSent].every(list => !list.length) &&
+    !open;
+  const wasIdle = useRef(isIdle);
+  useEffect(() => {
+    if (wasIdle.current && open) {
+      go('add-photos');
+    }
+    wasIdle.current = isIdle;
+  }, [isIdle, !!open]);
+  return (
+    <div className="grid gap-7">
+      <TopBar isAlone>
+        <BackLink href="#wardrobe" name="Wardrobe" />
+        <h1 className="text-base font-medium">Add clothes</h1>
+      </TopBar>
+      {isIdle && (
+        <div>
+          <WayContent way={PHOTOS} drafts={drafts} isAtHome />
+        </div>
+      )}
+      <h2 className="sr-only">Ways to add</h2>
+      {isIdle ? <OtherWayLinks /> : <WayLinks />}
+      <Arriving drafts={drafts} />
+    </div>
+  );
+}
 
 export function WayPage({ way, drafts }: { way: Way; drafts: Drafts }) {
   // the photos have a heading and a place for problems of their own

@@ -38,7 +38,7 @@ function MeasurementTable({ type, sizes, fits, onChange }: MeasurementTableProps
     [type, activePart],
   );
   return (
-    <div className="grid items-start gap-6 md:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="grid items-start gap-6 md:max-lg:grid-cols-[240px_minmax(0,1fr)]">
       <div
         className="grid place-items-center bg-tile p-3 [&>svg]:h-auto [&>svg]:max-h-72 [&>svg]:w-full"
         dangerouslySetInnerHTML={{ __html: drawing }}
@@ -141,12 +141,19 @@ export function CheckForm({ check }: CheckFormProps) {
         check.check();
       }}
     >
-      {isLink && <LinkField url={draft.url} onChange={change} />}
+      {isLink && (
+        <div className="flex gap-2">
+          <LinkField url={draft.url} onChange={change} />
+          <FormButtons check={check} />
+        </div>
+      )}
       {draft.mode === 'chart' && <ChartField chart={draft.chart} onChange={change} />}
-      <div className="flex flex-wrap items-end gap-3">
-        {(!isLink || page) && <ProductFields check={check} />}
-        <FormButtons check={check} />
-      </div>
+      {(!isLink || page) && (
+        <div className="flex flex-wrap items-end gap-3">
+          <ProductFields check={check} />
+          {!isLink && <FormButtons check={check} />}
+        </div>
+      )}
       {draft.mode === 'numbers' && (
         <MeasurementTable
           type={draft.type}
@@ -163,17 +170,17 @@ export function CheckForm({ check }: CheckFormProps) {
 type OnChange = (changes: Partial<CheckDraft>) => void;
 
 const LinkField = ({ url, onChange }: { url: string; onChange: OnChange }) => (
-  <Field label="Product link">
-    <Input
-      type="url"
-      inputMode="url"
-      autoComplete="off"
-      value={url}
-      placeholder="https://shop.com/product"
-      maxLength={2000}
-      onChange={event => onChange({ url: event.target.value, readFits: null, selectedIndex: null })}
-    />
-  </Field>
+  <Input
+    type="url"
+    inputMode="url"
+    autoComplete="off"
+    aria-label="Product link"
+    className="min-w-0 flex-1"
+    value={url}
+    placeholder="Link from a shop"
+    maxLength={2000}
+    onChange={event => onChange({ url: event.target.value, readFits: null, selectedIndex: null })}
+  />
 );
 
 const ChartField = ({ chart, onChange }: { chart: string; onChange: OnChange }) => (

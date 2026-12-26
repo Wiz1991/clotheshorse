@@ -1,60 +1,59 @@
 // The pages under You, and what stands beside their names in the list.
 import type { State } from '../../../../shared/types.ts';
-import { n } from '../../lib/words.ts';
 import { findLatestPhoto, PHOTO_KINDS } from '../body/body-photos.ts';
 import {
-  findIntegration,
   SETTINGS_SECTIONS,
   type SettingsSectionName,
   type SettingsSheetName,
 } from './settings/setting-types.ts';
 
-const ABOUT_SECTIONS = ['size', 'style', 'photos'] as const;
-export type SectionName = (typeof ABOUT_SECTIONS)[number] | SettingsSectionName;
+export const ABOUT_SECTIONS = ['size', 'style', 'photos'] as const;
+export type AboutSectionName = (typeof ABOUT_SECTIONS)[number];
+export type SectionName = AboutSectionName | 'settings';
 
 export const SECTION_TITLES: Record<SectionName, string> = {
   size: 'Size',
   style: 'Style',
   photos: 'Photos',
-  general: 'General',
-  connections: 'Connections',
-  alerts: 'Alerts',
-  tablet: 'Tablet',
-  data: 'Data',
-  account: 'Account',
+  settings: 'Settings',
 };
-
-export const SECTION_GROUPS: { title: string; sections: readonly SectionName[] }[] = [
-  { title: 'About you', sections: ABOUT_SECTIONS },
-  { title: 'Settings', sections: SETTINGS_SECTIONS },
-];
 
 interface SectionAddress {
   /** Undefined for #you itself. */
   section?: SectionName;
+  /** The part of the settings to show first. */
+  group?: SettingsSectionName;
   sheet?: SettingsSheetName;
 }
 
-/** Addresses that open one thing in a section. Alerts, bookmarks and version 0.1 use them. */
-const SHORTCUTS: Record<string, SectionAddress> = {
-  settings: { section: 'general' },
-  weather: { section: 'connections', sheet: 'weather' },
-  place: { section: 'connections', sheet: 'weather' },
-  mail: { section: 'connections', sheet: 'mail' },
-  share: { section: 'connections', sheet: 'share' },
-  here: { section: 'tablet', sheet: 'here' },
-  restore: { section: 'data', sheet: 'restore' },
+/** Addresses that open one thing in the settings. Alerts, bookmarks and version 0.1 use them. */
+const SHEETS: Record<string, [SettingsSectionName, SettingsSheetName]> = {
+  weather: ['connections', 'weather'],
+  place: ['connections', 'weather'],
+  mail: ['connections', 'mail'],
+  share: ['connections', 'share'],
+  here: ['tablet', 'here'],
+  restore: ['data', 'restore'],
 };
 
-const isSectionName = (id: string): id is SectionName =>
-  [...ABOUT_SECTIONS, ...SETTINGS_SECTIONS].includes(id as SectionName);
+const isAbout = (id: string): id is AboutSectionName =>
+  ABOUT_SECTIONS.includes(id as AboutSectionName);
+const isSettingsGroup = (id: string): id is SettingsSectionName =>
+  SETTINGS_SECTIONS.includes(id as SettingsSectionName);
 
 /** What #you-<id> opens. */
 export function findSection(id: string): SectionAddress {
-  if (isSectionName(id)) {
+  if (isAbout(id)) {
     return { section: id };
   }
-  return Object.hasOwn(SHORTCUTS, id) ? SHORTCUTS[id] : {};
+  if (Object.hasOwn(SHEETS, id)) {
+    const [group, sheet] = SHEETS[id];
+    return { section: 'settings', group, sheet };
+  }
+  if (isSettingsGroup(id)) {
+    return { section: 'settings', group: id };
+  }
+  return id === 'settings' ? { section: 'settings' } : {};
 }
 
 function summariseSizes({ settings: { sizes } }: State) {
@@ -74,19 +73,8 @@ function summarisePhotos({ bodyPhotos }: State) {
   return `${taken.length} of ${PHOTO_KINDS.length}`;
 }
 
-function summariseConnections({ settings: { place, calendars }, integrations }: State) {
-  const hasCalendar = calendars.length > 0 || findIntegration(integrations, 'calendar');
-  return [
-    place && 'Weather',
-    findIntegration(integrations, 'mail') && 'Gmail',
-    hasCalendar && 'Calendar',
-  ]
-    .filter(Boolean)
-    .join(', ');
-}
-
 /** What is filled in already, so that nobody has to open a page to look. */
-export function summariseSection(section: SectionName, state: State): string {
+export function summariseSection(section: AboutSectionName, state: State): string {
   switch (section) {
     case 'size':
       return summariseSizes(state);
@@ -94,13 +82,5 @@ export function summariseSection(section: SectionName, state: State): string {
       return summariseStyle(state);
     case 'photos':
       return summarisePhotos(state);
-    case 'connections':
-      return summariseConnections(state);
-    case 'alerts':
-      return state.settings.ntfy ? 'ntfy' : '';
-    case 'tablet':
-      return state.tablets.length ? n(state.tablets.length, 'tablet') : '';
-    default:
-      return '';
   }
 }

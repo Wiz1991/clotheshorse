@@ -75,6 +75,7 @@ const BestFitButton = ({ item, kindName, onOpen }: BestFitButtonProps) => (
           item={item}
           width={480}
           alt=""
+          isWhole
           className="absolute inset-0 size-full object-contain p-2"
         />
       ) : (

@@ -5,7 +5,6 @@ import type { FindsInfo } from '../../../../shared/types.ts';
 import { type Settings } from '../../../../shared/types.ts';
 import { NumberInput } from '../../components/TextInput.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Field } from '../../components/ui/field.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
@@ -145,7 +144,7 @@ export function FindsSection() {
   return (
     <section aria-label="Finds">
       <div className="mb-3 flex min-h-11 items-center gap-3">
-        <FindsTitle last={info?.last} />
+        <FindsTitle note={finds.length ? describeLast(info) : describeEmpty(info)} />
         {canSearch && (
           <IconButton
             icon="sliders"
@@ -162,14 +161,11 @@ export function FindsSection() {
         </div>
       )}
       {finds.length > 0 && (
-        <MovingList className="grid gap-x-4 max-sm:divide-y max-sm:border-t sm:grid-cols-3 sm:gap-y-8 lg:grid-cols-5">
+        <MovingList className="grid gap-x-4 max-sm:divide-y max-sm:border-t sm:grid-cols-3 sm:gap-x-2 sm:gap-y-8 xl:grid-cols-4">
           {finds.map(deal => (
             <FindCard key={deal.id} deal={deal} />
           ))}
         </MovingList>
-      )}
-      {!finds.length && !search.isSearching && (
-        <EmptyState title={describeEmpty(info)} drawing={info?.last ? 'searched' : 'parcels'} />
       )}
       {hasPreferences && (
         <SearchPreferences settings={state.settings} close={() => setHasPreferences(false)} />
@@ -197,10 +193,10 @@ function useShopSearch() {
   return { isSearching, isStopping, start, stop };
 }
 
-const FindsTitle = ({ last }: { last: FindsInfo['last'] }) => (
+const FindsTitle = ({ note }: { note?: string }) => (
   <div className="min-w-0 flex-1">
     <h2 className="text-base font-medium">Finds</h2>
-    {last && <p className="text-[13px] text-muted-foreground">Last search {when(last.at)}</p>}
+    {note && <p className="text-[13px] text-muted-foreground">{note}</p>}
   </div>
 );
 
@@ -228,12 +224,12 @@ const SearchButtons = ({ search, canSearch, hasSearched }: SearchButtonsProps) =
   </>
 );
 
+const describeLast = (info: FindsInfo | null) => info?.last && `Last search ${when(info.last.at)}`;
+
 function describeEmpty(info: FindsInfo | null) {
-  if (info?.last?.found === 0) {
-    return 'Nothing new in your size that goes with your clothes';
+  const last = describeLast(info);
+  if (!last) {
+    return 'In your size, to go with what you own';
   }
-  if (info?.last?.found) {
-    return 'You went through them all';
-  }
-  return 'Searches shops for clothes in your size that go with what you own';
+  return info?.last?.found ? last : `${last}, nothing new`;
 }

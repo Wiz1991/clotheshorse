@@ -16,7 +16,11 @@ import { type DayOutfit, isToday } from './week.ts';
 const MOST_PICTURES = 5;
 
 const OutfitPicture = ({ item, className }: { item: Item; className: string }) => (
-  <GarmentThumb item={item} width={240} className={cn('p-1', className)} />
+  <GarmentThumb
+    item={item}
+    width={240}
+    className={cn('p-1 [&_.photo]:object-contain!', className)}
+  />
 );
 
 /** One outfit fills the column, more of them stand under each other with smaller pictures. */

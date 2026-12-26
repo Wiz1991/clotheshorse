@@ -77,11 +77,11 @@ export function OutfitCollage({ outfit, onPick, pictureWidth = 480 }: OutfitColl
               onClick={() => onPick(slot, item)}
               aria-label={`Change the ${item.name}`}
             >
-              <GarmentPicture item={item} width={pictureWidth} alt="" isEager />
+              <GarmentPicture item={item} width={pictureWidth} alt="" isWhole isEager />
             </button>
           ) : (
             <span key={slot} style={style}>
-              <GarmentPicture item={item} width={pictureWidth} isEager />
+              <GarmentPicture item={item} width={pictureWidth} isWhole isEager />
             </span>
           ),
         )}
