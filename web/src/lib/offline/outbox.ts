@@ -13,6 +13,8 @@ export interface WaitingChange extends SentChange {
   isMaybeSent?: boolean;
   /** How often the server failed on it. */
   failures?: number;
+  /** When it failed last. */
+  failedAt?: number;
   /** It takes back another one that was maybe sent. */
   isUndo?: boolean;
 }
@@ -26,7 +28,9 @@ export const SHORT_WAIT = 4000;
 const TRY_LATER = [408, 429];
 /** Between two tries while there is a connection and something did not go through. */
 const TRY_AGAIN_AFTER = 8000;
-/** The server may be full or in trouble for a while. One it always fails on must not hold up the rest for ever. */
+/** The server may be full or in trouble for a while, so each failure doubles the wait. */
+const LONGEST_PAUSE = 10 * 60_000;
+/** After about 40 minutes. One it always fails on must not hold up the rest for ever. */
 const MOST_FAILURES = 10;
 
 /** Everything that waits, in the order it was made. */
@@ -119,8 +123,18 @@ function isWorthAnotherTry({ key, failures = 0 }: WaitingChange, error: unknown)
   if (!(error instanceof ApiFail) || error.status < 500 || failures + 1 >= MOST_FAILURES) {
     return false;
   }
-  edit(key, { failures: failures + 1 });
+  edit(key, { failures: failures + 1, failedAt: Date.now() });
   return true;
+}
+
+/** Another tap must not use up the tries of one that failed a moment ago. */
+function isPausing({ failures = 0, failedAt = 0 }: WaitingChange) {
+  if (!failures) {
+    return false;
+  }
+  const pause = Math.min(LONGEST_PAUSE, TRY_AGAIN_AFTER * 2 ** (failures - 1));
+  // the clock of the device can be set back
+  return Math.abs(Date.now() - failedAt) < pause;
 }
 
 /** True when it is dealt with: the server has it, or will never take it. */
@@ -148,7 +162,7 @@ async function sendOne(change: WaitingChange, onRefused: (change: WaitingChange)
 async function sendInOrder(onRefused: (change: WaitingChange) => void) {
   for (;;) {
     const next = listWaiting().find(change => !change.isSent);
-    if (!next || !(await sendOne(next, onRefused))) {
+    if (!next || isPausing(next) || !(await sendOne(next, onRefused))) {
       return;
     }
   }
