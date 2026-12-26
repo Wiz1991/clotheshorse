@@ -75,6 +75,7 @@ describe('keys for AI belong to the deployment', () => {
       pictures: true,
       tryon: true,
       hear: true,
+      speak: false,
     });
   });
 
@@ -188,6 +189,7 @@ describe('what is said at the start about the setup', () => {
       pictures: true,
       tryon: true,
       hear: true,
+      speak: false,
     });
   });
 });

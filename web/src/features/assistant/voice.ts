@@ -2,7 +2,7 @@
 import type { State } from '../../../../shared/types.ts';
 import { getAssistant, sendMessage, updateAssistant } from './assistant-store.ts';
 import { recordSpeech } from './record-speech.ts';
-import { closeSound, openSound, playCue, setAudioSession } from './sound.ts';
+import { closeSound, openSound, playCue, setAudioSession, setOwnVoice } from './sound.ts';
 import {
   type EndListening,
   MICROPHONE_BLOCKED,
@@ -117,9 +117,10 @@ function findWay(state: State) {
   return findBrowserSpeech() ? 'browser' : null;
 }
 
-/** Which way works here, or null: then there is no microphone. A page that is not opened over https gets none from the browser. */
+/** Which way of listening works here, or null: then there is no microphone. A page that is not opened over https gets none from the browser. */
 export function canHear(state: State) {
   way = findWay(state);
+  setOwnVoice(!!state.can?.speak);
   return way;
 }
 

@@ -1,6 +1,6 @@
 # Putting Komoda on a server
 
-You need a 64-bit Linux machine (Intel/AMD or ARM) with Docker Engine 25 or newer and Docker Compose 2.24 or newer, 2 GB of memory free, and about 2 GB of disk for the image, plus room for your pictures.
+You need a 64-bit Linux machine (Intel/AMD or ARM) with Docker Engine 25 or newer and Docker Compose 2.24 or newer, 2 GB of memory free, and about 2.5 GB of disk for the image, plus room for your pictures.
 
 ```sh
 mkdir dresser && cd dresser
@@ -445,7 +445,7 @@ cp .env.example .env            # then set DRESSER_IMAGE=dresser:local
 docker compose up -d --build
 ```
 
-The name in `DRESSER_IMAGE` keeps your own image apart from the published one. The first build downloads a few hundred MB, needs about 3 GB of disk and takes a few minutes. To update, run `git pull` and the last line again.
+The name in `DRESSER_IMAGE` keeps your own image apart from the published one. The first build downloads about 1 GB, needs about 4 GB of disk and takes a few minutes. To update, run `git pull` and the last line again.
 
 A small server can be slow at building. Build elsewhere, for the server's processor, and copy the image over:
 
