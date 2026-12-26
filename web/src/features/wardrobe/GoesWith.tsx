@@ -35,7 +35,7 @@ function MatchRow({ match, onOpen }: { match: Match; onOpen: (look: Look) => voi
         <MatchText match={match} />
         <span className="flex shrink-0 gap-1">
           {items.slice(0, MOST_PICTURES).map(item => (
-            <span key={item.id} className="block h-13 w-10 bg-tile p-0.5 lg:w-11">
+            <span key={item.id} className="block h-13 w-10 bg-tile p-0.5 has-[.photo]:p-0 lg:w-11">
               <MiniPicture item={item} width={160} isFaded={match.inLaundry.includes(item.id)} />
             </span>
           ))}

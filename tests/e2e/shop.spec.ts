@@ -41,14 +41,14 @@ test('watch a price: it is read from the page, and a drop is reported', async ({
   shop,
 }) => {
   test.slow();
-  const alerts = page.getByRole('region', { name: WANTED.alerts });
+  const alerts = page.getByRole('region', { name: WANTED.list });
   const sheet = page.getByRole('dialog');
 
   await test.step('add an alert', async () => {
     await openScreen(page, 'wardrobe');
     await wantedTab(page).click();
     await expect(page).toHaveURL(/#wardrobe-wanted$/);
-    await button(page, WANTED.addAlert).click();
+    await chooseFromMenu(page, WORDS.add, WANTED.alert);
     await sheet.getByRole('textbox', { name: WANTED.productLink }).fill(`${shop.url}/p/crew`);
     await exactButton(sheet, WORDS.save).click();
     await expect(sheet).toHaveCount(0);
@@ -135,10 +135,10 @@ test('a piece to replace is on the list until it is taken off', async ({ page, d
   await expect.poll(isMarked).toBe(true);
 
   await openWanted(page);
-  const list = page.getByRole('region', { name: WANTED.toReplace });
+  const list = page.getByRole('region', { name: WANTED.list });
   await expect(list).toContainText(name);
 
-  await button(list, `${WORDS.remove} ${name}`).click();
+  await chooseFromMenu(page, `More for ${name}`, WORDS.remove);
   await expect.poll(isMarked).toBe(false);
 
   await undo(page);
@@ -212,7 +212,7 @@ test.describe('with Claude', () => {
 
     await test.step('it can be saved', async () => {
       await button(finds(page), `${WORDS.save} ${find.title}`).click();
-      const saved = page.getByRole('region', { name: WANTED.saved });
+      const saved = page.getByRole('region', { name: WANTED.list });
       await expect(saved).toContainText(find.title);
       expect(await stateOfFind()).toBe('saved');
     });

@@ -137,7 +137,7 @@ test('turn the device in hand into the tablet, and leave it again', async ({
   problems,
 }) => {
   // Settings is still open while this becomes the tablet: what it asks for on the way is refused, once signed out and then as a tablet
-  problems.allow(/\b401\b/, /\b403\b.*\/api\/(secrets|system)$/);
+  problems.allow(/\b401\b/, /\b403\b.*\/api\/(secrets|system|share-key|memory)$/);
 
   await test.step('it becomes the tablet', async () => {
     await openScreen(page, 'you-tablet');

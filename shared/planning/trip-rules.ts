@@ -2,7 +2,14 @@
 import { after, isWool } from '../clothes/cloth.ts';
 import { slot } from '../clothes/kinds.ts';
 import { dryHours } from '../laundry/wash-time.ts';
+import { DAY, daysBetween } from '../time.ts';
 import type { Item, Trip, TripSky } from '../types.ts';
+
+/** Left, and not over for more than a day. A trip that nobody finished does not go on for ever. */
+export const isOnTrip = (trip: Trip, now: number) =>
+  trip.state === 'away' && now < trip.from + (trip.days + 1) * DAY;
+/** The last day has passed. */
+export const isTripOver = (trip: Trip, now: number) => daysBetween(trip.from, now) >= trip.days;
 
 /** Worn against the skin. */
 export const isOnSkin = (item: Item) =>

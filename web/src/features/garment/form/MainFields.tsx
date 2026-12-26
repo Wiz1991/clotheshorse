@@ -227,6 +227,7 @@ function PriceFields({ form: { item, change, needsCheck } }: { form: GarmentForm
       <Field label="Price" isUnsure={needsCheck('price')}>
         <NumberInput
           digits={2}
+          isPrice
           value={item.price}
           onChange={price => change({ price, currency })}
           placeholder="39.90"

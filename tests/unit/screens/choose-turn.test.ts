@@ -33,6 +33,7 @@ test('what only opens something in the page does not turn it', () => {
   expect(onPhone('laundry', 'laundry-darks')).toBeUndefined();
   expect(onPhone('today', 'today')).toBeUndefined();
   expect(onLaptop('you-size', 'you-weather')).toBeUndefined();
+  expect(onPhone('you', 'you-data')).toBeUndefined();
 });
 
 test('on a laptop pages fade', () => {

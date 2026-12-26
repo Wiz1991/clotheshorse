@@ -229,7 +229,7 @@ function OutfitRow({ outfit, items, onOpen }: OutfitProps) {
       </span>
       <span className="grid grid-cols-5 gap-1 sm:grid-cols-8">
         {worn.slice(0, MOST_PICTURES).map(item => (
-          <span key={item.id} className="block aspect-[5/6] bg-tile p-1">
+          <span key={item.id} className="block aspect-[5/6] bg-tile p-1 has-[.photo]:p-0">
             <MiniPicture item={item} width={240} isFaded={missing.includes(item)} />
           </span>
         ))}

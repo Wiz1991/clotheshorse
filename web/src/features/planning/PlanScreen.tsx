@@ -10,8 +10,8 @@ import { IconButton } from '../../components/ui/IconButton.tsx';
 import { MovingList, Passing } from '../../lib/motion/moving.tsx';
 import { useApp } from '../../lib/store.tsx';
 import { useWide } from '../../lib/wide.ts';
-import { date } from '../../lib/words.ts';
 import { openAssistant } from '../assistant/assistant-store.ts';
+import { describeTripEnd } from './current-trip.ts';
 import { DayPanel } from './DayPanel.tsx';
 import { describeWashBy, formatDateSpan, isDueSoon } from './plan-words.ts';
 import { fillSuitcase } from './suitcase.ts';
@@ -63,7 +63,7 @@ function describeProgress(trip: Trip, state: State) {
     return '';
   }
   if (trip.state === 'away') {
-    return `Until ${date(trip.from + (trip.days - 1) * DAY)}`;
+    return describeTripEnd(trip, state.now);
   }
   const { tickedCount, totalCount, loads } = fillSuitcase(state, trip);
   const [next] = loads;
@@ -102,14 +102,14 @@ const isOver = (trip: Trip, now: number) =>
 
 /** In a past week the trips of that week, otherwise all that are not over. */
 function listTrips(trips: Trip[], { days, state, isPastWeek }: Week) {
-  const [monday, sunday] = [days[0].day, days[6].day];
-  const isInWeek = (trip: Trip) => trip.from <= sunday && getEnd(trip) > monday;
+  const [first, last] = [days[0].day, days[6].day];
+  const isInWeek = (trip: Trip) => trip.from <= last && getEnd(trip) > first;
   return trips
     .filter(trip => (isPastWeek ? isInWeek(trip) : !isOver(trip, state.now)))
     .sort((one, other) => one.from - other.from);
 }
 
-/** The day that was tapped. Beside the week there is always one: today, or else the Monday. */
+/** The day that was tapped. Beside the week there is always one: today, or else the first. */
 function findShownDay(
   days: Week['days'],
   state: State,

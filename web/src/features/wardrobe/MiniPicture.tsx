@@ -15,6 +15,6 @@ export const MiniPicture = ({ item, width, isFaded }: MiniPictureProps) => (
     item={item}
     width={width}
     alt=""
-    className={cn('size-full object-contain [&.photo]:object-cover', isFaded && 'opacity-40')}
+    className={cn('size-full object-contain', isFaded && 'opacity-40')}
   />
 );

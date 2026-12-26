@@ -1,5 +1,5 @@
 // A week in Plan: its seven days, and everything that is worn on each of them. No drawing here.
-import { DAY, OCC, type Planned, pieces, wday } from '../../../../shared/logic.ts';
+import { DAY, isOnTrip, OCC, type Planned, pieces, wday } from '../../../../shared/logic.ts';
 import type { Item, Occasion, State, Trip } from '../../../../shared/types.ts';
 
 /**
@@ -29,15 +29,14 @@ const getNoon = (at: number, plus = 0) => {
 /** The day turns at four in the morning. */
 const getDayAt = (now: number) => getNoon(new Date(wday(now)).getTime());
 
-/** Noon of each day from Monday to Sunday. `offset`: how many weeks from this one. */
+/** Noon of seven days, today first. `offset`: how many weeks from these. */
 export function getWeekDays(now: number, offset = 0): number[] {
   const today = getDayAt(now);
-  const monday = getNoon(today, -((new Date(today).getDay() + 6) % 7) + offset * 7);
-  return Array.from({ length: 7 }, (_, index) => getNoon(monday, index));
+  return Array.from({ length: 7 }, (_, index) => getNoon(today, offset * 7 + index));
 }
 /** How many weeks a moment is from this one. A plan stands on the date in the calendar, also at two in the morning. */
 export const countWeeksTo = (now: number, at: number) =>
-  Math.round((getWeekDays(getNoon(at))[0] - getWeekDays(now)[0]) / (7 * DAY));
+  Math.floor(Math.round((getNoon(at) - getDayAt(now)) / DAY) / 7);
 export const isSameDay = (one: number, other: number) =>
   new Date(one).toDateString() === new Date(other).toDateString();
 export const isToday = (day: number, now: number) => isSameDay(day, getDayAt(now));
@@ -69,7 +68,7 @@ export function listOutfitsOn(day: number, source: WeekSource): DayOutfit[] {
   if (!isNow && day < state.now) {
     return listWornOn(day, state);
   }
-  const isAway = state.trips.some(trip => trip.state === 'away');
+  const isAway = state.trips.some(trip => isOnTrip(trip, state.now));
   const worn = isNow ? listWornToday(state, home) : [];
   return [
     ...worn.filter(outfit => !(outfit.isHome && isAway)),

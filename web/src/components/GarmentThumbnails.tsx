@@ -11,7 +11,10 @@ export const GarmentThumbnails = ({ items }: { items: Item[] }) => (
     {items.slice(0, ON_WIDE).map((item, index) => (
       <span
         key={item.id}
-        className={cn('h-14 w-11 bg-tile p-0.5', index >= ON_PHONE && 'max-sm:hidden')}
+        className={cn(
+          'h-14 w-11 bg-tile p-0.5 has-[.photo]:p-0',
+          index >= ON_PHONE && 'max-sm:hidden',
+        )}
         title={item.name}
       >
         <GarmentPicture item={item} width={160} className="size-full object-contain" />

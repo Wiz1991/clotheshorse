@@ -95,7 +95,7 @@ function PieceList({ title, pieces }: { title: string; pieces: AdvisedPiece[] })
               href={linkToGarment(item)}
               className="flex items-center gap-3 py-2 text-sm no-underline"
             >
-              <span className="h-14 w-11 shrink-0 bg-tile p-0.5">
+              <span className="h-14 w-11 shrink-0 bg-tile p-0.5 has-[.photo]:p-0">
                 <GarmentPicture
                   item={item}
                   width={160}

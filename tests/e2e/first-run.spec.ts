@@ -175,6 +175,8 @@ test.describe('a server without Google', () => {
       expect(await findFaults(page, 'account')).toEqual([]);
       await button(page, WORDS.settings.signOut).click();
 
+      // the settings have a Name too
+      await expect(exactButton(page, 'Sign in')).toBeVisible();
       await page.getByLabel(NAME, { exact: true }).fill('ann');
       await page.getByLabel(PASSWORD).fill('something else');
       await exactButton(page, 'Sign in').click();

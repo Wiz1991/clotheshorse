@@ -1,7 +1,7 @@
 // Fields for what is typed. They keep it, even when the value outside arrives late.
 import { type ChangeEvent, type ComponentProps, useEffect, useRef, useState } from 'react';
 import { cn } from '../lib/cn.ts';
-import { readNumber } from '../lib/read-number.ts';
+import { readNumber, readPrice } from '../lib/read-number.ts';
 import { Input, Textarea } from './ui/input.tsx';
 
 interface TextInputProps extends Omit<ComponentProps<'input'>, 'value' | 'onChange'> {
@@ -44,6 +44,8 @@ interface NumberInputProps extends Omit<TextInputProps, 'value' | 'onChange' | '
   onChange: (value: number | undefined) => void;
   /** Digits after the point. Whole numbers stay without. */
   digits?: number;
+  /** "1,299" is over a thousand here, and not 1.299. */
+  isPrice?: boolean;
   /** Stands at its end. */
   unit?: string;
 }
@@ -53,6 +55,7 @@ export const NumberInput = ({
   value,
   onChange,
   digits,
+  isPrice,
   unit,
   className,
   ...rest
@@ -63,7 +66,7 @@ export const NumberInput = ({
       className={cn(unit && 'pr-9', className)}
       {...rest}
       value={digits && value && value % 1 ? value.toFixed(digits) : String(value ?? '')}
-      onChange={text => onChange(readNumber(text))}
+      onChange={text => onChange(isPrice ? readPrice(text) : readNumber(text))}
     />
     {unit && (
       <span

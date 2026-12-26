@@ -31,15 +31,9 @@ const PictureLink = ({ item }: { item: Item }) => (
     {...pictureOf(item.id)}
     tabIndex={-1}
     aria-hidden="true"
-    className="block press bg-tile p-3 [&:has(.photo)]:p-0"
+    className="block press bg-tile p-3 has-[.photo]:p-0 [&_.photo]:object-contain!"
   >
-    <GarmentPicture
-      item={item}
-      width={960}
-      alt=""
-      isEager
-      className="size-full object-contain [&.photo]:object-cover"
-    />
+    <GarmentPicture item={item} width={960} alt="" isEager className="size-full object-contain" />
   </a>
 );
 
