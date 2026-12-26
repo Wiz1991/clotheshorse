@@ -12,6 +12,11 @@ What changed in each version, for people who use Komoda or run it. The format fo
 
 - Answers are heard on an iPhone that is on silent. Before, the assistant could stay silent there without a word of why.
 - When an answer cannot be read out, the screen says so, instead of listening on as if nothing were wrong.
+
+## [0.10.1] - 2026-12-26
+
+### Fixed
+
 - A price that falls a little every day gives an alert once it is 3% below the price at the start, or at the last alert. Before, it never did.
 
 ## [0.10.0] - 2026-12-26
@@ -366,6 +371,7 @@ Google sign-in, Gmail, Google Calendar, storage buckets and all AI services have
 - **Pictures in a bucket** of your own, such as Cloudflare R2, instead of on the server.
 - **A Docker image** at `ghcr.io/wiz1991/dresser`, and compose files with and without HTTPS by Caddy.
 
+[0.10.1]: https://github.com/Wiz1991/dresser/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/Wiz1991/dresser/compare/v0.9.3...v0.10.0
 [0.9.3]: https://github.com/Wiz1991/dresser/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/Wiz1991/dresser/compare/v0.9.1...v0.9.2
